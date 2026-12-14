@@ -1,0 +1,405 @@
+import Peer, { type DataConnection } from 'peerjs';
+import type { GameState } from '../types';
+
+const PREFIX = 'iplarena26-';
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export interface Net {
+  role: 'host' | 'guest';
+  /** The team number this player controls. -1 until a guest picks a team. */
+  me: number;
+  name: string;
+  code: string;
+}
+
+/** One seat in the online lobby. `player` is null while the team is free. */
+export interface LobbyTeam {
+  id: number;
+  name: string;
+  color: string;
+  player: string | null;
+}
+
+export interface Lobby {
+  teams: LobbyTeam[];
+  /** The team this player owns, or null before a pick. */
+  me: number | null;
+  /** Players who joined but have not picked a team yet. */
+  pending: number;
+}
+
+export interface HostRoom {
+  role: 'host';
+  code: string;
+  broadcast: (state: GameState) => void;
+  /** Teams that players picked in the lobby. */
+  seats: () => { team: number; name: string }[];
+  close: () => void;
+}
+
+export interface GuestRoom {
+  role: 'guest';
+  code: string;
+  send: (state: GameState) => void;
+  pick: (team: number) => void;
+  leave: () => void;
+}
+
+function makeCode(): string {
+  let code = '';
+  for (let i = 0; i < 4; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  return code;
+}
+
+/** Guests must not see other teams' hidden sealed bids. */
+function forGuests(s: GameState): GameState {
+  if (s.mode !== 'sealed' || s.revealed) return s;
+  const hidden: Record<number, number> = {};
+  Object.keys(s.sealedBids).forEach((k) => {
+    hidden[Number(k)] = -1;
+  });
+  return { ...s, sealedBids: hidden };
+}
+
+function errText(err: unknown): string {
+  const t = String((err as { type?: string })?.type ?? err);
+  if (t.includes('unavailable-id')) return 'That room code is taken. Try again.';
+  if (t.includes('peer-unavailable')) return 'No room with that code. Check the code and try again.';
+  if (t.includes('network') || t.includes('server')) return 'Cannot reach the room server. Check the internet.';
+  return 'Room connection failed.';
+}
+
+function cleanName(raw: unknown): string {
+  return String(raw ?? '').trim().slice(0, 18);
+}
+
+/**
+ * The host owns the true game state and sends it to every guest.
+ * The host picks only their own team. Every player picks their own team in the
+ * lobby, and the host cannot hand out a team on someone else's behalf.
+ */
+export function createHost(
+  teams: { name: string; color: string }[],
+  handlers: {
+    hostTeam: number;
+    hostName: string;
+    onLobby: (l: Lobby) => void;
+    onState: (s: GameState) => void;
+    onError: (msg: string) => void;
+  },
+  session?: { code?: string; state?: GameState | null; seats?: { team: number; name: string }[] },
+): Promise<HostRoom> {
+  return new Promise((resolve, reject) => {
+    let attempt = 0;
+    const wanted = session?.code && /^[A-Z0-9]{4}$/i.test(session.code) ? session.code.toUpperCase() : '';
+
+    const attemptCreate = () => {
+      // A host reload keeps the room code. If the old peer still holds it, wait and retry.
+      const code = wanted && attempt <= 4 ? wanted : makeCode();
+      const peer = new Peer(PREFIX + code, { debug: 0 });
+      const conns = new Map<string, DataConnection>();
+      const names = new Map<string, string>();
+      const claims = new Map<string, { team: number; name: string }>();
+      // Teams that guests picked before a reload, so they can take them back.
+      const lastSeat = new Map<string, number>((session?.seats ?? []).map((seat) => [seat.name, seat.team]));
+      let version = 0;
+      let current: GameState | null = session?.state ?? null;
+
+      const takenTeams = () => {
+        const taken = new Map<number, string>();
+        taken.set(handlers.hostTeam, handlers.hostName || 'Host');
+        claims.forEach((c) => taken.set(c.team, c.name));
+        return taken;
+      };
+
+      const lobbyFor = (peerId: string): Lobby => {
+        const taken = takenTeams();
+        return {
+          teams: teams.map((t, i) => ({
+            id: i,
+            name: t.name,
+            color: t.color,
+            player: taken.get(i) ?? null,
+          })),
+          me: claims.get(peerId)?.team ?? null,
+          pending: [...conns.keys()].filter((id) => !claims.has(id)).length,
+        };
+      };
+
+      const pushLobby = () => {
+        handlers.onLobby(lobbyFor(''));
+        const payload = (id: string) => JSON.stringify({ t: 'lobby', lobby: lobbyFor(id) });
+        conns.forEach((c, id) => {
+          if (c.open) c.send(payload(id));
+        });
+      };
+
+      const sendState = (conn: DataConnection) => {
+        if (!current || !conn.open) return;
+        conn.send(JSON.stringify({ t: 'state', v: version, state: forGuests(current) }));
+      };
+
+      const broadcast = (s: GameState) => {
+        current = s;
+        version++;
+        const payload = JSON.stringify({ t: 'state', v: version, state: forGuests(s) });
+        conns.forEach((c) => {
+          if (c.open) c.send(payload);
+        });
+      };
+
+      const freeTeam = () => {
+        const taken = takenTeams();
+        for (let i = 0; i < teams.length; i += 1) if (!taken.has(i)) return i;
+        return -1;
+      };
+
+      peer.on('open', () => {
+        resolve({
+          role: 'host',
+          code,
+          broadcast,
+          seats: () => [...claims.values()].map((c) => ({ team: c.team, name: c.name })),
+          close: () => peer.destroy(),
+        });
+        pushLobby();
+        // Put the reopened host back on the auction screen at once.
+        if (current) handlers.onState(current);
+      });
+
+      peer.on('connection', (conn) => {
+        conn.on('open', () => {
+          if (freeTeam() < 0) {
+            conn.send(JSON.stringify({ t: 'full' }));
+            setTimeout(() => conn.close(), 300);
+            return;
+          }
+          conns.set(conn.peer, conn);
+          conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
+          sendState(conn);
+          pushLobby();
+        });
+
+        conn.on('data', (raw) => {
+          let msg: {
+            t?: string;
+            v?: number;
+            name?: string;
+            team?: number;
+            state?: GameState;
+          };
+          try {
+            msg = typeof raw === 'string' ? JSON.parse(raw) : (raw as typeof msg);
+          } catch {
+            return;
+          }
+
+          if (msg?.t === 'hello') {
+            names.set(conn.peer, cleanName(msg.name) || 'Player');
+            const who = names.get(conn.peer)!;
+            // A player who reloads or drops for a moment takes their own team back.
+            if (!claims.has(conn.peer)) {
+              const back = lastSeat.get(who);
+              if (back !== undefined && back < teams.length && !takenTeams().has(back)) {
+                claims.set(conn.peer, { team: back, name: who });
+              }
+            }
+            conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
+            pushLobby();
+            return;
+          }
+
+          if (msg?.t === 'pick') {
+            const team = Number(msg.team);
+            const deny = (reason: string) => {
+              conn.send(JSON.stringify({ t: 'deny', reason, lobby: lobbyFor(conn.peer) }));
+            };
+            if (!Number.isInteger(team) || team < 0 || team >= teams.length) {
+              deny('That team is not in this room.');
+              return;
+            }
+            if (team === handlers.hostTeam) {
+              deny('The host has that team. Pick a free one.');
+              return;
+            }
+            // A player may move to a free team, but never to a taken one.
+            if (takenTeams().has(team)) {
+              deny('Another player just took that team. Pick a free one.');
+              return;
+            }
+            const who = names.get(conn.peer) ?? 'Player';
+            claims.set(conn.peer, { team, name: who });
+            lastSeat.set(who, team);
+            conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
+            pushLobby();
+            return;
+          }
+
+          if (msg?.t !== 'sync' || !msg.state || !current) return;
+          const seat = claims.get(conn.peer)?.team;
+          if (seat === undefined) return;
+          const incoming = msg.state;
+          if (msg.v !== version) {
+            conn.send(JSON.stringify({ t: 'state', v: version, state: forGuests(current) }));
+            return;
+          }
+          if (incoming.phase !== current.phase || incoming.teams.length !== current.teams.length) return;
+          if (incoming.lotIndex !== current.lotIndex) return;
+          if (incoming.bidder !== seat && incoming.bidder !== current.bidder) return;
+
+          // Take only what a seat may change, so the host stays the authority.
+          const base = current;
+          const sealedBids: Record<number, number> = { ...base.sealedBids };
+          if (base.mode === 'sealed' && !base.revealed) {
+            const mine = incoming.sealedBids[seat];
+            if (typeof mine === 'number' && mine > 0) sealedBids[seat] = mine;
+            Object.keys(incoming.sealedBids).forEach((k) => {
+              const id = Number(k);
+              if (id !== seat && sealedBids[id] === undefined) sealedBids[id] = incoming.sealedBids[id];
+            });
+          }
+          const lineups = base.lineups.map((l, i) => {
+            if (i !== seat) return l;
+            const next = incoming.lineups?.[seat];
+            if (!next) return l;
+            const squad = base.squads[seat] ?? [];
+            const ok =
+              next.xi.length === 11 &&
+              next.xi.every((id) => squad.includes(id)) &&
+              (next.impact === null || squad.includes(next.impact)) &&
+              !next.xi.includes(next.impact ?? '');
+            return ok ? next : l;
+          });
+
+          const merged: GameState = {
+            ...base,
+            bid: incoming.bid,
+            bidder: incoming.bidder,
+            passed: incoming.passed,
+            sealedBids,
+            lineups,
+            log: incoming.log.slice(-60),
+          };
+          current = merged;
+          version++;
+          handlers.onState(merged);
+          handlers.onLobby(lobbyFor(''));
+          const payload = JSON.stringify({ t: 'state', v: version, state: forGuests(merged) });
+          conns.forEach((c) => {
+            if (c.open) c.send(payload);
+          });
+        });
+
+        const drop = () => {
+          conns.delete(conn.peer);
+          names.delete(conn.peer);
+          claims.delete(conn.peer);
+          pushLobby();
+        };
+        conn.on('close', drop);
+        conn.on('error', drop);
+      });
+
+      peer.on('error', (err) => {
+        const type = String((err as { type?: string })?.type ?? err);
+        if (type.includes('unavailable-id') && attempt < 5) {
+          attempt++;
+          peer.destroy();
+          // Give the room server a moment to free the old peer id.
+          setTimeout(attemptCreate, wanted && attempt <= 4 ? 1400 : 500);
+          return;
+        }
+        handlers.onError(errText(err));
+        reject(new Error(errText(err)));
+      });
+    };
+
+    attemptCreate();
+  });
+}
+
+/** A guest sends local changes to the host and follows the host snapshots. */
+export function joinRoom(
+  code: string,
+  name: string,
+  handlers: {
+    onLobby: (l: Lobby) => void;
+    onState: (s: GameState) => void;
+    onError: (msg: string) => void;
+    onDeny: (msg: string, l?: Lobby) => void;
+    onClose: () => void;
+  },
+): GuestRoom {
+  const peer = new Peer({ debug: 0 });
+  let conn: DataConnection | null = null;
+  let version = 0;
+  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+
+  const room: GuestRoom = {
+    role: 'guest',
+    code: clean,
+    send: (s) => {
+      if (conn?.open) conn.send(JSON.stringify({ t: 'sync', v: version, state: s }));
+    },
+    pick: (team) => {
+      if (conn?.open) conn.send(JSON.stringify({ t: 'pick', team }));
+    },
+    leave: () => {
+      stopped = true;
+      conn?.close();
+      peer.destroy();
+    },
+  };
+
+  let tries = 0;
+  let stopped = false;
+
+  const connect = () => {
+    if (stopped) return;
+    const link = peer.connect(PREFIX + clean, { reliable: true });
+    conn = link;
+    link.on('open', () => {
+      tries = 0;
+      link.send(JSON.stringify({ t: 'hello', name: cleanName(name) || 'Player' }));
+    });
+    link.on('data', (raw) => {
+      let msg: { t?: string; v?: number; lobby?: Lobby; state?: GameState; reason?: string };
+      try {
+        msg = typeof raw === 'string' ? JSON.parse(raw) : (raw as typeof msg);
+      } catch {
+        return;
+      }
+      if (msg.t === 'full') {
+        handlers.onError('This room is full. Every team already has a player.');
+        return;
+      }
+      if (msg.t === 'deny') {
+        handlers.onDeny(msg.reason || 'That team is taken. Pick a free one.', msg.lobby);
+        return;
+      }
+      if (msg.t === 'lobby' && msg.lobby) {
+        handlers.onLobby(msg.lobby);
+      }
+      if (msg.t === 'state' && msg.state) {
+        version = msg.v ?? 0;
+        handlers.onState(msg.state);
+      }
+    });
+    // A short drop should not end the game. The host keeps our seat by now.
+    link.on('close', () => {
+      if (stopped) return;
+      tries += 1;
+      if (tries <= 6) {
+        setTimeout(connect, 1600);
+        return;
+      }
+      handlers.onClose();
+    });
+  };
+
+  peer.on('open', connect);
+
+  peer.on('error', (err) => handlers.onError(errText(err)));
+
+  return room;
+}

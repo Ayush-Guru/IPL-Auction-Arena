@@ -1,0 +1,520 @@
+import { useState } from 'react';
+import type { GameState, Match, PlayerSeasonStats } from '../types';
+import { cr, oversText } from '../lib/format';
+import { playerById } from '../lib/players';
+import { Scorecard } from '../components/Scorecard';
+import { Crest } from '../components/Crest';
+import { Icon } from '../components/Icon';
+import { pickLineup } from '../lib/squad';
+import { sharePoster } from '../lib/poster';
+import type { Net } from '../lib/room';
+
+type Tab = 'matches' | 'table' | 'awards' | 'records';
+
+export function Results({
+  state,
+  onReplay,
+  onNewSeed,
+  onRematch,
+  onRestart,
+  net,
+}: {
+  state: GameState;
+  onReplay: () => void;
+  onNewSeed: () => void;
+  onRematch: () => void;
+  onRestart: () => void;
+  net?: Net | null;
+}) {
+  const [tab, setTab] = useState<Tab>('matches');
+  const [openMatch, setOpenMatch] = useState<Match | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [shareNote, setShareNote] = useState('');
+  const season = state.season;
+  if (!season) return null;
+
+  const names = state.teams.map((t) => t.name);
+  const statOf = (id: string): PlayerSeasonStats | undefined => season.stats.find((s) => s.playerId === id);
+  const nameOf = (id: string) => (id ? playerById(id).name : '—');
+  const teamOf = (id: string) => {
+    const s = statOf(id);
+    return s && s.teamId >= 0 ? names[s.teamId] : '';
+  };
+
+  const league = season.matches.filter((m) => m.stage === 'league');
+  const rounds = new Map<number, Match[]>();
+  league.forEach((m) => {
+    const list = rounds.get(m.round) ?? [];
+    list.push(m);
+    rounds.set(m.round, list);
+  });
+  const finalMatch = season.matches.find((m) => m.stage === 'final');
+
+  const byRuns = [...season.stats].filter((s) => s.balls > 0).sort((a, b) => b.runs - a.runs).slice(0, 6);
+  const byWickets = [...season.stats].sort((a, b) => b.wickets - a.wickets).slice(0, 6);
+  const bySixes = [...season.stats].sort((a, b) => b.sixes - a.sixes).slice(0, 5);
+  const bySR = [...season.stats]
+    .filter((s) => s.balls >= 80)
+    .sort((a, b) => b.runs / b.balls - a.runs / a.balls)
+    .slice(0, 5);
+  const byEcon = [...season.stats]
+    .filter((s) => s.ballsBowled >= 60 && s.wickets > 0)
+    .sort((a, b) => a.runsConceded / a.ballsBowled - b.runsConceded / b.ballsBowled)
+    .slice(0, 5);
+  const allInnings = season.matches.flatMap((m) => m.innings);
+  const highestScore = allInnings.reduce((best, i) => (i.runs > best.runs ? i : best), allInnings[0]);
+  const runWins = season.matches.filter((m) => m.winner !== null && m.result.includes('runs'));
+  const biggestWin = runWins.reduce(
+    (best, m) => {
+      const margin = Math.abs(m.innings[0].runs - m.innings[1].runs);
+      return margin > best.margin ? { m, margin } : best;
+    },
+    { m: season.matches[0], margin: 0 },
+  );
+
+  const share = async () => {
+    const id = season.champion;
+    const lineup = state.lineups[id] ?? pickLineup(state.squads[id]);
+    const res = await sharePoster({
+      champion: names[id],
+      owner: state.teams[id].owner,
+      color: state.teams[id].color,
+      seed: season.seed,
+      scoreline: finalMatch?.result ?? season.matches[season.matches.length - 1].result,
+      xi: lineup.xi.map((pid) => ({ name: playerById(pid).name, role: playerById(pid).role })),
+      impact: lineup.impact ? playerById(lineup.impact).name : null,
+      table: season.table.slice(0, 4).map((r) => ({ name: names[r.teamId], points: r.points })),
+      awards: [
+        {
+          label: 'Orange Cap',
+          name: nameOf(season.awards.orangeCap),
+          value: `${statOf(season.awards.orangeCap)?.runs ?? 0} runs`,
+        },
+        {
+          label: 'Purple Cap',
+          name: nameOf(season.awards.purpleCap),
+          value: `${statOf(season.awards.purpleCap)?.wickets ?? 0} wkts`,
+        },
+        {
+          label: 'Player of the Tournament',
+          name: nameOf(season.awards.pott),
+          value: `${statOf(season.awards.pott)?.runs ?? 0} runs`,
+        },
+      ],
+    });
+    setShareNote(res === 'shared' ? 'Shared' : res === 'saved' ? 'Card saved' : 'Could not make the card');
+    setTimeout(() => setShareNote(''), 2600);
+  };
+
+  const copySeed = () => {
+    try {
+      navigator.clipboard?.writeText(season.seed);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const matchCard = (m: Match) => {
+    const [first, second] = m.innings;
+    return (
+      <button
+        className={`match-card ${m.stage === 'final' ? 'is-final' : ''}`}
+        key={m.id}
+        onClick={() => setOpenMatch(m)}
+        style={{ borderLeftColor: state.teams[first.teamId]?.color }}
+      >
+        <div className="match-top">
+          <span>{m.stage === 'final' ? 'Final' : `Round ${m.round} · ${m.id}`}</span>
+          <span>{m.pitch} · {m.city}</span>
+        </div>
+        <div className="match-line">
+          <span className="tm">
+            <Crest name={names[first.teamId]} color={state.teams[first.teamId]?.color ?? '#2a6df4'} size={16} />
+            {names[first.teamId]}
+            {m.winner === first.teamId && <span className="won-dot" />}
+          </span>
+          <span className="sc">
+            {first.runs}/{first.wickets} <span className="ov">({oversText(first.balls)})</span>
+          </span>
+        </div>
+        <div className="match-line">
+          <span className="tm">
+            <Crest name={names[second.teamId]} color={state.teams[second.teamId]?.color ?? '#2a6df4'} size={16} />
+            {names[second.teamId]}
+            {m.winner === second.teamId && <span className="won-dot" />}
+          </span>
+          <span className="sc">
+            {second.runs}/{second.wickets} <span className="ov">({oversText(second.balls)})</span>
+          </span>
+        </div>
+        <div className="match-result">{m.result}</div>
+        <div className="match-venue">
+          {m.venue}
+        </div>
+      </button>
+    );
+  };
+
+  return (
+    <div>
+      <div
+        className="champion"
+        style={{ '--team': state.teams[season.champion]?.color ?? '#f2c14e' } as React.CSSProperties}
+      >
+        <div className="champion-crest">
+          <Crest
+            name={names[season.champion]}
+            color={state.teams[season.champion]?.color ?? '#f2c14e'}
+            size={56}
+          />
+        </div>
+        <div className="eyebrow">
+          <Icon name="trophy" size={13} /> Champion · Season 2026
+        </div>
+        <h2>{names[season.champion]}</h2>
+        {state.teams[season.champion]?.owner && (
+          <div className="small muted">Owner: {state.teams[season.champion].owner}</div>
+        )}
+        <p className="small muted">{finalMatch?.result}</p>
+        <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
+          <span className="pill gold">Seed: {season.seed}</span>
+          <button className="btn small ghost" onClick={copySeed}>
+            <Icon name="copy" size={14} />
+            {copied ? 'Copied' : 'Copy seed'}
+          </button>
+        </div>
+        <div className="tiny muted" style={{ marginTop: 8 }}>
+          Share this seed to replay the exact same season.
+        </div>
+        <button className="btn gold-outline wide" style={{ marginTop: 12 }} onClick={share}>
+          {shareNote || 'Make a share card'}
+        </button>
+      </div>
+
+      <div className="tabs" role="tablist">
+        {(['matches', 'table', 'awards', 'records'] as Tab[]).map((t) => (
+          <button key={t} className={`tab ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
+            {t === 'matches'
+              ? `Matches (${season.matches.length})`
+              : t === 'table'
+                ? 'Points table'
+                : t === 'awards'
+                  ? 'Awards'
+                  : 'Records'}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'matches' && (
+        <div>
+          {finalMatch && (
+            <div style={{ marginBottom: 14 }}>
+              <div className="section-title">The final</div>
+              {matchCard(finalMatch)}
+            </div>
+          )}
+          {[...rounds.keys()].sort((a, b) => a - b).map((round) => (
+            <div key={round} style={{ marginBottom: 14 }}>
+              <div className="section-title">Round {round}</div>
+              {rounds.get(round)!.map(matchCard)}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'table' && (
+        <div className="card">
+          <div className="section-title">Points table</div>
+          <div className="table-wrap">
+            <table className="pts">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Team</th>
+                  <th>P</th>
+                  <th>W</th>
+                  <th>L</th>
+                  <th>T</th>
+                  <th>Pts</th>
+                  <th>NRR</th>
+                </tr>
+              </thead>
+              <tbody>
+                {season.table.map((row, i) => (
+                  <tr key={row.teamId} className={i < 2 ? 'qualify' : ''}>
+                    <td>{i + 1}</td>
+                    <td>
+                      <span className="team-cell">
+                        <Crest
+                          name={names[row.teamId]}
+                          color={state.teams[row.teamId]?.color ?? '#2a6df4'}
+                          size={14}
+                        />
+                        <span className="tc-name">{names[row.teamId]}</span>
+                      </span>
+                    </td>
+                    <td>{row.played}</td>
+                    <td>{row.won}</td>
+                    <td>{row.lost}</td>
+                    <td>{row.tied}</td>
+                    <td>
+                      <b>{row.points}</b>
+                    </td>
+                    <td>
+                      {row.nrr >= 0 ? '+' : ''}
+                      {row.nrr.toFixed(3)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="small muted" style={{ marginTop: 10 }}>
+            2 points for a win, 1 point each for a tie. Net run rate is the tiebreak. The top two play the final.
+          </p>
+        </div>
+      )}
+
+      {tab === 'awards' && (
+        <div className="card">
+          <div className="section-title">Season awards</div>
+          <div className="award-grid">
+            <div className="award orange">
+              <div className="icon">
+                <Icon name="cap" size={18} />
+              </div>
+              <div>
+                <div className="a-title">Orange Cap · Best Batter</div>
+                <div className="a-name">{nameOf(season.awards.orangeCap)}</div>
+                <div className="tiny muted">{teamOf(season.awards.orangeCap)}</div>
+              </div>
+              <div className="a-stat">{statOf(season.awards.orangeCap)?.runs ?? 0} runs</div>
+            </div>
+            <div className="award purple">
+              <div className="icon">
+                <Icon name="cap" size={18} />
+              </div>
+              <div>
+                <div className="a-title">Purple Cap · Best Bowler</div>
+                <div className="a-name">{nameOf(season.awards.purpleCap)}</div>
+                <div className="tiny muted">{teamOf(season.awards.purpleCap)}</div>
+              </div>
+              <div className="a-stat">{statOf(season.awards.purpleCap)?.wickets ?? 0} wkts</div>
+            </div>
+            <div className="award">
+              <div className="icon">
+                <Icon name="star" size={18} />
+              </div>
+              <div>
+                <div className="a-title">Best All-rounder</div>
+                <div className="a-name">{nameOf(season.awards.bestAllRounder)}</div>
+                <div className="tiny muted">{teamOf(season.awards.bestAllRounder)}</div>
+              </div>
+              <div className="a-stat">
+                {statOf(season.awards.bestAllRounder)?.runs ?? 0} runs ·{' '}
+                {statOf(season.awards.bestAllRounder)?.wickets ?? 0} wkts
+              </div>
+            </div>
+            <div className="award gold">
+              <div className="icon">
+                <Icon name="trophy" size={18} />
+              </div>
+              <div>
+                <div className="a-title">Player of the Tournament</div>
+                <div className="a-name">{nameOf(season.awards.pott)}</div>
+                <div className="tiny muted">{teamOf(season.awards.pott)}</div>
+              </div>
+              <div className="a-stat">
+                {statOf(season.awards.pott)?.runs ?? 0} runs · {statOf(season.awards.pott)?.wickets ?? 0} wkts
+              </div>
+            </div>
+          </div>
+          <p className="small muted" style={{ marginTop: 12 }}>
+            Best batter has the most runs. Best bowler has the most wickets. Player of the Tournament adds runs,
+            wickets and player-of-the-match awards.
+          </p>
+        </div>
+      )}
+
+      {tab === 'records' && (
+        <div>
+          <div className="card">
+            <div className="section-title">Most runs</div>
+            <table className="pts records">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>Team</th>
+                  <th>Runs</th>
+                  <th>SR</th>
+                </tr>
+              </thead>
+              <tbody>
+                {byRuns.map((s, i) => (
+                  <tr key={s.playerId}>
+                    <td>{i + 1}</td>
+                    <td>{nameOf(s.playerId)}</td>
+                    <td className="tc-name">{names[s.teamId] ?? ''}</td>
+                    <td>
+                      <b>{s.runs}</b>
+                    </td>
+                    <td>{s.balls ? ((s.runs / s.balls) * 100).toFixed(1) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="card" style={{ marginTop: 12 }}>
+            <div className="section-title">Most wickets</div>
+            <table className="pts records">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>Team</th>
+                  <th>Wkts</th>
+                  <th>Econ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {byWickets.map((s, i) => (
+                  <tr key={s.playerId}>
+                    <td>{i + 1}</td>
+                    <td>{nameOf(s.playerId)}</td>
+                    <td className="tc-name">{names[s.teamId] ?? ''}</td>
+                    <td>
+                      <b>{s.wickets}</b>
+                    </td>
+                    <td>
+                      {s.ballsBowled ? ((s.runsConceded / s.ballsBowled) * 6).toFixed(2) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="card" style={{ marginTop: 12 }}>
+            <div className="section-title">Most sixes</div>
+            <div className="leader-list">
+              {bySixes.map((s, i) => (
+                <div className="leader-row" key={s.playerId}>
+                  <span className="lr-rank">{i + 1}</span>
+                  <span className="lr-name">{nameOf(s.playerId)}</span>
+                  <span className="lr-team">{names[s.teamId] ?? ''}</span>
+                  <span className="lr-val">{s.sixes}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="card" style={{ marginTop: 12 }}>
+            <div className="section-title">Best strike rate · 80 balls or more</div>
+            <div className="leader-list">
+              {bySR.map((s, i) => (
+                <div className="leader-row" key={s.playerId}>
+                  <span className="lr-rank">{i + 1}</span>
+                  <span className="lr-name">{nameOf(s.playerId)}</span>
+                  <span className="lr-team">{names[s.teamId] ?? ''}</span>
+                  <span className="lr-val">{((s.runs / s.balls) * 100).toFixed(1)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="card" style={{ marginTop: 12 }}>
+            <div className="section-title">Best economy · 60 balls or more</div>
+            <div className="leader-list">
+              {byEcon.map((s, i) => (
+                <div className="leader-row" key={s.playerId}>
+                  <span className="lr-rank">{i + 1}</span>
+                  <span className="lr-name">{nameOf(s.playerId)}</span>
+                  <span className="lr-team">{names[s.teamId] ?? ''}</span>
+                  <span className="lr-val">
+                    {((s.runsConceded / s.ballsBowled) * 6).toFixed(2)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="card" style={{ marginTop: 12 }}>
+            <div className="section-title">Team highs</div>
+            <div className="leader-list">
+              <div className="leader-row">
+                <span className="lr-name">Highest total</span>
+                <span className="lr-team">
+                  {names[highestScore.teamId]} · {highestScore.runs}/{highestScore.wickets}
+                </span>
+                <span className="lr-val">{oversText(highestScore.balls)} ov</span>
+              </div>
+              <div className="leader-row">
+                <span className="lr-name">Biggest win</span>
+                <span className="lr-team">
+                  {biggestWin.m.winner !== null ? names[biggestWin.m.winner] : '—'}
+                </span>
+                <span className="lr-val">{biggestWin.margin} runs</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {net?.role === 'guest' ? (
+        <div className="lobby-wait" style={{ marginTop: 14 }}>
+          <span className="dot" />
+          The host starts the next game
+        </div>
+      ) : (
+        <>
+          <button className="btn primary wide" style={{ marginTop: 14 }} onClick={onRematch}>
+            Same teams · new auction
+          </button>
+          <div className="row" style={{ marginTop: 10, gap: 10 }}>
+            <button className="btn ghost grow" onClick={onReplay}>
+              Replay this seed
+            </button>
+            <button className="btn gold-outline grow" onClick={onNewSeed}>
+              New seed
+            </button>
+          </div>
+          <button className="btn wide" style={{ marginTop: 10 }} onClick={onRestart}>
+            Start a new auction
+          </button>
+        </>
+      )}
+
+      <details className="history card" style={{ marginTop: 14 }}>
+        <summary>Auction results ({state.history.length} lots)</summary>
+        <div className="history-list" style={{ marginTop: 8 }}>
+          {state.history.map((h, i) => (
+            <div className="history-row" key={i}>
+              <span>
+                {i + 1}. {playerById(h.playerId).name}
+                {h.auto ? ' (auto-filled)' : ''}
+              </span>
+              <span className={h.teamId === null ? 'muted' : ''}>
+                {h.teamId === null ? 'Unsold' : `${names[h.teamId]} · ${cr(h.price)}`}
+              </span>
+            </div>
+          ))}
+        </div>
+      </details>
+
+      <div className="footer-note">Season seed: {season.seed}</div>
+
+      {openMatch && (
+        <Scorecard
+          match={openMatch}
+          teamNames={names}
+          teamColors={state.teams.map((t) => t.color)}
+          onClose={() => setOpenMatch(null)}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,206 @@
+export type Role = 'Batter' | 'Bowler' | 'All-rounder' | 'Wicketkeeper';
+export type AuctionMode = 'open' | 'sealed';
+export type PlayerPool = 'mixed' | 'current' | 'legends';
+export type Phase = 'setup' | 'auction' | 'squads' | 'season' | 'results';
+export type BotLevel = 'easy' | 'normal' | 'hard';
+
+export interface AuctionSet {
+  name: string;
+  from: number;
+  to: number;
+}
+
+export interface Lineup {
+  xi: string[];
+  impact: string | null;
+}
+export type Pitch = 'Flat deck' | 'Green top' | 'Dry turner' | 'Balanced';
+
+export interface Team {
+  name: string;
+  owner: string;
+  city: string;
+  venue: string;
+  pitch: Pitch;
+  color: string;
+  bot: boolean;
+}
+
+export interface PlayerBase {
+  name: string;
+  country: string;
+  role: Role;
+  battingHand: 'Right' | 'Left';
+  bowlingStyle: string;
+  basePrice: number;
+  batting: number;
+  bowling: number;
+  fielding: number;
+  t20: number;
+  odi: number;
+  test: number;
+}
+
+export interface Player extends PlayerBase {
+  id: string;
+}
+
+export interface LotRecord {
+  playerId: string;
+  teamId: number | null;
+  price: number;
+  round: number;
+  auto?: boolean;
+}
+
+export interface BattingRow {
+  playerId: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  out: boolean;
+}
+
+export interface BowlingRow {
+  playerId: string;
+  balls: number;
+  runs: number;
+  wickets: number;
+  maidens: number;
+}
+
+export interface Innings {
+  teamId: number;
+  runs: number;
+  wickets: number;
+  balls: number;
+  batting: BattingRow[];
+  bowling: BowlingRow[];
+}
+
+export type Stage = 'league' | 'final';
+
+/** One team's XI and ground for the season. */
+export interface SeasonTeam {
+  id: number;
+  name: string;
+  xi: string[];
+  impact?: string | null;
+  city: string;
+  venue: string;
+  pitch: Pitch;
+}
+
+/** One scheduled match, played later. */
+export interface Fixture {
+  id: string;
+  stage: Stage;
+  round: number;
+  home: number;
+  away: number;
+}
+
+export interface Match {
+  id: string;
+  stage: Stage;
+  round: number;
+  home: number;
+  away: number;
+  venue: string;
+  city: string;
+  pitch: Pitch;
+  innings: [Innings, Innings];
+  result: string;
+  winner: number | null;
+  tie: boolean;
+  potm: string;
+  /** True when a person played this match ball by ball. */
+  live?: boolean;
+}
+
+export interface TableRow {
+  teamId: number;
+  played: number;
+  won: number;
+  lost: number;
+  tied: number;
+  points: number;
+  runsFor: number;
+  ballsFor: number;
+  runsAgainst: number;
+  ballsAgainst: number;
+  nrr: number;
+}
+
+export interface PlayerSeasonStats {
+  playerId: string;
+  teamId: number;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  wickets: number;
+  ballsBowled: number;
+  runsConceded: number;
+  potm: number;
+}
+
+export interface Awards {
+  bestBatter: string;
+  bestBowler: string;
+  bestAllRounder: string;
+  pott: string;
+  orangeCap: string;
+  purpleCap: string;
+}
+
+export interface Season {
+  seed: string;
+  teams: SeasonTeam[];
+  /** Every scheduled match. The final appears after the league ends. */
+  fixtures: Fixture[];
+  /** Only the matches already played. */
+  matches: Match[];
+  table: TableRow[];
+  champion: number;
+  runnerUp: number;
+  awards: Awards;
+  stats: PlayerSeasonStats[];
+}
+
+export interface GameState {
+  v: number;
+  phase: Phase;
+  teams: Team[];
+  /** Who bids for each team in an online room: the host, a guest or a bot. */
+  controllers?: ('host' | 'guest' | 'bot')[];
+  purse: number;
+  maxSquad: number;
+  mode: AuctionMode;
+  showRatings: boolean;
+  pool: PlayerPool;
+  bidTimer: number;
+  botLevel: BotLevel;
+  playedCount: number;
+  seed: string;
+  order: number[];
+  lots: string[];
+  sets: AuctionSet[];
+  lotIndex: number;
+  lineups: (Lineup | null)[];
+  selecting: number;
+  purses: number[];
+  squads: string[][];
+  history: LotRecord[];
+  bid: number | null;
+  bidder: number | null;
+  passed: number[];
+  sealedBids: Record<number, number>;
+  revealed: boolean;
+  log: string[];
+  notices: string[];
+  muted: boolean;
+  season: Season | null;
+}
+

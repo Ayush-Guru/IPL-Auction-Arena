@@ -1,0 +1,127 @@
+let enabled = true;
+let ctx: AudioContext | null = null;
+
+export function setSoundEnabled(value: boolean) {
+  enabled = value;
+}
+
+function audio(): AudioContext | null {
+  if (!enabled) return null;
+  try {
+    if (!ctx) {
+      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return null;
+      ctx = new Ctor();
+    }
+    if (ctx.state === 'suspended') void ctx.resume();
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Browsers keep audio asleep until the first tap. Wake it on that tap, so the
+ * first lot already has sound.
+ */
+function unlock() {
+  const ac = audio();
+  if (ac && ac.state === 'suspended') void ac.resume();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', unlock, { once: true });
+  window.addEventListener('keydown', unlock, { once: true });
+}
+
+/** A short vibration on phones. It follows the mute switch, like the sound. */
+export function buzz(pattern: number | number[]) {
+  if (!enabled) return;
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    /* no vibration on this device */
+  }
+}
+
+/** A short musical note. */
+function note(freq: number, start: number, dur: number, gain: number, type: OscillatorType = 'sine') {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime + start;
+  const osc = ac.createOscillator();
+  const vol = ac.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  vol.gain.setValueAtTime(0.0001, t);
+  vol.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+  vol.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(vol).connect(ac.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+
+/** A soft noise burst, used for the gavel and the crowd. */
+function noise(start: number, dur: number, gain: number, lowpass: number) {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime + start;
+  const frames = Math.floor(ac.sampleRate * dur);
+  const buffer = ac.createBuffer(1, frames, ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < frames; i += 1) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / frames);
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buffer;
+  const filter = ac.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = lowpass;
+  const vol = ac.createGain();
+  vol.gain.value = gain;
+  src.connect(filter).connect(vol).connect(ac.destination);
+  src.start(t);
+}
+
+/** A new player comes to the block. */
+export function playLot() {
+  note(523, 0, 0.16, 0.05, 'triangle');
+  note(784, 0.1, 0.2, 0.05, 'triangle');
+}
+
+/** A team raises the bid. */
+export function playBid() {
+  note(1180, 0, 0.06, 0.035, 'square');
+}
+
+/** The clock runs low. */
+export function playTick() {
+  note(900, 0, 0.045, 0.028, 'square');
+}
+
+/** Another team took the top bid from you. */
+export function playOutbid() {
+  note(392, 0, 0.09, 0.05, 'triangle');
+  note(311, 0.09, 0.16, 0.05, 'triangle');
+}
+
+/** Hammer down, then a short cheer. */
+export function playSold() {
+  noise(0, 0.09, 0.28, 900);
+  note(180, 0, 0.14, 0.12, 'sine');
+  noise(0.16, 0.9, 0.16, 2600);
+  note(523, 0.2, 0.22, 0.06, 'triangle');
+  note(659, 0.34, 0.24, 0.06, 'triangle');
+  note(784, 0.48, 0.3, 0.06, 'triangle');
+}
+
+/** No takers. */
+export function playUnsold() {
+  note(330, 0, 0.18, 0.06, 'triangle');
+  note(247, 0.16, 0.26, 0.06, 'triangle');
+}
+
+/** The host jumps past a whole set. */
+export function playSkip() {
+  noise(0, 0.3, 0.12, 1600);
+}

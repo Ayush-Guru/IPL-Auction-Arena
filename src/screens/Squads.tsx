@@ -1,0 +1,420 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { GameState, Lineup } from '../types';
+import { cr } from '../lib/format';
+import { playerById } from '../lib/players';
+import { isBowlingOption, isOverseas, pickLineup, xiReport } from '../lib/squad';
+import { Crest } from '../components/Crest';
+import { Icon } from '../components/Icon';
+import { PlayerSketch } from '../components/PlayerSketch';
+import type { Net } from '../lib/room';
+import {
+  MAX_OVERSEAS_XI,
+  MIN_BOWLING_OPTIONS,
+  MIN_INDIAN_SQUAD,
+  PICK_SECONDS,
+  maxOverseasFor,
+} from '../lib/constants';
+import { shareSquadPoster } from '../lib/poster';
+
+export function Squads({
+  state,
+  onConfirm,
+  onStartSeason,
+  onRestart,
+  net,
+}: {
+  state: GameState;
+  onConfirm: (teamId: number, lineup: Lineup) => void;
+  onStartSeason: () => void;
+  onRestart: () => void;
+  net?: Net | null;
+}) {
+  if (net) {
+    return <OnlineSquads state={state} onConfirm={onConfirm} onStartSeason={onStartSeason} net={net} />;
+  }
+  if (state.selecting >= state.teams.length) {
+    return <LineupSummary state={state} onStartSeason={onStartSeason} onRestart={onRestart} />;
+  }
+  return (
+    <TeamPick key={state.selecting} state={state} teamId={state.selecting} onConfirm={onConfirm} />
+  );
+}
+
+function OnlineSquads({
+  state,
+  onConfirm,
+  onStartSeason,
+  net,
+}: {
+  state: GameState;
+  onConfirm: (teamId: number, lineup: Lineup) => void;
+  onStartSeason: () => void;
+  net: Net;
+}) {
+  const me = net.me >= 0 ? net.me : 0;
+  const lineup = state.lineups[me];
+  if (!lineup) {
+    return <TeamPick key={me} state={state} teamId={me} onConfirm={onConfirm} />;
+  }
+  const readyCount = state.teams.filter((t, i) => t.bot || Boolean(state.lineups[i])).length;
+  return (
+    <div>
+      <div className="hero" style={{ paddingTop: 0 }}>
+        <span className="pill gold">
+          {net.role === 'host' ? 'Host' : 'Player'} · Room {net.code}
+        </span>
+        <h2 style={{ marginTop: 10, fontSize: 24 }}>Your XI is ready</h2>
+        <p>
+          {state.teams[me].name}: 11 players plus one impact player. Bots pick their own best XI. Unclaimed teams
+          get the best XI when the host starts.
+        </p>
+      </div>
+
+      <div className="card">
+        <div className="section-title">
+          Teams ready · {readyCount}/{state.teams.length}
+        </div>
+        <div className="ready-list">
+          {state.teams.map((team, i) => {
+            const done = team.bot || Boolean(state.lineups[i]);
+            return (
+              <div className="ready-row" key={i}>
+                <Crest name={team.name} color={team.color} size={14} />
+                <span className="rr-name">{team.name}</span>
+                <span className={`rr-state ${done ? 'ok' : ''}`}>
+                  {team.bot ? 'Bot · auto' : done ? 'Ready' : 'Still picking'}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {net.role === 'host' ? (
+        <button className="btn primary wide" style={{ marginTop: 14 }} onClick={onStartSeason}>
+          Start the season
+        </button>
+      ) : (
+        <div className="lobby-wait" style={{ marginTop: 14 }}>
+          <span className="dot" />
+          Waiting for the host to start the season
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TeamPick({
+  state,
+  teamId,
+  onConfirm,
+}: {
+  state: GameState;
+  teamId: number;
+  onConfirm: (teamId: number, lineup: Lineup) => void;
+}) {
+  const team = state.teams[teamId];
+  const squad = state.squads[teamId];
+  const saved = state.lineups[teamId];
+  const best = useMemo(() => pickLineup(squad), [squad]);
+  const [xi, setXi] = useState<string[]>(saved?.xi ?? best.xi);
+  const [impact, setImpact] = useState<string | null>(saved?.impact ?? best.impact);
+  const [left, setLeft] = useState(PICK_SECONDS);
+  const finished = useRef(false);
+
+  const report = xiReport(xi);
+  const impactPlayer = impact ? playerById(impact) : null;
+  const impactOverseas = impactPlayer ? isOverseas(impactPlayer) : false;
+
+  const problems: string[] = [];
+  if (xi.length !== 11) problems.push(`Pick 11 players. You have ${xi.length}.`);
+  if (!impact) problems.push('Pick one impact player.');
+  if (report.keepers < 1) problems.push('Your XI needs a wicketkeeper.');
+  if (report.bowling < MIN_BOWLING_OPTIONS) {
+    problems.push(`Your XI needs ${MIN_BOWLING_OPTIONS} bowling options. You have ${report.bowling}.`);
+  }
+  if (report.overseas > MAX_OVERSEAS_XI) {
+    problems.push(`Your XI has ${report.overseas} overseas players. The limit is ${MAX_OVERSEAS_XI}.`);
+  }
+  if (impactOverseas && report.overseas >= MAX_OVERSEAS_XI) {
+    problems.push('An overseas impact player needs a spare overseas slot in the XI.');
+  }
+
+  const finish = (lineup: Lineup) => {
+    if (finished.current) return;
+    finished.current = true;
+    onConfirm(teamId, lineup);
+  };
+
+  useEffect(() => {
+    if (left <= 0) {
+      finish(problems.length === 0 ? { xi, impact } : best);
+      return;
+    }
+    const timer = setTimeout(() => setLeft((v) => v - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [left]);
+
+  const toggleXI = (id: string) => {
+    if (xi.includes(id)) {
+      setXi(xi.filter((x) => x !== id));
+      return;
+    }
+    if (xi.length >= 11) return;
+    if (impact === id) setImpact(null);
+    setXi([...xi, id]);
+  };
+
+  const toggleImpact = (id: string) => {
+    if (impact === id) {
+      setImpact(null);
+      return;
+    }
+    if (xi.includes(id)) setXi(xi.filter((x) => x !== id));
+    setImpact(id);
+  };
+
+  const mm = Math.floor(left / 60);
+  const ss = String(left % 60).padStart(2, '0');
+
+  return (
+    <div>
+      <div className="hero" style={{ paddingTop: 0 }}>
+        <span className="pill gold">
+          Team {teamId + 1} of {state.teams.length}
+        </span>
+        <div className="team-head">
+          <Crest name={team.name} color={team.color} size={38} />
+          <h2 style={{ fontSize: 24 }}>{team.name}</h2>
+        </div>
+        <p>
+          {team.owner ? `Owner: ${team.owner} · ` : ''}
+          {team.city} · {squad.length} players · {cr(state.purses[teamId])} left
+        </p>
+      </div>
+
+      <div className="pick-clock">
+        <div>
+          <div className="clock-label">Time to pick</div>
+          <div className="clock">
+            {mm}:{ss}
+          </div>
+        </div>
+        <div className="clock-bar">
+          <span style={{ width: `${Math.max(0, (left / PICK_SECONDS) * 100)}%` }} />
+        </div>
+      </div>
+
+      <div className="pick-rules">
+        <span className={xi.length === 11 ? 'flag ok' : 'flag'}>XI {xi.length}/11</span>
+        <span className={report.keepers >= 1 ? 'flag ok' : 'flag bad'}>Keeper {report.keepers}</span>
+        <span className={report.bowling >= MIN_BOWLING_OPTIONS ? 'flag ok' : 'flag bad'}>
+          Bowling {report.bowling}/{MIN_BOWLING_OPTIONS}
+        </span>
+        <span className={report.overseas <= MAX_OVERSEAS_XI ? 'flag ok' : 'flag bad'}>
+          Overseas {report.overseas}/{MAX_OVERSEAS_XI}
+        </span>
+        <span className={impact ? 'flag ok' : 'flag bad'}>Impact {impact ? 'set' : '—'}</span>
+      </div>
+
+      <p className="tiny muted" style={{ marginBottom: 10 }}>
+        Tap XI to add a player to your eleven. Tap IMP for your impact player. You can pick XI for both batting
+        first and bowling first. The toss decides who bats first.
+      </p>
+
+      <div className="pick-list">
+        {squad.map((id) => {
+          const p = playerById(id);
+          const inXI = xi.includes(id);
+          const isImp = impact === id;
+          return (
+            <div className={`pick-row ${inXI || isImp ? 'picked' : ''}`} key={id}>
+              <PlayerSketch player={p} size={34} />
+              <div className="pick-info">
+                <div className="nm">
+                  {p.name}
+                  {inXI ? <span className="tag gold">XI</span> : null}
+                  {isImp ? <span className="tag green">IMPACT</span> : null}
+                </div>
+                <div className="tiny muted pick-meta">
+                  {p.role} · {isOverseas(p) ? p.country : 'India'} · T20 {p.t20}
+                </div>
+              </div>
+              <button
+                className={`btn small ${inXI ? 'primary' : 'ghost'}`}
+                disabled={!inXI && xi.length >= 11}
+                onClick={() => toggleXI(id)}
+              >
+                XI
+              </button>
+              <button
+                className={`btn small ${isImp ? 'green' : 'ghost'}`}
+                onClick={() => toggleImpact(id)}
+              >
+                IMP
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {problems.length > 0 && <div className="warn">{problems[0]}</div>}
+
+      <div className="row" style={{ marginTop: 12, gap: 10 }}>
+        <button
+          className="btn ghost grow"
+          onClick={() => {
+            setXi(best.xi);
+            setImpact(best.impact);
+          }}
+        >
+          Best XI
+        </button>
+        <button
+          className="btn primary grow"
+          disabled={problems.length > 0}
+          onClick={() => finish({ xi, impact })}
+        >
+          Confirm XI + impact
+        </button>
+      </div>
+      <div className="footer-note">
+        Every team gets {PICK_SECONDS / 60} minutes. When the clock hits zero the best XI is taken.
+      </div>
+    </div>
+  );
+}
+
+function LineupSummary({
+  state,
+  onStartSeason,
+  onRestart,
+}: {
+  state: GameState;
+  onStartSeason: () => void;
+  onRestart: () => void;
+}) {
+  const [shareNote, setShareNote] = useState<Record<number, string>>({});
+  const overseasCap = maxOverseasFor(state.maxSquad);
+
+  const share = async (teamId: number) => {
+    const team = state.teams[teamId];
+    const lineup = state.lineups[teamId] ?? pickLineup(state.squads[teamId]);
+    const squad = state.squads[teamId].map(playerById);
+    const xiSet = new Set([...lineup.xi, lineup.impact ?? '']);
+    const res = await shareSquadPoster({
+      team: team.name,
+      owner: team.owner,
+      city: team.city,
+      color: team.color,
+      seed: state.seed,
+      size: squad.length,
+      spent: Math.round((state.purse - state.purses[teamId]) * 100) / 100,
+      purse: state.purses[teamId],
+      overseas: squad.filter(isOverseas).length,
+      xi: lineup.xi.map((id) => ({
+        name: playerById(id).name,
+        role: playerById(id).role,
+        country: playerById(id).country,
+      })),
+      impact: lineup.impact ? playerById(lineup.impact).name : null,
+      squad: squad
+        .filter((p) => !xiSet.has(p.id))
+        .map((p) => ({ name: p.name, role: p.role })),
+    });
+    setShareNote((prev) => ({
+      ...prev,
+      [teamId]: res === 'shared' ? 'Shared' : res === 'saved' ? 'Card saved' : 'Could not make the card',
+    }));
+    setTimeout(() => setShareNote((prev) => ({ ...prev, [teamId]: '' })), 2600);
+  };
+
+  return (
+    <div>
+      <div className="hero" style={{ paddingTop: 0 }}>
+        <span className="pill gold">All teams are ready</span>
+        <h2 style={{ marginTop: 10, fontSize: 24 }}>XIs and impact players</h2>
+        <p>These teams are final. The season starts with a simulated toss in every match.</p>
+      </div>
+
+      {state.notices.length > 0 && (
+        <details className="history card" style={{ marginBottom: 12 }}>
+          <summary>Auto-fill notice ({state.notices.length})</summary>
+          <ul className="notice-list" style={{ marginTop: 8 }}>
+            {state.notices.map((n, i) => (
+              <li key={i}>{n}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {state.teams.map((team, i) => {
+        const lineup = state.lineups[i] ?? pickLineup(state.squads[i]);
+        return (
+          <div className="card squad-card" key={i}>
+            <div className="squad-head">
+              <div className="squad-id">
+                <Crest name={team.name} color={team.color} size={26} />
+                <div>
+                  <h3>{team.name}</h3>
+                  <div className="tiny muted">
+                    {team.owner ? `Owner: ${team.owner}` : 'No owner set'} · {team.city}
+                  </div>
+                </div>
+              </div>
+              <div className="squad-head-actions">
+                <span className="pill gold">{state.squads[i].length} players</span>
+                <button className="btn small ghost" onClick={() => share(i)}>
+                  <Icon name="share" size={13} />
+                  {shareNote[i] || 'Share'}
+                </button>
+              </div>
+            </div>
+            <div className="squad-table">
+              {lineup.xi.map((id, idx) => {
+                const p = playerById(id);
+                return (
+                  <div className="sq-row" key={id}>
+                    <span className="rk">{idx + 1}</span>
+                    <PlayerSketch player={p} size={24} />
+                    <span className="nm">
+                      {p.name} <span className="role">{p.role}</span>
+                    </span>
+                    <span className="role">{isOverseas(p) ? p.country : 'India'}</span>
+                    <span className="val">{p.t20}</span>
+                  </div>
+                );
+              })}
+            </div>
+            {lineup.impact && (
+              <div className="impact-line">
+                <span className="tag green">IMPACT</span>
+                {playerById(lineup.impact).name}
+                <span className="muted tiny">
+                  {' '}
+                  · {playerById(lineup.impact).role} · T20 {playerById(lineup.impact).t20}
+                </span>
+              </div>
+            )}
+            <div className="tiny muted" style={{ marginTop: 6 }}>
+              Squad: {state.squads[i].map(playerById).filter((p) => !isOverseas(p)).length} Indian ·{' '}
+              {state.squads[i].map(playerById).filter(isOverseas).length}/{overseasCap} overseas ·{' '}
+              {state.squads[i].map(playerById).filter(isBowlingOption).length} bowling options
+            </div>
+          </div>
+        );
+      })}
+
+      <button className="btn primary wide" style={{ marginTop: 14 }} onClick={onStartSeason}>
+        Start the season
+      </button>
+      <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={onRestart}>
+        Start a new auction
+      </button>
+      <div className="footer-note">
+        Squad rule: {MIN_INDIAN_SQUAD} or more Indian players and at most {overseasCap} overseas players in a{' '}
+        {state.maxSquad}-player squad.
+      </div>
+    </div>
+  );
+}
