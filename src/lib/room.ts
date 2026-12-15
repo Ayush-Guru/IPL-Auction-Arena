@@ -403,6 +403,10 @@ export function joinRoom(
   const peer = makePeer();
   let conn: DataConnection | null = null;
   let version = 0;
+  let stopped = false;
+  let joined = false;
+  let joinTimer: ReturnType<typeof setTimeout> | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
   const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
 
   const room: GuestRoom = {
@@ -415,14 +419,26 @@ export function joinRoom(
       if (conn?.open) conn.send(JSON.stringify({ t: 'pick', team }));
     },
     leave: () => {
-      stopped = true;
-      conn?.close();
-      peer.destroy();
+      stop();
     },
   };
 
   let tries = 0;
-  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    if (joinTimer) clearTimeout(joinTimer);
+    if (retryTimer) clearTimeout(retryTimer);
+    conn?.close();
+    peer.destroy();
+  };
+  const fail = (message: string) => {
+    if (stopped) return;
+    stop();
+    handlers.onError(message);
+  };
+  // PeerJS can stay silent forever if signaling, ICE or the first lobby message stalls.
+  joinTimer = setTimeout(() => fail('Connection timed out. Keep the host room open, check the code, then try again. If it still fails, try another network.'), 20000);
 
   const connect = () => {
     if (stopped) return;
@@ -449,6 +465,8 @@ export function joinRoom(
         return;
       }
       if (msg.t === 'lobby' && msg.lobby) {
+        joined = true;
+        if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
         handlers.onLobby(msg.lobby);
       }
       if (msg.t === 'state' && msg.state) {
@@ -462,16 +480,24 @@ export function joinRoom(
       tries += 1;
       handlers.onStatus?.('reconnecting');
       if (tries <= 6) {
-        setTimeout(connect, 1600);
+        retryTimer = setTimeout(connect, 1600);
         return;
       }
-      handlers.onClose();
+      if (joined) { stop(); handlers.onClose(); }
+      else fail('Could not connect to the host. Keep their room open and try again.');
+    });
+    link.on('error', () => {
+      if (!stopped && !joined) fail('Could not connect to the host. Keep their room open and try again, or switch networks.');
     });
   };
 
   peer.on('open', connect);
 
-  peer.on('error', (err) => handlers.onError(errText(err)));
+  peer.on('error', (err) => {
+    if (stopped) return;
+    if (!joined) fail(errText(err));
+    else handlers.onError(errText(err));
+  });
 
   return room;
 }

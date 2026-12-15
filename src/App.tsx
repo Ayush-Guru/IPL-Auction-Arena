@@ -269,6 +269,8 @@ export default function App() {
       setRoomMsg('A room code has 4 letters or digits.');
       return;
     }
+    guestRef.current?.leave();
+    guestRef.current = null;
     setBusy(true);
     setRoomMsg('');
     const room = joinRoom(clean, name, {
@@ -292,6 +294,7 @@ export default function App() {
       },
       onStatus: (status) => setReconnecting(status === 'reconnecting'),
       onClose: () => {
+        setBusy(false);
         setReconnecting(false);
         setRoomMsg('Connection lost. Rejoin the room with the same name and code.');
         setNet(null);

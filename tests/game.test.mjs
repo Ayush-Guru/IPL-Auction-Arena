@@ -813,6 +813,26 @@ test('invited guest picks a free team, receives state only after claiming it, an
   rejoined.leave(); late.leave(); host.close();
 });
 
+test('stalled joins stop and can be retried instead of staying on Joining forever', async (t) => {
+  const { EventEmitter } = await import('node:events');
+  const { joinRoom } = await vite.ssrLoadModule('/src/lib/room.ts');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  class SilentPeer extends EventEmitter {
+    destroy() { this.destroyed = true; }
+  }
+  const peer = new SilentPeer();
+  const errors = [];
+  const room = joinRoom('ABCD', 'Friend', {onLobby:()=>assert.fail(),onState:()=>assert.fail(),onError:m=>errors.push(m),onDeny:()=>assert.fail(),onClose:()=>assert.fail()}, () => peer);
+  t.mock.timers.tick(19999);
+  assert.equal(errors.length, 0);
+  t.mock.timers.tick(1);
+  assert.match(errors[0], /timed out/i);
+  assert.equal(peer.destroyed, true);
+  room.leave();
+  peer.emit('error', {type:'network'});
+  assert.equal(errors.length, 1);
+});
+
 test('impact substitutes enter at innings break and affect the second innings in simulation and live play', async () => {
   const live = await vite.ssrLoadModule('/src/lib/live.ts');
   const get = n => players.PLAYERS.find(p => p.name === n).id;
