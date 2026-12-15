@@ -253,8 +253,8 @@ export function Setup({
       {step === 'name' && (
         <div className="card onboard">
           <div className="onboard-kicker"><span className="eyebrow">Step 1 of 3</span><span className="entry-tag">YOUR AUCTION JOURNEY STARTS HERE</span></div>
-          <h2 className="onboard-title">Who is bidding<span className="setup-accent">?</span></h2>
-          <p className="small muted">Your name shows in the auction room and on the team sheet.</p>
+          <h2 className="onboard-title">{initialCode ? 'Join your friend’s room' : 'Who is bidding'}<span className="setup-accent">{initialCode ? '' : '?'}</span></h2>
+          <p className="small muted">{initialCode ? `Room ${initialCode} · Enter your name, join, then pick a free team.` : 'Your name shows in the auction room and on the team sheet.'}</p>
           <input
             className="name-input"
             type="text"
@@ -268,12 +268,12 @@ export function Setup({
               if (e.key === 'Enter' && named) goTeam();
             }}
           />
-          <button className="btn primary wide setup-action" disabled={!named} onClick={goTeam}>
-            <span className="action-copy"><strong>Continue</strong><small aria-hidden="true">NEXT UP · CHOOSE YOUR TEAM</small></span><ActionArrow />
+          <button className="btn primary wide setup-action" disabled={!named || (Boolean(initialCode) && (busy || !codeReady))} onClick={initialCode ? join : goTeam}>
+            <span className="action-copy"><strong>{initialCode ? (busy ? 'Joining…' : 'Join room') : 'Continue'}</strong><small aria-hidden="true">NEXT UP · CHOOSE YOUR TEAM</small></span><ActionArrow />
           </button>
 
           <div className="divider">
-            <span>or join a friend's room</span>
+            <span>{initialCode ? 'Room code' : "or join a friend's room"}</span>
           </div>
 
           <div className="join-row">
@@ -293,7 +293,7 @@ export function Setup({
               <span>{busy ? 'Joining…' : 'Join'}</span><ActionArrow />
             </button>
           </div>
-          {!named && <p className="tiny muted" style={{ marginTop: 8 }}>Enter your name first. Then the host lets you pick a free team.</p>}
+          {!named && <p className="tiny muted" style={{ marginTop: 8 }}>Enter your name first, then join to pick a free team.</p>}
           {joinError && (
             <div className="error" style={{ marginTop: 10 }}>
               {joinError}

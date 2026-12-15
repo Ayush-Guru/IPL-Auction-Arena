@@ -135,6 +135,7 @@ export function createHost(
     onError: (msg: string) => void;
   },
   session?: { code?: string; state?: GameState | null; seats?: { team: number; name: string }[] },
+  makePeer: (id?: string) => Peer = (id) => new Peer(id!, { debug: 0 }),
 ): Promise<HostRoom> {
   return new Promise((resolve, reject) => {
     let attempt = 0;
@@ -143,7 +144,7 @@ export function createHost(
     const attemptCreate = () => {
       // A host reload keeps the room code. If the old peer still holds it, wait and retry.
       const code = wanted && attempt <= 4 ? wanted : makeCode();
-      const peer = new Peer(PREFIX + code, { debug: 0 });
+      const peer = makePeer(PREFIX + code);
       const conns = new Map<string, DataConnection>();
       const names = new Map<string, string>();
       const claims = new Map<string, { team: number; name: string }>();
@@ -182,7 +183,7 @@ export function createHost(
       };
 
       const sendState = (conn: DataConnection) => {
-        if (!current || !conn.open) return;
+        if (!current || !conn.open || !claims.has(conn.peer)) return;
         conn.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(current, claims.get(conn.peer)?.team) }));
       };
 
@@ -191,7 +192,7 @@ export function createHost(
         current = s;
         version++;
         conns.forEach((c) => {
-          if (c.open) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(s, claims.get(c.peer)?.team) }));
+          if (c.open && claims.has(c.peer)) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(s, claims.get(c.peer)?.team) }));
         });
       };
 
@@ -216,11 +217,6 @@ export function createHost(
 
       peer.on('connection', (conn) => {
         conn.on('open', () => {
-          if (freeTeam() < 0) {
-            conn.send(JSON.stringify({ t: 'full' }));
-            setTimeout(() => conn.close(), 300);
-            return;
-          }
           conns.set(conn.peer, conn);
           conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
           sendState(conn);
@@ -252,6 +248,11 @@ export function createHost(
               }
             }
             conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
+            if (current && !claims.has(conn.peer)) {
+              conn.send(JSON.stringify({ t: 'deny', reason: 'The auction has already started. Ask the host to start a new room and wait until you pick a team.', lobby: lobbyFor(conn.peer) }));
+            } else if (!current && freeTeam() < 0 && !claims.has(conn.peer)) {
+              conn.send(JSON.stringify({ t: 'deny', reason: 'Every team is taken. Ask the host to make room for you.', lobby: lobbyFor(conn.peer) }));
+            }
             sendState(conn); // resend private seat data after reclaiming a seat
             pushLobby();
             return;
@@ -308,7 +309,7 @@ export function createHost(
             version++;
             handlers.onState(next);
             conns.forEach((c) => {
-              if (c.open) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(next, claims.get(c.peer)?.team) }));
+              if (c.open && claims.has(c.peer)) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(next, claims.get(c.peer)?.team) }));
             });
             return;
           }
@@ -320,7 +321,7 @@ export function createHost(
             version++;
             handlers.onState(next);
             conns.forEach((c) => {
-              if (c.open) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(next, claims.get(c.peer)?.team) }));
+              if (c.open && claims.has(c.peer)) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(next, claims.get(c.peer)?.team) }));
             });
             return;
           }
@@ -351,7 +352,7 @@ export function createHost(
           handlers.onState(merged);
           handlers.onLobby(lobbyFor(''));
           conns.forEach((c) => {
-            if (c.open) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(merged, claims.get(c.peer)?.team) }));
+            if (c.open && claims.has(c.peer)) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(merged, claims.get(c.peer)?.team) }));
           });
         });
 
@@ -395,8 +396,9 @@ export function joinRoom(
     onClose: () => void;
     onStatus?: (status: 'connected' | 'reconnecting') => void;
   },
+  makePeer: () => Peer = () => new Peer({ debug: 0 }),
 ): GuestRoom {
-  const peer = new Peer({ debug: 0 });
+  const peer = makePeer();
   let conn: DataConnection | null = null;
   let version = 0;
   const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);

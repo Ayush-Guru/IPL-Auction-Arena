@@ -764,3 +764,45 @@ test('saved legacy GOATED auction fills from its original card roster after the 
   assert.ok(state.squads.flat().every(id=>!id.endsWith('-ipl')));
   assert.ok(state.squads.every(ids=>squad.squadNeeds(ids).length===0));
 });
+
+test('invited guest picks a free team, receives state only after claiming it, and can reconnect', async () => {
+  const { EventEmitter } = await import('node:events');
+  const { createHost, joinRoom } = await vite.ssrLoadModule('/src/lib/room.ts');
+  const peers = new Map(); let seq = 0;
+  class Link extends EventEmitter {
+    constructor(peer) { super(); this.peer = peer; this.open = false; }
+    send(data) { queueMicrotask(() => this.other.emit('data', data)); }
+    close() { if (!this.open) return; this.open = this.other.open = false; this.emit('close'); this.other.emit('close'); }
+  }
+  class FakePeer extends EventEmitter {
+    constructor(id) { super(); this.id = id || `guest-${++seq}`; peers.set(this.id, this); queueMicrotask(() => this.emit('open', this.id)); }
+    connect(id) {
+      const host = peers.get(id); assert.ok(host);
+      const local = new Link(id), remote = new Link(this.id); local.other = remote; remote.other = local;
+      queueMicrotask(() => { host.emit('connection', remote); local.open = remote.open = true; remote.emit('open'); local.emit('open'); });
+      return local;
+    }
+    destroy() { peers.delete(this.id); }
+  }
+  const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+  let hostLobby, lobby, incoming = [], denied = [];
+  const host = await createHost([{name:'Mumbai',color:'#111'}, {name:'Chennai',color:'#222'}], {hostTeam:0,hostName:'Host',onLobby:l => hostLobby=l,onState:()=>{},onError:m=>assert.fail(m)}, undefined, id => new FakePeer(id));
+  const handlers = {onLobby:l=>lobby=l,onState:s=>incoming.push(s),onError:m=>assert.fail(m),onDeny:m=>denied.push(m),onClose:()=>{}};
+  const guest = joinRoom(host.code, 'Friend', handlers, () => new FakePeer());
+  await tick();
+  assert.equal(lobby.me, null); assert.equal(lobby.teams[1].player, null); assert.equal(hostLobby.pending, 1);
+  guest.pick(1); await tick();
+  assert.equal(lobby.me, 1); assert.equal(hostLobby.pending, 0); assert.deepEqual(host.seats(), [{team:1,name:'Friend'}]);
+  const state = auction.createGame({ teams:[teams.emptyTeam(0),teams.emptyTeam(1)],purse:120,maxSquad:12,mode:'draft',pool:'goated',showRatings:true,bidTimer:10 });
+  host.broadcast(state); await tick(); assert.equal(incoming.length,1);
+  // A late unclaimed guest must never see the current game as though they own a team.
+  let lateLobby, lateStates = [], lateDenials = [];
+  const late = joinRoom(host.code, 'Late', {...handlers,onLobby:l=>lateLobby=l,onState:s=>lateStates.push(s),onDeny:m=>lateDenials.push(m)}, () => new FakePeer());
+  await tick(); assert.equal(lateLobby.me,null); assert.equal(lateStates.length,0); assert.match(lateDenials[0],/already started/i);
+  late.pick(1); await tick(); assert.equal(lateStates.length,0);
+  guest.leave(); await tick();
+  let reclaimedLobby, reclaimedStates = [];
+  const rejoined = joinRoom(host.code, 'Friend', {...handlers,onLobby:l=>reclaimedLobby=l,onState:s=>reclaimedStates.push(s)}, () => new FakePeer());
+  await tick(); assert.equal(reclaimedLobby.me,1); assert.equal(reclaimedStates.length,1);
+  rejoined.leave(); late.leave(); host.close();
+});

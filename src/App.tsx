@@ -101,7 +101,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem(GUIDE_KEY)) setGuide(true);
+      if (!hashCode() && !localStorage.getItem(GUIDE_KEY)) setGuide(true);
     } catch {
       /* storage blocked */
     }
@@ -303,12 +303,6 @@ export default function App() {
     guestRef.current = room;
   };
 
-  useEffect(() => {
-    const code = hashCode();
-    if (code && savedName().trim().length >= 2) joinGame(code, savedName());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const cancelHost = () => {
     clearRoomSession();
     hostRef.current?.close();
@@ -329,7 +323,7 @@ export default function App() {
     setSeatBots((prev) => ({ ...prev, [team]: !seatBot(team) }));
 
   const startHosted = () => {
-    if (!pendingOpts || !hostRef.current) return;
+    if (!pendingOpts || !hostRef.current || (lobby?.pending ?? 0) > 0) return;
     const claimed = new Map(hostRef.current.seats().map((s) => [s.team, s.name]));
     const name = net?.name || savedName() || 'Host';
     // Every team gets exactly one controller, so no team is left without a bidder.
@@ -560,8 +554,8 @@ export default function App() {
               ))}
             </div>
             <p className="small muted">
-              Friends open the link, enter their name and pick a free team. {waitingCount - 1} player
-              {waitingCount - 1 === 1 ? '' : 's'} joined.
+              Keep this screen open. Friends open the link, enter their name, tap Join room and pick a free team. Start only after they have picked. {Math.max(0, waitingCount - 1)} player
+              {Math.max(0, waitingCount - 1) === 1 ? '' : 's'} joined.
             </p>
             <button className="btn ghost wide" style={{ marginTop: 6 }} onClick={copyInvite}>
               {copied ? 'Invite copied' : 'Copy invite link'}
