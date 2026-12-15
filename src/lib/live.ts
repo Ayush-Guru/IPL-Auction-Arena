@@ -199,8 +199,7 @@ function setupInnings(n: LiveState, index: 0 | 1): void {
   n.bowlTeam = bowlTeam;
 
   const batsmen: Player[] = effectiveXI(teamOf(n, batTeam))
-    .map(playerById)
-    .sort((a, b) => b.batting * 0.6 + b.t20 * 0.4 - (a.batting * 0.6 + a.t20 * 0.4));
+    .map(playerById);
   const fielders: Player[] = effectiveXI(teamOf(n, bowlTeam)).map(playerById);
   const fieldAvg = fielders.reduce((sum, p) => sum + p.fielding, 0) / Math.max(1, fielders.length);
   const attack = [...fielders].sort((a, b) => bowlScore(b) - bowlScore(a)).slice(0, 6);

@@ -1,0 +1,48 @@
+import career from '../data/ipl-career.json';
+import type { PlayerBase } from '../types';
+
+export interface IplCareer {
+  batBalls: number;
+  runs: number;
+  outs: number;
+  bowlBalls: number;
+  conceded: number;
+  wickets: number;
+}
+
+const stats = career as Record<string, IplCareer>;
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+export function iplCareer(name: string): IplCareer | undefined {
+  return stats[name];
+}
+
+/**
+ * Game estimates, not official ratings: blend the existing T20 game baseline
+ * with IPL career strike rate/average or economy/strike rate. Sample weighting
+ * keeps a handful of deliveries from overruling an established estimate.
+ */
+export function t20Ratings(player: PlayerBase): PlayerBase {
+  const s = iplCareer(player.name);
+  if (!s) return player;
+  let batting = player.batting;
+  let bowling = player.bowling;
+  if (s.batBalls >= 60) {
+    const strikeRate = s.runs * 100 / s.batBalls;
+    const average = s.runs / Math.max(1, s.outs);
+    const iplScore = clamp(65 + (strikeRate - 115) * 0.20 + (average - 22) * 0.35, 30, 98);
+    const weight = Math.min(0.7, s.batBalls / 1200 * 0.7);
+    batting = Math.round(player.batting * (1 - weight) + iplScore * weight);
+  }
+  if (s.bowlBalls >= 120) {
+    const economy = s.conceded * 6 / s.bowlBalls;
+    const strikeRate = s.bowlBalls / Math.max(1, s.wickets);
+    const iplScore = clamp(77 + (8.5 - economy) * 3 + (22 - strikeRate) * 0.65, 25, 98);
+    const weight = Math.min(0.7, s.bowlBalls / 1200 * 0.7);
+    bowling = Math.round(player.bowling * (1 - weight) + iplScore * weight);
+  }
+  const batWeight = player.role === 'Bowler' ? 0.15 : player.role === 'All-rounder' ? 0.55 : 0.9;
+  const change = (batting - player.batting) * batWeight + (bowling - player.bowling) * (1 - batWeight);
+  const t20 = Math.round(clamp(player.t20 + change, 1, 99));
+  return { ...player, batting, bowling, t20 };
+}

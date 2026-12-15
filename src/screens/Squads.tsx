@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameState, Lineup } from '../types';
 import { cr } from '../lib/format';
 import { playerById } from '../lib/players';
-import { isBowlingOption, isOverseas, pickLineup, xiReport } from '../lib/squad';
+import { isBowlingOption, isOverseas, pickLineup, squadStats } from '../lib/squad';
 import { Crest } from '../components/Crest';
 import { Icon } from '../components/Icon';
 import { PlayerSketch } from '../components/PlayerSketch';
+import { PlayerFace } from '../components/PlayerFace';
 import type { Net } from '../lib/room';
 import {
   MAX_OVERSEAS_XI,
@@ -122,7 +123,7 @@ function TeamPick({
   const [left, setLeft] = useState(PICK_SECONDS);
   const finished = useRef(false);
 
-  const report = xiReport(xi);
+  const report = squadStats(xi);
   const impactPlayer = impact ? playerById(impact) : null;
   const impactOverseas = impactPlayer ? isOverseas(impactPlayer) : false;
 
@@ -174,6 +175,14 @@ function TeamPick({
     setImpact(id);
   };
 
+  const moveBatter = (index: number, direction: -1 | 1) => {
+    const next = [...xi];
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setXi(next);
+  };
+
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, '0');
 
@@ -218,8 +227,7 @@ function TeamPick({
       </div>
 
       <p className="tiny muted" style={{ marginBottom: 10 }}>
-        Tap XI to add a player to your eleven. Tap IMP for your impact player. You can pick XI for both batting
-        first and bowling first. The toss decides who bats first.
+        Pick your XI and impact player below, then set your batting order. Matches are simulated automatically.
       </p>
 
       <div className="pick-list">
@@ -229,7 +237,7 @@ function TeamPick({
           const isImp = impact === id;
           return (
             <div className={`pick-row ${inXI || isImp ? 'picked' : ''}`} key={id}>
-              <PlayerSketch player={p} size={34} />
+              <PlayerFace player={p} size={40} />
               <div className="pick-info">
                 <div className="nm">
                   {p.name}
@@ -257,6 +265,26 @@ function TeamPick({
           );
         })}
       </div>
+
+      <section className="batting-order" aria-label="Batting order">
+        <div className="batting-order-head">
+          <div><span className="order-eyebrow">YOUR GAME PLAN</span><h3>Set your batting order</h3></div>
+          <span className="order-count">{xi.length} PLAYERS</span>
+        </div>
+        <p className="tiny muted">The top two open. Use the arrows to move players; your impact player replaces a player in the same role during simulation.</p>
+        <div className="batting-order-list">
+          {xi.map((id, index) => {
+            const player = playerById(id);
+            return <div className="batting-order-row" key={id}>
+              <span className="batting-position">{String(index + 1).padStart(2, '0')}</span>
+              <PlayerFace player={player} size={34} />
+              <span className="batting-player"><b>{player.name}</b><small>{index < 2 ? 'OPENER' : player.role.toUpperCase()}</small></span>
+              <button className="order-arrow" aria-label={`Move ${player.name} up`} disabled={index === 0} onClick={() => moveBatter(index, -1)}>↑</button>
+              <button className="order-arrow" aria-label={`Move ${player.name} down`} disabled={index === xi.length - 1} onClick={() => moveBatter(index, 1)}>↓</button>
+            </div>;
+          })}
+        </div>
+      </section>
 
       {problems.length > 0 && <div className="warn">{problems[0]}</div>}
 

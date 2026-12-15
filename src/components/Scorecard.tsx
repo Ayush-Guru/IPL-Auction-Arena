@@ -42,6 +42,7 @@ function InningsBlock({ inn, teamName, color }: { inn: Innings; teamName: string
           ))}
         </tbody>
       </table>
+      {inn.extras !== undefined && <div className="scorecard-extras">Extras <b>{inn.extras}</b> <span className="muted">(wides {inn.extras})</span></div>}
       <table className="sc">
         <thead>
           <tr>

@@ -7,7 +7,6 @@ import {
   MAX_OVERSEAS_SQUAD,
   MIN_BOWLING_OPTIONS,
   MIN_INDIAN_SQUAD,
-  MIN_INDIAN_XI,
   MIN_SQUAD,
   RESERVE,
   maxOverseasFor,
@@ -401,7 +400,7 @@ function finalizeSquads(n: GameState) {
     .sort((a, b) => a.basePrice - b.basePrice || b.t20 - a.t20);
 
   n.notices = [
-    'Auction complete. Every team below 11 players was auto-filled from the unsold pool at base price.',
+    'Auction complete. Short squads were auto-filled from the unsold pool at base price.',
     'A keeper and five bowling options were added where a squad was short of a legal XI.',
   ];
 
@@ -409,18 +408,19 @@ function finalizeSquads(n: GameState) {
     let guard = 0;
     while (guard < 40) {
       guard += 1;
-      const need = squadNeed(n.squads[t]);
+      const indianShort = n.squads[t].map(playerById).filter((p) => !isOverseas(p)).length < MIN_INDIAN_SQUAD;
+      const need = squadNeed(n.squads[t]) ?? (indianShort ? 'indian' : null);
       if (!need) break;
       const wantKeeper = need === 'keeper';
       const wantBowl = need === 'bowling';
       const isRole = wantKeeper || wantBowl;
       const roleMatch = (p: Player) =>
         (!wantKeeper || p.role === 'Wicketkeeper') &&
-        (!wantBowl || p.role === 'Bowler' || p.role === 'All-rounder');
-      const squadNow = n.squads[t].map(playerById);
-      const indianShort = squadNow.filter((p) => !isOverseas(p)).length < MIN_INDIAN_XI;
+        (!wantBowl || p.role === 'Bowler' || p.role === 'All-rounder') &&
+        (need !== 'indian' || !isOverseas(p));
+      const mustBeIndian = need === 'indian' || indianShort;
       const sortPick = (a: Player, b: Player) => {
-        if (indianShort && isOverseas(a) !== isOverseas(b)) return isOverseas(a) ? 1 : -1;
+        if (mustBeIndian && isOverseas(a) !== isOverseas(b)) return isOverseas(a) ? 1 : -1;
         return a.basePrice - b.basePrice || a.t20 - b.t20;
       };
 
@@ -432,9 +432,10 @@ function finalizeSquads(n: GameState) {
         swap = true;
       }
       if (!target) break;
-      if (!isRole && n.squads[t].length >= n.maxSquad) break;
+      if (!isRole && need !== 'indian' && n.squads[t].length >= n.maxSquad) break;
+      if (need === 'indian' && n.squads[t].length >= n.maxSquad) swap = true;
       if (isRole && n.squads[t].length >= n.maxSquad) swap = true;
-      if (swap && !releaseFor(n, t, target, unsold)) break;
+      if (swap && !releaseFor(n, t, target, unsold, need === 'indian')) break;
 
       const price = round2(Math.min(target.basePrice, n.purses[t]));
       n.purses[t] = round2(n.purses[t] - price);
@@ -449,10 +450,10 @@ function finalizeSquads(n: GameState) {
 }
 
 /** Release the cheapest spare player so a required role player can join. */
-function releaseFor(n: GameState, teamId: number, target: Player, unsold: Player[]): boolean {
+function releaseFor(n: GameState, teamId: number, target: Player, unsold: Player[], replaceOverseas = false): boolean {
   const squad = n.squads[teamId].map(playerById);
   const overseasFull = isOverseas(target) && squad.filter(isOverseas).length >= maxOverseasFor(n.maxSquad);
-  const candidates = [...(overseasFull ? squad.filter(isOverseas) : squad)].sort((a, b) => a.t20 - b.t20);
+  const candidates = [...(overseasFull || replaceOverseas ? squad.filter(isOverseas) : squad)].sort((a, b) => a.t20 - b.t20);
   const keeperTotal = squad.filter((p) => p.role === 'Wicketkeeper').length;
   const bowlTotal = squad.filter((p) => p.role === 'Bowler' || p.role === 'All-rounder').length;
   const spare = candidates.find((p) => {

@@ -107,9 +107,9 @@ export function playOutbid() {
 
 /** Hammer down, then a short cheer. */
 export function playSold() {
-  noise(0, 0.09, 0.28, 900);
-  note(180, 0, 0.14, 0.12, 'sine');
-  noise(0.16, 0.9, 0.16, 2600);
+  noise(0, 0.09, 0.13, 900);
+  note(180, 0, 0.14, 0.08, 'sine');
+  noise(0.16, 0.9, 0.07, 2600);
   note(523, 0.2, 0.22, 0.06, 'triangle');
   note(659, 0.34, 0.24, 0.06, 'triangle');
   note(784, 0.48, 0.3, 0.06, 'triangle');

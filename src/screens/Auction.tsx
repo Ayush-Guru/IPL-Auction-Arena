@@ -21,7 +21,8 @@ import {
   unsoldLot,
 } from '../lib/auction';
 import { cr, round2 } from '../lib/format';
-import { speak } from '../lib/speech';
+import { announceAuction, cancelSpeech, speak } from '../lib/speech';
+import { musicEnabled, musicPlaying, retryMusic, setMusicActive, setMusicEnabled, setMusicMasterEnabled, subscribeMusic } from '../lib/music';
 import { buzz, playBid, playLot, playOutbid, playSkip, playSold, playTick, playUnsold } from '../lib/sound';
 import { PlayerCard } from '../components/PlayerCard';
 import { PlayerSheet } from '../components/PlayerSheet';
@@ -68,6 +69,8 @@ export function Auction({
     return team === net.me;
   };
   const [increment, setIncrement] = useState(0.5);
+  const [musicOn, setMusicOn] = useState(musicEnabled);
+  const [playingMusic, setPlayingMusic] = useState(musicPlaying);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [seconds, setSeconds] = useState(state.bidTimer);
   const [sealSeconds, setSealSeconds] = useState(SEALED_REVEAL_SECONDS);
@@ -86,6 +89,7 @@ export function Auction({
   stateRef.current = state;
   const saidHistory = useRef(state.history.length);
   const saidLot = useRef(state.lotIndex);
+  const firstAnnouncement = useRef(true);
   const prevHigh = useRef<{ lot: number; team: number | null }>({ lot: state.lotIndex, team: state.bidder });
   const myBidLot = useRef(-1);
   const saidTick = useRef(-1);
@@ -93,6 +97,10 @@ export function Auction({
   const overseasCap = overseasLimit(state);
 
   const lotKey = `${state.lotIndex}:${state.bid ?? 'none'}:${state.bidder ?? 'none'}:${state.passed.length}`;
+
+  useEffect(() => subscribeMusic(() => setPlayingMusic(musicPlaying())), []);
+  useEffect(() => { setMusicMasterEnabled(!state.muted); }, [state.muted]);
+  useEffect(() => { setMusicActive(true); return () => setMusicActive(false); }, []);
 
   useEffect(() => {
     if (!flash) return;
@@ -125,10 +133,18 @@ export function Auction({
     } else {
       playLot();
     }
-    speak(
-      `${head}Lot ${state.lotIndex + 1}. ${p.name}. ${p.role}. ${p.country}. Base price ${p.basePrice} crore.`,
-    );
+    const details = `${head}Lot ${state.lotIndex + 1}. ${p.name}. ${p.role}. ${p.country}. Base price ${p.basePrice} crore.`;
+    if (firstAnnouncement.current) {
+      firstAnnouncement.current = false;
+      announceAuction('welcome', details);
+    } else if (closed) {
+      announceAuction(closed.teamId === null ? 'unsold' : 'sold', details);
+    } else {
+      speak(details);
+    }
   }, [state.lotIndex, state.history.length]);
+
+  useEffect(() => () => cancelSpeech(), []);
 
   /** Tell you when a rival leads a lot that you are bidding on. */
   useEffect(() => {
@@ -202,14 +218,13 @@ export function Auction({
     if (!authority || paused || seconds > 0 || state.mode !== 'open' || state.phase !== 'auction') return;
     if (stateRef.current.bidder !== null) clampSell();
     else clampUnsold();
-  }, [seconds, state.mode, state.phase]);
+  }, [seconds, paused, authority, state.mode, state.phase]);
 
   // Sealed lots open by themselves after 15 seconds, so a quiet room never stops.
   const sealClock = useRef({ lot: state.lotIndex, at: Date.now() });
   if (sealClock.current.lot !== state.lotIndex) {
     sealClock.current = { lot: state.lotIndex, at: Date.now() };
   }
-  const sealLeft = () => SEALED_REVEAL_SECONDS - (Date.now() - sealClock.current.at) / 1000;
 
   useEffect(() => {
     setSealSeconds(SEALED_REVEAL_SECONDS);
@@ -225,24 +240,26 @@ export function Auction({
 
   useEffect(() => {
     if (!authority || state.mode !== 'sealed' || state.revealed || state.phase !== 'auction') return;
-    if (!allSealed && sealSeconds > 0) return;
     const lot = state.lotIndex;
     const startAt = sealClock.current.at;
+    const delay = Math.max(0, SEALED_REVEAL_SECONDS * 1000 - (Date.now() - startAt));
     const timer = setTimeout(() => {
       const cur = stateRef.current;
       if (cur.mode !== 'sealed' || cur.revealed || cur.phase !== 'auction') return;
-      // The next lot starts a fresh clock, so a late timer must not close it.
-      if (cur.lotIndex !== lot || sealClock.current.lot !== lot || sealClock.current.at !== startAt) return;
-      if (!allSealed && sealLeft() > 0) return;
+      if (cur.lotIndex !== lot || sealClock.current.at !== startAt) return;
+      const playerName = currentLot(cur)?.name ?? 'Player';
       const next = revealSealed(cur);
       if (next === cur) return;
+      if (next.lotIndex !== lot && next.history.some((h) => h.round === lot + 1 && h.teamId === null)) {
+        setFlash({ kind: 'unsold', name: playerName });
+      }
       update(next);
       if (next.bidder !== null && next.bid !== null) {
         speak(`${next.bid} crore to ${next.teams[next.bidder].name}`, 'bid');
       }
-    }, allSealed ? 1500 : 0);
+    }, delay);
     return () => clearTimeout(timer);
-  }, [allSealed, sealSeconds, state.mode, state.revealed, state.phase, state.lotIndex]);
+  }, [authority, state.mode, state.revealed, state.phase, state.lotIndex]);
 
   // The revealed winner is sold after a short look, so the lot cannot wait on a button.
   useEffect(() => {
@@ -265,7 +282,7 @@ export function Auction({
   // so one quick bot cannot win every race and buy the whole set.
   const botGen = useRef(0);
   useEffect(() => {
-    if (!authority || state.mode !== 'open' || state.phase !== 'auction') return;
+    if (!authority || paused || state.mode !== 'open' || state.phase !== 'auction') return;
     const gen = ++botGen.current;
     const timers: number[] = [];
     const think = (i: number, delay: number) => {
@@ -296,7 +313,7 @@ export function Auction({
       botGen.current += 1;
       timers.forEach((t) => window.clearTimeout(t));
     };
-  }, [state.lotIndex, state.mode, state.phase, increment]);
+  }, [state.lotIndex, state.mode, state.phase, increment, paused, authority]);
 
   // Bots lock a sealed bid, or pass when the player is too dear.
   useEffect(() => {
@@ -371,23 +388,6 @@ export function Auction({
     if (next !== state) update(next);
   };
 
-  const doSell = () => {
-    if (state.bidder === null) return;
-    const winner = state.teams[state.bidder].name;
-    const price = state.bid;
-    const next = sellLot(state);
-    if (next === state) return;
-    setFlash({ kind: 'sold', name: lot.name, team: winner, price: price ?? 0, mine: seatOf(state.bidder) });
-    update(next);
-  };
-
-  const doUnsold = () => {
-    const next = unsoldLot(state);
-    if (next === state) return;
-    setFlash({ kind: 'unsold', name: lot.name });
-    update(next);
-  };
-
   const doSealed = (teamId: number) => {
     const raw = Number(drafts[teamId] ?? lot.basePrice);
     const next = submitSealed(state, teamId, raw);
@@ -397,33 +397,52 @@ export function Auction({
     }
   };
 
-  const doReveal = () => {
-    const next = revealSealed(state);
-    if (next === state) return;
-    update(next);
-    if (next.bidder !== null && next.bid !== null) {
-      speak(`${next.bid} crore to ${next.teams[next.bidder].name}`, 'bid');
-    }
-  };
 
   return (
     <div className="auction-stage">
-      <div className="broadcast" style={{ order: 1 }}>
-        <span className="live-tag">
-          <i />
-          Live
-        </span>
-        <span>{state.mode === 'open' ? 'Open bidding' : 'Sealed bids'}</span>
-        <span className="broadcast-lot">
-          Lot {state.lotIndex + 1} / {state.lots.length}
-        </span>
-      </div>
-      <div className="lot-progress" style={{ order: 2 }} aria-hidden="true">
-        <span style={{ width: `${Math.min(100, ((state.lotIndex + 1) / Math.max(1, state.lots.length)) * 100)}%` }} />
-      </div>
+      {state.mode === 'open' && !profile && squad === null && (() => {
+        const mine = state.teams.findIndex((_, i) => seatOf(i));
+        if (mine < 0) return null;
+        return createPortal(<div className="quick-bid" aria-label="Quick bid controls">
+          <div className="quick-bid-info"><span>YOUR BID · {state.teams[mine].name}</span><strong>{state.bidder === mine ? 'You are leading' : `Current ${cr(bidShown)}`}</strong></div>
+          <button className="btn primary quick-bid-button" disabled={!canOpenBid(state, mine, increment)} onClick={() => doBid(mine)}>
+            {state.bidder === mine ? 'Leading' : `Bid ${cr(nextOpenBid(state, increment))}`}
+          </button>
+        </div>, document.body);
+      })()}
+      <section className="arena-hero" style={{ order: 1 }} aria-label="Auction floor">
+        <div className="arena-beam arena-beam-one" aria-hidden="true" />
+        <div className="arena-beam arena-beam-two" aria-hidden="true" />
+        <div className="arena-grid" aria-hidden="true" />
+        <div className="arena-particles" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+        <div className="arena-topline">
+          <span className="arena-live"><i /> LIVE AUCTION</span>
+          <span className="arena-edition">SEASON 2026 <b> / </b> {state.teams.length} TEAMS</span>
+        </div>
+        <div className="arena-headline">
+          <div>
+            <span className="arena-kicker"><span className="arena-kicker-mark">//</span> WELCOME TO THE ARENA <span>✦</span></span>
+            <h2>THE AUCTION <em>FLOOR.</em></h2>
+            <div className="arena-mode"><span /> {state.mode === 'open' ? 'OPEN BIDDING' : 'SEALED BIDDING'} <b>•</b> THE ROOM IS LIVE</div>
+          </div>
+          <div className="arena-lot-number"><span>ON THE BLOCK</span><strong>{String(state.lotIndex + 1).padStart(2, '0')}</strong><small> / {state.lots.length}</small></div>
+        </div>
+        <div className="arena-hud" aria-label="Auction status">
+          <span><i className="hud-icon">◈</i><small>GAME MODE</small><b>{state.mode === 'open' ? 'OPEN BID' : 'SEALED BID'}</b></span>
+          <span><i className="hud-icon">⌁</i><small>FRANCHISES</small><b>{String(state.teams.length).padStart(2, '0')} TEAMS</b></span>
+          <span><i className="hud-icon">▰</i><small>LOT PROGRESS</small><b>{state.lotIndex + 1} / {state.lots.length}</b></span>
+        </div>
+        {set && <div className="arena-set-row">
+          <div className="arena-set-copy"><span>SET {String(setIndex + 1).padStart(2, '0')} / {String(state.sets.length).padStart(2, '0')}</span><strong>{set.name}</strong><small>{set.to - state.lotIndex} players left</small></div>
+          {authority && <button className="arena-skip" onClick={doSkipSet}>Host: skip set <span>↗</span></button>}
+        </div>}
+        <div className="arena-progress" role="progressbar" aria-label="Auction progress" aria-valuemin={0} aria-valuemax={state.lots.length} aria-valuenow={state.lotIndex + 1}>
+          <span style={{ width: `${Math.min(100, ((state.lotIndex + 1) / Math.max(1, state.lots.length)) * 100)}%` }} />
+        </div>
+      </section>
 
       {state.mode === 'open' && (
-        <div className="bid-clock" style={{ order: 3 }}>
+        <div className={`bid-clock ${seconds <= 3 && !paused ? 'clock-danger' : ''}`} style={{ order: 3 }}>
           <span className={`clock-sec ${seconds <= 3 ? 'low' : ''}`}>{seconds}s</span>
           <div className="clock-track">
             <span style={{ width: `${Math.max(0, Math.min(100, (seconds / state.bidTimer) * 100))}%` }} />
@@ -447,7 +466,7 @@ export function Auction({
       )}
 
       {state.mode === 'sealed' && !state.revealed && (
-        <div className="bid-clock sealed-clock" style={{ order: 3 }}>
+        <div className={`bid-clock sealed-clock ${sealSeconds <= 5 ? 'clock-danger' : ''}`} style={{ order: 3 }}>
           <span className={`clock-sec ${sealSeconds <= 5 ? 'low' : ''}`}>{sealSeconds}s</span>
           <div className="clock-track">
             <span
@@ -457,24 +476,8 @@ export function Auction({
             />
           </div>
           <span className="clock-hint">
-            {allSealed ? 'All bids locked — opening' : 'Bids open on their own'}
+            {allSealed ? 'All locked · opening at zero' : 'Bids open at zero'}
           </span>
-        </div>
-      )}
-
-      {set && (
-        <div className="set-bar" style={{ order: 4 }}>
-          <div>
-            <div className="set-name">{set.name}</div>
-            <div className="tiny muted">
-              Set {setIndex + 1} of {state.sets.length} · {set.to - state.lotIndex} players left in this set
-            </div>
-          </div>
-          {authority && (
-            <button className="btn small ghost" onClick={doSkipSet}>
-              Host: skip set
-            </button>
-          )}
         </div>
       )}
 
@@ -484,6 +487,17 @@ export function Auction({
           Bots: {state.botLevel === 'easy' ? 'Easy' : state.botLevel === 'normal' ? 'Normal' : 'Hard'}
         </span>
         {state.pool !== 'mixed' && <span className="pill gold">{POOL_NAMES[state.pool]}</span>}
+        <button
+          className={`music-toggle ${musicOn && !state.muted && playingMusic ? 'on' : ''}`}
+          type="button"
+          aria-pressed={musicOn && !state.muted && playingMusic}
+          aria-label={musicOn && !state.muted && !playingMusic ? 'Play background music' : musicOn ? 'Turn background music off' : 'Turn background music on'}
+          title={state.muted ? 'Unmute audio in the header to hear music' : 'Toggle background music'}
+          onClick={() => { if (musicOn && !state.muted && !playingMusic) { retryMusic(); return; } const next = !musicOn; setMusicOn(next); setMusicEnabled(next); }}
+        >
+          <span className="music-bars" aria-hidden="true"><i /><i /><i /></span>
+          {state.muted ? 'Music muted' : !musicOn ? 'Music off' : playingMusic ? 'Music on' : 'Tap for music'}
+        </button>
       </div>
 
       <div className="order-banner" style={{ order: 8 }} aria-label="Auction order">
@@ -566,11 +580,12 @@ export function Auction({
         aria-label={`Open full profile for ${lot.name}`}
         style={{ order: 6 }}
       >
-        <PlayerCard player={lot} showRatings={state.showRatings} />
-        <span className="card-open-hint">Tap the card for the full profile</span>
+        <PlayerCard key={lot.id} player={lot} lotNumber={state.lotIndex + 1} showRatings={state.showRatings} />
+
       </button>
 
       <div className="card bid-panel" style={{ marginTop: 12, order: 7 }}>
+        <div className="bid-console-header"><span><i /> LIVE BIDDING <span className="console-bars" aria-hidden="true"><b /><b /><b /><b /></span></span><span className="bid-console-live">AUTO CLOSE <b>●</b></span></div>
         <div className="current-bid">
           <div>
             <div className="label">{state.bid === null ? 'Base price' : 'Current bid'}</div>
@@ -579,7 +594,7 @@ export function Auction({
             </div>
           </div>
           <div className="bidder">
-            Highest bidder
+            {highTeam === null ? 'Awaiting first bid' : 'Leading the room'}
             <b>{highTeam === null ? 'No bids yet' : state.teams[highTeam].name}</b>
             {highTeam !== null && (
               <span className="bidder-crest">
@@ -597,21 +612,7 @@ export function Auction({
 
         {state.mode === 'open' ? (
           <>
-            {authority ? (
-              <div className="actions-row top-actions">
-                <button className="btn green" disabled={state.bidder === null} onClick={doSell}>
-                  Mark Sold
-                </button>
-                <button className="btn danger" disabled={state.bidder !== null} onClick={doUnsold}>
-                  Mark Unsold
-                </button>
-              </div>
-            ) : (
-              <div className="small muted" style={{ marginTop: 8 }}>
-                The host closes the lot. The clock sells it for you.
-              </div>
-            )}
-
+            <div className="increment-label"><span>RAISE THE STAKES</span><span>SELECT INCREMENT</span></div>
             <div className="inc-row">
               {[0.25, 0.5, 1].map((inc) => (
                 <button
@@ -625,7 +626,7 @@ export function Auction({
             </div>
 
             <div className="bid-list">
-              {state.teams.map((team, i) => {
+              {state.teams.map((team, i) => ({ team, i })).sort((a, b) => Number(seatOf(b.i)) - Number(seatOf(a.i))).map(({ team, i }) => {
                 const full = state.squads[i].length >= state.maxSquad;
                 const passed = state.passed.includes(i);
                 const isHigh = state.bidder === i;
@@ -699,11 +700,7 @@ export function Auction({
               })}
             </div>
 
-            {authority && state.bidder === null && (
-              <div className="small muted" style={{ marginTop: 8 }}>
-                A lot is sold to the highest bidder. With no bids, mark it unsold.
-              </div>
-            )}
+            <div className="auto-close-note"><span className="auto-close-icon">◷</span><span><b>Automatic sale</b> · Highest bid wins when the clock hits zero. No bids? The player goes unsold.</span></div>
           </>
         ) : (
           <>
@@ -712,7 +709,7 @@ export function Auction({
               On a tie, the team earlier in that list wins.
             </div>
             <div className="bid-list">
-              {state.teams.map((team, i) => {
+              {state.teams.map((team, i) => ({ team, i })).sort((a, b) => Number(seatOf(b.i)) - Number(seatOf(a.i))).map(({ team, i }) => {
                 const full = state.squads[i].length >= state.maxSquad;
                 const passed = state.passed.includes(i);
                 const submitted = state.sealedBids[i];
@@ -787,38 +784,11 @@ export function Auction({
               })}
             </div>
 
-            {authority ? (
-              <div className="actions-row">
-                {state.revealed ? (
-                  <>
-                    <button className="btn green" disabled={state.bidder === null} onClick={doSell}>
-                      Mark Sold
-                    </button>
-                    <button className="btn ghost" disabled>
-                      Revealed
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button className="btn primary" onClick={doReveal}>
-                      Reveal bids
-                    </button>
-                    <button className="btn ghost" disabled>
-                      {Object.keys(state.sealedBids).length} locked
-                    </button>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="small muted" style={{ marginTop: 8 }}>
-                {state.revealed
-                  ? 'The host closes the lot.'
-                  : 'The host reveals the bids when every team is locked.'}
-              </div>
-            )}
+            <div className="auto-close-note"><span className="auto-close-icon">◷</span><span><b>Automatic reveal</b> · Bids open at zero; the highest bid wins. No bids? The player goes unsold.</span></div>
           </>
         )}
 
+        <div className="floor-feed-label"><span><i /> THE FLOOR FEED</span><span>LIVE UPDATES</span></div>
         <div className="log">
           {state.log
             .slice(-6)
@@ -831,7 +801,7 @@ export function Auction({
         </div>
       </div>
 
-      {profile && <PlayerSheet player={lot} onClose={() => setProfile(false)} />}
+      {profile && <PlayerSheet player={lot} showRatings={state.showRatings} onClose={() => setProfile(false)} />}
       {squad !== null && <TeamSquad state={state} teamId={squad} onClose={() => setSquad(null)} />}
 
       {flash &&

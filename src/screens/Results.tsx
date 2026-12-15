@@ -151,7 +151,7 @@ export function Results({
         </div>
         <div className="match-result">{m.result}</div>
         <div className="match-venue">
-          {m.venue}
+          <span>{m.venue}</span><span className="match-open">VIEW SCORECARD ↗</span>
         </div>
       </button>
     );

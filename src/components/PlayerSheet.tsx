@@ -4,6 +4,7 @@ import type { Player } from '../types';
 import { cr } from '../lib/format';
 import { PlayerFace } from './PlayerFace';
 import { kitColor } from './PlayerSketch';
+import { iplCareer } from '../lib/ratings';
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
@@ -18,7 +19,8 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 /** Full player profile. Opens from a lot card so the small card stays tidy. */
-export function PlayerSheet({ player, onClose }: { player: Player; onClose: () => void }) {
+export function PlayerSheet({ player, onClose, showRatings = true }: { player: Player; onClose: () => void; showRatings?: boolean }) {
+  const career = iplCareer(player.name);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -48,26 +50,18 @@ export function PlayerSheet({ player, onClose }: { player: Player; onClose: () =
           </div>
         </div>
 
-        <div className="ps-stats">
-          <Stat label="Batting" value={player.batting} />
-          <Stat label="Bowling" value={player.bowling} />
-          <Stat label="Fielding" value={player.fielding} />
-        </div>
-
-        <div className="ps-formats">
-          <div>
-            <span>T20</span>
-            <b>{player.t20}</b>
+        {showRatings ? <>
+          <div className="ps-stats">
+            <Stat label="Batting" value={player.batting} />
+            <Stat label="Bowling" value={player.bowling} />
+            <Stat label="Fielding" value={player.fielding} />
           </div>
-          <div>
-            <span>ODI</span>
-            <b>{player.odi}</b>
+          <div className="rating-evidence">
+            <div><span>T20 / IPL GAME RATING</span><strong>{player.t20}</strong></div>
+            <p>{career ? `IPL career: ${career.runs} runs off ${career.batBalls} balls · ${career.wickets} wickets in ${Math.floor(career.bowlBalls / 6)}.${career.bowlBalls % 6} overs (2008–2026).` : 'No confidently matched IPL record; T20 game estimate used.'}</p>
+            <p>Game estimates combine a T20 baseline with IPL batting and bowling performance. Fielding is an estimate, not an official rating.</p>
           </div>
-          <div>
-            <span>Test</span>
-            <b>{player.test}</b>
-          </div>
-        </div>
+        </> : <p className="tiny muted">Blind mode is on. Player ratings are hidden until the auction ends.</p>}
 
         <p className="tiny muted ps-note">
           The photo comes from Wikipedia. If a player has no photo, the card draws an ink caricature from the name.

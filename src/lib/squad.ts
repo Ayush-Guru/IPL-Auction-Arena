@@ -167,6 +167,8 @@ export function pickLineup(ids: string[]): Lineup {
   const overseasInXI = report.overseas;
   const rest = ids.filter((id) => !report.xi.includes(id)).map(playerById);
   const pool = overseasInXI >= MAX_OVERSEAS_XI ? rest.filter((p) => !isOverseas(p)) : rest;
-  const impact = [...(pool.length > 0 ? pool : rest)].sort((a, b) => b.t20 - a.t20)[0];
-  return { xi: report.xi, impact: impact ? impact.id : null };
+  const impact = [...pool].sort((a, b) => b.t20 - a.t20)[0];
+  // Present the strongest batters first by default; the captain can reorder them.
+  const xi = [...report.xi].sort((a, b) => batScore(playerById(b)) - batScore(playerById(a)));
+  return { xi, impact: impact ? impact.id : null };
 }

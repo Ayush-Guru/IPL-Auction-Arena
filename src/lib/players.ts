@@ -2,8 +2,9 @@ import raw from '../data/players.json';
 import { IPL_LEGEND_NAMES, LEGEND_NAMES } from '../data/eras';
 import type { Player, PlayerBase, PlayerPool } from '../types';
 import { slug } from './format';
+import { t20Ratings } from './ratings';
 
-export const PLAYERS: Player[] = (raw as PlayerBase[]).map((p) => ({ ...p, id: slug(p.name) }));
+export const PLAYERS: Player[] = (raw as PlayerBase[]).map((p) => ({ ...t20Ratings(p), id: slug(p.name) }));
 
 const byId = new Map<string, Player>(PLAYERS.map((p) => [p.id, p]));
 /** Players who have left the IPL. They are not in the "current stars" pool. */

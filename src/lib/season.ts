@@ -38,7 +38,10 @@ export function nextFixture(season: Season): Fixture | null {
  */
 export function recordMatch(season: Season, playedMatch: Match): Season {
   let match = playedMatch;
-  const matches = [...season.matches, match];
+  // Only the current broadcast needs ball-by-ball data. Keep older scorecards and
+  // extras, but discard their delivery streams to keep saves and room sync small.
+  const previous = season.matches.map((m) => ({ ...m, innings: m.innings.map(({ deliveries: _deliveries, ...inn }) => inn) as Match['innings'] }));
+  const matches = [...previous, match];
   const fixtures = [...season.fixtures];
   const table = buildTable(
     season.teams.map((t) => ({ id: t.id })),

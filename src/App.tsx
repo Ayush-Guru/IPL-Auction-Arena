@@ -466,7 +466,7 @@ export default function App() {
   const pendingPlayers = lobby?.pending ?? 0;
 
   return (
-    <div className="app">
+    <div className={`app ${state?.phase === 'auction' ? 'app-auction' : ''}`}>
       <header className="brand">
         <div className="brand-mark">IPL</div>
         <div className="grow">

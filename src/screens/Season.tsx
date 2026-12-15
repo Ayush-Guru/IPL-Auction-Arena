@@ -5,7 +5,6 @@ import { nextFixture } from '../lib/season';
 import { Live } from './Live';
 import { oversText, cr } from '../lib/format';
 import { playerById } from '../lib/players';
-import { MATCH_REVEAL_MS, OVER_REVEAL_MS } from '../lib/constants';
 import { matchFlow } from '../lib/overs';
 import { Crest } from '../components/Crest';
 import { Icon } from '../components/Icon';
@@ -33,7 +32,8 @@ export function Season({
 }) {
   const authority = net?.role !== 'guest';
   const season = state.season;
-  const [auto, setAuto] = useState(false);
+  const [auto, setAuto] = useState(authority);
+  const [speed, setSpeed] = useState<'watch' | 'fast'>('watch');
   const [openMatch, setOpenMatch] = useState<Match | null>(null);
   const [step, setStep] = useState(0);
   const [live, setLive] = useState<Fixture | null>(null);
@@ -45,7 +45,10 @@ export function Season({
   const last = played > 0 ? season.matches[played - 1] : null;
   const names = state.teams.map((t) => t.name);
   const colors = state.teams.map((t) => t.color);
-  const revealed = season.matches.slice(0, played);
+  const flow = last ? matchFlow(last) : [];
+  const revealing = step < flow.length;
+  // Don't leak the current result into the table or leaders while its broadcast is playing.
+  const revealed = season.matches.slice(0, revealing ? Math.max(0, played - 1) : played);
   const table = buildTable(
     state.teams.map((_, i) => ({ id: i })),
     revealed,
@@ -73,36 +76,45 @@ export function Season({
   const leaderList = [...totals.entries()].map(([id, v]) => ({ id, ...v }));
   const topRuns = leaderList.filter((p) => p.runs > 0).sort((a, b) => b.runs - a.runs).slice(0, 3);
   const topWickets = [...leaderList].filter((p) => p.wickets > 0).sort((a, b) => b.wickets - a.wickets).slice(0, 3);
-  const flow = last ? matchFlow(last) : [];
-  const revealing = step < flow.length;
   const shown = flow.slice(0, step);
 
   // A match you played live is already watched, so it shows its result at once.
   useEffect(() => {
-    setStep(last?.live ? flow.length : 0);
+    setStep(last?.live || (!auto && authority) ? flow.length : 0);
     // Only a new match resets the reveal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [played]);
 
   useEffect(() => {
-    if (!last || step >= flow.length) return;
-    const timer = setTimeout(() => setStep((v) => v + 1), auto ? 18 : OVER_REVEAL_MS);
+    if ((!auto && authority) || !last || step >= flow.length) return;
+    const timer = setTimeout(() => setStep((v) => v + 1), speed === 'fast' ? 45 : 350);
     return () => clearTimeout(timer);
-  }, [step, flow.length, played, auto]);
+  }, [step, flow.length, played, auto, speed, authority]);
 
   // Auto play works from the first match too, when no card is on screen yet.
   useEffect(() => {
-    if (!auto || done || live) return;
+    if (!authority || !auto || done || live) return;
     if (last && step < flow.length) return;
     const timer = setTimeout(onAdvance, last ? 900 : 350);
     return () => clearTimeout(timer);
   }, [auto, step, flow.length, done, played, live]);
+
+  useEffect(() => {
+    if (!auto || !authority || !done || live || (last && step < flow.length)) return;
+    const timer = setTimeout(onFinish, 2500);
+    return () => clearTimeout(timer);
+  }, [auto, authority, done, live, played, step, flow.length]);
 
   const inningsNow = (idx: 0 | 1) => {
     const snaps = shown.filter((s) => s.innings === idx);
     return snaps.length ? snaps[snaps.length - 1] : null;
   };
   const current = shown.length ? shown[shown.length - 1] : null;
+  const lastBall = current?.deliveries?.[current.deliveries.length - 1];
+  const target = last ? last.innings[0].runs + 1 : 0;
+  const needed = current?.innings === 1 ? Math.max(0, target - current.runs) : 0;
+  const ballsLeft = current?.innings === 1 ? Math.max(0, 120 - current.balls) : 0;
+  const phaseLabel = current ? current.balls <= 36 ? 'POWERPLAY' : current.balls <= 90 ? 'MIDDLE OVERS' : 'DEATH OVERS' : 'MATCH CENTRE';
 
   if (live) {
     return (
@@ -122,13 +134,13 @@ export function Season({
   }
 
   return (
-    <div>
-      <div className="hero" style={{ paddingTop: 0 }}>
-        <span className="pill gold">Season 2026</span>
-        <h2 style={{ marginTop: 10, fontSize: 26 }}>
-          {done ? 'Season complete' : `Match ${played + 1} of ${total}`}
-        </h2>
-        <p>Every match is played one by one. The toss decides who bats first.</p>
+    <div className="season-centre">
+      <div className="season-hero">
+        <div className="season-hero-copy"><span className="season-eyebrow"><i /> IPL 2026 · MATCH CENTRE</span>
+          <h2>{done ? 'SEASON <em>COMPLETE.</em>' : <>THE GAME <em>IS ON.</em></>}</h2>
+          <p>Automatic cricket. Every over, every turning point.</p>
+        </div>
+        <div className="season-match-counter"><span>MATCHES PLAYED</span><b>{String(played).padStart(2, '0')}<small> / {String(total).padStart(2, '0')}</small></b></div>
       </div>
 
       <div className="season-progress">
@@ -142,81 +154,56 @@ export function Season({
       </div>
 
       {last ? (
-        <div className={`latest-match ${revealing ? 'running' : ''}`}>
-          <div className="latest-top">
-            <span className="latest-tag">
-              {last.stage === 'final' ? 'Final' : `Round ${last.round} · ${last.id}`}
-            </span>
-            <span className="tiny muted">
-              {last.city} · {last.venue}
-            </span>
+        <div className={`latest-match broadcast-match ${revealing ? 'running' : ''}`}>
+          <div className="broadcast-top">
+            <span className="broadcast-live"><i /> {revealing ? (auto || !authority ? 'MATCH SIMULATION' : 'SIMULATION PAUSED') : 'FULL TIME'}</span>
+            <span>{last.stage === 'final' ? 'THE FINAL' : `ROUND ${last.round} · ${last.id}`}</span>
+          </div>
+          <div className="broadcast-venue"><span>◈ &nbsp;{last.venue}, {last.city}</span><span>{last.pitch}</span></div>
+          <div className="broadcast-scores">
+            {last.innings.map((inn, idx) => {
+              const snap = inningsNow(idx as 0 | 1);
+              return <div className={`broadcast-side ${current?.innings === idx && revealing ? 'batting-now' : ''}`} key={inn.teamId}>
+                <Crest name={names[inn.teamId]} color={colors[inn.teamId]} size={34} />
+                <div className="broadcast-team"><span>{idx === 0 ? '1ST INNINGS' : '2ND INNINGS'}</span><b>{names[inn.teamId]}</b></div>
+                <div className="broadcast-score">{snap ? `${snap.runs}/${snap.wickets}` : '—'}<small>{snap ? `${oversText(snap.balls)} OV` : 'YET TO BAT'}</small></div>
+              </div>;
+            })}
           </div>
 
-          {last.innings.map((inn, idx) => {
-            const snap = inningsNow(idx as 0 | 1);
-            const started = snap !== null;
-            return (
-              <div className="latest-line" key={inn.teamId}>
-                <span className="latest-team">
-                  <Crest name={names[inn.teamId]} color={colors[inn.teamId]} size={18} />
-                  {names[inn.teamId]}
-                  {current && current.innings === idx && revealing && <span className="bat-dot" />}
-                </span>
-                <span className={`latest-score ${!revealing && last.winner === inn.teamId ? 'win' : ''}`}>
-                  {started ? `${snap.runs}/${snap.wickets}` : '—'}
-                  <span className="ov"> {started ? `(${oversText(snap.balls)})` : ''}</span>
-                </span>
-              </div>
-            );
-          })}
-
-          {revealing && current ? (
-            <div className="over-live">
-              <span className="ovl-tag">
-                {current.innings === 0 ? '1st innings' : 'Chase'} · over {current.over}
-              </span>
-              <span className="ovl-runs">{current.inOver} run{current.inOver === 1 ? '' : 's'}</span>
-              {current.wktsInOver > 0 && (
-                <span className="ovl-wkt">W{current.wktsInOver > 1 ? ` ×${current.wktsInOver}` : ''}</span>
-              )}
-              <button className="ovl-skip" onClick={() => setStep(flow.length)}>
-                Reveal result
-              </button>
+          {revealing ? (
+            <div className="broadcast-action">
+              <div className="broadcast-action-top"><span>{current ? phaseLabel : 'THE TEAMS ARE READY'}</span><span>{current ? `${current.innings === 0 ? '1ST INNINGS' : 'THE CHASE'} · OVER ${current.over}` : 'MATCH STARTING'}</span></div>
+              {current ? <>
+                <div className="broadcast-context">{current.innings === 1
+                  ? needed === 0 ? 'Target reached!' : `${names[current.teamId]} need ${needed} from ${ballsLeft} balls`
+                  : `${current.inOver} run${current.inOver === 1 ? '' : 's'}${current.wktsInOver ? ` · ${current.wktsInOver} wicket${current.wktsInOver === 1 ? '' : 's'}` : ''} in the over`}</div>
+                <div className="broadcast-rates"><span>CRR <b>{current.balls ? (current.runs * 6 / current.balls).toFixed(2) : '0.00'}</b></span>{current.innings === 1 && ballsLeft > 0 && needed > 0 && <span>REQ <b>{(needed * 6 / ballsLeft).toFixed(2)}</b></span>}<span>{current.wickets} WICKETS DOWN</span></div>
+                {current.deliveries && <div className="broadcast-over"><span>THIS OVER</span><div>{current.deliveries.map((ball, i) => <b key={i} className={`ball-chip ${ball.wicket ? 'wicket' : ball.runs === 6 && !ball.extra ? 'six' : ball.runs === 4 && !ball.extra ? 'four' : ball.extra ? 'wide' : ''}`}>{ball.wicket ? 'W' : ball.extra ? 'WD' : ball.runs}</b>)}</div></div>}
+                {lastBall && <div className="broadcast-commentary" key={`${current.innings}-${current.over}`}><span>◉</span> {playerById(lastBall.bowlerId).name} to {playerById(lastBall.batterId).name} — {lastBall.wicket ? 'OUT! A massive breakthrough.' : lastBall.extra ? 'wide ball, an extra run.' : lastBall.runs === 6 ? 'SIX! Into the stands!' : lastBall.runs === 4 ? 'FOUR! Finds the boundary.' : lastBall.runs === 0 ? 'dot ball, pressure building.' : `${lastBall.runs} run${lastBall.runs === 1 ? '' : 's'} taken.`}</div>}
+              </> : <div className="broadcast-context">The players are taking the field.</div>}
+              <button className="broadcast-skip" onClick={() => setStep(flow.length)}>Skip to result ↗</button>
             </div>
           ) : (
-            <>
-              <div className="latest-result">{last.result}</div>
-              <div className="latest-foot">
-                <span>Pitch: {last.pitch}</span>
-                <span>
-                  Player of the match: <b>{last.potm ? playerById(last.potm).name : '—'}</b>
-                </span>
-              </div>
-            </>
+            <div className="broadcast-result"><span>✦ MATCH RESULT</span><strong>{last.result}</strong><small>PLAYER OF THE MATCH &nbsp; <b>{last.potm ? playerById(last.potm).name : '—'}</b></small></div>
           )}
-
-          <button className="btn small ghost" style={{ marginTop: 8 }} onClick={() => setOpenMatch(last)}>
-            Open full scorecard
-          </button>
+          {!revealing && <button className="broadcast-scorecard" onClick={() => setOpenMatch(last)}>VIEW FULL SCORECARD <span>↗</span></button>}
         </div>
       ) : (
         <div className="card intro-card">
-          <div className="intro-icon">
-            <Icon name="ball" size={30} />
-          </div>
+          <div className="intro-icon"><Icon name="ball" size={30} /></div>
           <h3>The teams are in the tunnel.</h3>
-          <p className="small muted">
-            Play the first match to see the toss, the pitch and the first ball. Every team plays every other team
-            home and away, then the top two meet in the final.
-          </p>
+          <p className="small muted">The first match is coming up. Every team plays home and away, then the top two meet in the final.</p>
         </div>
       )}
 
-      {!done && authority && next && (
+      {authority && (!done || revealing) && (
         <div className="live-cta">
-          {nextIsMine ? (
+          <div className="simulation-status"><span className={auto ? 'simulation-dot on' : 'simulation-dot'} />{auto ? 'AUTO SIMULATION LIVE' : 'SIMULATION PAUSED'}</div>
+          <div className="broadcast-speed" aria-label="Simulation speed"><span>SIMULATION SPEED</span><div><button className={speed === 'watch' ? 'selected' : ''} aria-pressed={speed === 'watch'} onClick={() => setSpeed('watch')}>Watch</button><button className={speed === 'fast' ? 'selected' : ''} aria-pressed={speed === 'fast'} onClick={() => setSpeed('fast')}>Fast ⚡</button></div></div>
+          {!auto && !revealing && next && (nextIsMine ? (
             <>
-              <button className="btn primary wide" onClick={() => setLive(next)}>
+              <button className="btn primary wide" onClick={() => { setAuto(false); setLive(next); }}>
                 {nextIsFinal ? 'Play the final live' : 'Play your match live'}
               </button>
               <button className="btn ghost wide" style={{ marginTop: 8 }} onClick={onAdvance}>
@@ -227,21 +214,21 @@ export function Season({
             <button className="btn primary wide" onClick={onAdvance}>
               Play next match
             </button>
-          )}
+          ))}
           <button
             className={`btn ghost wide ${auto ? 'active-auto' : ''}`}
             style={{ marginTop: 8 }}
             onClick={() => setAuto(!auto)}
           >
-            {auto ? 'Pause auto play' : 'Auto play the season'}
+            {auto ? 'Pause simulation' : 'Resume automatic simulation'}
           </button>
         </div>
       )}
 
       <div className="card" style={{ marginTop: 14 }}>
         <div className="section-title">Points table</div>
-        {played === 0 ? (
-          <p className="small muted">No matches played yet.</p>
+        {revealed.length === 0 ? (
+          <p className="small muted">No completed matches yet.</p>
         ) : (
           <table className="pts mini">
             <thead>

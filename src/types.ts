@@ -70,6 +70,15 @@ export interface BowlingRow {
   maidens: number;
 }
 
+/** One simulated delivery; wides do not count as legal balls. */
+export interface Delivery {
+  batterId: string;
+  bowlerId: string;
+  runs: number;
+  extra: 'wide' | null;
+  wicket: boolean;
+}
+
 export interface Innings {
   teamId: number;
   runs: number;
@@ -77,6 +86,9 @@ export interface Innings {
   balls: number;
   batting: BattingRow[];
   bowling: BowlingRow[];
+  /** Optional for matches saved before delivery tracking was added. */
+  deliveries?: Delivery[];
+  extras?: number;
 }
 
 export type Stage = 'league' | 'final';
