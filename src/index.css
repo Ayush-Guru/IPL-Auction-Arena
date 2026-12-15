@@ -6384,3 +6384,12 @@ button.team-chip:hover .t-open {
 @media (max-width:700px) { .lot-card-main { grid-template-columns:minmax(108px,.88fr) minmax(0,1fr); }.lot-card-name { font-size:clamp(21px,5vw,29px); } }
 @media (max-width:600px) { .duel-cards-3 .duel-card { height:280px; }.duel-cards-3 .duel-card-bottom strong { font-size:14px; }.duel-cards-3 .duel-card-rating b { font-size:25px; } }
 @media (max-width:380px) { .lot-card-main { grid-template-columns:minmax(102px,.85fr) minmax(0,1fr); }.lot-card-name { font-size:21px; } }
+
+/* The twelfth player stays visible beside the XI, including during final prep. */
+.impact-choice { margin: 14px 0; padding: 18px; border: 1px solid #3b897f; border-radius: 14px; background: linear-gradient(120deg,#102a34,#10192b); color: #edfaff; }
+.impact-choice span { color: #80f3d5; font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.impact-choice h3 { margin: 6px 0; font-size: 19px; }
+.impact-choice p, .impact-choice small { margin: 6px 0 12px; color: #aec5cd; font-size: 12px; line-height: 1.5; }
+.impact-choice label { display: grid; gap: 6px; color: #bce9e1; font-size: 11px; font-weight: 700; }
+.impact-choice select { width: 100%; max-width: 100%; padding: 11px; border: 1px solid #4b8d88; border-radius: 8px; background: #0b1e2c; color: white; font: inherit; font-size: 14px; }
+.broadcast-speed button:disabled { cursor: default; opacity: .65; }

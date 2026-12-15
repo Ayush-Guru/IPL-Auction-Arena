@@ -1,10 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { GameState, Lineup, Match } from './types';
+import type { GameState, Lineup, Match, MatchPlayback } from './types';
 import { createGame, type GameOptions } from './lib/auction';
 import { pickLineup } from './lib/squad';
 import { simulateMatch } from './lib/sim';
 import { createSeason, nextFixture, recordMatch } from './lib/season';
-import { applyFinalOrder, finalCanStart, startFinalPrep } from './lib/final-prep';
+import { applyFinalImpact, applyFinalOrder, finalCanStart, startFinalPrep } from './lib/final-prep';
 import { randomSeed } from './lib/rng';
 import {
   clearGame,
@@ -420,7 +420,7 @@ export default function App() {
       };
     });
     const season = createSeason(teams, seed, state.tournamentFormat);
-    update({ ...state, phase: 'season', season, seed, playedCount: 0 });
+    update({ ...state, phase: 'season', season, seed, playedCount: 0, matchPlayback: { matchId: '', step: 0, view: 'watch', auto: true } });
   };
 
   const beginFinalPrep = () => {
@@ -437,7 +437,7 @@ export default function App() {
     const season = { ...state.season, finalPrep: { fixtureId: fixture.id, deadlineMs: Date.now() } };
     const match = simulateMatch(season.teams, fixture, season.seed);
     const completed = recordMatch(season, match);
-    update({ ...state, season: completed, playedCount: completed.matches.length });
+    update({ ...state, season: completed, playedCount: completed.matches.length, matchPlayback: { matchId: match.id, step: 0, view: state.matchPlayback?.view ?? 'watch', auto: state.matchPlayback?.auto ?? true } });
   };
 
   const changeFinalOrder = (teamId: number, order: string[]) => {
@@ -448,6 +448,19 @@ export default function App() {
     if (next !== state) update(next);
   };
 
+  const changeFinalImpact = (teamId: number, impact: string) => {
+    if (!state) return;
+    const owned = !net ? !state.teams[teamId]?.bot : net.role === 'guest' ? net.me === teamId : (state.controllers?.[teamId] ?? (teamId === net.me ? 'host' : 'bot')) === 'host';
+    if (!owned) return;
+    const next = applyFinalImpact(state, teamId, impact);
+    if (next !== state) update(next);
+  };
+
+  const changePlayback = (playback: MatchPlayback) => {
+    if (!state || net?.role === 'guest' || state.phase !== 'season') return;
+    update({ ...state, matchPlayback: playback });
+  };
+
   /** Play the next fixture without any input from the phone. */
   const advanceMatch = () => {
     if (!state?.season) return;
@@ -455,7 +468,7 @@ export default function App() {
     if (!fixture || !finalCanStart(state.season)) return;
     const match = simulateMatch(state.season.teams, fixture, state.season.seed);
     const season = recordMatch(state.season, match);
-    update({ ...state, season, playedCount: season.matches.length });
+    update({ ...state, season, playedCount: season.matches.length, matchPlayback: { matchId: match.id, step: 0, view: state.matchPlayback?.view ?? 'watch', auto: state.matchPlayback?.auto ?? true } });
   };
 
   /** A live match ends and its result joins the season. */
@@ -779,6 +792,8 @@ export default function App() {
             onStartFinalPrep={beginFinalPrep}
             onStartFinalNow={startFinalNow}
             onFinalOrder={changeFinalOrder}
+            onFinalImpact={changeFinalImpact}
+            onPlayback={changePlayback}
             myTeam={myTeamId}
             net={net}
           />

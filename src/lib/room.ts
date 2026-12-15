@@ -1,6 +1,6 @@
 import { draftChoose } from './draft';
 import { duelBid } from './duel';
-import { applyFinalOrder } from './final-prep';
+import { applyFinalImpact, applyFinalOrder } from './final-prep';
 import Peer, { type DataConnection } from 'peerjs';
 import type { GameState } from '../types';
 import { editSealedBid, passLot, placeOpenTotal, submitSealed } from './auction';
@@ -315,7 +315,9 @@ export function createHost(
           }
           if (base.phase === 'season') {
             const proposed = Array.isArray(incoming.season?.teams) ? incoming.season.teams.find((team) => team.id === seat)?.xi : undefined;
-            const next = applyFinalOrder(base, seat, proposed);
+            const proposedImpact = incoming.season?.teams.find((team) => team.id === seat)?.impact;
+            const ordered = applyFinalOrder(base, seat, proposed);
+            const next = applyFinalImpact(ordered, seat, proposedImpact);
             if (next === base) { sendState(conn); return; }
             current = next;
             version++;

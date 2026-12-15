@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Fixture, GameState, Match } from '../types';
+import type { Fixture, GameState, Match, MatchPlayback, MatchView } from '../types';
 import { buildTable } from '../lib/sim';
 import { fixtureLabel, nextFixture } from '../lib/season';
 import { Live } from './Live';
@@ -14,6 +14,7 @@ import { Icon } from '../components/Icon';
 import { Scorecard } from '../components/Scorecard';
 import { MatchStadium } from '../components/MatchStadium';
 import { LineupPlan } from '../components/LineupPlan';
+import { ImpactSelect } from '../components/ImpactSelect';
 import type { Net } from '../lib/room';
 
 function roundLabel(f: Fixture): string {
@@ -28,6 +29,8 @@ export function Season({
   onStartFinalPrep,
   onStartFinalNow,
   onFinalOrder,
+  onFinalImpact,
+  onPlayback,
   myTeam,
   net,
 }: {
@@ -38,15 +41,17 @@ export function Season({
   onStartFinalPrep: () => void;
   onStartFinalNow: () => void;
   onFinalOrder: (teamId: number, order: string[]) => void;
+  onFinalImpact: (teamId: number, impact: string) => void;
+  onPlayback: (playback: MatchPlayback) => void;
   myTeam: number;
   net?: Net | null;
 }) {
   const authority = net?.role !== 'guest';
   const season = state.season;
-  const [auto, setAuto] = useState(authority);
-  const [speed, setSpeed] = useState<'cinema' | 'watch' | 'fast'>('watch');
+  const [localAuto, setLocalAuto] = useState(authority);
+  const [localSpeed, setLocalSpeed] = useState<MatchView>('watch');
   const [openMatch, setOpenMatch] = useState<Match | null>(null);
-  const [step, setStep] = useState(0);
+  const [localStep, setLocalStep] = useState(0);
   const [live, setLive] = useState<Fixture | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [finalTeam, setFinalTeam] = useState<number | null>(null);
@@ -61,6 +66,17 @@ export function Season({
   const names = state.teams.map((t) => t.name);
   const colors = state.teams.map((t) => t.color);
   const flow = last ? matchFlow(last) : [];
+  const playback = state.matchPlayback ?? { matchId: '', step: 0, view: 'watch' as const, auto: true };
+  const auto = net ? playback.auto : localAuto;
+  const speed = net ? playback.view : localSpeed;
+  const step = net ? (last && playback.matchId === last.id ? Math.min(flow.length, playback.step) : last?.live ? flow.length : 0) : localStep;
+  const setAuto = (value: boolean) => { if (net) { if (authority) onPlayback({ ...playback, auto: value }); } else setLocalAuto(value); };
+  const setSpeed = (value: MatchView) => { if (net) { if (authority) onPlayback({ ...playback, view: value }); } else setLocalSpeed(value); };
+  const setStep = (value: number | ((old: number) => number)) => {
+    const nextStep = typeof value === 'function' ? value(step) : value;
+    if (net) { if (authority) onPlayback({ ...playback, matchId: last?.id ?? '', step: nextStep }); }
+    else setLocalStep(nextStep);
+  };
   const revealing = step < flow.length;
   // Don't leak the current result into the table or leaders while its broadcast is playing.
   const revealed = season.matches.slice(0, revealing ? Math.max(0, played - 1) : played);
@@ -103,13 +119,13 @@ export function Season({
 
   // A match you played live is already watched, so it shows its result at once.
   useEffect(() => {
-    setStep(last?.live || (!auto && authority) ? flow.length : 0);
+    if (!net) setLocalStep(last?.live || (!auto && authority) ? flow.length : 0);
     // Only a new match resets the reveal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [played]);
 
   useEffect(() => {
-    if ((!auto && authority) || !last || step >= flow.length) return;
+    if (!authority || !auto || !last || step >= flow.length) return;
     const timer = setTimeout(() => setStep((v) => v + 1), speed === 'fast' ? 400 : speed === 'cinema' ? cinemaOverDuration(flow[step - 1]) : 1500);
     return () => clearTimeout(timer);
   }, [step, flow.length, played, auto, speed, authority]);
@@ -193,7 +209,7 @@ export function Season({
         <div className="season-match-counter"><span>MATCHES PLAYED</span><b>{String(played).padStart(2, '0')}<small> / {String(total).padStart(2, '0')}</small></b></div>
       </div>
 
-      {(!done || revealing) && <div className="broadcast-mode-bar"><div><span>MATCH VIEW</span><small>Cinema shows wicket &amp; boundary replays</small></div><div className="broadcast-speed" aria-label="Simulation speed"><div><button className={speed === 'cinema' ? 'selected' : ''} aria-pressed={speed === 'cinema'} onClick={() => setSpeed('cinema')}>Cinema</button><button className={speed === 'watch' ? 'selected' : ''} aria-pressed={speed === 'watch'} onClick={() => setSpeed('watch')}>Watch</button><button className={speed === 'fast' ? 'selected' : ''} aria-pressed={speed === 'fast'} onClick={() => setSpeed('fast')}>Fast ⚡</button></div></div></div>}
+      {(!done || revealing) && <div className="broadcast-mode-bar"><div><span>MATCH VIEW</span><small>{net ? (authority ? 'You control the view for everyone' : 'The host controls the view for everyone') : 'Cinema shows wicket & boundary replays'}</small></div><div className="broadcast-speed" aria-label="Simulation speed"><div><button className={speed === 'cinema' ? 'selected' : ''} aria-pressed={speed === 'cinema'} disabled={!authority} onClick={() => setSpeed('cinema')}>Cinema</button><button className={speed === 'watch' ? 'selected' : ''} aria-pressed={speed === 'watch'} disabled={!authority} onClick={() => setSpeed('watch')}>Watch</button><button className={speed === 'fast' ? 'selected' : ''} aria-pressed={speed === 'fast'} disabled={!authority} onClick={() => setSpeed('fast')}>Fast ⚡</button></div></div></div>}
 
       {next && nextIsFinal && finalWaiting && (prep || !revealing) && <section ref={prepRef} className="final-prep" aria-label="Final preparation">
         <div className="final-prep-top"><div><span>✦ &nbsp; THE FINAL IS NEXT</span><h3>60-second team talk</h3><p>{names[next.home]} vs {names[next.away]} · With auto simulation on, the match starts after the countdown.</p></div><div className="final-prep-clock" role="timer" aria-label={`${secondsLeft} seconds before the final`}><b>{String(secondsLeft).padStart(2, '0')}</b><small>SECONDS</small></div></div>
@@ -202,6 +218,7 @@ export function Season({
         {editableFinalists.length && finalXI ? <>
           {editableFinalists.length > 1 && <label className="final-team-select">YOUR FINALIST <select aria-label="Choose finalist team" value={selectedFinalTeam} onChange={(event) => setFinalTeam(Number(event.target.value))}>{editableFinalists.map((id) => <option value={id} key={id}>{names[id]}</option>)}</select></label>}
           <div className="final-prep-note">{names[selectedFinalTeam]} · Your XI is ready. Order changes are saved as you make them.</div>
+          <ImpactSelect xi={finalXI} impact={season.teams.find((team) => team.id === selectedFinalTeam)?.impact ?? null} squad={state.squads[selectedFinalTeam] ?? []} onChange={(impact) => onFinalImpact(selectedFinalTeam, impact)} />
           <LineupPlan key={selectedFinalTeam} order={finalXI} onChange={(order) => onFinalOrder(selectedFinalTeam, order)} />
         </> : <div className="final-prep-note">The finalists are preparing their batting orders. Simulation resumes automatically.</div>}
       </section>}
@@ -219,7 +236,7 @@ export function Season({
       {last ? (
         <div className={`latest-match broadcast-match ${revealing ? 'running' : ''}`}>
           <div className="broadcast-top">
-            <span className="broadcast-live"><i /> {revealing ? (auto || !authority ? 'MATCH SIMULATION' : 'SIMULATION PAUSED') : 'FULL TIME'}</span>
+            <span className="broadcast-live"><i /> {revealing ? (auto ? 'MATCH SIMULATION' : 'SIMULATION PAUSED') : 'FULL TIME'}</span>
             <span>{`${fixtureLabel(last).toUpperCase()} · ${last.id}`}</span>
           </div>
           <div className="broadcast-venue"><span>◈ &nbsp;{last.venue}, {last.city}</span><span>{last.pitch}</span></div>
@@ -234,7 +251,7 @@ export function Season({
             })}
           </div>
 
-          {revealing && speed === 'cinema' && <MatchStadium key={`${last.id}-${current?.innings ?? 'start'}-${current?.over ?? 0}`} shown={shown} battingColor={colors[current?.teamId ?? last.innings[0].teamId]} fieldingColor={colors[(current?.teamId ?? last.innings[0].teamId) === last.home ? last.away : last.home]} paused={!auto && authority} />}
+          {revealing && speed === 'cinema' && <MatchStadium key={`${last.id}-${current?.innings ?? 'start'}-${current?.over ?? 0}`} shown={shown} battingColor={colors[current?.teamId ?? last.innings[0].teamId]} fieldingColor={colors[(current?.teamId ?? last.innings[0].teamId) === last.home ? last.away : last.home]} paused={!auto} />}
           {revealing ? (
             <div className="broadcast-action">
               <div className="broadcast-action-top"><span>{current ? phaseLabel : 'THE TEAMS ARE READY'}</span><span>{current ? `${current.innings === 0 ? '1ST INNINGS' : 'THE CHASE'} · OVER ${current.over}` : 'MATCH STARTING'}</span></div>
@@ -254,7 +271,7 @@ export function Season({
                 {current.deliveries && <div className="broadcast-over"><span>THIS OVER</span><div>{current.deliveries.map((ball, i) => <span className="broadcast-delivery" key={i} aria-label={`${deliveryBallLabel(current, i)}: ${deliveryOutcome(ball)}`}><b className={`ball-chip ${ball.wicket ? 'wicket' : ball.runs === 6 && !ball.extra ? 'six' : ball.runs === 4 && !ball.extra ? 'four' : ball.extra ? 'wide' : ''}`}>{ball.wicket ? 'W' : ball.extra ? 'WD' : ball.runs}</b><small>{deliveryBallLabel(current, i).replace(' wd', '')}</small></span>)}</div></div>}
                 {commentaryBall && <div className="broadcast-commentary" key={`${current.innings}-${current.over}`}><span>◉</span> {highlight && highlight !== lastBall ? 'Earlier this over: ' : ''}{playerById(commentaryBall.bowlerId).name} to {playerById(commentaryBall.batterId).name} — {commentaryBall.wicket ? 'OUT! A massive breakthrough.' : commentaryBall.extra ? 'wide ball, an extra run.' : commentaryBall.runs === 6 ? 'SIX! Into the stands!' : commentaryBall.runs === 4 ? 'FOUR! Finds the boundary.' : commentaryBall.runs === 0 ? 'dot ball, pressure building.' : `${commentaryBall.runs} run${commentaryBall.runs === 1 ? '' : 's'} taken.`}</div>}
               </> : <div className="broadcast-context">The players are taking the field.</div>}
-              <div className="broadcast-controls">{authority && <button className="broadcast-pause" onClick={() => setAuto(!auto)}>{auto ? '❚❚ Pause' : '▶ Resume'}</button>}{authority && !auto && <button className="broadcast-next" onClick={() => setStep((value) => Math.min(flow.length, value + 1))}>Next over →</button>}<button className="broadcast-skip" onClick={() => setStep(flow.length)}>Skip to result ↗</button></div>
+              <div className="broadcast-controls">{authority && <button className="broadcast-pause" onClick={() => setAuto(!auto)}>{auto ? '❚❚ Pause' : '▶ Resume'}</button>}{authority && !auto && <button className="broadcast-next" onClick={() => setStep((value) => Math.min(flow.length, value + 1))}>Next over →</button>}{authority && <button className="broadcast-skip" onClick={() => setStep(flow.length)}>Skip to result ↗</button>}</div>
             </div>
           ) : (
             <div className="broadcast-result"><span>✦ MATCH RESULT</span><strong>{last.result}</strong><small>PLAYER OF THE MATCH &nbsp; <b>{last.potm ? playerById(last.potm).name : '—'}</b></small></div>
@@ -272,7 +289,7 @@ export function Season({
       {authority && (!done || revealing) && (
         <div className="live-cta">
           <div className="simulation-status"><span className={auto ? 'simulation-dot on' : 'simulation-dot'} />{auto ? 'AUTO SIMULATION LIVE' : 'SIMULATION PAUSED'}</div>
-          {!auto && !revealing && next && !finalWaiting && (nextIsMine ? (
+          {!auto && !revealing && next && !finalWaiting && (nextIsMine && !net ? (
             <>
               <button className="btn primary wide" onClick={() => { setAuto(false); setLive(next); }}>
                 {nextIsFinal ? 'Play the final live' : 'Play your match live'}

@@ -785,8 +785,8 @@ test('invited guest picks a free team, receives state only after claiming it, an
     destroy() { peers.delete(this.id); }
   }
   const tick = () => new Promise(resolve => setTimeout(resolve, 0));
-  let hostLobby, lobby, incoming = [], denied = [];
-  const host = await createHost([{name:'Mumbai',color:'#111'}, {name:'Chennai',color:'#222'}], {hostTeam:0,hostName:'Host',onLobby:l => hostLobby=l,onState:()=>{},onError:m=>assert.fail(m)}, undefined, id => new FakePeer(id));
+  let hostLobby, lobby, incoming = [], denied = [], hostUpdates = [];
+  const host = await createHost([{name:'Mumbai',color:'#111'}, {name:'Chennai',color:'#222'}], {hostTeam:0,hostName:'Host',onLobby:l => hostLobby=l,onState:s=>hostUpdates.push(s),onError:m=>assert.fail(m)}, undefined, id => new FakePeer(id));
   const handlers = {onLobby:l=>lobby=l,onState:s=>incoming.push(s),onError:m=>assert.fail(m),onDeny:m=>denied.push(m),onClose:()=>{}};
   const guest = joinRoom(host.code, 'Friend', handlers, () => new FakePeer());
   await tick();
@@ -795,6 +795,12 @@ test('invited guest picks a free team, receives state only after claiming it, an
   assert.equal(lobby.me, 1); assert.equal(hostLobby.pending, 0); assert.deepEqual(host.seats(), [{team:1,name:'Friend'}]);
   const state = auction.createGame({ teams:[teams.emptyTeam(0),teams.emptyTeam(1)],purse:120,maxSquad:12,mode:'draft',pool:'goated',showRatings:true,bidTimer:10 });
   host.broadcast(state); await tick(); assert.equal(incoming.length,1);
+  const seasonLib = await vite.ssrLoadModule('/src/lib/season.ts');
+  const sides = state.teams.map((t,id)=>({id,name:t.name,xi:[],impact:null,city:t.city,venue:t.venue,pitch:t.pitch}));
+  const playing = {...state,phase:'season',season:seasonLib.createSeason(sides,'network-test','quick'),matchPlayback:{matchId:'M1',step:5,view:'cinema',auto:false}};
+  host.broadcast(playing); await tick(); assert.deepEqual(incoming.at(-1).matchPlayback,playing.matchPlayback);
+  guest.send({...incoming.at(-1),matchPlayback:{matchId:'M1',step:20,view:'fast',auto:true}}); await tick();
+  assert.equal(hostUpdates.length,0,'guest cannot change the host broadcast');
   // A late unclaimed guest must never see the current game as though they own a team.
   let lateLobby, lateStates = [], lateDenials = [];
   const late = joinRoom(host.code, 'Late', {...handlers,onLobby:l=>lateLobby=l,onState:s=>lateStates.push(s),onDeny:m=>lateDenials.push(m)}, () => new FakePeer());
@@ -805,4 +811,46 @@ test('invited guest picks a free team, receives state only after claiming it, an
   const rejoined = joinRoom(host.code, 'Friend', {...handlers,onLobby:l=>reclaimedLobby=l,onState:s=>reclaimedStates.push(s)}, () => new FakePeer());
   await tick(); assert.equal(reclaimedLobby.me,1); assert.equal(reclaimedStates.length,1);
   rejoined.leave(); late.leave(); host.close();
+});
+
+test('impact is used as a safe pre-match XI substitute in simulated and interactive games', async () => {
+  const live = await vite.ssrLoadModule('/src/lib/live.ts');
+  const get = n => players.PLAYERS.find(p => p.name === n).id;
+  const xi = ['Virat Kohli','Sachin Tendulkar','Rohit Sharma','MS Dhoni','Shubman Gill','Ravindra Jadeja','Hardik Pandya','Jasprit Bumrah','Mohammed Shami','Anil Kumble','Yuvraj Singh'].map(get);
+  const sides = [0,1].map(id => ({id,name:`Team ${id}`,xi:[...xi],impact:id===0?get('KL Rahul'):null,city:'City',venue:'Ground',pitch:'Balanced'}));
+  const effective = sim.effectiveXI(sides[0]);
+  assert.ok(effective.includes(get('KL Rahul'))); assert.equal(effective.filter(x=>!xi.includes(x)).length,1);
+  const removed = xi.find(x=>!effective.includes(x));
+  const fixture = {id:'impact-test',stage:'league',round:1,home:0,away:1};
+  let sawImpact = false;
+  for (let seed=0;seed<20;seed++) {
+    const match=sim.simulateMatch(sides,fixture,String(seed));
+    const innings=match.innings.find(i=>i.teamId===0);
+    assert.ok(!innings.batting.some(row=>row.playerId===removed));
+    if (innings.batting.some(row=>row.playerId===get('KL Rahul'))) sawImpact = true;
+  }
+  assert.ok(sawImpact, 'selected impact should be able to bat in simulation');
+  let state=live.createLive(fixture,sides,'impact-live',0); state=live.callToss(state,'heads'); if(state.phase==='decide') state=live.decideToss(state,'bat');
+  if(state.batTeam===0) assert.ok(state.order.includes(get('KL Rahul'))); else assert.ok(!state.attack.includes(removed));
+});
+
+test('final impact can only be changed to a legal squad substitute during preparation', async () => {
+  const prep = await vite.ssrLoadModule('/src/lib/final-prep.ts');
+  const seasonLib = await vite.ssrLoadModule('/src/lib/season.ts');
+  let state=auction.createGame({teams:[0,1].map(teams.emptyTeam),purse:120,maxSquad:15,mode:'open',pool:'mixed',showRatings:true,bidTimer:10});
+  while(state.phase==='auction') state=auction.skipSet(state);
+  state.lineups=state.squads.map(squad.pickLineup);
+  const sides=state.teams.map((t,id)=>({id,name:t.name,...state.lineups[id],city:t.city,venue:t.venue,pitch:t.pitch}));
+  let season=seasonLib.createSeason(sides,'impact-final','quick');
+  season=seasonLib.recordMatch(season,sim.simulateMatch(sides,seasonLib.nextFixture(season),season.seed));
+  season=prep.startFinalPrep(season,1000); state={...state,phase:'season',season};
+  const team=seasonLib.nextFixture(season).home, lineup=state.lineups[team];
+  const candidate=players.PLAYERS.find(p=>!state.squads.flat().includes(p.id) && !squad.isOverseas(p)).id;
+  state.squads[team].push(candidate);
+  const changed=prep.applyFinalImpact(state,team,candidate,2000);
+  assert.equal(changed.lineups[team].impact,candidate); assert.equal(changed.season.teams[team].impact,candidate);
+  assert.ok(sim.effectiveXI(changed.season.teams[team]).includes(candidate));
+  assert.equal(prep.applyFinalImpact(state,team,candidate,61000),state);
+  assert.equal(prep.applyFinalImpact(state,team,lineup.xi[0],2000),state);
+  assert.equal(prep.applyFinalImpact(state,team,'not-a-squad-player',2000),state);
 });

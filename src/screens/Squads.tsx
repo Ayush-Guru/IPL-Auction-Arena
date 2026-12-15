@@ -9,6 +9,7 @@ import { PlayerSketch } from '../components/PlayerSketch';
 import { PlayerFace } from '../components/PlayerFace';
 import { SquadFilters } from '../components/SquadFilters';
 import { LineupPlan } from '../components/LineupPlan';
+import { ImpactSelect } from '../components/ImpactSelect';
 import { filterSquad, SQUAD_FILTERS, type SquadFilter } from '../lib/squad-filter';
 import type { Net } from '../lib/room';
 import {
@@ -276,6 +277,7 @@ function TeamPick({
       </div>
       </details>
 
+      <ImpactSelect xi={xi} impact={impact} squad={squad} onChange={setImpact} />
       <LineupPlan order={xi} onChange={setXi} />
 
       {problems.length > 0 && <div className="warn">{problems[0]}</div>}

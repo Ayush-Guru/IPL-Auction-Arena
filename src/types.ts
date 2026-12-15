@@ -3,6 +3,8 @@ export type AuctionMode = 'open' | 'sealed' | 'duel' | 'draft';
 export type PlayerPool = 'mixed' | 'current' | 'legends' | 'goated';
 export type Phase = 'setup' | 'auction' | 'squads' | 'season' | 'results';
 export type BotLevel = 'easy' | 'normal' | 'hard';
+export type MatchView = 'cinema' | 'watch' | 'fast';
+export interface MatchPlayback { matchId: string; step: number; view: MatchView; auto: boolean; }
 
 export interface AuctionSet {
   name: string;
@@ -236,5 +238,7 @@ export interface GameState {
   notices: string[];
   muted: boolean;
   season: Season | null;
+  /** Host-controlled match broadcast shared with online guests. */
+  matchPlayback?: MatchPlayback;
 }
 
