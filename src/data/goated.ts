@@ -1,0 +1,40 @@
+/** Curated fantasy OVRs, not official rankings. 40 Indian and 20 overseas. */
+export const GOATED_RATINGS: Record<string, number> = {
+  'MS Dhoni': 99, 'KL Rahul': 92, 'Rishabh Pant': 92, 'Sanju Samson': 90, 'Dinesh Karthik': 89,
+  'Virat Kohli': 100, 'Sachin Tendulkar': 100, 'Rohit Sharma': 97, 'Suryakumar Yadav': 94,
+  'Rahul Dravid': 96, 'Shubman Gill': 92, 'Yashasvi Jaiswal': 92, 'Virender Sehwag': 96,
+  'Gautam Gambhir': 93, 'Sourav Ganguly': 96, 'Shikhar Dhawan': 93, 'Shreyas Iyer': 90,
+  'Ravindra Jadeja': 96, 'Suresh Raina': 94, 'Yuvraj Singh': 97, 'Hardik Pandya': 92,
+  'Axar Patel': 91, 'Irfan Pathan': 91, 'Washington Sundar': 88,
+  'Jasprit Bumrah': 99, 'Mohammed Shami': 94, 'Ravichandran Ashwin': 97, 'Anil Kumble': 98,
+  'Javagal Srinath': 94, 'Mohammed Siraj': 90, 'Yuzvendra Chahal': 91, 'Zaheer Khan': 96,
+  'Bhuvneshwar Kumar': 92, 'Kuldeep Yadav': 93, 'Ishant Sharma': 91, 'Arshdeep Singh': 90,
+  'Varun Chakravarthy': 89, 'Harbhajan Singh': 95, 'Ashish Nehra': 91, 'Deepak Chahar': 88,
+  'Adam Gilchrist': 98, 'Kumar Sangakkara': 99, 'Jos Buttler': 94,
+  'AB de Villiers': 99, 'Brian Lara': 99, 'Ricky Ponting': 99, 'Chris Gayle': 97,
+  'David Warner': 96, 'Steve Smith': 97, 'Kane Williamson': 96,
+  'Jacques Kallis': 100, 'Andre Russell': 94, 'Rashid Khan': 96, 'Ben Stokes': 96,
+  'Wasim Akram': 99, 'Lasith Malinga': 97, 'Shane Warne': 99,
+  'Glenn McGrath': 99, 'Dale Steyn': 98, 'Mitchell Starc': 96,
+};
+
+/** IPL-focused fantasy OVRs for the separate GOATED IPL player cards. */
+export const GOATED_IPL_RATINGS: Record<string, number> = {
+  'MS Dhoni': 99, 'KL Rahul': 94, 'Rishabh Pant': 91, 'Sanju Samson': 92, 'Dinesh Karthik': 90,
+  'Virat Kohli': 100, 'Sachin Tendulkar': 94, 'Rohit Sharma': 95, 'Suryakumar Yadav': 96,
+  'Rahul Dravid': 86, 'Shubman Gill': 94, 'Yashasvi Jaiswal': 92, 'Virender Sehwag': 91,
+  'Gautam Gambhir': 95, 'Sourav Ganguly': 85, 'Shikhar Dhawan': 95, 'Shreyas Iyer': 91,
+  'Vaibhav Suryavanshi': 88,
+  'Ravindra Jadeja': 96, 'Suresh Raina': 98, 'Yuvraj Singh': 89, 'Hardik Pandya': 95,
+  'Axar Patel': 92, 'Irfan Pathan': 85, 'Washington Sundar': 85,
+  'Jasprit Bumrah': 99, 'Mohammed Shami': 93, 'Ravichandran Ashwin': 95, 'Anil Kumble': 91,
+  'Sandeep Sharma': 90, 'Mohammed Siraj': 91, 'Yuzvendra Chahal': 96, 'Zaheer Khan': 91,
+  'Bhuvneshwar Kumar': 96, 'Kuldeep Yadav': 91, 'Arshdeep Singh': 91,
+  'Varun Chakravarthy': 93, 'Harbhajan Singh': 94, 'Ashish Nehra': 90, 'Deepak Chahar': 90,
+  'Adam Gilchrist': 94, 'Kumar Sangakkara': 87, 'Jos Buttler': 97,
+  'AB de Villiers': 99, 'Dwayne Bravo': 98, 'Ricky Ponting': 86, 'Chris Gayle': 99,
+  'David Warner': 99, 'Steve Smith': 89, 'Kane Williamson': 90,
+  'Jacques Kallis': 91, 'Andre Russell': 98, 'Rashid Khan': 97, 'Imran Tahir': 94,
+  'Sunil Narine': 99, 'Lasith Malinga': 99, 'Shane Warne': 94,
+  'Glenn McGrath': 86, 'Dale Steyn': 90, 'Mitchell Starc': 91,
+};

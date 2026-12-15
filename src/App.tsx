@@ -4,6 +4,7 @@ import { createGame, type GameOptions } from './lib/auction';
 import { pickLineup } from './lib/squad';
 import { simulateMatch } from './lib/sim';
 import { createSeason, nextFixture, recordMatch } from './lib/season';
+import { applyFinalOrder, finalCanStart, startFinalPrep } from './lib/final-prep';
 import { randomSeed } from './lib/rng';
 import {
   clearGame,
@@ -28,6 +29,8 @@ import { Icon } from './components/Icon';
 import { Crest } from './components/Crest';
 import { Guide } from './components/Guide';
 import { Setup } from './screens/Setup';
+const KeepGiveDraft = lazy(() => import('./screens/KeepGiveDraft').then((module) => ({ default: module.KeepGiveDraft })));
+const DuelAuction = lazy(() => import('./screens/DuelAuction').then((module) => ({ default: module.DuelAuction })));
 const Auction = lazy(() => import('./screens/Auction').then((module) => ({ default: module.Auction })));
 const Squads = lazy(() => import('./screens/Squads').then((module) => ({ default: module.Squads })));
 const Season = lazy(() => import('./screens/Season').then((module) => ({ default: module.Season })));
@@ -68,6 +71,7 @@ export default function App() {
   const [pendingOpts, setPendingOpts] = useState<GameOptions | null>(null);
   const [hostTeam, setHostTeam] = useState(0);
   const [roomMsg, setRoomMsg] = useState('');
+  const [reconnecting, setReconnecting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [fill, setFill] = useState<FillMode>('all');
@@ -120,8 +124,12 @@ export default function App() {
   }, []);
 
   const update = useCallback((next: GameState) => {
+    if (netRef.current?.role === 'guest') {
+      guestRef.current?.send(next);
+      return;
+    }
+    if (netRef.current?.role === 'host') hostRef.current?.broadcast(next);
     setState(next);
-    if (netRef.current?.role === 'guest') guestRef.current?.send(next);
   }, []);
 
   const start = (opts: GameOptions) => setState(createGame(opts));
@@ -204,6 +212,8 @@ export default function App() {
             showRatings: state.showRatings,
             pool: state.pool,
             bidTimer: state.bidTimer,
+            duelSeconds: state.duelSeconds,
+            tournamentFormat: state.tournamentFormat,
             botLevel: state.botLevel,
           }
         : null);
@@ -214,7 +224,8 @@ export default function App() {
       name: net.name,
       opts,
       state: pendingOpts ? null : state,
-      seats: seatsRef.current,
+      // Active controllers remain reserved even if a guest is temporarily offline.
+      seats: state?.controllers ? state.teams.flatMap((team, id) => state.controllers?.[id] === 'guest' && team.owner ? [{ team: id, name: team.owner }] : []) : seatsRef.current,
     });
   }, [state, net, pendingOpts]);
 
@@ -279,8 +290,10 @@ export default function App() {
         setRoomMsg(m);
         if (l) setLobby(l);
       },
+      onStatus: (status) => setReconnecting(status === 'reconnecting'),
       onClose: () => {
-        setRoomMsg('The host closed the room. Start a new game.');
+        setReconnecting(false);
+        setRoomMsg('Connection lost. Rejoin the room with the same name and code.');
         setNet(null);
         setLobby(null);
         guestRef.current = null;
@@ -391,6 +404,8 @@ export default function App() {
       showRatings: state.showRatings,
       pool: state.pool,
       bidTimer: state.bidTimer,
+      duelSeconds: state.duelSeconds,
+      tournamentFormat: state.tournamentFormat,
       botLevel: state.botLevel,
     });
     update(controllers ? { ...next, controllers } : next);
@@ -410,15 +425,40 @@ export default function App() {
         pitch: team.pitch,
       };
     });
-    const season = createSeason(teams, seed);
+    const season = createSeason(teams, seed, state.tournamentFormat);
     update({ ...state, phase: 'season', season, seed, playedCount: 0 });
+  };
+
+  const beginFinalPrep = () => {
+    if (!state?.season || net?.role === 'guest') return;
+    const season = startFinalPrep(state.season);
+    if (season !== state.season) update({ ...state, season });
+  };
+
+  // Only the host may end the preparation break and simulate the already-scheduled final.
+  const startFinalNow = () => {
+    if (!state?.season || net?.role === 'guest') return;
+    const fixture = nextFixture(state.season);
+    if (!fixture || fixture.stage !== 'final') return;
+    const season = { ...state.season, finalPrep: { fixtureId: fixture.id, deadlineMs: Date.now() } };
+    const match = simulateMatch(season.teams, fixture, season.seed);
+    const completed = recordMatch(season, match);
+    update({ ...state, season: completed, playedCount: completed.matches.length });
+  };
+
+  const changeFinalOrder = (teamId: number, order: string[]) => {
+    if (!state) return;
+    const owned = !net ? !state.teams[teamId]?.bot : net.role === 'guest' ? net.me === teamId : (state.controllers?.[teamId] ?? (teamId === net.me ? 'host' : 'bot')) === 'host';
+    if (!owned) return;
+    const next = applyFinalOrder(state, teamId, order);
+    if (next !== state) update(next);
   };
 
   /** Play the next fixture without any input from the phone. */
   const advanceMatch = () => {
     if (!state?.season) return;
     const fixture = nextFixture(state.season);
-    if (!fixture) return;
+    if (!fixture || !finalCanStart(state.season)) return;
     const match = simulateMatch(state.season.teams, fixture, state.season.seed);
     const season = recordMatch(state.season, match);
     update({ ...state, season, playedCount: season.matches.length });
@@ -438,11 +478,12 @@ export default function App() {
     let guard = 0;
     let fixture = nextFixture(season);
     while (fixture && guard < 200) {
+      if (!finalCanStart(season)) break;
       guard += 1;
       season = recordMatch(season, simulateMatch(season.teams, fixture, season.seed));
       fixture = nextFixture(season);
     }
-    update({ ...state, season, playedCount: season.matches.length, phase: 'results' });
+    update({ ...state, season, playedCount: season.matches.length, phase: fixture ? 'season' : 'results' });
   };
 
   useEffect(() => {
@@ -466,13 +507,13 @@ export default function App() {
   const pendingPlayers = lobby?.pending ?? 0;
 
   return (
-    <div className={`app ${state?.phase === 'auction' ? 'app-auction' : ''}`}>
+    <div className={`app ${state?.phase === 'auction' ? 'app-auction' : !state && !net ? 'app-setup' : ''}`}>
       <header className="brand">
         <div className="brand-mark">IPL</div>
         <div className="grow">
           <h1>IPL Auction Arena</h1>
           <div className="sub">
-            {net ? `Room ${net.code} · ${net.role === 'host' ? 'host' : 'player'}` : 'Auction room · 2026'}
+            {net ? `Room ${net.code} · ${net.role === 'host' ? 'host' : reconnecting ? 'reconnecting…' : 'player'}` : 'Auction room · 2026'}
           </div>
         </div>
         {headerName && <span className="me-badge">{headerName}</span>}
@@ -720,9 +761,10 @@ export default function App() {
         />
       )}
 
+      {net?.role === 'guest' && reconnecting && <div className="room-reconnect" role="status">Connection interrupted · reconnecting to the host. Bids are not sent while offline.</div>}
       <div className="stage" key={state?.phase ?? 'setup'}>
         <Suspense fallback={<div className="card" role="status">Loading the arena…</div>}>
-        {state?.phase === 'auction' && <Auction state={state} update={update} net={net} />}
+        {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} /> : <Auction state={state} update={update} net={net} />)}
 
         {state?.phase === 'squads' && (
           <Squads
@@ -740,6 +782,9 @@ export default function App() {
             onAdvance={advanceMatch}
             onResult={liveResult}
             onFinish={finishSeason}
+            onStartFinalPrep={beginFinalPrep}
+            onStartFinalNow={startFinalNow}
+            onFinalOrder={changeFinalOrder}
             myTeam={myTeamId}
             net={net}
           />

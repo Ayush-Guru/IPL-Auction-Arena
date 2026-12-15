@@ -2,11 +2,20 @@ import raw from '../data/players.json';
 import { IPL_LEGEND_NAMES, LEGEND_NAMES } from '../data/eras';
 import type { Player, PlayerBase, PlayerPool } from '../types';
 import { slug } from './format';
-import { t20Ratings } from './ratings';
+import { overallRatings, t20Ratings } from './ratings';
+import { GOATED_IPL_RATINGS, GOATED_RATINGS } from '../data/goated';
 
-export const PLAYERS: Player[] = (raw as PlayerBase[]).map((p) => ({ ...t20Ratings(p), id: slug(p.name) }));
+export const PLAYERS: Player[] = (raw as PlayerBase[]).map((p) => ({ ...overallRatings(p, GOATED_RATINGS[p.name]), id: slug(p.name) }));
 
-const byId = new Map<string, Player>(PLAYERS.map((p) => [p.id, p]));
+// IPL variants use stable distinct IDs, so other modes retain their all-format ratings
+// and an already saved squad never silently changes its ratings.
+export const GOATED_IPL_PLAYERS: Player[] = (raw as PlayerBase[]).filter(p => Object.prototype.hasOwnProperty.call(GOATED_IPL_RATINGS, p.name)).map(p => {
+  const base = t20Ratings(p);
+  const rating = GOATED_IPL_RATINGS[p.name];
+  return { ...base, t20: rating, id: `${slug(p.name)}-ipl` };
+});
+const byId = new Map<string, Player>([...PLAYERS, ...GOATED_IPL_PLAYERS].map((p) => [p.id, p]));
+export function legacyGoatedPlayers(): Player[] { return PLAYERS.filter(p => Object.prototype.hasOwnProperty.call(GOATED_RATINGS, p.name)); }
 /** Players who have left the IPL. They are not in the "current stars" pool. */
 const retiredIds = new Set(LEGEND_NAMES.map((name) => slug(name)));
 /** The legends pool: retired greats and the greats who still play in the IPL. */
@@ -27,6 +36,7 @@ export function isRetired(player: Player): boolean {
 }
 
 export function playersForPool(pool: PlayerPool): Player[] {
+  if (pool === 'goated') return GOATED_IPL_PLAYERS;
   if (pool === 'legends') return PLAYERS.filter(isLegend);
   if (pool === 'current') return PLAYERS.filter((p) => !isRetired(p));
   return PLAYERS;
@@ -36,4 +46,5 @@ export const POOL_NAMES: Record<PlayerPool, string> = {
   mixed: 'All players',
   current: 'Current stars',
   legends: 'IPL legends',
+  goated: 'GOATED IPL 60',
 };

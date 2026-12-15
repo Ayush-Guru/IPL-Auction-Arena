@@ -70,3 +70,12 @@ export function liveInsights(deliveries: Delivery[]) {
   }
   return { partnershipRuns, partnershipBalls, fours, sixes, dots };
 }
+
+/** Recent momentum uses only over snapshots already shown to the viewer. */
+export function recentMomentum(overs: { inOver: number; wktsInOver: number }[]) {
+  const recent = overs.slice(-3);
+  const runs = recent.reduce((n, over) => n + over.inOver, 0);
+  const wickets = recent.reduce((n, over) => n + over.wktsInOver, 0);
+  const label = wickets >= 2 ? 'WICKETS TUMBLING' : runs >= recent.length * 10 ? 'BOUNDARY SURGE' : runs <= recent.length * 5 ? 'BOWLING PRESSURE' : 'MATCH IN THE BALANCE';
+  return { runs, wickets, overs: recent.length, label };
+}

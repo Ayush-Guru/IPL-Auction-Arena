@@ -10,14 +10,14 @@ import type {
 } from '../types';
 import { effectiveXI, pitchFactors } from './sim';
 import { playerById } from './players';
-import { bowlScore } from './squad';
+import { selectBowlingAttack } from './squad';
 import { isSpinner } from './sets';
+import { eligibleBowlers } from './bowling';
 import { hashSeed, mulberry32 } from './rng';
 import { oversText } from './format';
 
 const OVERS = 20;
 const INNINGS_BALLS = OVERS * 6;
-const BOWLER_MAX_BALLS = 24;
 
 /** How the batter plays this ball. */
 export type Intent = 'block' | 'rotate' | 'attack';
@@ -202,7 +202,7 @@ function setupInnings(n: LiveState, index: 0 | 1): void {
     .map(playerById);
   const fielders: Player[] = effectiveXI(teamOf(n, bowlTeam)).map(playerById);
   const fieldAvg = fielders.reduce((sum, p) => sum + p.fielding, 0) / Math.max(1, fielders.length);
-  const attack = [...fielders].sort((a, b) => bowlScore(b) - bowlScore(a)).slice(0, 6);
+  const attack = selectBowlingAttack(fielders);
 
   n.order = batsmen.map((p) => p.id);
   n.attack = attack.map((p) => p.id);
@@ -241,9 +241,7 @@ function setupInnings(n: LiveState, index: 0 | 1): void {
 }
 
 export function availableBowlers(s: LiveState): Player[] {
-  return s.attack
-    .map(playerById)
-    .filter((p) => p.id !== s.lastBowlerId && (s.bowlRows[p.id]?.balls ?? 0) < BOWLER_MAX_BALLS);
+  return eligibleBowlers(s.attack.map(playerById), (id) => s.bowlRows[id]?.balls ?? 0, s.balls, s.lastBowlerId);
 }
 
 export function chooseBowler(s: LiveState, bowlerId: string): LiveState {

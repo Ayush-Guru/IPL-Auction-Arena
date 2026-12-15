@@ -1,6 +1,6 @@
 export type Role = 'Batter' | 'Bowler' | 'All-rounder' | 'Wicketkeeper';
-export type AuctionMode = 'open' | 'sealed';
-export type PlayerPool = 'mixed' | 'current' | 'legends';
+export type AuctionMode = 'open' | 'sealed' | 'duel' | 'draft';
+export type PlayerPool = 'mixed' | 'current' | 'legends' | 'goated';
 export type Phase = 'setup' | 'auction' | 'squads' | 'season' | 'results';
 export type BotLevel = 'easy' | 'normal' | 'hard';
 
@@ -36,6 +36,7 @@ export interface PlayerBase {
   batting: number;
   bowling: number;
   fielding: number;
+  /** Overall game rating in runtime players (raw source uses this field for T20). */
   t20: number;
   odi: number;
   test: number;
@@ -91,7 +92,8 @@ export interface Innings {
   extras?: number;
 }
 
-export type Stage = 'league' | 'final';
+export type Stage = 'league' | 'playoff' | 'final';
+export type TournamentFormat = 'classic' | 'quick' | 'playoffs';
 
 /** One team's XI and ground for the season. */
 export interface SeasonTeam {
@@ -169,6 +171,9 @@ export interface Awards {
 
 export interface Season {
   seed: string;
+  format?: TournamentFormat;
+  /** Host-authoritative pre-final preparation deadline, persisted across reloads. */
+  finalPrep?: { fixtureId: string; deadlineMs: number };
   teams: SeasonTeam[];
   /** Every scheduled match. The final appears after the league ends. */
   fixtures: Fixture[];
@@ -193,6 +198,11 @@ export interface GameState {
   showRatings: boolean;
   pool: PlayerPool;
   bidTimer: number;
+  tournamentFormat?: TournamentFormat;
+  /** Authoritative open-bid deadline; null deadline means the host paused it. */
+  openClock?: { deadlineMs: number | null; remainingMs: number };
+  /** Teams that have placed a bid on the current open lot. */
+  bidParticipants?: number[];
   botLevel: BotLevel;
   playedCount: number;
   seed: string;
@@ -209,6 +219,13 @@ export interface GameState {
   bidder: number | null;
   passed: number[];
   sealedBids: Record<number, number>;
+  /** Duel bids are host-authoritative and masked for other seats until reveal. */
+  duelBids?: Record<number, { playerId: string; amount: number; auto?: boolean } | null>;
+  duelResults?: { teamId: number; playerId: string; selectedId: string; amount: number; fallback: boolean; auto?: boolean }[];
+  draftChoice?: { teamId: number; playerId: string; lotIndex: number };
+  duelSeconds?: 10 | 20 | 30;
+  duelDeadlineMs?: number;
+  duelNextMs?: number;
   /** Teams currently revising a submitted bid. Their last submitted bid remains valid. */
   sealedEditing?: number[];
   /** Host-controlled reveal order; guests receive only the already opened prefix. */

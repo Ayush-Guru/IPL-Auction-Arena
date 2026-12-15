@@ -189,6 +189,7 @@ export interface SquadPosterData {
   size: number;
   spent: number;
   purse: number;
+  draft?: boolean;
   overseas: number;
   xi: { name: string; role: string; country: string }[];
   impact: string | null;
@@ -252,7 +253,7 @@ export function drawSquadPoster(data: SquadPosterData): HTMLCanvasElement {
   ctx.fillStyle = '#e8cb84';
   ctx.font = '600 23px -apple-system, Helvetica, Arial, sans-serif';
   ctx.fillText(
-    `${data.city} · ${data.size} players · ${data.overseas} overseas · ${data.purse.toFixed(1)} cr left`,
+    `${data.city} · ${data.size} players · ${data.overseas} overseas${data.draft ? ' · Draft squad' : ` · ${data.purse.toFixed(1)} cr left`}`,
     W / 2,
     430,
     900,

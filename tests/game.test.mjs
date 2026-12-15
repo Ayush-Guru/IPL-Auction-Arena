@@ -12,11 +12,12 @@ before(async () => {
 });
 after(async () => vite?.close());
 
-test('IPL estimate does not use ODI or Test ratings', () => {
+test('all-format fantasy ratings include ODI and Test baselines and curate Virat at 100', () => {
   const player = players.PLAYERS.find((p) => p.name === 'Virat Kohli');
-  const changed = { ...player, odi: 1, test: 99 };
-  const a = ratings.t20Ratings(player), b = ratings.t20Ratings(changed);
-  assert.deepEqual([a.batting, a.bowling, a.t20], [b.batting, b.bowling, b.t20]);
+  assert.equal(player.t20, 100);
+  const baseline = { ...player, name: 'Uncurated', t20: 75, odi: 70, test: 70 };
+  const changed = { ...baseline, odi: 95, test: 95 };
+  assert.ok(ratings.overallRatings(changed).t20 > ratings.overallRatings(baseline).t20);
   assert.ok(ratings.iplCareer('Virat Kohli').batBalls > 1000);
 });
 
@@ -299,4 +300,467 @@ test('private scouting shortlist handles invalid storage and keeps distinct play
     if (old === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = old;
   }
+});
+
+test('squad role filters are exclusive and never alter the roster', async () => {
+  const { filterSquad, SQUAD_FILTERS } = await vite.ssrLoadModule('/src/lib/squad-filter.ts');
+  const roles = ['Batter', 'Bowler', 'All-rounder', 'Wicketkeeper'];
+  const roster = roles.map((role, id) => ({ id: String(id), role }));
+  assert.deepEqual(filterSquad(roster, 'all'), roster);
+  assert.deepEqual(SQUAD_FILTERS.map(item => filterSquad(roster, item.id).length), [4, 1, 1, 1, 1]);
+  assert.equal(filterSquad(roster, 'ar')[0].role, 'All-rounder');
+  assert.equal(roster.length, 4);
+  assert.deepEqual(filterSquad([], 'wk'), []);
+});
+
+test('batting order moves preserve players and reject invalid positions', async () => {
+  const { moveOrderItem } = await vite.ssrLoadModule('/src/lib/batting-order.ts');
+  const order = ['a', 'b', 'c', 'd'];
+  assert.deepEqual(moveOrderItem(order, 0, 3), ['b', 'c', 'd', 'a']);
+  assert.deepEqual(moveOrderItem(order, 3, 0), ['d', 'a', 'b', 'c']);
+  assert.deepEqual(moveOrderItem(order, 1, 2), ['a', 'c', 'b', 'd']);
+  assert.deepEqual(order, ['a', 'b', 'c', 'd']);
+  assert.equal(moveOrderItem(order, -1, 1), order);
+  assert.equal(moveOrderItem(order, 1, 4), order);
+  assert.equal(moveOrderItem(order, 1, 1), order);
+});
+
+test('custom open totals and guest actions enforce the authoritative price and reserve', async () => {
+  const room = await vite.ssrLoadModule('/src/lib/room.ts');
+  const options = { teams: [teams.emptyTeam(0), teams.emptyTeam(1)], purse: 120, maxSquad: 15, mode: 'open', showRatings: true, pool: 'mixed', bidTimer: 30 };
+  const initial = auction.createGame(options), base = auction.currentLot(initial).basePrice;
+  const total = base + 1.23;
+  for (const bad of [NaN, Infinity, base - .01, base + .001, auction.maxBidFor(initial, 0) + .01]) {
+    assert.equal(auction.placeOpenTotal(initial, 0, bad), initial);
+    assert.equal(room.applyOpenGuestAction(initial, 0, { ...initial, bidder: 0, bid: bad }), initial);
+  }
+  const bid = room.applyOpenGuestAction(initial, 0, { ...initial, bidder: 0, bid: total });
+  assert.equal(bid.bid, total);
+  assert.deepEqual(bid.bidParticipants, [0]);
+  assert.equal(room.applyOpenGuestAction(bid, 0, { ...bid, bidder: 0, bid: total + 1 }), bid);
+  const raised = room.applyOpenGuestAction(bid, 1, { ...bid, bidder: 1, bid: total + .01 });
+  assert.equal(raised.bid, Math.round((total + .01) * 100) / 100);
+  assert.deepEqual(raised.bidParticipants, [0, 1]);
+  const expired = { ...raised, openClock: { deadlineMs: Date.now() - 1, remainingMs: 0 } };
+  assert.equal(auction.placeOpenTotal(expired, 0, total + 2), expired);
+  assert.equal(room.applyOpenGuestAction(expired, 0, { ...expired, bidder: 0, bid: total + 2 }), expired);
+  assert.equal(room.applyOpenGuestAction(expired, 0, { ...expired, passed: [0] }), expired);
+  assert.deepEqual(auction.sellLot(raised).bidParticipants, []);
+});
+
+test('open clock pauses, resets on action and translates the host deadline for guests', async () => {
+  const clock = await vite.ssrLoadModule('/src/lib/auction-clock.ts');
+  let state = auction.createGame({ teams: [teams.emptyTeam(0), teams.emptyTeam(1)], purse: 120, maxSquad: 15, mode: 'open', showRatings: true, pool: 'mixed', bidTimer: 30 });
+  state.openClock = clock.newOpenClock(30, 1000);
+  const paused = clock.setOpenClockPaused(state, true, 6000);
+  assert.equal(clock.openClockRemaining(paused, 100000), 25000);
+  const resumed = clock.setOpenClockPaused(paused, false, 100000);
+  assert.equal(resumed.openClock.deadlineMs, 125000);
+  const guest = clock.guestClockSnapshot(resumed, 100000, 500000);
+  assert.equal(clock.openClockRemaining(guest, 500000), 25000);
+  const fresh = { ...state, openClock: clock.newOpenClock(30) };
+  const passed = auction.passLot(fresh, 0);
+  assert.ok(passed.openClock.deadlineMs >= fresh.openClock.deadlineMs);
+  const pausedFresh = clock.setOpenClockPaused(fresh, true);
+  const bid = auction.placeOpenTotal(pausedFresh, 0, auction.currentLot(pausedFresh).basePrice);
+  assert.equal(bid.openClock.deadlineMs, null);
+  assert.equal(bid.openClock.remainingMs, 30000);
+});
+
+test('tournament formats schedule finals and the IPL playoff bracket correctly', async () => {
+  const seasonLib = await vite.ssrLoadModule('/src/lib/season.ts');
+  const all = Array.from({ length: 4 }, (_, id) => ({ id, name: `Team ${id}`, xi: players.PLAYERS.slice(id * 11, id * 11 + 11).map(p => p.id), city: 'City', venue: 'Ground', pitch: 'Balanced' }));
+  for (const [format, leagueCount, count] of [['classic', 12, 13], ['quick', 6, 7], ['playoffs', 12, 16]]) {
+    let season = seasonLib.createSeason(all, 'format-test', format);
+    assert.equal(season.fixtures.length, leagueCount);
+    while (seasonLib.nextFixture(season)) {
+      const fixture = seasonLib.nextFixture(season);
+      season = seasonLib.recordMatch(season, sim.simulateMatch(all, fixture, season.seed));
+      assert.ok(season.matches.length <= count);
+    }
+    assert.equal(season.matches.length, count);
+    assert.ok(season.champion >= 0);
+    assert.notEqual(season.champion, season.runnerUp);
+    assert.equal(season.table.reduce((sum, row) => sum + row.played, 0), leagueCount * 2);
+    if (format === 'playoffs') {
+      const find = id => season.matches.find(m => m.id === id);
+      const q1 = find('Q1'), elim = find('ELIM'), q2 = find('Q2'), final = find('FINAL');
+      assert.equal(q1.home, season.table[0].teamId);
+      assert.equal(q1.away, season.table[1].teamId);
+      assert.equal(elim.home, season.table[2].teamId);
+      assert.equal(elim.away, season.table[3].teamId);
+      assert.equal(q2.home, q1.winner === q1.home ? q1.away : q1.home);
+      assert.equal(q2.away, elim.winner);
+      assert.equal(final.home, q1.winner);
+      assert.equal(final.away, q2.winner);
+    }
+  }
+  assert.equal(seasonLib.createSeason(all.slice(0, 2), 'test', 'playoffs').format, 'classic');
+});
+
+test('tied playoff advances the higher league seed', async () => {
+  const { createSeason, nextFixture, recordMatch } = await vite.ssrLoadModule('/src/lib/season.ts');
+  const sides = Array.from({ length: 4 }, (_, id) => ({ id, name: `Team ${id}`, xi: players.PLAYERS.slice(id * 11, id * 11 + 11).map(p => p.id), city: 'City', venue: 'Ground', pitch: 'Balanced' }));
+  let season = createSeason(sides, 'tied-playoff', 'playoffs');
+  while (nextFixture(season).stage === 'league') season = recordMatch(season, sim.simulateMatch(sides, nextFixture(season), season.seed));
+  const fixture = nextFixture(season);
+  const match = sim.simulateMatch(sides, fixture, season.seed);
+  season = recordMatch(season, { ...match, tie: true, winner: null });
+  assert.equal(season.matches.at(-1).winner, season.table[0].teamId);
+  assert.match(season.matches.at(-1).result, /league position/);
+});
+
+test('stadium events contain only revealed overs and distinguish innings and wides', async () => {
+  const { recentMatchEvents } = await vite.ssrLoadModule('/src/lib/match-events.ts');
+  const delivery = (runs, extra = null, wicket = false) => ({ batterId: 'a', bowlerId: 'b', runs, extra, wicket });
+  const over = (innings, deliveries) => ({ innings, teamId: innings, over: 1, runs: 5, wickets: 0, balls: 2, inOver: 5, wktsInOver: 0, last: false, deliveries });
+  const first = over(0, [delivery(0), delivery(1, 'wide'), delivery(4)]);
+  const second = over(1, [delivery(6)]);
+  const revealed = recentMatchEvents([first]);
+  assert.deepEqual(revealed.map(e => e.label), ['1st · 0.2', '1st · 0.1 wd', '1st · 0.1']);
+  assert.deepEqual(revealed.map(e => e.outcome), ['FOUR!', 'Wide ball', 'Dot ball']);
+  assert.equal(recentMatchEvents([first, second])[0].label, '2nd · 0.1');
+  const legacy = recentMatchEvents([{ ...first, deliveries: undefined }]);
+  assert.equal(legacy[0].detail, null);
+  assert.equal(legacy[0].label, '1st · 1 ov');
+});
+
+
+test('GOATED 60 contains exactly 60 unique players and builds five playable squads', () => {
+  const pool = players.playersForPool('goated');
+  assert.equal(pool.length, 60);
+  assert.equal(new Set(pool.map(p => p.id)).size, 60);
+  assert.equal(pool.filter(p => p.country === 'India').length, 40);
+  assert.equal(pool.find(p => p.name === 'Virat Kohli').t20, 100);
+  const opts = { teams: Array.from({length: 5}, (_, i) => teams.emptyTeam(i)), purse: 120, maxSquad: 15, mode: 'open', showRatings: true, pool: 'goated', bidTimer: 10 };
+  assert.throws(() => auction.createGame({ ...opts, teams: [...opts.teams, teams.emptyTeam(5)] }), /2–5 teams/);
+  let state = auction.createGame(opts);
+  assert.equal(state.maxSquad, 12);
+  assert.equal(state.lots.length, 60);
+  while (state.phase === 'auction') state = auction.skipSet(state);
+  assert.equal(new Set(state.squads.flat()).size, 60);
+  for (const ids of state.squads) {
+    const stats = squad.squadStats(ids), lineup = squad.pickLineup(ids);
+    assert.equal(stats.size, 12);
+    assert.equal(stats.indian, 8);
+    assert.ok(stats.keepers >= 1 && stats.bowling >= 5);
+    assert.equal(lineup.xi.length, 11);
+    assert.ok(lineup.impact);
+    assert.equal(squad.xiReport(lineup.xi).warnings.length, 0);
+  }
+});
+
+test('auction roster groups every player once by role and bowling style', async () => {
+  const { squadGroup, SQUAD_GROUPS } = await vite.ssrLoadModule('/src/lib/squad-groups.ts');
+  const find = (name) => players.PLAYERS.find(p => p.name === name);
+  assert.equal(squadGroup(find('Virat Kohli')), 'bat');
+  assert.equal(squadGroup(find('MS Dhoni')), 'wk');
+  assert.equal(squadGroup(find('Ravindra Jadeja')), 'all');
+  assert.equal(squadGroup(find('Jasprit Bumrah')), 'pace');
+  assert.equal(squadGroup(find('Ravichandran Ashwin')), 'spin');
+  assert.equal(SQUAD_GROUPS.length, 5);
+});
+
+test('GOATED auction allocations and auto-fill keep five XIs legal across mixed sales', () => {
+  let random = 1;
+  const next = () => { random = (random * 1664525 + 1013904223) >>> 0; return random / 4294967296; };
+  for (let run = 0; run < 50; run++) {
+    let state = auction.createGame({ teams: Array.from({length: 5}, (_, i) => teams.emptyTeam(i)), purse: 120, maxSquad: 12, mode: 'open', showRatings: true, pool: 'goated', bidTimer: 120 });
+    while (state.phase === 'auction') {
+      const lot = auction.currentLot(state);
+      const options = state.teams.map((_, i) => i).filter(i => auction.canOpenBid(state, i, .5));
+      if (options.length && next() > .15) {
+        state = auction.placeOpenTotal(state, options[Math.floor(next() * options.length)], lot.basePrice);
+        state = auction.sellLot(state);
+      } else state = auction.unsoldLot(state);
+    }
+    assert.equal(new Set(state.squads.flat()).size, 60, `duplicate or incomplete squad in run ${run}`);
+    for (const ids of state.squads) {
+      const stats = squad.squadStats(ids), lineup = squad.pickLineup(ids);
+      assert.equal(stats.size, 12, `squad size in run ${run}`);
+      assert.ok(stats.indian >= 8 && stats.keepers >= 1 && stats.bowling >= 5, `roles in run ${run}`);
+      assert.equal(lineup.xi.length, 11);
+      assert.ok(lineup.impact);
+      assert.deepEqual(squad.xiReport(lineup.xi).warnings, []);
+    }
+  }
+});
+
+test('automatic batting order puts batters and keepers above all-rounders and bowlers', () => {
+  const names = ['Jasprit Bumrah', 'Ravindra Jadeja', 'Sachin Tendulkar', 'MS Dhoni', 'Yuvraj Singh', 'Anil Kumble', 'Virat Kohli'];
+  const ids = names.map(name => players.PLAYERS.find(p => p.name === name).id);
+  const copy = [...ids], arranged = squad.autoBattingOrder(ids);
+  assert.deepEqual(ids, copy);
+  assert.equal(new Set(arranged).size, ids.length);
+  const ranks = arranged.map(id => { const r = players.playerById(id).role; return r === 'Bowler' ? 2 : r === 'All-rounder' ? 1 : 0; });
+  assert.deepEqual(ranks, [...ranks].sort());
+  assert.equal(arranged[0], players.PLAYERS.find(p => p.name === 'Virat Kohli').id);
+  assert.ok(arranged.slice(-2).every(id => players.playerById(id).role === 'Bowler'));
+});
+
+test('final preparation starts once, locks the final for 60 seconds and validates order changes', async () => {
+  const prep = await vite.ssrLoadModule('/src/lib/final-prep.ts');
+  const seasonLib = await vite.ssrLoadModule('/src/lib/season.ts');
+  const clocks = await vite.ssrLoadModule('/src/lib/auction-clock.ts');
+  let state = auction.createGame({ teams: [teams.emptyTeam(0), teams.emptyTeam(1), teams.emptyTeam(2)], purse: 120, maxSquad: 15, mode: 'open', pool: 'mixed', showRatings: true, bidTimer: 10 });
+  while (state.phase === 'auction') state = auction.skipSet(state);
+  state.lineups = state.squads.map(squad.pickLineup);
+  const sides = state.teams.map((t, id) => ({ id, name: t.name, ...state.lineups[id], city: t.city, venue: t.venue, pitch: t.pitch }));
+  let season = seasonLib.createSeason(sides, 'final-prep-check', 'quick');
+  assert.equal(prep.startFinalPrep(season, 1000), season);
+  while (seasonLib.nextFixture(season)?.stage === 'league') {
+    const fixture = seasonLib.nextFixture(season);
+    season = seasonLib.recordMatch(season, sim.simulateMatch(sides, fixture, season.seed));
+  }
+  const final = seasonLib.nextFixture(season);
+  assert.equal(final.stage, 'final');
+  assert.equal(prep.finalCanStart(season, 1000), false);
+  season = prep.startFinalPrep(season, 1000);
+  assert.equal(season.finalPrep.deadlineMs, 61000);
+  assert.equal(prep.startFinalPrep(season, 2000), season);
+  assert.equal(prep.finalCanStart(season, 60999), false);
+  assert.equal(prep.finalCanStart(season, 61000), true);
+  state = { ...state, phase: 'season', season };
+  const team = final.home, original = season.teams[team].xi, order = [...original].reverse();
+  const changed = prep.applyFinalOrder(state, team, order, 3000);
+  assert.deepEqual(changed.season.teams[team].xi, order);
+  assert.deepEqual(changed.lineups[team].xi, order);
+  assert.deepEqual(state.season.teams[team].xi, original);
+  assert.equal(prep.applyFinalOrder(state, team, [...order.slice(0, 10), order[0]], 3000), state);
+  assert.equal(prep.applyFinalOrder(state, team, order, 61000), state);
+  const eliminated = [0, 1, 2].find(i => i !== final.home && i !== final.away);
+  assert.equal(prep.applyFinalOrder(state, eliminated, state.season.teams[eliminated].xi.slice().reverse(), 3000), state);
+  const translated = clocks.guestClockSnapshot(state, 1000, 9000);
+  assert.equal(translated.season.finalPrep.deadlineMs, 69000);
+});
+
+test('cinema shows every recorded wicket and boundary with varied deterministic paths', async () => {
+  const cinema = await vite.ssrLoadModule('/src/lib/cinematic.ts');
+  const ball = (runs, wicket = false, extra = null) => ({ batterId: 'virat', bowlerId: 'bumrah', runs, wicket, extra });
+  const snap = { innings: 0, teamId: 0, over: 5, runs: 20, wickets: 1, balls: 30, inOver: 11, wktsInOver: 1, last: false, deliveries: [ball(0), ball(4), ball(1, false, 'wide'), ball(6), ball(0, true), ball(1)] };
+  const highlights = cinema.overHighlights(snap);
+  assert.deepEqual(highlights.map(h => h.index), [1, 3, 4]);
+  assert.deepEqual(highlights.map(h => h.ball.wicket ? 'wicket' : h.ball.runs), [4, 6, 'wicket']);
+  assert.ok(cinema.cinemaOverDuration(snap) >= 3 * cinema.HIGHLIGHT_DURATION_MS);
+  assert.equal(cinema.overHighlights({ ...snap, deliveries: undefined }).length, 0);
+  assert.equal(cinema.overHighlights({ ...snap, deliveries: [ball(0), ball(2)] }).length, 0);
+  const paths = Array.from({ length: 30 }, (_, i) => JSON.stringify(cinema.shotDirection({ ...snap, over: i + 1 }, ball(4), 1)));
+  assert.ok(new Set(paths).size >= 4);
+  assert.deepEqual(cinema.shotDirection(snap, snap.deliveries[1], 1), cinema.shotDirection(snap, snap.deliveries[1], 1));
+});
+
+test('proper bowlers are selected ahead of keepers and impact does not break team rules', () => {
+  const find = name => players.PLAYERS.find(p => p.name === name);
+  const named = ['Virat Kohli','Sachin Tendulkar','Rohit Sharma','MS Dhoni','Ravindra Jadeja','Hardik Pandya','Jasprit Bumrah','Mohammed Shami','Anil Kumble','Rishabh Pant','Yuvraj Singh'];
+  const fielders = named.map(find);
+  const attack = squad.selectBowlingAttack(fielders);
+  assert.ok(attack.length >= 5 && attack.length <= 6);
+  assert.ok(attack.every(squad.isBowlingOption));
+  assert.ok(!attack.some(p => p.role === 'Wicketkeeper'));
+  const xi = fielders.map(p => p.id);
+  const team = { id: 0, name: 'Test', xi, impact: find('KL Rahul').id, city: 'City', venue: 'Ground', pitch: 'Balanced' };
+  const updated = sim.effectiveXI(team).map(players.playerById);
+  assert.equal(updated.length, 11);
+  assert.ok(updated.some(p => p.role === 'Wicketkeeper'));
+  assert.ok(updated.filter(squad.isBowlingOption).length >= 5);
+  assert.equal(new Set(updated.map(p => p.id)).size, 11);
+});
+
+test('legal five-bowler XIs complete innings without keepers bowling or consecutive overs', () => {
+  const getIds = (names) => names.map(name => players.PLAYERS.find(p => p.name === name).id);
+  const xiA = getIds(['Virat Kohli','Sachin Tendulkar','Rohit Sharma','MS Dhoni','Shubman Gill','Ravindra Jadeja','Hardik Pandya','Jasprit Bumrah','Mohammed Shami','Anil Kumble','Yuvraj Singh']);
+  const xiB = getIds(['KL Rahul','Rishabh Pant','Yashasvi Jaiswal','Suryakumar Yadav','Shreyas Iyer','Axar Patel','Irfan Pathan','Ravichandran Ashwin','Zaheer Khan','Kuldeep Yadav','Sanju Samson']);
+  const sides = [xiA,xiB].map((xi,id) => ({ id, name: `Team ${id}`, xi, impact: null, city: 'City', venue: 'Ground', pitch: 'Balanced' }));
+  for (let seed=0;seed<250;seed++) {
+    const match = sim.simulateMatch(sides, { id: 'bowling-test', stage: 'league', round: 1, home: 0, away: 1 }, String(seed));
+    for (const [idx, inn] of match.innings.entries()) {
+      assert.ok(inn.bowling.every(row => squad.isBowlingOption(players.playerById(row.playerId)) && row.balls <= 24));
+      if (inn.wickets < 10 && !(idx === 1 && inn.runs > match.innings[0].runs)) assert.equal(inn.balls, 120, `short innings for seed ${seed}`);
+      const overs = [];
+      let legal=0;
+      for(const d of inn.deliveries) { if(!d.extra && legal % 6 === 0) overs.push(d.bowlerId); if(!d.extra) legal++; }
+      for(let i=1;i<overs.length;i++) assert.notEqual(overs[i], overs[i-1]);
+    }
+  }
+});
+
+test('match pulse is based only on the last three revealed overs', async () => {
+  const { recentMomentum } = await vite.ssrLoadModule('/src/lib/matchcentre.ts');
+  const flow = [{ inOver: 99, wktsInOver: 0 }, { inOver: 2, wktsInOver: 1 }, { inOver: 3, wktsInOver: 1 }, { inOver: 4, wktsInOver: 0 }];
+  assert.deepEqual(recentMomentum(flow), { runs: 9, wickets: 2, overs: 3, label: 'WICKETS TUMBLING' });
+  assert.equal(recentMomentum([{ inOver: 12, wktsInOver: 0 }]).label, 'BOUNDARY SURGE');
+});
+
+test('live simulation chooses bowling options for a legal XI', async () => {
+  const live = await vite.ssrLoadModule('/src/lib/live.ts');
+  const toIds = (names) => names.map(name => players.PLAYERS.find(p => p.name === name).id);
+  const xi = toIds(['Virat Kohli','Sachin Tendulkar','Rohit Sharma','MS Dhoni','Shubman Gill','Ravindra Jadeja','Hardik Pandya','Jasprit Bumrah','Mohammed Shami','Anil Kumble','Yuvraj Singh']);
+  const sides = [0,1].map(id => ({id,name:`Team ${id}`,xi,impact:null,city:'City',venue:'Ground',pitch:'Balanced'}));
+  let state = live.createLive({id:'live-bowling',stage:'league',round:1,home:0,away:1},sides,'live-test',0);
+  state = live.callToss(state,'heads');
+  if (state.phase === 'decide') state = live.decideToss(state,'bat');
+  assert.equal(state.phase,'play');
+  assert.ok(state.attack.length >= 5);
+  assert.ok(state.attack.every(id => squad.isBowlingOption(players.playerById(id))));
+  assert.ok(live.availableBowlers(state).every(squad.isBowlingOption));
+});
+
+test('duel collision awards each team one card for its own bid and hides bids from guests', async () => {
+  const duel = await vite.ssrLoadModule('/src/lib/duel.ts');
+  const room = await vite.ssrLoadModule('/src/lib/room.ts');
+  let state = auction.createGame({ teams: [0,1,2].map(teams.emptyTeam), purse: 120, maxSquad:15, mode:'duel', showRatings:true, pool:'goated', bidTimer:10 });
+  const cards = duel.duelCards(state);
+  state = duel.duelBid(state, 0, cards[0], 10);
+  state = duel.duelBid(state, 1, cards[0], 8);
+  state = duel.duelBid(state, 2, cards[1], 2);
+  const guest = room.forGuests(state, 1);
+  assert.equal(guest.duelBids[0], null);
+  assert.deepEqual(guest.duelBids[1], {playerId:cards[0],amount:8});
+  assert.equal(guest.duelBids[2], null);
+  const forged = structuredClone(guest);
+  forged.duelBids[0] = {playerId: cards[1], amount:100};
+  forged.duelBids[1] = {playerId: cards[2], amount:7};
+  const applied = room.applyDuelGuestAction(state, 1, forged);
+  assert.deepEqual(applied.duelBids[0], state.duelBids[0]);
+  assert.deepEqual(applied.duelBids[1], forged.duelBids[1]);
+  const result = duel.revealDuel(state);
+  assert.deepEqual(result.duelResults.map(r => [r.playerId,r.amount,r.fallback]), [[cards[0],10,false],[cards[2],8,true],[cards[1],2,false]]);
+  assert.deepEqual(result.purses,[110,112,118]);
+  assert.equal(duel.revealDuel(result), result);
+  assert.equal(duel.duelBid(state, 1, cards[0], 999), state);
+  assert.equal(duel.duelBid(state, 1, 'fake', 1), state);
+});
+
+test('duel drafts twelve legal squads with one unique player per team per round in all pools', async () => {
+  const duel = await vite.ssrLoadModule('/src/lib/duel.ts');
+  for (const pool of ['goated','mixed','current','legends']) for (const count of [2,3]) for (let seed=0;seed<15;seed++) {
+    let state=auction.createGame({ teams:Array.from({length:count},(_,i)=>teams.emptyTeam(i)), purse:20, maxSquad:15, mode:'duel', showRatings:true, pool, bidTimer:10 });
+    assert.equal(state.lots.length,count*12);
+    assert.equal(new Set(state.lots).size,state.lots.length);
+    for (let round=0;round<12;round++) {
+      const cards=duel.duelCards(state);
+      if(round<4) assert.ok(cards.every(id=>players.playerById(id).role==='Bowler'));
+      for(let i=0;i<count;i++) state=duel.duelBid(state,i,cards[0],i===0 ? duel.duelMax(state,i) : 0.5);
+      assert.ok(duel.duelReady(state));
+      state=duel.revealDuel(state);
+      assert.equal(new Set(state.duelResults.map(r=>r.playerId)).size,count);
+      assert.ok(state.purses.every(p=>p>=0));
+      state=duel.nextDuel(state);
+    }
+    assert.equal(state.phase,'squads');
+    for (const ids of state.squads) {
+      const st=squad.squadStats(ids), lineup=squad.pickLineup(ids);
+      assert.equal(st.size,12);assert.ok(st.indian>=8 && st.keepers>=1 && st.bowling>=5);assert.equal(lineup.xi.length,11);
+      assert.deepEqual(squad.squadNeeds(ids),[]);
+    }
+  }
+});
+
+test('duel ties follow rotating team priority and fallback cards are allocated after direct wins', async () => {
+  const d=await vite.ssrLoadModule('/src/lib/duel.ts');
+  let s=auction.createGame({teams:[0,1,2].map(teams.emptyTeam),purse:120,maxSquad:12,mode:'duel',pool:'mixed',showRatings:true,bidTimer:10});
+  const c=d.duelCards(s);s=d.duelBid(s,0,c[0],5);s=d.duelBid(s,1,c[0],5);s=d.duelBid(s,2,c[0],5);
+  s=d.revealDuel(s);assert.equal(s.duelResults.find(x=>x.playerId===c[0]).teamId,s.order[0]);
+  s=d.nextDuel(s);const c2=d.duelCards(s);for(let i=0;i<3;i++)s=d.duelBid(s,i,c2[0],5);
+  s=d.revealDuel(s);assert.equal(s.duelResults.find(x=>x.playerId===c2[0]).teamId,s.order[1]);
+});
+
+test('duel three-way collision gives second-highest the first remaining card at their own price', async () => {
+  const d=await vite.ssrLoadModule('/src/lib/duel.ts');
+  let s=auction.createGame({teams:[0,1,2].map(teams.emptyTeam),purse:120,maxSquad:12,mode:'duel',pool:'mixed',showRatings:true,bidTimer:10});
+  const c=d.duelCards(s);
+  s=d.duelBid(s,0,c[0],14);s=d.duelBid(s,1,c[0],10.5);s=d.duelBid(s,2,c[0],13);
+  s=d.revealDuel(s);
+  assert.deepEqual(s.duelResults.map(r=>[r.playerId,r.amount]),[[c[0],14],[c[2],10.5],[c[1],13]]);
+});
+
+test('duel timer rejects late bids, allocates missing seats last at reserve and advances with persistent deadlines', async () => {
+  const d=await vite.ssrLoadModule('/src/lib/duel.ts');
+  const clock=await vite.ssrLoadModule('/src/lib/auction-clock.ts');
+  let s=auction.createGame({teams:[0,1,2].map(teams.emptyTeam),purse:120,maxSquad:12,mode:'duel',pool:'mixed',showRatings:true,bidTimer:10,duelSeconds:10});
+  s=d.setDuelSeconds(s,20,1000);assert.equal(s.duelDeadlineMs,21000);assert.equal(d.setDuelSeconds(s,15,1000),s);
+  let c=d.duelCards(s);s=d.duelBid(s,0,c[0],14,2000);s=d.duelBid(s,1,c[0],13,2000);
+  assert.equal(d.duelBid(s,2,c[2],5,21000),s);assert.equal(d.expireDuel(s,20999),s);
+  const translated=clock.guestClockSnapshot(s,1000,5000);assert.equal(translated.duelDeadlineMs,25000);
+  s=d.expireDuel(s,21000);assert.deepEqual(s.duelResults.map(r=>[r.playerId,r.amount,Boolean(r.auto)]),[[c[0],14,false],[c[1],13,false],[c[2],0.5,true]]);
+  assert.equal(s.duelNextMs,27000);assert.equal(clock.guestClockSnapshot(s,1000,5000).duelNextMs,31000);
+  s=d.nextDuel(s,27000);assert.equal(s.duelDeadlineMs,47000);assert.equal(s.duelNextMs,undefined);assert.equal(s.lotIndex,3);
+});
+
+test('Vaibhav Suryavanshi is available in current and mixed auctions without changing GOATED 60', () => {
+  const vaibhav = players.PLAYERS.find(p => p.name === 'Vaibhav Suryavanshi');
+  assert.ok(vaibhav); assert.equal(vaibhav.country,'India'); assert.equal(vaibhav.role,'Batter'); assert.equal(vaibhav.battingHand,'Left');
+  assert.ok(players.playersForPool('mixed').some(p=>p.id===vaibhav.id));
+  assert.ok(players.playersForPool('current').some(p=>p.id===vaibhav.id));
+  assert.equal(players.playersForPool('goated').length,60);
+});
+
+test('duel card roles arrive in bowler, all-rounder, keeper, batter sequence', async () => {
+  for (const pool of ['goated','mixed','current','legends']) for (const count of [2,3]) {
+    const state=auction.createGame({teams:Array.from({length:count},(_,i)=>teams.emptyTeam(i)),purse:120,maxSquad:12,mode:'duel',pool,showRatings:true,bidTimer:10});
+    const roles=['Bowler','Bowler','Bowler','Bowler','All-rounder','All-rounder','Wicketkeeper','Batter','Batter','Batter','Batter','Batter'];
+    roles.forEach((role,round)=>assert.ok(state.lots.slice(round*count,(round+1)*count).every(id=>players.playerById(id).role===role),`${pool} ${round}`));
+  }
+});
+
+test('highlight ball labels reflect actual legal delivery including wides and partial final overs', async () => {
+  const { deliveryBallLabel, recentMatchEvents } = await vite.ssrLoadModule('/src/lib/match-events.ts');
+  const { inningsFlow } = await vite.ssrLoadModule('/src/lib/overs.ts');
+  const d=(runs,extra=null)=>({batterId:'a',bowlerId:'b',runs,extra,wicket:false});
+  const snap={innings:0,teamId:0,over:15,balls:90,runs:0,wickets:0,inOver:0,wktsInOver:0,last:false,deliveries:[d(0),d(1,'wide'),d(4),d(6)]};
+  assert.deepEqual([0,1,2,3].map(i=>deliveryBallLabel(snap,i)),['14.1','14.1 wd','14.2','14.3']);
+  assert.equal(recentMatchEvents([snap])[0].label,'1st · 14.3');
+  const partial=inningsFlow('partial',0,{teamId:0,runs:1,wickets:0,balls:0,deliveries:[d(1,'wide')]});
+  assert.equal(partial[0].over,1);assert.equal(deliveryBallLabel(partial[0],0),'0.0 wd');
+  const nextOver=inningsFlow('partial',0,{teamId:0,runs:1,wickets:0,balls:6,deliveries:[...Array.from({length:6},()=>d(0)),d(1,'wide')]});
+  assert.equal(nextOver[1].over,2);assert.equal(deliveryBallLabel(nextOver[1],0),'1.0 wd');
+});
+
+test('GOATED IPL pool has 60 IPL cards including Vaibhav while regular ratings stay all-format', () => {
+  const pool=players.playersForPool('goated');
+  assert.equal(pool.length,60);assert.equal(pool.filter(p=>p.country==='India').length,40);
+  assert.ok(pool.some(p=>p.name==='Vaibhav Suryavanshi'));
+  assert.ok(pool.every(p=>p.id.endsWith('-ipl')));
+  assert.notEqual(pool.find(p=>p.name==='Yuvraj Singh').t20,players.PLAYERS.find(p=>p.name==='Yuvraj Singh').t20);
+  assert.equal(players.playerById('virat-kohli').t20,100);assert.equal(players.playerById('virat-kohli-ipl').t20,100);
+});
+
+test('keep-or-give draft runs 12 matched pairs, six turns each and two legal XIs for all choices', async () => {
+  const d=await vite.ssrLoadModule('/src/lib/draft.ts');
+  for(let run=0;run<100;run++){
+    let s=auction.createGame({teams:[teams.emptyTeam(0),teams.emptyTeam(1)],purse:120,maxSquad:15,mode:'draft',pool:'goated',showRatings:true,bidTimer:10});
+    const turns=[0,0],ids=new Set();
+    assert.equal(s.lots.length,24);assert.equal(s.maxSquad,12);
+    while(s.phase==='auction'){
+      const turn=d.draftTurn(s),cards=d.draftCards(s),[a,b]=cards.map(players.playerById);
+      assert.equal(a.role,b.role);assert.equal(a.country==='India',b.country==='India');
+      assert.equal(d.draftChoose(s,1-turn,cards[0]),s);assert.equal(d.draftChoose(s,turn,'invalid'),s);
+      const chosen=cards[(run+turn+s.lotIndex)%2],other=cards.find(id=>id!==chosen),before=s.squads.map(x=>x.length);
+      s=d.draftChoose(s,turn,chosen);turns[turn]++;
+      assert.equal(s.squads[turn][before[turn]],chosen);assert.equal(s.squads[1-turn][before[1-turn]],other);
+      assert.ok(!ids.has(chosen)&&!ids.has(other));ids.add(chosen);ids.add(other);
+    }
+    assert.deepEqual(turns,[6,6]);assert.equal(s.history.length,24);
+    for(const roster of s.squads){const st=squad.squadStats(roster),xi=squad.pickLineup(roster);assert.equal(st.size,12);assert.equal(st.indian,8);assert.ok(st.keepers>=1&&st.bowling>=5);assert.deepEqual(squad.xiReport(xi.xi).warnings,[]);assert.ok(xi.impact);}
+  }
+});
+
+test('online draft rejects out-of-turn, forged and stale choices', async () => {
+  const d=await vite.ssrLoadModule('/src/lib/draft.ts'), room=await vite.ssrLoadModule('/src/lib/room.ts');
+  let s=auction.createGame({teams:[teams.emptyTeam(0),teams.emptyTeam(1)],purse:120,maxSquad:12,mode:'draft',pool:'goated',showRatings:true,bidTimer:10});
+  let turn=d.draftTurn(s),card=d.draftCards(s)[0];
+  let incoming={...s,draftChoice:{teamId:turn,playerId:card,lotIndex:s.lotIndex}};
+  assert.equal(room.applyDraftGuestAction(s,1-turn,incoming),s);
+  assert.equal(room.applyDraftGuestAction(s,turn,{...incoming,draftChoice:{...incoming.draftChoice,lotIndex:2}}),s);
+  assert.equal(room.applyDraftGuestAction(s,turn,{...incoming,draftChoice:{...incoming.draftChoice,playerId:'fake'}}),s);
+  const next=room.applyDraftGuestAction(s,turn,incoming);assert.equal(next.lotIndex,2);assert.equal(next.squads[turn][0],card);assert.equal(next.draftChoice,undefined);
+  assert.equal(room.applyDraftGuestAction(next,turn,incoming),next);
+});
+
+test('saved legacy GOATED auction fills from its original card roster after the IPL upgrade', () => {
+  let state=auction.createGame({teams:[teams.emptyTeam(0),teams.emptyTeam(1)],purse:120,maxSquad:12,mode:'open',pool:'goated',showRatings:true,bidTimer:10});
+  state.lots=players.legacyGoatedPlayers().map(p=>p.id);state.sets=[{name:'Legacy',from:0,to:state.lots.length}];
+  while(state.phase==='auction')state=auction.skipSet(state);
+  assert.ok(state.squads.flat().every(id=>!id.endsWith('-ipl')));
+  assert.ok(state.squads.every(ids=>squad.squadNeeds(ids).length===0));
 });

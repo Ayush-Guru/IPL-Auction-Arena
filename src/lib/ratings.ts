@@ -46,3 +46,14 @@ export function t20Ratings(player: PlayerBase): PlayerBase {
   const t20 = Math.round(clamp(player.t20 + change, 1, 99));
   return { ...player, batting, bowling, t20 };
 }
+
+/** Fantasy all-format OVR. Source values are game estimates, not official rankings. */
+export function overallRatings(player: PlayerBase, curated?: number): PlayerBase {
+  const rating = curated ?? Math.max(50, Math.min(98, Math.round(player.t20 * 0.4 + player.odi * 0.3 + player.test * 0.3 + 6)));
+  // Keep roles distinct: the game OVR lifts the primary skill, not a batter's bowling.
+  const uplift = Math.max(0, rating - player.t20);
+  const batting = Math.min(100, Math.round(player.batting + uplift * (player.role === 'Bowler' ? 0.08 : 0.5)));
+  const bowling = Math.min(100, Math.round(player.bowling + uplift * (player.role === 'Bowler' || player.role === 'All-rounder' ? 0.5 : 0.05)));
+  // The historical `t20` field is the shared OVR consumed by the existing game engine.
+  return { ...player, batting, bowling, t20: rating };
+}

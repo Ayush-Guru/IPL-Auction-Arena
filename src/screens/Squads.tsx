@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameState, Lineup } from '../types';
 import { cr } from '../lib/format';
 import { playerById } from '../lib/players';
-import { isBowlingOption, isOverseas, pickLineup, squadStats } from '../lib/squad';
+import { autoBattingOrder, isBowlingOption, isOverseas, pickLineup, squadStats } from '../lib/squad';
 import { Crest } from '../components/Crest';
 import { Icon } from '../components/Icon';
 import { PlayerSketch } from '../components/PlayerSketch';
 import { PlayerFace } from '../components/PlayerFace';
+import { SquadFilters } from '../components/SquadFilters';
+import { LineupPlan } from '../components/LineupPlan';
+import { filterSquad, SQUAD_FILTERS, type SquadFilter } from '../lib/squad-filter';
 import type { Net } from '../lib/room';
 import {
   MAX_OVERSEAS_XI,
@@ -121,8 +124,12 @@ function TeamPick({
   const [xi, setXi] = useState<string[]>(saved?.xi ?? best.xi);
   const [impact, setImpact] = useState<string | null>(saved?.impact ?? best.impact);
   const [left, setLeft] = useState(PICK_SECONDS);
+  const [filter, setFilter] = useState<SquadFilter>('all');
   const finished = useRef(false);
 
+  const roster = squad.map(playerById);
+  const shown = filterSquad(roster, filter);
+  const filterName = SQUAD_FILTERS.find((item) => item.id === filter)?.name ?? 'Players';
   const report = squadStats(xi);
   const impactPlayer = impact ? playerById(impact) : null;
   const impactOverseas = impactPlayer ? isOverseas(impactPlayer) : false;
@@ -145,6 +152,8 @@ function TeamPick({
     if (finished.current) return;
     finished.current = true;
     onConfirm(teamId, lineup);
+    // If a room snapshot rejects a stale or offline submission, allow a retry.
+    window.setTimeout(() => { finished.current = false; }, 2000);
   };
 
   useEffect(() => {
@@ -163,7 +172,7 @@ function TeamPick({
     }
     if (xi.length >= 11) return;
     if (impact === id) setImpact(null);
-    setXi([...xi, id]);
+    setXi(autoBattingOrder([...xi, id]));
   };
 
   const toggleImpact = (id: string) => {
@@ -173,14 +182,6 @@ function TeamPick({
     }
     if (xi.includes(id)) setXi(xi.filter((x) => x !== id));
     setImpact(id);
-  };
-
-  const moveBatter = (index: number, direction: -1 | 1) => {
-    const next = [...xi];
-    const target = index + direction;
-    if (target < 0 || target >= next.length) return;
-    [next[index], next[target]] = [next[target], next[index]];
-    setXi(next);
   };
 
   const mm = Math.floor(left / 60);
@@ -198,7 +199,7 @@ function TeamPick({
         </div>
         <p>
           {team.owner ? `Owner: ${team.owner} · ` : ''}
-          {team.city} · {squad.length} players · {cr(state.purses[teamId])} left
+          {team.city} · {squad.length} players{state.mode !== 'draft' ? ` · ${cr(state.purses[teamId])} left` : ' · Draft squad'}
         </p>
       </div>
 
@@ -227,12 +228,18 @@ function TeamPick({
       </div>
 
       <p className="tiny muted" style={{ marginBottom: 10 }}>
-        Pick your XI and impact player below, then set your batting order. Matches are simulated automatically.
+        Your XI and batting order are ready automatically. Change the order, XI or impact player only if you want to.
       </p>
 
+      <details className="lineup-editor">
+      <summary><span><b>Change XI &amp; impact</b><small>View squad and edit selections</small></span><span className="lineup-editor-toggle" aria-hidden="true">+</span></summary>
+      <div className="lineup-editor-body">
+      <div className="squad-browser-heading"><span>SQUAD <b>//</b> {filterName.toUpperCase()}</span><small>{shown.length} / {roster.length} PLAYERS</small></div>
+      <SquadFilters players={roster} value={filter} onChange={setFilter} />
+      {shown.length === 0 && <p className="squad-filter-empty">No {filterName.toLowerCase()} in this squad.</p>}
       <div className="pick-list">
-        {squad.map((id) => {
-          const p = playerById(id);
+        {shown.map((p) => {
+          const id = p.id;
           const inXI = xi.includes(id);
           const isImp = impact === id;
           return (
@@ -245,7 +252,7 @@ function TeamPick({
                   {isImp ? <span className="tag green">IMPACT</span> : null}
                 </div>
                 <div className="tiny muted pick-meta">
-                  {p.role} · {isOverseas(p) ? p.country : 'India'} · T20 {p.t20}
+                  {p.role} · {isOverseas(p) ? p.country : 'India'} · OVR {p.t20}
                 </div>
               </div>
               <button
@@ -266,25 +273,10 @@ function TeamPick({
         })}
       </div>
 
-      <section className="batting-order" aria-label="Batting order">
-        <div className="batting-order-head">
-          <div><span className="order-eyebrow">YOUR GAME PLAN</span><h3>Set your batting order</h3></div>
-          <span className="order-count">{xi.length} PLAYERS</span>
-        </div>
-        <p className="tiny muted">The top two open. Use the arrows to move players; your impact player replaces a player in the same role during simulation.</p>
-        <div className="batting-order-list">
-          {xi.map((id, index) => {
-            const player = playerById(id);
-            return <div className="batting-order-row" key={id}>
-              <span className="batting-position">{String(index + 1).padStart(2, '0')}</span>
-              <PlayerFace player={player} size={34} />
-              <span className="batting-player"><b>{player.name}</b><small>{index < 2 ? 'OPENER' : player.role.toUpperCase()}</small></span>
-              <button className="order-arrow" aria-label={`Move ${player.name} up`} disabled={index === 0} onClick={() => moveBatter(index, -1)}>↑</button>
-              <button className="order-arrow" aria-label={`Move ${player.name} down`} disabled={index === xi.length - 1} onClick={() => moveBatter(index, 1)}>↓</button>
-            </div>;
-          })}
-        </div>
-      </section>
+      </div>
+      </details>
+
+      <LineupPlan order={xi} onChange={setXi} />
 
       {problems.length > 0 && <div className="warn">{problems[0]}</div>}
 
@@ -339,6 +331,7 @@ function LineupSummary({
       size: squad.length,
       spent: Math.round((state.purse - state.purses[teamId]) * 100) / 100,
       purse: state.purses[teamId],
+      draft: state.mode === 'draft',
       overseas: squad.filter(isOverseas).length,
       xi: lineup.xi.map((id) => ({
         name: playerById(id).name,
@@ -367,7 +360,7 @@ function LineupSummary({
 
       {state.notices.length > 0 && (
         <details className="history card" style={{ marginBottom: 12 }}>
-          <summary>Auto-fill notice ({state.notices.length})</summary>
+          <summary>{state.mode === 'draft' ? 'Draft notice' : 'Auto-fill notice'} ({state.notices.length})</summary>
           <ul className="notice-list" style={{ marginTop: 8 }}>
             {state.notices.map((n, i) => (
               <li key={i}>{n}</li>
@@ -420,7 +413,7 @@ function LineupSummary({
                 {playerById(lineup.impact).name}
                 <span className="muted tiny">
                   {' '}
-                  · {playerById(lineup.impact).role} · T20 {playerById(lineup.impact).t20}
+                  · {playerById(lineup.impact).role} · OVR {playerById(lineup.impact).t20}
                 </span>
               </div>
             )}

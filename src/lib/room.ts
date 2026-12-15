@@ -1,7 +1,10 @@
+import { draftChoose } from './draft';
+import { duelBid } from './duel';
+import { applyFinalOrder } from './final-prep';
 import Peer, { type DataConnection } from 'peerjs';
 import type { GameState } from '../types';
-import { currentLot, editSealedBid, maxBidFor, passLot, placeBid, placeMaxBid, submitSealed } from './auction';
-import { round2 } from './format';
+import { editSealedBid, passLot, placeOpenTotal, submitSealed } from './auction';
+import { guestClockSnapshot, openClockExpired } from './auction-clock';
 
 const PREFIX = 'iplarena26-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -55,6 +58,11 @@ function makeCode(): string {
 
 /** Guests see only their own bid and bids already opened by the host. */
 export function forGuests(s: GameState, seat?: number): GameState {
+  if (s.mode === 'duel' && !s.duelResults) {
+    const bids: NonNullable<GameState['duelBids']> = {};
+    Object.keys(s.duelBids ?? {}).forEach(k => { const id = Number(k); bids[id] = id === seat ? s.duelBids![id] : null; });
+    return { ...s, duelBids: bids };
+  }
   if (s.mode !== 'sealed' || s.revealed) return s;
   const opened = s.sealedRevealOrder?.slice(0, s.sealedRevealCount ?? 0) ?? [];
   const hidden: Record<number, number> = {};
@@ -67,14 +75,11 @@ export function forGuests(s: GameState, seat?: number): GameState {
 
 /** Apply only a valid open-auction bid or pass for the connected seat. */
 export function applyOpenGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
-  if (base.mode !== 'open' || base.phase !== 'auction') return base;
+  if (base.mode !== 'open' || base.phase !== 'auction' || openClockExpired(base)) return base;
   if (!base.passed.includes(seat) && Array.isArray(incoming.passed) && incoming.passed.includes(seat)) return passLot(base, seat);
   const amount = incoming.bid;
   if (incoming.bidder !== seat || typeof amount !== 'number' || !Number.isFinite(amount)) return base;
-  if (amount === maxBidFor(base, seat)) return placeMaxBid(base, seat);
-  if (base.bid === null) return amount === currentLot(base)?.basePrice ? placeBid(base, seat, 0.5) : base;
-  const increment = round2(amount - base.bid);
-  return increment > 0 && round2(base.bid + increment) === amount ? placeBid(base, seat, increment) : base;
+  return placeOpenTotal(base, seat, amount);
 }
 
 /** Apply only the connected seat's valid sealed action to the host's state. */
@@ -86,6 +91,21 @@ export function applySealedGuestAction(base: GameState, seat: number, incoming: 
   if (editing !== Boolean(base.sealedEditing?.includes(seat))) return editSealedBid(base, seat, editing);
   if (!base.passed.includes(seat) && Array.isArray(incoming.passed) && incoming.passed.includes(seat) && base.sealedBids[seat] === undefined) return passLot(base, seat);
   return base;
+}
+
+/** Only the connected seat may make its own current-turn draft choice. */
+export function applyDraftGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  const action = incoming.draftChoice;
+  if (base.mode !== 'draft' || !action || action.teamId !== seat || action.lotIndex !== base.lotIndex || incoming.lotIndex !== base.lotIndex || typeof action.playerId !== 'string') return base;
+  return draftChoose(base, seat, action.playerId);
+}
+
+/** Only accept this connected seat's current-round Duel bid. */
+export function applyDuelGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  if (base.mode !== 'duel' || base.phase !== 'auction' || base.duelResults || incoming.lotIndex !== base.lotIndex) return base;
+  const bid = incoming.duelBids?.[seat];
+  if (!bid || typeof bid.playerId !== 'string' || typeof bid.amount !== 'number') return base;
+  return duelBid(base, seat, bid.playerId, bid.amount);
 }
 
 function errText(err: unknown): string {
@@ -163,14 +183,15 @@ export function createHost(
 
       const sendState = (conn: DataConnection) => {
         if (!current || !conn.open) return;
-        conn.send(JSON.stringify({ t: 'state', v: version, state: forGuests(current, claims.get(conn.peer)?.team) }));
+        conn.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(current, claims.get(conn.peer)?.team) }));
       };
 
       const broadcast = (s: GameState) => {
+        if (current === s) return;
         current = s;
         version++;
         conns.forEach((c) => {
-          if (c.open) c.send(JSON.stringify({ t: 'state', v: version, state: forGuests(s, claims.get(c.peer)?.team) }));
+          if (c.open) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(s, claims.get(c.peer)?.team) }));
         });
       };
 
@@ -231,6 +252,7 @@ export function createHost(
               }
             }
             conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
+            sendState(conn); // resend private seat data after reclaiming a seat
             pushLobby();
             return;
           }
@@ -240,6 +262,10 @@ export function createHost(
             const deny = (reason: string) => {
               conn.send(JSON.stringify({ t: 'deny', reason, lobby: lobbyFor(conn.peer) }));
             };
+            if (current) {
+              deny('The auction has started. Rejoin using the name you used in the lobby.');
+              return;
+            }
             if (!Number.isInteger(team) || team < 0 || team >= teams.length) {
               deny('That team is not in this room.');
               return;
@@ -266,7 +292,7 @@ export function createHost(
           if (seat === undefined) return;
           const incoming = msg.state;
           if (msg.v !== version) {
-            conn.send(JSON.stringify({ t: 'state', v: version, state: forGuests(current, claims.get(conn.peer)?.team) }));
+            conn.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(current, claims.get(conn.peer)?.team) }));
             return;
           }
           if (incoming.phase !== current.phase || incoming.teams.length !== current.teams.length) return;
@@ -276,13 +302,25 @@ export function createHost(
           // Auction actions are validated against the authoritative state for this seat.
           const base = current;
           if (base.phase === 'auction') {
-            const next = base.mode === 'sealed' ? applySealedGuestAction(base, seat, incoming) : applyOpenGuestAction(base, seat, incoming);
+            const next = base.mode === 'draft' ? applyDraftGuestAction(base, seat, incoming) : base.mode === 'duel' ? applyDuelGuestAction(base, seat, incoming) : base.mode === 'sealed' ? applySealedGuestAction(base, seat, incoming) : applyOpenGuestAction(base, seat, incoming);
             if (next === base) { sendState(conn); return; }
             current = next;
             version++;
             handlers.onState(next);
             conns.forEach((c) => {
-              if (c.open) c.send(JSON.stringify({ t: 'state', v: version, state: forGuests(next, claims.get(c.peer)?.team) }));
+              if (c.open) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(next, claims.get(c.peer)?.team) }));
+            });
+            return;
+          }
+          if (base.phase === 'season') {
+            const proposed = Array.isArray(incoming.season?.teams) ? incoming.season.teams.find((team) => team.id === seat)?.xi : undefined;
+            const next = applyFinalOrder(base, seat, proposed);
+            if (next === base) { sendState(conn); return; }
+            current = next;
+            version++;
+            handlers.onState(next);
+            conns.forEach((c) => {
+              if (c.open) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(next, claims.get(c.peer)?.team) }));
             });
             return;
           }
@@ -313,7 +351,7 @@ export function createHost(
           handlers.onState(merged);
           handlers.onLobby(lobbyFor(''));
           conns.forEach((c) => {
-            if (c.open) c.send(JSON.stringify({ t: 'state', v: version, state: forGuests(merged, claims.get(c.peer)?.team) }));
+            if (c.open) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(merged, claims.get(c.peer)?.team) }));
           });
         });
 
@@ -355,6 +393,7 @@ export function joinRoom(
     onError: (msg: string) => void;
     onDeny: (msg: string, l?: Lobby) => void;
     onClose: () => void;
+    onStatus?: (status: 'connected' | 'reconnecting') => void;
   },
 ): GuestRoom {
   const peer = new Peer({ debug: 0 });
@@ -387,10 +426,11 @@ export function joinRoom(
     conn = link;
     link.on('open', () => {
       tries = 0;
+      handlers.onStatus?.('connected');
       link.send(JSON.stringify({ t: 'hello', name: cleanName(name) || 'Player' }));
     });
     link.on('data', (raw) => {
-      let msg: { t?: string; v?: number; lobby?: Lobby; state?: GameState; reason?: string };
+      let msg: { t?: string; v?: number; hostNow?: number; lobby?: Lobby; state?: GameState; reason?: string };
       try {
         msg = typeof raw === 'string' ? JSON.parse(raw) : (raw as typeof msg);
       } catch {
@@ -409,13 +449,14 @@ export function joinRoom(
       }
       if (msg.t === 'state' && msg.state) {
         version = msg.v ?? 0;
-        handlers.onState(msg.state);
+        handlers.onState(typeof msg.hostNow === 'number' ? guestClockSnapshot(msg.state, msg.hostNow) : msg.state);
       }
     });
     // A short drop should not end the game. The host keeps our seat by now.
     link.on('close', () => {
       if (stopped) return;
       tries += 1;
+      handlers.onStatus?.('reconnecting');
       if (tries <= 6) {
         setTimeout(connect, 1600);
         return;

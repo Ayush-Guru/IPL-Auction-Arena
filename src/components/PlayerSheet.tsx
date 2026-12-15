@@ -57,9 +57,9 @@ export function PlayerSheet({ player, onClose, showRatings = true }: { player: P
             <Stat label="Fielding" value={player.fielding} />
           </div>
           <div className="rating-evidence">
-            <div><span>T20 / IPL GAME RATING</span><strong>{player.t20}</strong></div>
-            <p>{career ? `IPL career: ${career.runs} runs off ${career.batBalls} balls · ${career.wickets} wickets in ${Math.floor(career.bowlBalls / 6)}.${career.bowlBalls % 6} overs (2008–2026).` : 'No confidently matched IPL record; T20 game estimate used.'}</p>
-            <p>Game estimates combine a T20 baseline with IPL batting and bowling performance. Fielding is an estimate, not an official rating.</p>
+            <div><span>OVERALL GAME RATING</span><strong>{player.t20}</strong></div>
+            <p>{career ? `IPL career: ${career.runs} runs off ${career.batBalls} balls · ${career.wickets} wickets in ${Math.floor(career.bowlBalls / 6)}.${career.bowlBalls % 6} overs (2008–2026).` : 'No confidently matched IPL record available.'}</p>
+            <p>Overall ratings are fantasy game estimates across formats, including curated ratings for major stars; they are not official rankings.</p>
           </div>
         </> : <p className="tiny muted">Blind mode is on. Player ratings are hidden until the auction ends.</p>}
 

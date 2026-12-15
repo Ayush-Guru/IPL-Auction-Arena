@@ -27,6 +27,20 @@ export function bowlScore(p: Player): number {
   return p.bowling * 0.75 + p.t20 * 0.25;
 }
 
+/** Pick real bowling options first; only use part-timers for incomplete legacy XIs. */
+export function selectBowlingAttack(fielders: Player[]): Player[] {
+  const bySkill = (a: Player, b: Player) => bowlScore(b) - bowlScore(a);
+  const specialists = fielders.filter(isBowlingOption).sort(bySkill);
+  if (specialists.length >= MIN_BOWLING_OPTIONS) return specialists.slice(0, 6);
+  const partTimers = fielders.filter((p) => !isBowlingOption(p) && p.role !== 'Wicketkeeper')
+    .sort((a, b) => {
+      const aBowls = a.bowlingStyle.toLowerCase() !== 'none';
+      const bBowls = b.bowlingStyle.toLowerCase() !== 'none';
+      return Number(bBowls) - Number(aBowls) || bySkill(a, b);
+    });
+  return [...specialists, ...partTimers].slice(0, MIN_BOWLING_OPTIONS);
+}
+
 export interface SquadStats {
   size: number;
   keepers: number;
@@ -161,6 +175,15 @@ export function canAddToSquad(ids: string[], p: Player, maxSquad = MAX_SQUAD): b
   return true;
 }
 
+/** Sensible default order: specialist batters/keepers, then all-rounders, then bowlers. */
+export function autoBattingOrder(ids: string[]): string[] {
+  const tier = (p: Player) => p.role === 'Bowler' ? 2 : p.role === 'All-rounder' ? 1 : 0;
+  return [...ids].sort((a, b) => {
+    const pa = playerById(a), pb = playerById(b);
+    return tier(pa) - tier(pb) || batScore(pb) - batScore(pa) || pa.name.localeCompare(pb.name);
+  });
+}
+
 /** Best XI plus the best impact player from the same squad. */
 export function pickLineup(ids: string[]): Lineup {
   const report = xiReport(ids);
@@ -168,7 +191,6 @@ export function pickLineup(ids: string[]): Lineup {
   const rest = ids.filter((id) => !report.xi.includes(id)).map(playerById);
   const pool = overseasInXI >= MAX_OVERSEAS_XI ? rest.filter((p) => !isOverseas(p)) : rest;
   const impact = [...pool].sort((a, b) => b.t20 - a.t20)[0];
-  // Present the strongest batters first by default; the captain can reorder them.
-  const xi = [...report.xi].sort((a, b) => batScore(playerById(b)) - batScore(playerById(a)));
+  const xi = autoBattingOrder(report.xi);
   return { xi, impact: impact ? impact.id : null };
 }

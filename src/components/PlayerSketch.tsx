@@ -46,7 +46,7 @@ export function PlayerSketch({
   size?: number;
   flat?: boolean;
 }) {
-  const look = lookFor(player.id);
+  const look = lookFor(player.id.replace(/-ipl$/, ''));
   const h = hashOf(player.name);
   const skin = SKIN[look.skin ?? h % SKIN.length];
   const shade = SHADE[look.skin ?? h % SHADE.length];

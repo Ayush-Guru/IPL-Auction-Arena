@@ -1,3 +1,4 @@
+import { fixtureLabel } from '../lib/season';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { Innings, Match } from '../types';
@@ -93,7 +94,7 @@ export function Scorecard({
         <button className="modal-close" onClick={onClose} aria-label="Close scorecard" autoFocus>
           ✕
         </button>
-        <div className="eyebrow">{match.stage === 'final' ? 'Final' : `Match ${match.id.slice(1)}`}</div>
+        <div className="eyebrow">{match.stage === 'league' ? `Match ${match.id.slice(1)}` : fixtureLabel(match)}</div>
         <h3 style={{ fontSize: 18 }}>
           {teamNames[match.home]} vs {teamNames[match.away]}
         </h3>

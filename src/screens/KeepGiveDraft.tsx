@@ -1,0 +1,58 @@
+import { useEffect, useRef, useState } from 'react';
+import type { GameState } from '../types';
+import type { Net } from '../lib/room';
+import { draftCards, draftChoose, draftTurn } from '../lib/draft';
+import { playerById } from '../lib/players';
+import { hashSeed, mulberry32 } from '../lib/rng';
+import { PlayerFace } from '../components/PlayerFace';
+import { Crest } from '../components/Crest';
+
+export function KeepGiveDraft({ state, update, net }: { state: GameState; update: (state: GameState) => void; net?: Net | null }) {
+  const authority = net?.role !== 'guest';
+  const turn = draftTurn(state);
+  const other = turn === 0 ? 1 : 0;
+  const cards = draftCards(state).map(playerById);
+  const round = Math.floor(state.lotIndex / 2) + 1;
+  const canChoose = !state.teams[turn].bot && (!net || (net.role === 'guest' ? net.me === turn : (state.controllers?.[turn] ?? (turn === net.me ? 'host' : 'guest')) === 'host'));
+  const [selected, setSelected] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const stateRef = useRef(state); stateRef.current = state;
+  useEffect(() => { setSelected(null); setPending(false); }, [state.lotIndex]);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setPending(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [pending, state.lotIndex]);
+  useEffect(() => {
+    if (!authority || !state.teams[turn].bot || state.phase !== 'auction') return;
+    const index = state.lotIndex;
+    const timer = window.setTimeout(() => {
+      const current = stateRef.current;
+      if (current.lotIndex !== index || current.phase !== 'auction' || !current.teams[turn].bot) return;
+      const options = draftCards(current).map(playerById);
+      const rng = mulberry32(hashSeed(`${current.seed}:keep-give:${index}:${turn}`));
+      const chosen = current.botLevel === 'easy' && rng() < .4 ? options[Math.floor(rng() * options.length)] : options.reduce((a, b) => a.t20 >= b.t20 ? a : b);
+      update(draftChoose(current, turn, chosen.id));
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [authority, state.lotIndex, state.phase, turn]);
+  const submit = () => {
+    if (!selected || !canChoose || pending) return;
+    if (net?.role === 'guest') { setPending(true); update({ ...state, draftChoice: { teamId: turn, playerId: selected, lotIndex: state.lotIndex } }); }
+    else update(draftChoose(state, turn, selected));
+  };
+  const recent = state.history.slice(-2);
+  return <main className="duel-arena keep-draft">
+    <header className="duel-heading"><div><div className="duel-kicker"><i /> GOATED IPL · 1V1</div><h2>KEEP <em>OR GIVE</em><span>✦</span></h2><p>One choice. Two squads. Twelve stars each.</p></div><div className="duel-round"><small>PAIR</small><b>{String(round).padStart(2,'0')}<span> / 12</span></b><small>6 PICKS EACH</small></div></header>
+    <div className="draft-progress-strip">{state.teams.map((team,i) => <div className={`draft-team ${i === turn ? 'active' : ''}`} key={i}><Crest name={team.name} color={team.color} size={38}/><div><strong>{team.name}</strong><small>{state.squads[i].length}/12 PLAYERS · {Math.floor(state.lotIndex / 4) + (state.lotIndex % 4 === 2 && state.order[0] === i ? 1 : 0)}/6 PICKS</small></div><span>{i === turn ? 'CHOOSING' : 'RECEIVES'}</span></div>)}</div>
+    <section className="draft-instructions"><span>PAIR {String(round).padStart(2,'0')} · MATCHED {cards[0]?.role.toUpperCase()}</span><h3>{state.teams[turn].name} chooses</h3><p>{canChoose ? `Keep one player. The other joins ${state.teams[other].name}.` : state.teams[turn].bot ? 'The bot is choosing one player…' : `Waiting for ${state.teams[turn].name} to choose.`}</p></section>
+    <div className="duel-cards duel-cards-2 draft-cards" key={state.lotIndex}>
+      {cards.map((p,index) => <button type="button" key={p.id} className={`duel-card draft-card ${selected === p.id ? 'selected' : ''}`} style={{ ['--card-index' as string]: index }} onClick={() => setSelected(p.id)} disabled={!canChoose || pending} aria-pressed={selected === p.id} aria-label={`Select ${p.name} to keep`}>
+        <span className="duel-card-edge"/><span className="duel-card-shine"/><span className="duel-card-number">{String(index+1).padStart(2,'0')} / {p.role.toUpperCase()}</span><span className="duel-card-rating">{state.showRatings ? <><b>{p.t20}</b><small>IPL OVR</small></> : <b>★</b>}</span><span className="duel-card-bg" aria-hidden="true">{p.role === 'Bowler' ? 'BOWL' : p.role === 'Wicketkeeper' ? 'KEEP' : p.role === 'All-rounder' ? 'ALL' : 'BAT'}</span><span className="duel-portrait-halo"/><span className="duel-portrait"><PlayerFace player={p} size={300}/></span><span className="duel-card-bottom"><span className="duel-serial">GOATED IPL <b>✦</b> {String(round).padStart(2,'0')}.{String(index+1).padStart(2,'0')}</span><span className="duel-country">{p.country} ◆ {p.role}</span><strong>{p.name}</strong><span className="duel-card-stats">{state.showRatings ? <><span><small>BAT</small><b>{p.batting}</b></span><span><small>BOWL</small><b>{p.bowling}</b></span><span><small>FIELD</small><b>{p.fielding}</b></span></> : 'RATINGS HIDDEN'}</span><span className="duel-card-cta">{selected === p.id ? '✓ YOU KEEP THIS PLAYER' : 'SELECT TO KEEP ↗'}</span></span>
+      </button>)}
+    </div>
+    <section className="duel-panel draft-decision"><div className="duel-panel-head"><div><span>THE DECISION</span><h3>{selected ? 'LOCK YOUR CHOICE' : 'PICK ONE PLAYER'}</h3></div><b>{round} / 12</b></div><p className="duel-help">{selected ? <><b>{state.teams[turn].name}</b> keeps <b>{playerById(selected).name}</b>; <b>{state.teams[other].name}</b> gets <b>{cards.find(p=>p.id!==selected)?.name}</b>.</> : 'Players in each pair share a role and nationality. No bidding and no timer.'}</p>{canChoose && <button className="duel-submit draft-confirm" disabled={!selected || pending} onClick={submit}>{pending ? 'SENDING CHOICE…' : 'CONFIRM · KEEP & GIVE →'}</button>}</section>
+    {recent.length === 2 && <section className="draft-last"><span>LAST PAIR</span>{recent.map(r => <div key={r.playerId}><b>{state.teams[r.teamId!].name}</b><strong>{playerById(r.playerId).name}</strong></div>)}</section>}
+    <div className="draft-squads">{state.teams.map((team,i) => <details key={i}><summary>{team.name} · {state.squads[i].length}/12 PLAYERS</summary><div>{state.squads[i].length ? state.squads[i].map(id => <span key={id}>{playerById(id).name} <small>{playerById(id).role}</small></span>) : <p>Your squad starts here.</p>}</div></details>)}</div>
+  </main>;
+}

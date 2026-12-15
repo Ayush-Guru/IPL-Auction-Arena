@@ -1,19 +1,20 @@
-# T20 / IPL game ratings
+# Fantasy game ratings
 
-These are **game estimates**, not official IPL ratings. The game uses no ODI or
-Test ratings when pricing players, selecting lineups or simulating matches.
-The existing T20-oriented baseline is adjusted using IPL career performance:
+These numbers are editorial game estimates, not official IPL ratings. Mixed,
+current and legends pools use all-format fantasy OVRs derived from the source
+T20, ODI and Test baselines, with curated estimates for established greats.
 
-- Batting uses strike rate and runs per dismissal; bowling uses economy and
-  balls per wicket. The adjustment is weighted by sample size, and is capped
-  at 70%, so a few deliveries cannot dominate the estimate.
-- Fielding and the baseline are editorial game estimates, not measured IPL
-  statistics. A player without a confidently matched IPL record keeps their
-  T20 baseline. Legends are compared over their recorded career, not current
-  form; it is not a real-world ranking or a projection.
-- The included compact aggregates cover IPL regular innings from 2008 through
-  31 May 2026. Super overs are excluded. Ambiguous names are not guessed; some
-  players who have appeared in the IPL may therefore use the baseline.
+GOATED IPL 60 is a separate set of exactly 60 IPL-focused player cards. Its
+fantasy OVRs are curated around IPL performance and include Vaibhav
+Suryavanshi. They are not official rankings or career projections. The IPL
+cards have distinct internal IDs, so saved all-format squads retain their
+existing ratings. Draft and GOATED IPL auctions use these IPL cards.
+
+Batting and bowling estimates for the IPL cards use the existing baseline
+adjusted by IPL career strike rate, average, economy and bowling strike rate,
+weighted by sample size. Fielding values and players without a confidently
+matched IPL record keep their editorial baselines. Aggregate data covers IPL
+regular innings from 2008 through 31 May 2026; super overs are excluded.
 
 ## Source and regeneration
 

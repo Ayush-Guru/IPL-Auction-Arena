@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { GameState, Match, PlayerSeasonStats } from '../types';
 import { cr, oversText } from '../lib/format';
+import { fixtureLabel } from '../lib/season';
 import { playerById } from '../lib/players';
 import { Scorecard } from '../components/Scorecard';
 import { Crest } from '../components/Crest';
@@ -49,6 +50,7 @@ export function Results({
     rounds.set(m.round, list);
   });
   const finalMatch = season.matches.find((m) => m.stage === 'final');
+  const playoffs = season.matches.filter((m) => m.stage === 'playoff');
 
   const byRuns = [...season.stats].filter((s) => s.balls > 0).sort((a, b) => b.runs - a.runs).slice(0, 6);
   const byWickets = [...season.stats].sort((a, b) => b.wickets - a.wickets).slice(0, 6);
@@ -126,7 +128,7 @@ export function Results({
         style={{ borderLeftColor: state.teams[first.teamId]?.color }}
       >
         <div className="match-top">
-          <span>{m.stage === 'final' ? 'Final' : `Round ${m.round} · ${m.id}`}</span>
+          <span>{`${fixtureLabel(m)} · ${m.id}`}</span>
           <span>{m.pitch} · {m.city}</span>
         </div>
         <div className="match-line">
@@ -215,6 +217,7 @@ export function Results({
               {matchCard(finalMatch)}
             </div>
           )}
+          {playoffs.length > 0 && <div className="card"><div className="section-title">IPL Playoffs</div>{playoffs.map(matchCard)}</div>}
           {[...rounds.keys()].sort((a, b) => a - b).map((round) => (
             <div key={round} style={{ marginBottom: 14 }}>
               <div className="section-title">Round {round}</div>
@@ -489,7 +492,7 @@ export function Results({
       )}
 
       <details className="history card" style={{ marginTop: 14 }}>
-        <summary>Auction results ({state.history.length} lots)</summary>
+        <summary>{state.mode === 'draft' ? 'Draft results' : 'Auction results'} ({state.history.length} players)</summary>
         <div className="history-list" style={{ marginTop: 8 }}>
           {state.history.map((h, i) => (
             <div className="history-row" key={i}>
@@ -498,7 +501,7 @@ export function Results({
                 {h.auto ? ' (auto-filled)' : ''}
               </span>
               <span className={h.teamId === null ? 'muted' : ''}>
-                {h.teamId === null ? 'Unsold' : `${names[h.teamId]} · ${cr(h.price)}`}
+                {h.teamId === null ? 'Unsold' : state.mode === 'draft' ? `${names[h.teamId]} · DRAFT` : `${names[h.teamId]} · ${cr(h.price)}`}
               </span>
             </div>
           ))}

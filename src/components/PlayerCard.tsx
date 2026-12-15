@@ -45,7 +45,7 @@ export function PlayerCard({ player, showRatings, lotNumber }: { player: Player;
         <div className="spotlight-info">
           <div className="spotlight-info-top">
             <div className="spotlight-role">{player.role}</div>
-            {showRatings && <div className="spotlight-rating"><b>{player.t20}</b><span>T20 / IPL</span></div>}
+            {showRatings && <div className="spotlight-rating"><b>{player.t20}</b><span>OVR</span></div>}
           </div>
           <div className="spotlight-intro">PLAYER ON THE BLOCK <span> / / </span></div>
           <div className="player-name">{player.name}</div>

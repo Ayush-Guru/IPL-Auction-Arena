@@ -14,12 +14,13 @@ import type {
 } from '../types';
 import { playerById } from './players';
 import { hashSeed, mulberry32 } from './rng';
-import { bowlScore, isBowlingOption } from './squad';
+import { isBowlingOption, isOverseas, selectBowlingAttack } from './squad';
+import { MAX_OVERSEAS_XI, MIN_BOWLING_OPTIONS } from './constants';
 import { isSpinner } from './sets';
+import { eligibleBowlers } from './bowling';
 
 const OVERS = 20;
 const INNINGS_BALLS = OVERS * 6;
-const BOWLER_MAX_BALLS = 24;
 
 export type { SeasonTeam };
 
@@ -50,13 +51,22 @@ const PITCHES: Pitch[] = ['Flat deck', 'Green top', 'Dry turner', 'Balanced'];
  * The XI always keeps a keeper, so he is never the player taken off.
  */
 export function effectiveXI(team: SeasonTeam): string[] {
-  if (!team.impact) return team.xi;
+  if (!team.impact || team.xi.includes(team.impact)) return team.xi;
   const imp = playerById(team.impact);
   const xi = team.xi.map(playerById);
   const keepers = xi.filter((p) => p.role === 'Wicketkeeper').length;
+  const bowling = xi.filter(isBowlingOption).length;
+  const overseas = xi.filter(isOverseas).length;
   const group = (p: Player) => (isBowlingOption(p) ? 'bowl' : p.role === 'Wicketkeeper' ? 'keep' : 'bat');
-  const sameRole = xi.filter((p) => group(p) === group(imp) && !(p.role === 'Wicketkeeper' && keepers <= 1));
-  const pool = sameRole.length > 0 ? sameRole : xi;
+  const safe = xi.filter((p) => {
+    if (p.role === 'Wicketkeeper' && imp.role !== 'Wicketkeeper' && keepers <= 1) return false;
+    if (isBowlingOption(p) && !isBowlingOption(imp) && bowling <= MIN_BOWLING_OPTIONS) return false;
+    if (!isOverseas(p) && isOverseas(imp) && overseas >= MAX_OVERSEAS_XI) return false;
+    return true;
+  });
+  const sameRole = safe.filter((p) => group(p) === group(imp));
+  const pool = sameRole.length ? sameRole : safe;
+  if (!pool.length) return team.xi;
   const weakest = [...pool].sort((a, b) => a.t20 - b.t20)[0];
   return xi.map((p) => (p.id === weakest.id ? imp.id : p.id));
 }
@@ -91,7 +101,7 @@ function playMatch(
   teamMap: Map<number, SeasonTeam>,
   home: number,
   away: number,
-  stage: 'league' | 'final',
+  stage: Fixture['stage'],
   id: string,
   round: number,
 ): Match {
@@ -150,7 +160,7 @@ function simInnings(
   const fielders: Player[] = effectiveXI(bowlTeam).map(playerById);
   const fieldAvg = fielders.reduce((sum, p) => sum + p.fielding, 0) / Math.max(1, fielders.length);
   const catchFactor = 0.9 + 0.2 * (fieldAvg / 100);
-  const attack: Player[] = [...fielders].sort((a, b) => bowlScore(b) - bowlScore(a)).slice(0, 6);
+  const attack: Player[] = selectBowlingAttack(fielders);
   const batHome = batTeam.id === homeId;
   const bowlHome = bowlTeam.id === homeId;
 
@@ -176,7 +186,7 @@ function simInnings(
 
   for (let over = 0; over < OVERS && wickets < 10; over++) {
     if (target !== null && runs >= target) break;
-    const options = attack.filter((p) => bowlRows.get(p.id)!.balls < BOWLER_MAX_BALLS && p.id !== lastBowler);
+    const options = eligibleBowlers(attack, (id) => bowlRows.get(id)?.balls ?? 0, balls, lastBowler);
     if (options.length === 0) break;
     const bowler = pickWeighted(options, (p) => {
       const fit = isSpinner(p) ? f.spin : f.pace;

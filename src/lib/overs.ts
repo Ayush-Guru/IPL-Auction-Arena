@@ -36,7 +36,7 @@ export function inningsFlow(matchId: string, inningsIndex: 0 | 1, inn: Innings):
       if (!delivery.extra) balls++;
       const last = i === inn.deliveries!.length - 1;
       if ((!delivery.extra && balls % 6 === 0) || last) {
-        out.push({ innings: inningsIndex, teamId: inn.teamId, over: Math.ceil(balls / 6), runs, wickets, balls, inOver: overRuns, wktsInOver: overWickets, last, deliveries });
+        out.push({ innings: inningsIndex, teamId: inn.teamId, over: Math.max(1, Math.ceil((balls + (delivery.extra ? 1 : 0)) / 6)), runs, wickets, balls, inOver: overRuns, wktsInOver: overWickets, last, deliveries });
         deliveries = [];
         overRuns = 0;
         overWickets = 0;

@@ -10,7 +10,7 @@ type SpeechKind = 'talk' | 'bid';
 type AuctionCue = 'welcome' | 'sold' | 'unsold';
 
 export function hasRecordedName(playerId: string): boolean {
-  return recordedNames.has(playerId);
+  return recordedNames.has(playerId.replace(/-ipl$/, ''));
 }
 
 export function setSpeechEnabled(value: boolean) {
@@ -69,7 +69,7 @@ export function announcePlayer(playerId: string, name: string, kind?: AuctionCue
       speak(`Next player. ${name}.`);
       return;
     }
-    playClip(`audio/players/${playerId}.mp3`, current, (ok) => {
+    playClip(`audio/players/${playerId.replace(/-ipl$/, '')}.mp3`, current, (ok) => {
       setMusicDucked(false);
       if (!ok) speak(`Next player. ${name}.`);
     });
