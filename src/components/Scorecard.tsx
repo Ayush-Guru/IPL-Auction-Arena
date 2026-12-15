@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import type { Innings, Match } from '../types';
 import { oversText } from '../lib/format';
 import { playerById } from '../lib/players';
@@ -80,10 +82,15 @@ export function Scorecard({
   teamColors: string[];
   onClose: () => void;
 }) {
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return createPortal(
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Match scorecard" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close scorecard">
+        <button className="modal-close" onClick={onClose} aria-label="Close scorecard" autoFocus>
           ✕
         </button>
         <div className="eyebrow">{match.stage === 'final' ? 'Final' : `Match ${match.id.slice(1)}`}</div>
@@ -106,6 +113,7 @@ export function Scorecard({
           Player of the match: <b>{match.potm ? playerById(match.potm).name : '—'}</b>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

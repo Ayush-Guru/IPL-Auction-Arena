@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { GameState, Lineup, Match } from './types';
 import { createGame, type GameOptions } from './lib/auction';
 import { pickLineup } from './lib/squad';
@@ -28,10 +28,10 @@ import { Icon } from './components/Icon';
 import { Crest } from './components/Crest';
 import { Guide } from './components/Guide';
 import { Setup } from './screens/Setup';
-import { Auction } from './screens/Auction';
-import { Squads } from './screens/Squads';
-import { Season } from './screens/Season';
-import { Results } from './screens/Results';
+const Auction = lazy(() => import('./screens/Auction').then((module) => ({ default: module.Auction })));
+const Squads = lazy(() => import('./screens/Squads').then((module) => ({ default: module.Squads })));
+const Season = lazy(() => import('./screens/Season').then((module) => ({ default: module.Season })));
+const Results = lazy(() => import('./screens/Results').then((module) => ({ default: module.Results })));
 
 const NAME_KEY = 'ipl-auction-name';
 const GUIDE_KEY = 'ipl-auction-guide-v1';
@@ -721,6 +721,7 @@ export default function App() {
       )}
 
       <div className="stage" key={state?.phase ?? 'setup'}>
+        <Suspense fallback={<div className="card" role="status">Loading the arena…</div>}>
         {state?.phase === 'auction' && <Auction state={state} update={update} net={net} />}
 
         {state?.phase === 'squads' && (
@@ -754,6 +755,7 @@ export default function App() {
             net={net}
           />
         )}
+        </Suspense>
       </div>
 
       {guide && <Guide onClose={closeGuide} />}

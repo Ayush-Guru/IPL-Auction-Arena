@@ -209,6 +209,11 @@ export interface GameState {
   bidder: number | null;
   passed: number[];
   sealedBids: Record<number, number>;
+  /** Teams currently revising a submitted bid. Their last submitted bid remains valid. */
+  sealedEditing?: number[];
+  /** Host-controlled reveal order; guests receive only the already opened prefix. */
+  sealedRevealOrder?: number[];
+  sealedRevealCount?: number;
   revealed: boolean;
   log: string[];
   notices: string[];

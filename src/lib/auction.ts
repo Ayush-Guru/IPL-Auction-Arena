@@ -126,6 +126,9 @@ export function skipSet(s: GameState): GameState {
   n.bidder = null;
   n.passed = [];
   n.sealedBids = {};
+  delete n.sealedEditing;
+  delete n.sealedRevealOrder;
+  delete n.sealedRevealCount;
   n.revealed = false;
   scanFromCurrent(n);
   return n;
@@ -238,18 +241,23 @@ export function nextOpenBid(s: GameState, increment: number): number {
   return s.bid === null ? lot.basePrice : round2(s.bid + increment);
 }
 
-export function canOpenBid(s: GameState, teamId: number, increment: number): boolean {
+/** Explain why a team cannot place this bid, including squad-building constraints. */
+export function openBidBlockReason(s: GameState, teamId: number, increment: number): string | null {
   const lot = currentLot(s);
-  if (s.mode !== 'open') return false;
-  if (!lot) return false;
-  if (s.bidder === teamId) return false;
-  if (s.passed.includes(teamId)) return false;
-  if (s.squads[teamId].length >= s.maxSquad) return false;
-  if (!overseasAllows(s, teamId, lot)) return false;
-  if (!indianRoomAllows(s, teamId, lot)) return false;
-  if (!distributionAllows(s, teamId, lot)) return false;
-  if (!lotBudgetAllows(s, teamId)) return false;
-  return maxBidFor(s, teamId) >= nextOpenBid(s, increment);
+  if (s.mode !== 'open' || !lot || !s.teams[teamId] || !s.squads[teamId]) return 'Bid unavailable';
+  if (s.bidder === teamId) return 'Leading';
+  if (s.passed.includes(teamId)) return 'Passed this lot';
+  if (s.squads[teamId].length >= s.maxSquad) return 'Squad full';
+  if (!overseasAllows(s, teamId, lot)) return 'Overseas slots full';
+  if (!indianRoomAllows(s, teamId, lot)) return 'Keep room for Indian players';
+  if (!distributionAllows(s, teamId, lot)) return 'Players reserved for other squads';
+  if (!lotBudgetAllows(s, teamId)) return 'Players reserved for other squads';
+  if (maxBidFor(s, teamId) < nextOpenBid(s, increment)) return `Purse short · max ${cr(maxBidFor(s, teamId))}`;
+  return null;
+}
+
+export function canOpenBid(s: GameState, teamId: number, increment: number): boolean {
+  return openBidBlockReason(s, teamId, increment) === null;
 }
 
 export function canSealedBid(s: GameState, teamId: number): boolean {
@@ -274,7 +282,19 @@ export function placeBid(s: GameState, teamId: number, increment: number): GameS
   return n;
 }
 
+/** Explicitly bid the team's maximum, including on the opening bid. */
+export function placeMaxBid(s: GameState, teamId: number): GameState {
+  if (!canOpenBid(s, teamId, 0.01)) return s;
+  const amount = maxBidFor(s, teamId);
+  const n = cloneState(s);
+  n.bid = amount;
+  n.bidder = teamId;
+  n.log.push(`${n.teams[teamId].name} bids ${cr(amount)}`);
+  return n;
+}
+
 export function passLot(s: GameState, teamId: number): GameState {
+  if (s.mode === 'sealed' && (s.revealed || s.sealedRevealOrder || s.sealedBids[teamId] !== undefined)) return s;
   if (s.bidder === teamId || s.passed.includes(teamId)) return s;
   if (s.squads[teamId].length >= s.maxSquad) return s;
   const n = cloneState(s);
@@ -285,19 +305,40 @@ export function passLot(s: GameState, teamId: number): GameState {
 
 export function submitSealed(s: GameState, teamId: number, raw: number): GameState {
   const lot = currentLot(s);
-  if (!lot || s.mode !== 'sealed') return s;
+  if (!lot || s.mode !== 'sealed' || s.revealed || s.sealedRevealOrder) return s;
   if (!canSealedBid(s, teamId)) return s;
   const amount = round2(raw);
   if (!Number.isFinite(amount) || amount < lot.basePrice || amount > maxBidFor(s, teamId)) return s;
   const n = cloneState(s);
   n.sealedBids[teamId] = amount;
-  n.log.push(`${n.teams[teamId].name} locked a sealed bid`);
+  n.sealedEditing = (n.sealedEditing ?? []).filter((id) => id !== teamId);
+  n.log.push(`${n.teams[teamId].name} ${s.sealedBids[teamId] === undefined ? 'locked' : 'updated'} a sealed bid`);
   return n;
 }
 
+/** Start/cancel a revision without discarding the last submitted amount. */
+export function editSealedBid(s: GameState, teamId: number, editing: boolean): GameState {
+  if (s.mode !== 'sealed' || s.revealed || s.sealedRevealOrder || s.sealedBids[teamId] === undefined) return s;
+  const ids = s.sealedEditing ?? [];
+  if (ids.includes(teamId) === editing) return s;
+  return { ...s, sealedEditing: editing ? [...ids, teamId] : ids.filter((id) => id !== teamId) };
+}
+
+/** All eligible teams have either submitted or passed, with no edits in progress. */
 export function sealedReady(s: GameState): boolean {
-  const eligible = s.teams.map((_, i) => i).filter((i) => canSealedBid(s, i));
-  return eligible.length > 0 && eligible.every((i) => s.sealedBids[i] !== undefined);
+  return s.mode === 'sealed' && !(s.sealedEditing?.length) && s.teams.every((_, i) =>
+    s.passed.includes(i) || !canSealedBid(s, i) || s.sealedBids[i] !== undefined,
+  );
+}
+
+/** Begin revealing bids from lowest to highest; the tie-priority winner is last. */
+export function beginSealedReveal(s: GameState): GameState {
+  if (s.mode !== 'sealed' || s.revealed || s.sealedRevealOrder) return s;
+  const entries = Object.entries(s.sealedBids).map(([id, amount]) => [Number(id), amount] as [number, number]);
+  if (!entries.length) return revealSealed(s);
+  const priority = priorityOrder(s);
+  entries.sort((a, b) => a[1] - b[1] || priority.indexOf(b[0]) - priority.indexOf(a[0]));
+  return { ...s, sealedRevealOrder: entries.map(([id]) => id), sealedRevealCount: 0 };
 }
 
 export function revealSealed(s: GameState): GameState {
@@ -366,6 +407,9 @@ function advance(n: GameState) {
   n.bidder = null;
   n.passed = [];
   n.sealedBids = {};
+  delete n.sealedEditing;
+  delete n.sealedRevealOrder;
+  delete n.sealedRevealCount;
   n.revealed = false;
   n.lotIndex += 1;
   scanFromCurrent(n);

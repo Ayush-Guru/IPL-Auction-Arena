@@ -1,5 +1,7 @@
 import Peer, { type DataConnection } from 'peerjs';
 import type { GameState } from '../types';
+import { currentLot, editSealedBid, maxBidFor, passLot, placeBid, placeMaxBid, submitSealed } from './auction';
+import { round2 } from './format';
 
 const PREFIX = 'iplarena26-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -51,14 +53,39 @@ function makeCode(): string {
   return code;
 }
 
-/** Guests must not see other teams' hidden sealed bids. */
-function forGuests(s: GameState): GameState {
+/** Guests see only their own bid and bids already opened by the host. */
+export function forGuests(s: GameState, seat?: number): GameState {
   if (s.mode !== 'sealed' || s.revealed) return s;
+  const opened = s.sealedRevealOrder?.slice(0, s.sealedRevealCount ?? 0) ?? [];
   const hidden: Record<number, number> = {};
   Object.keys(s.sealedBids).forEach((k) => {
-    hidden[Number(k)] = -1;
+    const id = Number(k);
+    hidden[id] = id === seat || opened.includes(id) ? s.sealedBids[id] : -1;
   });
-  return { ...s, sealedBids: hidden };
+  return { ...s, sealedBids: hidden, sealedRevealOrder: s.sealedRevealOrder ? opened : undefined };
+}
+
+/** Apply only a valid open-auction bid or pass for the connected seat. */
+export function applyOpenGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  if (base.mode !== 'open' || base.phase !== 'auction') return base;
+  if (!base.passed.includes(seat) && Array.isArray(incoming.passed) && incoming.passed.includes(seat)) return passLot(base, seat);
+  const amount = incoming.bid;
+  if (incoming.bidder !== seat || typeof amount !== 'number' || !Number.isFinite(amount)) return base;
+  if (amount === maxBidFor(base, seat)) return placeMaxBid(base, seat);
+  if (base.bid === null) return amount === currentLot(base)?.basePrice ? placeBid(base, seat, 0.5) : base;
+  const increment = round2(amount - base.bid);
+  return increment > 0 && round2(base.bid + increment) === amount ? placeBid(base, seat, increment) : base;
+}
+
+/** Apply only the connected seat's valid sealed action to the host's state. */
+export function applySealedGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  if (base.mode !== 'sealed' || base.phase !== 'auction' || base.revealed || base.sealedRevealOrder) return base;
+  const mine = incoming.sealedBids?.[seat];
+  if (typeof mine === 'number' && mine > 0 && mine !== base.sealedBids[seat]) return submitSealed(base, seat, mine);
+  const editing = Array.isArray(incoming.sealedEditing) && incoming.sealedEditing.includes(seat);
+  if (editing !== Boolean(base.sealedEditing?.includes(seat))) return editSealedBid(base, seat, editing);
+  if (!base.passed.includes(seat) && Array.isArray(incoming.passed) && incoming.passed.includes(seat) && base.sealedBids[seat] === undefined) return passLot(base, seat);
+  return base;
 }
 
 function errText(err: unknown): string {
@@ -136,15 +163,14 @@ export function createHost(
 
       const sendState = (conn: DataConnection) => {
         if (!current || !conn.open) return;
-        conn.send(JSON.stringify({ t: 'state', v: version, state: forGuests(current) }));
+        conn.send(JSON.stringify({ t: 'state', v: version, state: forGuests(current, claims.get(conn.peer)?.team) }));
       };
 
       const broadcast = (s: GameState) => {
         current = s;
         version++;
-        const payload = JSON.stringify({ t: 'state', v: version, state: forGuests(s) });
         conns.forEach((c) => {
-          if (c.open) c.send(payload);
+          if (c.open) c.send(JSON.stringify({ t: 'state', v: version, state: forGuests(s, claims.get(c.peer)?.team) }));
         });
       };
 
@@ -240,24 +266,27 @@ export function createHost(
           if (seat === undefined) return;
           const incoming = msg.state;
           if (msg.v !== version) {
-            conn.send(JSON.stringify({ t: 'state', v: version, state: forGuests(current) }));
+            conn.send(JSON.stringify({ t: 'state', v: version, state: forGuests(current, claims.get(conn.peer)?.team) }));
             return;
           }
           if (incoming.phase !== current.phase || incoming.teams.length !== current.teams.length) return;
           if (incoming.lotIndex !== current.lotIndex) return;
           if (incoming.bidder !== seat && incoming.bidder !== current.bidder) return;
 
-          // Take only what a seat may change, so the host stays the authority.
+          // Auction actions are validated against the authoritative state for this seat.
           const base = current;
-          const sealedBids: Record<number, number> = { ...base.sealedBids };
-          if (base.mode === 'sealed' && !base.revealed) {
-            const mine = incoming.sealedBids[seat];
-            if (typeof mine === 'number' && mine > 0) sealedBids[seat] = mine;
-            Object.keys(incoming.sealedBids).forEach((k) => {
-              const id = Number(k);
-              if (id !== seat && sealedBids[id] === undefined) sealedBids[id] = incoming.sealedBids[id];
+          if (base.phase === 'auction') {
+            const next = base.mode === 'sealed' ? applySealedGuestAction(base, seat, incoming) : applyOpenGuestAction(base, seat, incoming);
+            if (next === base) { sendState(conn); return; }
+            current = next;
+            version++;
+            handlers.onState(next);
+            conns.forEach((c) => {
+              if (c.open) c.send(JSON.stringify({ t: 'state', v: version, state: forGuests(next, claims.get(c.peer)?.team) }));
             });
+            return;
           }
+          // Take only what a seat may change, so the host stays the authority.
           const lineups = base.lineups.map((l, i) => {
             if (i !== seat) return l;
             const next = incoming.lineups?.[seat];
@@ -276,7 +305,6 @@ export function createHost(
             bid: incoming.bid,
             bidder: incoming.bidder,
             passed: incoming.passed,
-            sealedBids,
             lineups,
             log: incoming.log.slice(-60),
           };
@@ -284,9 +312,8 @@ export function createHost(
           version++;
           handlers.onState(merged);
           handlers.onLobby(lobbyFor(''));
-          const payload = JSON.stringify({ t: 'state', v: version, state: forGuests(merged) });
           conns.forEach((c) => {
-            if (c.open) c.send(payload);
+            if (c.open) c.send(JSON.stringify({ t: 'state', v: version, state: forGuests(merged, claims.get(c.peer)?.team) }));
           });
         });
 

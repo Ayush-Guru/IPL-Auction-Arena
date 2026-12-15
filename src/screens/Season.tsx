@@ -6,6 +6,7 @@ import { Live } from './Live';
 import { oversText, cr } from '../lib/format';
 import { playerById } from '../lib/players';
 import { matchFlow } from '../lib/overs';
+import { currentPlayers, liveInsights } from '../lib/matchcentre';
 import { Crest } from '../components/Crest';
 import { Icon } from '../components/Icon';
 import { Scorecard } from '../components/Scorecard';
@@ -33,7 +34,7 @@ export function Season({
   const authority = net?.role !== 'guest';
   const season = state.season;
   const [auto, setAuto] = useState(authority);
-  const [speed, setSpeed] = useState<'watch' | 'fast'>('watch');
+  const [speed, setSpeed] = useState<'cinema' | 'watch' | 'fast'>('watch');
   const [openMatch, setOpenMatch] = useState<Match | null>(null);
   const [step, setStep] = useState(0);
   const [live, setLive] = useState<Fixture | null>(null);
@@ -87,23 +88,23 @@ export function Season({
 
   useEffect(() => {
     if ((!auto && authority) || !last || step >= flow.length) return;
-    const timer = setTimeout(() => setStep((v) => v + 1), speed === 'fast' ? 45 : 350);
+    const timer = setTimeout(() => setStep((v) => v + 1), speed === 'fast' ? 45 : speed === 'cinema' ? 1000 : 350);
     return () => clearTimeout(timer);
   }, [step, flow.length, played, auto, speed, authority]);
 
   // Auto play works from the first match too, when no card is on screen yet.
   useEffect(() => {
-    if (!authority || !auto || done || live) return;
+    if (!authority || !auto || done || live || openMatch) return;
     if (last && step < flow.length) return;
-    const timer = setTimeout(onAdvance, last ? 900 : 350);
+    const timer = setTimeout(onAdvance, last ? 1800 : 350);
     return () => clearTimeout(timer);
-  }, [auto, step, flow.length, done, played, live]);
+  }, [auto, step, flow.length, done, played, live, openMatch, authority]);
 
   useEffect(() => {
-    if (!auto || !authority || !done || live || (last && step < flow.length)) return;
+    if (!auto || !authority || !done || live || openMatch || (last && step < flow.length)) return;
     const timer = setTimeout(onFinish, 2500);
     return () => clearTimeout(timer);
-  }, [auto, authority, done, live, played, step, flow.length]);
+  }, [auto, authority, done, live, played, step, flow.length, openMatch]);
 
   const inningsNow = (idx: 0 | 1) => {
     const snaps = shown.filter((s) => s.innings === idx);
@@ -111,6 +112,13 @@ export function Season({
   };
   const current = shown.length ? shown[shown.length - 1] : null;
   const lastBall = current?.deliveries?.[current.deliveries.length - 1];
+  const highlight = current?.deliveries && [...current.deliveries].reverse().find((ball) => ball.wicket || (!ball.extra && (ball.runs === 4 || ball.runs === 6)));
+  const commentaryBall = highlight ?? lastBall;
+  const inningsShown = current ? shown.filter((snap) => snap.innings === current.innings) : [];
+  const revealedBalls = inningsShown.flatMap((snap) => snap.deliveries ?? []);
+  const playing = last && current?.deliveries ? currentPlayers(last.innings[current.innings], revealedBalls) : null;
+  const insights = current?.deliveries ? liveInsights(revealedBalls) : null;
+  const maxOver = Math.max(12, ...inningsShown.map((snap) => snap.inOver));
   const target = last ? last.innings[0].runs + 1 : 0;
   const needed = current?.innings === 1 ? Math.max(0, target - current.runs) : 0;
   const ballsLeft = current?.innings === 1 ? Math.max(0, 120 - current.balls) : 0;
@@ -179,10 +187,17 @@ export function Season({
                   ? needed === 0 ? 'Target reached!' : `${names[current.teamId]} need ${needed} from ${ballsLeft} balls`
                   : `${current.inOver} run${current.inOver === 1 ? '' : 's'}${current.wktsInOver ? ` · ${current.wktsInOver} wicket${current.wktsInOver === 1 ? '' : 's'}` : ''} in the over`}</div>
                 <div className="broadcast-rates"><span>CRR <b>{current.balls ? (current.runs * 6 / current.balls).toFixed(2) : '0.00'}</b></span>{current.innings === 1 && ballsLeft > 0 && needed > 0 && <span>REQ <b>{(needed * 6 / ballsLeft).toFixed(2)}</b></span>}<span>{current.wickets} WICKETS DOWN</span></div>
+                {playing && <div className="broadcast-players" aria-label="Players at the crease">
+                  <div className="broadcast-player-title"><span>AT THE CREASE</span><span>RUNS <i>(BALLS)</i></span></div>
+                  {playing.batters.length ? playing.batters.map((b) => <div className="broadcast-player" key={b.playerId}><span>{playerById(b.playerId).name}{b.onStrike && <b title="On strike"> *</b>}</span><strong>{b.runs} <small>({b.balls})</small></strong></div>) : <div className="broadcast-player"><span>Innings complete</span></div>}
+                  {playing.bowler && <div className="broadcast-bowler"><span>BOWLING · {playerById(playing.bowler.playerId).name}</span><b>{playing.bowler.wickets}/{playing.bowler.runs} <small>({oversText(playing.bowler.balls)} ov)</small></b></div>}
+                </div>}
+                {insights && <div className="broadcast-insights" aria-label="Live innings insights"><div><span>PARTNERSHIP</span><strong>{insights.partnershipRuns}<small> ({insights.partnershipBalls} balls)</small></strong></div><div><span>BOUNDARIES</span><strong>{insights.fours} <small>× 4</small> &nbsp; {insights.sixes} <small>× 6</small></strong></div><div><span>DOT BALLS</span><strong>{insights.dots}</strong></div></div>}
+                <div className="momentum-panel" aria-label="Runs by over"><div className="momentum-title"><span>◈ INNINGS MOMENTUM</span><small>{current.deliveries ? 'ACTUAL OVERS' : 'ESTIMATED · LEGACY SAVE'}</small></div><div className="momentum-bars">{inningsShown.map((snap) => <div className="momentum-over" key={snap.over} title={`Over ${snap.over}: ${snap.inOver} runs, ${snap.wktsInOver} wickets`} aria-label={`Over ${snap.over}: ${snap.inOver} runs, ${snap.wktsInOver} wickets`}><span className="momentum-value">{snap.inOver}</span><div className="momentum-track"><i className={snap.wktsInOver ? 'has-wicket' : ''} style={{ height: `${Math.max(5, snap.inOver / maxOver * 100)}%` }} /></div><small>{snap.over}</small></div>)}</div><div className="momentum-legend"><span>OVER-BY-OVER RUNS</span><span><i /> WICKET IN OVER</span></div></div>
                 {current.deliveries && <div className="broadcast-over"><span>THIS OVER</span><div>{current.deliveries.map((ball, i) => <b key={i} className={`ball-chip ${ball.wicket ? 'wicket' : ball.runs === 6 && !ball.extra ? 'six' : ball.runs === 4 && !ball.extra ? 'four' : ball.extra ? 'wide' : ''}`}>{ball.wicket ? 'W' : ball.extra ? 'WD' : ball.runs}</b>)}</div></div>}
-                {lastBall && <div className="broadcast-commentary" key={`${current.innings}-${current.over}`}><span>◉</span> {playerById(lastBall.bowlerId).name} to {playerById(lastBall.batterId).name} — {lastBall.wicket ? 'OUT! A massive breakthrough.' : lastBall.extra ? 'wide ball, an extra run.' : lastBall.runs === 6 ? 'SIX! Into the stands!' : lastBall.runs === 4 ? 'FOUR! Finds the boundary.' : lastBall.runs === 0 ? 'dot ball, pressure building.' : `${lastBall.runs} run${lastBall.runs === 1 ? '' : 's'} taken.`}</div>}
+                {commentaryBall && <div className="broadcast-commentary" key={`${current.innings}-${current.over}`}><span>◉</span> {highlight && highlight !== lastBall ? 'Earlier this over: ' : ''}{playerById(commentaryBall.bowlerId).name} to {playerById(commentaryBall.batterId).name} — {commentaryBall.wicket ? 'OUT! A massive breakthrough.' : commentaryBall.extra ? 'wide ball, an extra run.' : commentaryBall.runs === 6 ? 'SIX! Into the stands!' : commentaryBall.runs === 4 ? 'FOUR! Finds the boundary.' : commentaryBall.runs === 0 ? 'dot ball, pressure building.' : `${commentaryBall.runs} run${commentaryBall.runs === 1 ? '' : 's'} taken.`}</div>}
               </> : <div className="broadcast-context">The players are taking the field.</div>}
-              <button className="broadcast-skip" onClick={() => setStep(flow.length)}>Skip to result ↗</button>
+              <div className="broadcast-controls">{authority && <button className="broadcast-pause" onClick={() => setAuto(!auto)}>{auto ? '❚❚ Pause' : '▶ Resume'}</button>}{authority && !auto && <button className="broadcast-next" onClick={() => setStep((value) => Math.min(flow.length, value + 1))}>Next over →</button>}<button className="broadcast-skip" onClick={() => setStep(flow.length)}>Skip to result ↗</button></div>
             </div>
           ) : (
             <div className="broadcast-result"><span>✦ MATCH RESULT</span><strong>{last.result}</strong><small>PLAYER OF THE MATCH &nbsp; <b>{last.potm ? playerById(last.potm).name : '—'}</b></small></div>
@@ -200,7 +215,7 @@ export function Season({
       {authority && (!done || revealing) && (
         <div className="live-cta">
           <div className="simulation-status"><span className={auto ? 'simulation-dot on' : 'simulation-dot'} />{auto ? 'AUTO SIMULATION LIVE' : 'SIMULATION PAUSED'}</div>
-          <div className="broadcast-speed" aria-label="Simulation speed"><span>SIMULATION SPEED</span><div><button className={speed === 'watch' ? 'selected' : ''} aria-pressed={speed === 'watch'} onClick={() => setSpeed('watch')}>Watch</button><button className={speed === 'fast' ? 'selected' : ''} aria-pressed={speed === 'fast'} onClick={() => setSpeed('fast')}>Fast ⚡</button></div></div>
+          <div className="broadcast-speed" aria-label="Simulation speed"><span>SIMULATION SPEED</span><div><button className={speed === 'cinema' ? 'selected' : ''} aria-pressed={speed === 'cinema'} onClick={() => setSpeed('cinema')}>Cinema</button><button className={speed === 'watch' ? 'selected' : ''} aria-pressed={speed === 'watch'} onClick={() => setSpeed('watch')}>Watch</button><button className={speed === 'fast' ? 'selected' : ''} aria-pressed={speed === 'fast'} onClick={() => setSpeed('fast')}>Fast ⚡</button></div></div>
           {!auto && !revealing && next && (nextIsMine ? (
             <>
               <button className="btn primary wide" onClick={() => { setAuto(false); setLive(next); }}>
@@ -321,7 +336,7 @@ export function Season({
           </button>
         ))}
 
-      {next && (
+      {next && (!revealing || next.stage !== 'final') && (
         <div className="footer-note">
           Next up: {names[next.home]} vs {names[next.away]} · {nextIsFinal ? 'The final' : roundLabel(next)}
           {nextIsMine ? ' · you play this one' : ''}
