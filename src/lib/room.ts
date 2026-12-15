@@ -1,7 +1,7 @@
 import { draftChoose } from './draft';
 import { duelBid } from './duel';
 import { applyFinalImpact, applyFinalOrder } from './final-prep';
-import Peer, { type DataConnection } from 'peerjs';
+import { RelayPeer, type RelayLink } from './relay';
 import type { GameState } from '../types';
 import { editSealedBid, passLot, placeOpenTotal, submitSealed } from './auction';
 import { guestClockSnapshot, openClockExpired } from './auction-clock';
@@ -135,7 +135,7 @@ export function createHost(
     onError: (msg: string) => void;
   },
   session?: { code?: string; state?: GameState | null; seats?: { team: number; name: string }[] },
-  makePeer: (id?: string) => Peer = (id) => new Peer(id!, { debug: 0 }),
+  makePeer: (id?: string) => RelayPeer = (id) => new RelayPeer(id!, true),
 ): Promise<HostRoom> {
   return new Promise((resolve, reject) => {
     let attempt = 0;
@@ -145,7 +145,15 @@ export function createHost(
       // A host reload keeps the room code. If the old peer still holds it, wait and retry.
       const code = wanted && attempt <= 4 ? wanted : makeCode();
       const peer = makePeer(PREFIX + code);
-      const conns = new Map<string, DataConnection>();
+      let opened = false;
+      const hostTimer = setTimeout(() => {
+        if (opened) return;
+        peer.destroy();
+        const message = 'Could not open the room server. Check your connection and try again.';
+        handlers.onError(message);
+        reject(new Error(message));
+      }, 20000);
+      const conns = new Map<string, RelayLink>();
       const names = new Map<string, string>();
       const claims = new Map<string, { team: number; name: string }>();
       // Teams that guests picked before a reload, so they can take them back.
@@ -182,7 +190,7 @@ export function createHost(
         });
       };
 
-      const sendState = (conn: DataConnection) => {
+      const sendState = (conn: RelayLink) => {
         if (!current || !conn.open || !claims.has(conn.peer)) return;
         conn.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(current, claims.get(conn.peer)?.team) }));
       };
@@ -203,6 +211,8 @@ export function createHost(
       };
 
       peer.on('open', () => {
+        opened = true;
+        clearTimeout(hostTimer);
         resolve({
           role: 'host',
           code,
@@ -223,7 +233,7 @@ export function createHost(
           pushLobby();
         });
 
-        conn.on('data', (raw) => {
+        conn.on('data', (raw: unknown) => {
           let msg: {
             t?: string;
             v?: number;
@@ -359,9 +369,21 @@ export function createHost(
         });
 
         const drop = () => {
+          const old = claims.get(conn.peer);
           conns.delete(conn.peer);
           names.delete(conn.peer);
           claims.delete(conn.peer);
+          // A reconnect may arrive before the old tab's network presence expires.
+          // Give the waiting connection its previous seat when the stale one drops.
+          if (old && !takenTeams().has(old.team)) {
+            const waiting = [...names.entries()].find(([id, name]) => name === old.name && !claims.has(id) && conns.get(id)?.open);
+            if (waiting) {
+              const [id] = waiting;
+              claims.set(id, old);
+              const replacement = conns.get(id);
+              if (replacement) sendState(replacement);
+            }
+          }
           pushLobby();
         };
         conn.on('close', drop);
@@ -369,6 +391,7 @@ export function createHost(
       });
 
       peer.on('error', (err) => {
+        clearTimeout(hostTimer);
         const type = String((err as { type?: string })?.type ?? err);
         if (type.includes('unavailable-id') && attempt < 5) {
           attempt++;
@@ -377,6 +400,7 @@ export function createHost(
           setTimeout(attemptCreate, wanted && attempt <= 4 ? 1400 : 500);
           return;
         }
+        if (!opened) peer.destroy();
         handlers.onError(errText(err));
         reject(new Error(errText(err)));
       });
@@ -398,10 +422,10 @@ export function joinRoom(
     onClose: () => void;
     onStatus?: (status: 'connected' | 'reconnecting') => void;
   },
-  makePeer: () => Peer = () => new Peer({ debug: 0 }),
+  makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), false),
 ): GuestRoom {
   const peer = makePeer();
-  let conn: DataConnection | null = null;
+  let conn: RelayLink | null = null;
   let version = 0;
   let stopped = false;
   let joined = false;
@@ -442,7 +466,7 @@ export function joinRoom(
 
   const connect = () => {
     if (stopped) return;
-    const link = peer.connect(PREFIX + clean, { reliable: true });
+    const link = peer.connect(PREFIX + clean);
     conn = link;
     link.on('open', () => {
       tries = 0;

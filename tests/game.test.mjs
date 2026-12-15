@@ -806,7 +806,13 @@ test('invited guest picks a free team, receives state only after claiming it, an
   const late = joinRoom(host.code, 'Late', {...handlers,onLobby:l=>lateLobby=l,onState:s=>lateStates.push(s),onDeny:m=>lateDenials.push(m)}, () => new FakePeer());
   await tick(); assert.equal(lateLobby.me,null); assert.equal(lateStates.length,0); assert.match(lateDenials[0],/already started/i);
   late.pick(1); await tick(); assert.equal(lateStates.length,0);
+  // A reloaded guest may arrive before the old connection has disappeared.
+  let earlyLobby, earlyStates = [];
+  const early = joinRoom(host.code, 'Friend', {...handlers,onLobby:l=>earlyLobby=l,onState:s=>earlyStates.push(s)}, () => new FakePeer());
+  await tick(); assert.equal(earlyLobby.me, null);
   guest.leave(); await tick();
+  assert.equal(earlyLobby.me, 1); assert.equal(earlyStates.length, 1);
+  early.leave(); await tick();
   let reclaimedLobby, reclaimedStates = [];
   const rejoined = joinRoom(host.code, 'Friend', {...handlers,onLobby:l=>reclaimedLobby=l,onState:s=>reclaimedStates.push(s)}, () => new FakePeer());
   await tick(); assert.equal(reclaimedLobby.me,1); assert.equal(reclaimedStates.length,1);
@@ -883,4 +889,44 @@ test('final impact can only be changed to a legal squad substitute during prepar
   assert.equal(prep.applyFinalImpact(state,team,candidate,61000),state);
   assert.equal(prep.applyFinalImpact(state,team,lineup.xi[0],2000),state);
   assert.equal(prep.applyFinalImpact(state,team,'not-a-squad-player',2000),state);
+});
+
+test('encrypted server relay supports simultaneous friends without revealing private bids', async () => {
+  const { RelayPeer } = await vite.ssrLoadModule('/src/lib/relay.ts');
+  const { createHost, joinRoom } = await vite.ssrLoadModule('/src/lib/room.ts');
+  const groups = new Map(), wires = [];
+  class Channel {
+    constructor(topic, opts) { this.topic=topic; this.id=opts.config.presence.key; this.listeners=[]; this.state=null; }
+    on(kind, filter, cb) { this.listeners.push({kind,filter,cb}); return this; }
+    fire(kind, name, value) { this.listeners.filter(x=>x.kind===kind&&(x.filter.event===name)).forEach(x=>x.cb(value)); }
+    subscribe(cb) { this.status=cb; queueMicrotask(()=>{ if(!groups.has(this.topic))groups.set(this.topic,new Set()); groups.get(this.topic).add(this); cb('SUBSCRIBED'); this.sync(); }); return this; }
+    sync() { for(const ch of groups.get(this.topic) ?? [])queueMicrotask(()=>ch.fire('presence','sync',{})); }
+    async track(data) { this.state=data; this.sync(); return 'ok'; }
+    presenceState() { const states={};for(const c of groups.get(this.topic) ?? [])if(c.state)states[c.id]=[c.state];return states; }
+    async send({event,payload}) { wires.push(payload); for(const ch of groups.get(this.topic) ?? [])if(ch!==this)queueMicrotask(()=>ch.fire('broadcast',event,{payload})); return 'ok'; }
+    remove() { groups.get(this.topic)?.delete(this);this.sync(); }
+  }
+  const client = () => ({channel:(topic,opts)=>new Channel(topic,opts),removeChannel:async ch=>{ch.remove();return 'ok'}});
+  const wait = async (fn, why) => { for(let i=0;i<300;i++){if(fn())return;await new Promise(r=>setTimeout(r,10));}assert.fail(why); };
+  const teamList=Array.from({length:5},(_,i)=>({name:`Team ${i}`,color:'#aaa'}));
+  let hostLobby, errs=[];
+  const host=await createHost(teamList,{hostTeam:0,hostName:'Host',onLobby:l=>hostLobby=l,onState:()=>{},onError:e=>errs.push(e)},undefined,id=>new RelayPeer(id,true,client()));
+  const guests=Array.from({length:4},(_,i)=>{let state={lobby:null,received:[]};let room=joinRoom(host.code,`Friend${i}`,{onLobby:l=>state.lobby=l,onState:s=>state.received.push(s),onError:e=>errs.push(e),onDeny:e=>errs.push(e),onClose:()=>{}},()=>new RelayPeer('iplarena26-'+host.code,false,client()));return {state,room};});
+  await wait(()=>guests.every(g=>g.state.lobby), 'all guests receive lobby');
+  for(let i=0;i<4;i++)guests[i].room.pick(i+1);
+  await wait(()=>host.seats().length===4 && guests.every(g=>g.state.lobby?.me!==null), 'all four guests claim teams');
+  let state=auction.createGame({teams:Array.from({length:5},(_,i)=>teams.emptyTeam(i)),purse:120,maxSquad:12,mode:'sealed',pool:'mixed',showRatings:true,bidTimer:10});
+  state={...state,sealedBids:{1:9,2:10},revealed:false};
+  host.broadcast(state);
+  await wait(()=>guests.every(g=>g.state.received.length===1), 'all four guests receive game');
+  assert.equal(guests[0].state.received[0].sealedBids[1],9);
+  assert.equal(guests[0].state.received[0].sealedBids[2],-1);
+  assert.ok(wires.filter(x=>x.t==='data').every(x=>typeof x.payload==='string'&&!JSON.stringify(x).includes('sealedBids')));
+  const large = {...state, largeTestValue:'हेलो 🏏'.repeat(40000)};
+  host.broadcast(large);
+  await wait(()=>guests.every(g=>g.state.received.length===2), 'large snapshots arrive in ordered chunks');
+  assert.equal(guests[0].state.received[1].largeTestValue, large.largeTestValue);
+  assert.ok(wires.filter(x=>x.t==='data').every(x=>JSON.stringify(x).length < 70000));
+  assert.deepEqual(errs,[]); assert.equal(hostLobby.pending,0);
+  guests.forEach(g=>g.room.leave());host.close();
 });
