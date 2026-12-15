@@ -26,8 +26,8 @@ export default async function handler(_req: unknown, res: { status: (code: numbe
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('relay timeout')), 18000)),
     ]);
     res.status(200).json({ relay: 'ok' });
-  } catch {
-    res.status(503).json({ relay: 'failed' });
+  } catch (error) {
+    res.status(200).json({ relay: 'failed', error: String((error as { type?: string; message?: string })?.type ?? (error as Error)?.message ?? 'unknown') });
   } finally {
     peers.forEach(p => p.destroy());
   }
