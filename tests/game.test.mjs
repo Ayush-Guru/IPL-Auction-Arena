@@ -813,7 +813,7 @@ test('invited guest picks a free team, receives state only after claiming it, an
   rejoined.leave(); late.leave(); host.close();
 });
 
-test('impact is used as a safe pre-match XI substitute in simulated and interactive games', async () => {
+test('impact substitutes enter at innings break and affect the second innings in simulation and live play', async () => {
   const live = await vite.ssrLoadModule('/src/lib/live.ts');
   const get = n => players.PLAYERS.find(p => p.name === n).id;
   const xi = ['Virat Kohli','Sachin Tendulkar','Rohit Sharma','MS Dhoni','Shubman Gill','Ravindra Jadeja','Hardik Pandya','Jasprit Bumrah','Mohammed Shami','Anil Kumble','Yuvraj Singh'].map(get);
@@ -822,16 +822,26 @@ test('impact is used as a safe pre-match XI substitute in simulated and interact
   assert.ok(effective.includes(get('KL Rahul'))); assert.equal(effective.filter(x=>!xi.includes(x)).length,1);
   const removed = xi.find(x=>!effective.includes(x));
   const fixture = {id:'impact-test',stage:'league',round:1,home:0,away:1};
-  let sawImpact = false;
-  for (let seed=0;seed<20;seed++) {
+  let sawImpactBat = false;
+  for (let seed=0;seed<60;seed++) {
     const match=sim.simulateMatch(sides,fixture,String(seed));
-    const innings=match.innings.find(i=>i.teamId===0);
-    assert.ok(!innings.batting.some(row=>row.playerId===removed));
-    if (innings.batting.some(row=>row.playerId===get('KL Rahul'))) sawImpact = true;
+    assert.deepEqual(match.impactSubs,[{teamId:0,playerIn:get('KL Rahul'),playerOut:removed}]);
+    const first=match.innings[0], second=match.innings[1];
+    assert.ok(!first.batting.some(row=>row.playerId===get('KL Rahul')));
+    assert.ok(!first.bowling.some(row=>row.playerId===get('KL Rahul')));
+    if(second.teamId===0) {
+      assert.ok(!second.batting.some(row=>row.playerId===removed));
+      if(second.batting.some(row=>row.playerId===get('KL Rahul'))) sawImpactBat=true;
+    } else assert.ok(!second.bowling.some(row=>row.playerId===removed));
   }
-  assert.ok(sawImpact, 'selected impact should be able to bat in simulation');
+  assert.ok(sawImpactBat, 'impact batter can bat in the chase');
   let state=live.createLive(fixture,sides,'impact-live',0); state=live.callToss(state,'heads'); if(state.phase==='decide') state=live.decideToss(state,'bat');
-  if(state.batTeam===0) assert.ok(state.order.includes(get('KL Rahul'))); else assert.ok(!state.attack.includes(removed));
+  assert.equal(state.phase,'play');
+  if(state.batTeam===0) assert.ok(!state.order.includes(get('KL Rahul')));
+  state=live.simRest(state); assert.equal(state.phase,'break'); state=live.startChase(state);
+  if(state.batTeam===0) assert.ok(state.order.includes(get('KL Rahul')));
+  assert.ok(state.notes.some(n=>n.text.includes('Impact substitute')));
+  state=live.simRest(state); assert.equal(state.phase,'done'); assert.deepEqual(live.toMatch(state).impactSubs,[{teamId:0,playerIn:get('KL Rahul'),playerOut:removed}]);
 });
 
 test('final impact can only be changed to a legal squad substitute during preparation', async () => {

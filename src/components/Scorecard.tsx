@@ -102,6 +102,7 @@ export function Scorecard({
           {match.venue ? `${match.venue}, ${match.city}` : 'Neutral ground'} · {match.pitch}
         </div>
         <div className="match-result">{match.result}</div>
+        {match.impactSubs && match.impactSubs.length > 0 && <div className="impact-event scorecard-impact"><b>IMPACT SUBSTITUTIONS · INNINGS BREAK</b>{match.impactSubs.map((sub) => <div key={sub.teamId}><span>{teamNames[sub.teamId]}</span> · {playerById(sub.playerIn).name} in / {playerById(sub.playerOut).name} out</div>)}</div>}
         {match.innings.map((inn, i) => (
           <InningsBlock
             key={i}

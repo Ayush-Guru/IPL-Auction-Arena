@@ -71,6 +71,14 @@ export function effectiveXI(team: SeasonTeam): string[] {
   return xi.map((p) => (p.id === weakest.id ? imp.id : p.id));
 }
 
+/** The chosen impact player replaces a safe teammate at the innings break. */
+export function impactSubstitution(team: SeasonTeam): import('../types').ImpactSubstitution | null {
+  if (!team.impact) return null;
+  const effective = effectiveXI(team);
+  const playerOut = team.xi.find((id) => !effective.includes(id));
+  return playerOut && effective.includes(team.impact) ? { teamId: team.id, playerIn: team.impact, playerOut } : null;
+}
+
 /** Play one scheduled match. The same seed and fixture always give the same match. */
 export function simulateMatch(teams: SeasonTeam[], fixture: Fixture, seed: string): Match {
   const rng = mulberry32(hashSeed(`${seed}:${fixture.id}:match`));
@@ -111,8 +119,9 @@ function playMatch(
   const homeBatsFirst = rng() < 0.5;
   const firstId = homeBatsFirst ? home : away;
   const secondId = homeBatsFirst ? away : home;
-  const first = simInnings(rng, teamMap.get(firstId)!, teamMap.get(secondId)!, null, pitch, home);
-  const second = simInnings(rng, teamMap.get(secondId)!, teamMap.get(firstId)!, first.runs + 1, pitch, home);
+  const first = simInnings(rng, teamMap.get(firstId)!, teamMap.get(secondId)!, null, pitch, home, false);
+  const impactSubs = [homeTeam, awayTeam].map(impactSubstitution).filter((sub): sub is NonNullable<typeof sub> => sub !== null);
+  const second = simInnings(rng, teamMap.get(secondId)!, teamMap.get(firstId)!, first.runs + 1, pitch, home, true);
   const tie = first.runs === second.runs;
 
   let winner: number | null = null;
@@ -143,6 +152,7 @@ function playMatch(
     winner,
     tie,
     potm: pickPotm(first, second),
+    impactSubs,
   };
 }
 
@@ -153,11 +163,11 @@ function simInnings(
   target: number | null,
   pitch: Pitch,
   homeId: number,
+  impactActive: boolean,
 ): Innings {
   const f = pitchFactors(pitch);
-  const batsmen: Player[] = effectiveXI(batTeam)
-    .map(playerById);
-  const fielders: Player[] = effectiveXI(bowlTeam).map(playerById);
+  const batsmen: Player[] = (impactActive ? effectiveXI(batTeam) : batTeam.xi).map(playerById);
+  const fielders: Player[] = (impactActive ? effectiveXI(bowlTeam) : bowlTeam.xi).map(playerById);
   const fieldAvg = fielders.reduce((sum, p) => sum + p.fielding, 0) / Math.max(1, fielders.length);
   const catchFactor = 0.9 + 0.2 * (fieldAvg / 100);
   const attack: Player[] = selectBowlingAttack(fielders);
@@ -406,6 +416,7 @@ export function aggregateStats(teams: SeasonTeam[], matches: Match[]): PlayerSea
   };
 
   matches.forEach((m) => {
+    m.impactSubs?.forEach((sub) => { owner.set(sub.playerIn, sub.teamId); owner.set(sub.playerOut, sub.teamId); });
     m.innings.forEach((inn) => {
       inn.batting.forEach((b) => {
         const row = get(b.playerId, owner.get(b.playerId) ?? inn.teamId);

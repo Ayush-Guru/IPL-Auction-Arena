@@ -117,6 +117,8 @@ export interface Fixture {
   away: number;
 }
 
+export interface ImpactSubstitution { teamId: number; playerIn: string; playerOut: string; }
+
 export interface Match {
   id: string;
   stage: Stage;
@@ -131,6 +133,8 @@ export interface Match {
   winner: number | null;
   tie: boolean;
   potm: string;
+  /** Substitutions made at the innings break (absent in older saves). */
+  impactSubs?: ImpactSubstitution[];
   /** True when a person played this match ball by ball. */
   live?: boolean;
 }

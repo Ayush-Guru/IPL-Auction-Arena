@@ -155,13 +155,13 @@ export function Season({
     if (last && step < flow.length) return;
     const timer = setTimeout(onAdvance, last ? 1800 : 350);
     return () => clearTimeout(timer);
-  }, [auto, step, flow.length, done, played, live, openMatch, authority, finalWaiting]);
+  }, [auto, speed, step, flow.length, done, played, live, openMatch, authority, finalWaiting]);
 
   useEffect(() => {
     if (!auto || !authority || !done || live || openMatch || (last && step < flow.length)) return;
     const timer = setTimeout(onFinish, 2500);
     return () => clearTimeout(timer);
-  }, [auto, authority, done, live, played, step, flow.length, openMatch]);
+  }, [auto, speed, authority, done, live, played, step, flow.length, openMatch]);
 
   const inningsNow = (idx: 0 | 1) => {
     const snaps = shown.filter((s) => s.innings === idx);
@@ -251,6 +251,7 @@ export function Season({
             })}
           </div>
 
+          {current?.innings === 1 && last.impactSubs && last.impactSubs.length > 0 && <div className="impact-event" aria-label="Impact substitutions"><b>⚡ IMPACT PLAYERS · INNINGS BREAK</b>{last.impactSubs.map((sub) => <div key={sub.teamId}><span>{names[sub.teamId]}</span> · {playerById(sub.playerIn).name} in / {playerById(sub.playerOut).name} out</div>)}</div>}
           {revealing && speed === 'cinema' && <MatchStadium key={`${last.id}-${current?.innings ?? 'start'}-${current?.over ?? 0}`} shown={shown} battingColor={colors[current?.teamId ?? last.innings[0].teamId]} fieldingColor={colors[(current?.teamId ?? last.innings[0].teamId) === last.home ? last.away : last.home]} paused={!auto} />}
           {revealing ? (
             <div className="broadcast-action">

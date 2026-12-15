@@ -10,7 +10,8 @@ import { pickLineup } from '../lib/squad';
 import { sharePoster } from '../lib/poster';
 import type { Net } from '../lib/room';
 
-type Tab = 'matches' | 'table' | 'awards' | 'records';
+type Tab = 'overview' | 'past';
+type HistoryTab = 'matches' | 'table' | 'records';
 
 export function Results({
   state,
@@ -27,7 +28,8 @@ export function Results({
   onRestart: () => void;
   net?: Net | null;
 }) {
-  const [tab, setTab] = useState<Tab>('matches');
+  const [tab, setTab] = useState<Tab>('overview');
+  const [historyTab, setHistoryTab] = useState<HistoryTab>('matches');
   const [openMatch, setOpenMatch] = useState<Match | null>(null);
   const [copied, setCopied] = useState(false);
   const [shareNote, setShareNote] = useState('');
@@ -195,28 +197,17 @@ export function Results({
         </button>
       </div>
 
-      <div className="tabs" role="tablist">
-        {(['matches', 'table', 'awards', 'records'] as Tab[]).map((t) => (
-          <button key={t} className={`tab ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
-            {t === 'matches'
-              ? `Matches (${season.matches.length})`
-              : t === 'table'
-                ? 'Points table'
-                : t === 'awards'
-                  ? 'Awards'
-                  : 'Records'}
-          </button>
-        ))}
+      <div className="tabs" role="tablist" aria-label="Season results">
+        <button role="tab" aria-selected={tab === 'overview'} className={`tab ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>Overview</button>
+        <button role="tab" aria-selected={tab === 'past'} className={`tab ${tab === 'past' ? 'active' : ''}`} onClick={() => setTab('past')}>Past performance</button>
       </div>
+      {tab === 'overview' && finalMatch && <div style={{ marginBottom: 14 }}><div className="section-title">The final</div>{matchCard(finalMatch)}</div>}
+      {tab === 'past' && <div className="tabs" role="tablist" aria-label="Past performance">
+        {(['matches', 'table', 'records'] as HistoryTab[]).map((item) => <button role="tab" aria-selected={historyTab === item} key={item} className={`tab ${historyTab === item ? 'active' : ''}`} onClick={() => setHistoryTab(item)}>{item === 'matches' ? 'Matches' : item === 'table' ? 'Points table' : 'Records'}</button>)}
+      </div>}
 
-      {tab === 'matches' && (
+      {tab === 'past' && historyTab === 'matches' && (
         <div>
-          {finalMatch && (
-            <div style={{ marginBottom: 14 }}>
-              <div className="section-title">The final</div>
-              {matchCard(finalMatch)}
-            </div>
-          )}
           {playoffs.length > 0 && <div className="card"><div className="section-title">IPL Playoffs</div>{playoffs.map(matchCard)}</div>}
           {[...rounds.keys()].sort((a, b) => a - b).map((round) => (
             <div key={round} style={{ marginBottom: 14 }}>
@@ -227,7 +218,7 @@ export function Results({
         </div>
       )}
 
-      {tab === 'table' && (
+      {tab === 'past' && historyTab === 'table' && (
         <div className="card">
           <div className="section-title">Points table</div>
           <div className="table-wrap">
@@ -280,7 +271,7 @@ export function Results({
         </div>
       )}
 
-      {tab === 'awards' && (
+      {tab === 'overview' && (
         <div className="card">
           <div className="section-title">Season awards</div>
           <div className="award-grid">
@@ -341,7 +332,7 @@ export function Results({
         </div>
       )}
 
-      {tab === 'records' && (
+      {tab === 'past' && historyTab === 'records' && (
         <div>
           <div className="card">
             <div className="section-title">Most runs</div>

@@ -3,14 +3,14 @@ import { playerById } from '../lib/players';
 import { effectiveXI } from '../lib/sim';
 import { isOverseas, squadStats } from '../lib/squad';
 
-/** The simulator substitutes the impact player into the XI before each match. */
+/** The simulator introduces the impact player at the innings break. */
 export function ImpactSelect({ xi, impact, squad, onChange }: { xi: string[]; impact: string | null; squad: string[]; onChange: (id: string) => void }) {
   const options = squad.filter((id) => !xi.includes(id));
   const overseas = squadStats(xi).overseas;
   const effective = xi.length === 11 && impact ? effectiveXI({ id: 0, name: '', xi, impact, city: '', venue: '', pitch: 'Balanced' }) : xi;
   const outgoing = xi.find((id) => !effective.includes(id));
   return <section className="impact-choice" aria-label="Impact player selection">
-    <div><span>12TH PLAYER · IMPACT</span><h3>Impact player</h3><p>{impact && outgoing ? `Simulation automatically uses ${playerById(impact).name} in place of ${playerById(outgoing).name} before the match.` : 'Choose a squad player outside your XI. The simulation uses them as an automatic pre-match substitute.'}</p></div>
+    <div><span>12TH PLAYER · IMPACT</span><h3>Impact player</h3><p>{impact && outgoing ? `At the innings break, ${playerById(impact).name} replaces ${playerById(outgoing).name}.` : 'Choose a squad player outside your XI. The simulation brings them on automatically at the innings break.'}</p></div>
     <label>Choose impact player
       <select aria-label="Choose impact player" value={impact ?? ''} onChange={(event) => onChange(event.target.value)}>
         {!impact && <option value="" disabled>Select impact player</option>}

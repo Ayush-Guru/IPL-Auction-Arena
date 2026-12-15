@@ -6393,3 +6393,10 @@ button.team-chip:hover .t-open {
 .impact-choice label { display: grid; gap: 6px; color: #bce9e1; font-size: 11px; font-weight: 700; }
 .impact-choice select { width: 100%; max-width: 100%; padding: 11px; border: 1px solid #4b8d88; border-radius: 8px; background: #0b1e2c; color: white; font: inherit; font-size: 14px; }
 .broadcast-speed button:disabled { cursor: default; opacity: .65; }
+
+.impact-event { margin: 12px 0; padding: 13px 15px; border: 1px solid #39867e; border-radius: 12px; background: #102b32; color: #d9f6ee; font-size: 12px; line-height: 1.65; }
+.impact-event b { display: block; color: #96f9d5; font-size: 10px; letter-spacing: .11em; }
+.impact-event span { color: #fff; font-weight: 800; }
+.scorecard-impact { margin: 14px 0; }
+/* Wide historic statistics scroll within their card on narrow screens. */
+.pts.records { display: block; width: 100%; max-width: 100%; overflow-x: auto; }

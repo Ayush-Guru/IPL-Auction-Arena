@@ -8,7 +8,7 @@ import type {
   Player,
   SeasonTeam,
 } from '../types';
-import { effectiveXI, pitchFactors } from './sim';
+import { effectiveXI, impactSubstitution, pitchFactors } from './sim';
 import { playerById } from './players';
 import { selectBowlingAttack } from './squad';
 import { isSpinner } from './sets';
@@ -198,9 +198,9 @@ function setupInnings(n: LiveState, index: 0 | 1): void {
   n.batTeam = batTeam;
   n.bowlTeam = bowlTeam;
 
-  const batsmen: Player[] = effectiveXI(teamOf(n, batTeam))
-    .map(playerById);
-  const fielders: Player[] = effectiveXI(teamOf(n, bowlTeam)).map(playerById);
+  const batSide = teamOf(n, batTeam), bowlSide = teamOf(n, bowlTeam);
+  const batsmen: Player[] = (index === 1 ? effectiveXI(batSide) : batSide.xi).map(playerById);
+  const fielders: Player[] = (index === 1 ? effectiveXI(bowlSide) : bowlSide.xi).map(playerById);
   const fieldAvg = fielders.reduce((sum, p) => sum + p.fielding, 0) / Math.max(1, fielders.length);
   const attack = selectBowlingAttack(fielders);
 
@@ -229,6 +229,9 @@ function setupInnings(n: LiveState, index: 0 | 1): void {
   n.overStartWickets = 0;
   n.recent = [];
   n.notes = [];
+  if (index === 1) n.teams.map(impactSubstitution).forEach((sub) => {
+    if (sub) note(n, `Impact substitute · ${nameOf(n, sub.teamId)}: ${playerById(sub.playerIn).name} replaces ${playerById(sub.playerOut).name}.`, 'info');
+  });
   n.target = index === 1 ? (n.first?.runs ?? 0) + 1 : null;
   n.phase = 'play';
   note(
@@ -539,6 +542,7 @@ export function toMatch(s: LiveState): Match | null {
     winner,
     tie,
     potm: pickPotm(first, second),
+    impactSubs: s.teams.map(impactSubstitution).filter((sub): sub is NonNullable<typeof sub> => sub !== null),
     live: true,
   };
 }
