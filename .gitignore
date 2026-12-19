@@ -4,3 +4,8 @@ dist/
 out/
 shots/
 sketch-preview.html
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/

@@ -1,3 +1,5 @@
+import { readMatchPreferences } from './lib/match-preferences';
+import { createPersistenceQueue, routinePlaybackTick } from './lib/persistence-queue';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { GameState, Lineup, Match, MatchPlayback } from './types';
 import { createGame, type GameOptions } from './lib/auction';
@@ -80,13 +82,28 @@ export default function App() {
   const guestRef = useRef<GuestRoom | null>(null);
   const netRef = useRef<Net | null>(null);
   const hostOfflineRef = useRef(false);
+  const approvalPendingRef = useRef(false);
   const franchiseOverridesRef = useRef<Record<number, number>>({});
   const pendingTeamPickRef = useRef<{ kind: 'seat' | 'franchise'; id: number } | null>(null);
+  const gameSaveQueue = useRef(createPersistenceQueue<GameState>(saveGame));
+  const roomSaveQueue = useRef(createPersistenceQueue<RoomSession>(saveRoomSession));
+  const previousGameSave = useRef<GameState | null>(null);
+  const previousRoomSave = useRef<GameState | null>(null);
   netRef.current = net;
 
   useEffect(() => {
-    if (state && net?.role !== 'guest') saveGame(state);
+    if (!state || net?.role === 'guest') {
+      gameSaveQueue.current.clear(); previousGameSave.current = null; return;
+    }
+    gameSaveQueue.current.submit(state, routinePlaybackTick(previousGameSave.current, state));
+    previousGameSave.current = state;
   }, [state, net]);
+
+  useEffect(() => {
+    const flush = () => { gameSaveQueue.current.flush(); roomSaveQueue.current.flush(); };
+    window.addEventListener('pagehide', flush);
+    return () => { window.removeEventListener('pagehide', flush); flush(); };
+  }, []);
 
   useEffect(() => {
     setSpeechEnabled(!(state?.muted ?? false));
@@ -122,6 +139,7 @@ export default function App() {
   // overwrite newer guest actions already accepted by the authoritative room.
   const update = useCallback((next: GameState) => {
     if (netRef.current?.role === 'guest') {
+      if (approvalPendingRef.current) { setActionStatus({ status: 'rejected', message: 'Wait for the host to approve your rejoin.' }); return; }
       guestRef.current?.send(next);
       return;
     }
@@ -143,6 +161,7 @@ export default function App() {
     hostOfflineRef.current = false;
     setReconnecting(false);
     setActionStatus(null);
+    gameSaveQueue.current.clear(); roomSaveQueue.current.clear();
     clearRoomSession();
     if (net?.role === 'guest') {
       guestRef.current?.leave();
@@ -184,6 +203,7 @@ export default function App() {
         opts.teams.map((t, i) => ({ name: t.name || `Team ${i + 1}`, color: t.color, preset: TEAM_PRESETS.findIndex((preset) => preset.city === t.city) })),
         {
           hostTeam: session.team,
+          requireApproval: true,
           hostName: session.name || 'Host',
           onLobby: setLobby,
           onState: setState,
@@ -225,7 +245,7 @@ export default function App() {
 
   // Remember the room so a reload does not end the game night.
   useEffect(() => {
-    if (net?.role !== 'host') return;
+    if (net?.role !== 'host') { roomSaveQueue.current.clear(); previousRoomSave.current = null; return; }
     const opts: GameOptions | null =
       pendingOpts ??
       (state
@@ -242,8 +262,8 @@ export default function App() {
             botLevel: state.botLevel,
           }
         : null);
-    if (!opts) return;
-    saveRoomSession({
+    if (!opts) { roomSaveQueue.current.clear(); previousRoomSave.current = null; return; }
+    const session: RoomSession = {
       code: net.code,
       team: net.me,
       name: net.name,
@@ -253,7 +273,9 @@ export default function App() {
       seats: state?.controllers ? state.teams.flatMap((team, id) => state.controllers?.[id] === 'guest' && team.owner ? [{ team: id, name: team.owner }] : []) : lobby ? lobby.teams.filter((team) => team.player && team.id !== net.me).map((team) => ({ team: team.id, name: team.player as string })) : seatsRef.current,
       lobbyFill: fill,
       lobbyBots: seatBots,
-    });
+    };
+    roomSaveQueue.current.submit(session, routinePlaybackTick(previousRoomSave.current, state));
+    previousRoomSave.current = state;
   }, [state, net, pendingOpts, lobby, fill, seatBots]);
 
   useEffect(() => {
@@ -281,6 +303,7 @@ export default function App() {
         opts.teams.map((t, i) => ({ name: t.name || `Team ${i + 1}`, color: t.color, preset: TEAM_PRESETS.findIndex((preset) => preset.city === t.city) })),
         {
           hostTeam: team,
+          requireApproval: true,
           hostName,
           onLobby: setLobby,
           onState: setState,
@@ -316,6 +339,7 @@ export default function App() {
       const { joinRoom } = await import('./lib/room');
       const room = joinRoom(clean, name, {
         onLobby: (l) => {
+          approvalPendingRef.current = Boolean(l.awaitingApproval);
           setLobby(l);
           const wanted = pendingTeamPickRef.current;
           if (wanted && l.me !== null && (wanted.kind === 'seat' ? l.me === wanted.id : l.teams[l.me]?.preset === wanted.id)) {
@@ -325,6 +349,7 @@ export default function App() {
           setBusy(false);
         },
         onState: (s) => {
+          approvalPendingRef.current = false;
           setState(s);
           setLobby(null);
           setBusy(false);
@@ -369,6 +394,7 @@ export default function App() {
     hostOfflineRef.current = false;
     setReconnecting(false);
     setActionStatus(null);
+    gameSaveQueue.current.clear(); roomSaveQueue.current.clear();
     clearRoomSession();
     hostRef.current?.close();
     hostRef.current = null;
@@ -497,7 +523,7 @@ export default function App() {
       };
     });
     const season = createSeason(teams, seed, state.tournamentFormat, state.mode === 'duel' && teams.length === 2);
-    update({ ...state, phase: 'season', season, seed, playedCount: 0, matchPlayback: { matchId: '', step: 0, view: 'watch', auto: true } });
+    update({ ...state, phase: 'season', season, seed, playedCount: 0, matchPlayback: { ...readMatchPreferences(), matchId: '', step: 0, auto: true, unit: 'delivery' } });
   };
 
   const beginFinalPrep = () => {
@@ -514,7 +540,7 @@ export default function App() {
     const season = { ...state.season, finalPrep: { fixtureId: fixture.id, deadlineMs: Date.now() } };
     const match = simulateMatch(season.teams, fixture, season.seed);
     const completed = recordMatch(season, match);
-    update({ ...state, season: completed, playedCount: completed.matches.length, matchPlayback: { matchId: match.id, step: 0, view: state.matchPlayback?.view ?? 'watch', auto: state.matchPlayback?.auto ?? true } });
+    update({ ...state, season: completed, playedCount: completed.matches.length, matchPlayback: { ...state.matchPlayback, matchId: match.id, step: 0, view: state.matchPlayback?.view ?? 'watch', auto: state.matchPlayback?.auto ?? true, unit: 'delivery' } });
   };
 
   const changeFinalOrder = (teamId: number, order: string[]) => {
@@ -545,7 +571,7 @@ export default function App() {
     if (!fixture || !finalCanStart(state.season)) return;
     const match = simulateMatch(state.season.teams, fixture, state.season.seed);
     const season = recordMatch(state.season, match);
-    update({ ...state, season, playedCount: season.matches.length, matchPlayback: { matchId: match.id, step: 0, view: state.matchPlayback?.view ?? 'watch', auto: state.matchPlayback?.auto ?? true } });
+    update({ ...state, season, playedCount: season.matches.length, matchPlayback: { ...state.matchPlayback, matchId: match.id, step: 0, view: state.matchPlayback?.view ?? 'watch', auto: state.matchPlayback?.auto ?? true, unit: 'delivery' } });
   };
 
   /** A live match ends and its result joins the season. */
@@ -585,8 +611,9 @@ export default function App() {
   const botSeats = openSeats.filter((t) => (fill === 'none' ? false : fill === 'all' ? true : seatBot(t.id)));
   const myTeam = net ? state?.teams[net.me] ?? pendingOpts?.teams[net.me] : undefined;
   // In a solo game the host plays the team that is not a bot.
-  const actionBusy = Boolean(net && (reconnecting || (net.role === 'guest' && actionStatus?.status === 'sending')));
-  const syncMessage = reconnecting ? 'Reconnecting to the room…' : actionBusy ? actionStatus?.message ?? 'Sending to host…' : '';
+  const waitingApproval = Boolean(net?.role === 'guest' && lobby?.awaitingApproval);
+  const actionBusy = Boolean(net && (reconnecting || waitingApproval || (net.role === 'guest' && actionStatus?.status === 'sending')));
+  const syncMessage = waitingApproval ? 'Waiting for host approval…' : reconnecting ? 'Reconnecting to the room…' : actionBusy ? actionStatus?.message ?? 'Sending to host…' : '';
   const myTeamId = net ? net.me : Math.max(0, state?.teams.findIndex((t) => !t.bot) ?? 0);
   const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || '';
   const waitingCount = lobby ? lobby.teams.filter((t) => t.player).length : 0;
@@ -637,6 +664,17 @@ export default function App() {
         )}
       </header>
 
+      {net?.role === 'host' && Boolean(lobby?.requests?.length) && (
+        <section className="card" aria-label="Room join requests" style={{ margin: '12px auto', maxWidth: 720 }}>
+          <strong>Join requests</strong>
+          <p className="small muted">Check with your friend before approving. A name alone does not verify who they are.</p>
+          {lobby?.requests?.map((request) => <div className="row" key={request.peer} style={{ marginTop: 8 }}>
+            <span className="grow">{request.name} wants to join</span>
+            <button className="btn small primary" onClick={() => hostRef.current?.approve(request.peer)}>Approve {request.name}</button>
+          </div>)}
+        </section>
+      )}
+
       {!state && net?.role === 'host' && pendingOpts && (
         <div className="lobby">
           <div className="card onboard">
@@ -653,6 +691,7 @@ export default function App() {
               Keep this screen open. Friends open the link, enter their name, tap Join room and pick any unclaimed IPL franchise. Start only after they have picked. {Math.max(0, waitingCount - 1)} player
               {Math.max(0, waitingCount - 1) === 1 ? '' : 's'} joined.
             </p>
+            <p className="tiny muted">Share the code only with trusted friends. Names and room codes do not verify identity.</p>
             <button className="btn ghost wide" style={{ marginTop: 6 }} onClick={copyInvite}>
               {copied ? 'Invite copied' : 'Copy invite link'}
             </button>
@@ -754,7 +793,14 @@ export default function App() {
 
       {!state && net?.role === 'guest' && (
         <div className="lobby">
-          {lobby && (lobby.me === null || changing) ? (
+          {lobby?.awaitingApproval ? (
+            <div className="card onboard">
+              <span className="pill gold">Room {net.code}</span>
+              <h2 className="onboard-title">Waiting for host approval</h2>
+              <p className="small muted">Ask the host to approve {net.name}. The room code and name do not verify identity.</p>
+              <button className="btn ghost wide" onClick={restart}>Leave room</button>
+            </div>
+          ) : lobby && (lobby.me === null || changing) ? (
             <div className="card onboard">
               <span className="pill gold">Room {net.code}</span>
               <h2 className="onboard-title">{changing ? 'Change your team' : 'Choose your team'}</h2>
@@ -844,10 +890,11 @@ export default function App() {
       )}
 
       {net?.role === 'guest' && (state?.phase === 'auction' || state?.phase === 'squads' || state?.phase === 'season') && actionStatus && !reconnecting && <div className={`bid-feedback ${actionStatus.status}`} role={actionStatus.status === 'rejected' ? 'alert' : 'status'}>{actionStatus.message}</div>}
+      {waitingApproval && state && <div className="room-reconnect" role="status">Waiting for the host to approve your rejoin. Actions are paused.</div>}
       {net && reconnecting && <div className="room-reconnect" role="status">{net.role === 'host' ? 'Room connection interrupted. The host game is paused until the room reconnects.' : 'Connection interrupted · reconnecting to the host. Actions are not sent while offline.'}</div>}
       <div className="stage" key={state?.phase ?? 'setup'}>
         <Suspense fallback={<div className="card" role="status">Loading the arena…</div>}>
-        {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} />)}
+        {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} />)}
 
         {state?.phase === 'squads' && (
           <Squads

@@ -4,9 +4,9 @@
  */
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 
-const URL = 'https://hhricvzlgyseflrjnvfr.supabase.co';
+const URL = import.meta.env.VITE_SUPABASE_URL || 'https://hhricvzlgyseflrjnvfr.supabase.co';
 // Publishable key: safe for browsers; the project has no exposed game tables.
-const KEY = 'sb_publishable_TTscIS2PT59XRX9bePBF8A_k6vMEpcB';
+const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_TTscIS2PT59XRX9bePBF8A_k6vMEpcB';
 type Listener = (...args: any[]) => void;
 class Events {
   private listeners = new Map<string, Listener[]>();
@@ -14,6 +14,9 @@ class Events {
   emit(event: string, ...args: any[]) { (this.listeners.get(event) ?? []).forEach(fn => fn(...args)); }
 }
 type Envelope = { t: 'hello' | 'welcome' | 'data' | 'bye'; from: string; to?: string; pub?: JsonWebKey; iv?: string; payload?: string; part?: number; total?: number; messageId?: string };
+// More than enough for current season snapshots while bounding per-message memory.
+const CHUNK_BYTES = 48_000;
+const MAX_CHUNKS = 24;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const to64 = (data: ArrayBuffer | Uint8Array) => {
@@ -51,24 +54,25 @@ export class RelayLink extends Events {
       const bytes = enc.encode(data);
       // Realtime Free permits 256 KB per broadcast; encrypt smaller chunks so
       // long seasons remain below the limit after base64 and JSON overhead.
-      const total = Math.max(1, Math.ceil(bytes.length / 48000));
+      const total = Math.max(1, Math.ceil(bytes.length / CHUNK_BYTES));
+      if (total > MAX_CHUNKS) { this.emit('error', new Error('Room message is too large.')); return; }
       const messageId = crypto.randomUUID();
       for (let part = 0; part < total; part++) {
         if (this.closed) return;
         const iv = crypto.getRandomValues(new Uint8Array(12));
-        const payload = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes.subarray(part * 48000, (part + 1) * 48000));
+        const payload = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes.subarray(part * CHUNK_BYTES, (part + 1) * CHUNK_BYTES));
         await this.owner.post({ t: 'data', from: this.owner.id, to: this.peer, iv: to64(iv), payload: to64(payload), messageId, part, total });
       }
     }).catch(() => { this.emit('error', new Error('Room message could not be sent.')); this.close(); });
   }
   receive(message: Envelope) {
     if (this.closed) return;
-    if (!this.key) { this.pending.push(message); return; }
+    if (!this.key) { if (this.pending.length < MAX_CHUNKS) this.pending.push(message); return; }
     const key = this.key;
     this.incoming = this.incoming.then(async () => {
       if (this.closed || !message.iv || !message.payload || !message.messageId || !Number.isInteger(message.part) || !Number.isInteger(message.total)) return;
       const part = message.part!, total = message.total!;
-      if (part < 0 || total < 1 || total > 128 || part >= total) return;
+      if (part < 0 || total < 1 || total > MAX_CHUNKS || part >= total || message.payload.length > 64_024 || message.iv.length > 32 || message.messageId.length > 64) return;
       const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: from64(message.iv) }, key, from64(message.payload)));
       let entry = this.pieces.get(message.messageId);
       if (part === 0) { entry = { total, chunks: [], size: 0 }; this.pieces.clear(); this.pieces.set(message.messageId, entry); }
@@ -80,7 +84,10 @@ export class RelayLink extends Events {
         this.pieces.delete(message.messageId);
         if (!this.closed) this.emit('data', dec.decode(joined));
       }
-    }).catch(() => { this.emit('error', new Error('Room message could not be read.')); this.close(); });
+    }).catch(() => {
+      // Discard an invalid packet without taking down an otherwise healthy link.
+      // The next full snapshot can still be delivered normally.
+    });
   }
   close() { if (!this.closed) { void this.owner.post({ t: 'bye', from: this.owner.id, to: this.peer }).catch(() => {}); this.end(); } }
   end() { if (this.closed) return; this.closed = true; this.open = false; this.owner.remove(this); this.emit('close'); }

@@ -3,7 +3,7 @@ import { duelBid } from './duel';
 import { applyFinalImpact, applyFinalOrder } from './final-prep';
 import { RelayPeer, type RelayLink } from './relay';
 import type { GameState, MatchPlayback } from '../types';
-import { editSealedBid, openBidAmountReason, passLot, placeOpenTotal, submitSealed } from './auction';
+import { editSealedBid, openBidAmountReason, passLot, placeOpenTotal, submitSealed, undoPassLot } from './auction';
 import { guestClockSnapshot, openClockExpired } from './auction-clock';
 import { MAX_OVERSEAS_XI, MIN_BOWLING_OPTIONS } from './constants';
 import { squadStats, isOverseas } from './squad';
@@ -38,12 +38,16 @@ export interface Lobby {
   me: number | null;
   /** Players who joined but have not picked a team yet. */
   pending: number;
+  /** Host-only requests, or a guest's admission status. Names are not identity proof. */
+  requests?: { peer: string; name: string }[];
+  awaitingApproval?: boolean;
 }
 
 export interface HostRoom {
   role: 'host';
   code: string;
   broadcast: (state: GameState) => void;
+  approve: (peer: string) => void;
   /** Teams that players picked in the lobby. */
   seats: () => { team: number; name: string }[];
   close: () => void;
@@ -84,6 +88,11 @@ export function forGuests(s: GameState, seat?: number): GameState {
 /** Apply only a valid open-auction bid or pass for the connected seat. */
 export function applyOpenGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
   if (base.mode !== 'open' || base.phase !== 'auction' || openClockExpired(base)) return base;
+  if (incoming.undoPassRequest) {
+    const request = incoming.undoPassRequest;
+    if (request.teamId !== seat || request.lotIndex !== base.lotIndex || request.generation !== (base.passUndoGeneration?.[seat] ?? 0)) return base;
+    return undoPassLot(base, seat);
+  }
   if (!base.passed.includes(seat) && Array.isArray(incoming.passed) && incoming.passed.includes(seat)) return passLot(base, seat);
   const amount = incoming.bid;
   if (incoming.bidder !== seat || typeof amount !== 'number' || !Number.isFinite(amount)) return base;
@@ -161,6 +170,7 @@ export function createHost(
   handlers: {
     hostTeam: number;
     hostName: string;
+    requireApproval?: boolean;
     onLobby: (l: Lobby) => void;
     onState: (s: GameState) => void;
     onError: (msg: string) => void;
@@ -189,6 +199,8 @@ export function createHost(
       const conns = new Map<string, RelayLink>();
       const names = new Map<string, string>();
       const claims = new Map<string, { team: number; name: string }>();
+      const approved = new Set<string>();
+      const mayEnter = (id: string) => !handlers.requireApproval || approved.has(id);
       // Teams that guests picked before a reload, so they can take them back.
       const lastSeat = new Map<string, number>((session?.seats ?? []).map((seat) => [seat.name, seat.team]));
       let version = 0;
@@ -213,6 +225,7 @@ export function createHost(
           })),
           me: claims.get(peerId)?.team ?? null,
           pending: [...conns.keys()].filter((id) => !claims.has(id)).length,
+          ...(peerId === '' ? { requests: [...names.entries()].filter(([id]) => !mayEnter(id)).map(([peer, name]) => ({ peer, name })) } : { awaitingApproval: !mayEnter(peerId) }),
         };
       };
 
@@ -248,6 +261,23 @@ export function createHost(
         return -1;
       };
 
+      const finishHello = (conn: RelayLink) => {
+        const who = names.get(conn.peer);
+        if (!who || !mayEnter(conn.peer)) return;
+        if (!claims.has(conn.peer)) {
+          const back = lastSeat.get(who);
+          if (back !== undefined && back < teams.length && !takenTeams().has(back)) claims.set(conn.peer, { team: back, name: who });
+        }
+        conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
+        if (current && !claims.has(conn.peer)) {
+          conn.send(JSON.stringify({ t: 'deny', reason: 'The auction has already started. Ask the host to start a new room and wait until you pick a team.', lobby: lobbyFor(conn.peer) }));
+        } else if (!current && freeTeam() < 0 && !claims.has(conn.peer)) {
+          conn.send(JSON.stringify({ t: 'deny', reason: 'Every team is taken. Ask the host to make room for you.', lobby: lobbyFor(conn.peer) }));
+        }
+        sendState(conn);
+        pushLobby();
+      };
+
       peer.on('open', () => {
         opened = true;
         clearTimeout(hostTimer);
@@ -255,6 +285,7 @@ export function createHost(
           role: 'host',
           code,
           broadcast,
+          approve: (id) => { const conn = conns.get(id); if (conn?.open && names.has(id)) { approved.add(id); finishHello(conn); } },
           seats: () => [...claims.values()].map((c) => ({ team: c.team, name: c.name })),
           close: () => peer.destroy(),
         });
@@ -290,25 +321,16 @@ export function createHost(
           if (msg?.t === 'resync') { sendState(conn); return; }
 
           if (msg?.t === 'hello') {
-            names.set(conn.peer, cleanName(msg.name) || 'Player');
-            const who = names.get(conn.peer)!;
-            // A player who reloads or drops for a moment takes their own team back.
-            if (!claims.has(conn.peer)) {
-              const back = lastSeat.get(who);
-              if (back !== undefined && back < teams.length && !takenTeams().has(back)) {
-                claims.set(conn.peer, { team: back, name: who });
-              }
-            }
-            conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
-            if (current && !claims.has(conn.peer)) {
-              conn.send(JSON.stringify({ t: 'deny', reason: 'The auction has already started. Ask the host to start a new room and wait until you pick a team.', lobby: lobbyFor(conn.peer) }));
-            } else if (!current && freeTeam() < 0 && !claims.has(conn.peer)) {
-              conn.send(JSON.stringify({ t: 'deny', reason: 'Every team is taken. Ask the host to make room for you.', lobby: lobbyFor(conn.peer) }));
-            }
-            sendState(conn); // resend private seat data after reclaiming a seat
-            pushLobby();
+            const name = cleanName(msg.name) || 'Player';
+            // A request is approved for this connection and displayed name only.
+            if (names.has(conn.peer) && names.get(conn.peer) !== name) return;
+            names.set(conn.peer, name);
+            if (mayEnter(conn.peer)) finishHello(conn);
+            else pushLobby();
             return;
           }
+
+          if (!mayEnter(conn.peer)) return;
 
           if (msg?.t === 'pick-franchise') {
             const requested = Number(msg.preset);
@@ -438,11 +460,12 @@ export function createHost(
           const old = claims.get(conn.peer);
           conns.delete(conn.peer);
           names.delete(conn.peer);
+          approved.delete(conn.peer);
           claims.delete(conn.peer);
           // A reconnect may arrive before the old tab's network presence expires.
           // Give the waiting connection its previous seat when the stale one drops.
           if (old && !takenTeams().has(old.team)) {
-            const waiting = [...names.entries()].find(([id, name]) => name === old.name && !claims.has(id) && conns.get(id)?.open);
+            const waiting = [...names.entries()].find(([id, name]) => name === old.name && mayEnter(id) && !claims.has(id) && conns.get(id)?.open);
             if (waiting) {
               const [id] = waiting;
               claims.set(id, old);

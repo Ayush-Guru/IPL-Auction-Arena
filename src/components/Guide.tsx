@@ -5,7 +5,7 @@ import { useModalFocus } from './useModalFocus';
 const STEPS = [
   {
     title: 'Bid for a team',
-    body: 'Each team gets one purse. Tap Bid to raise the price. Tap Max to go to your last rupee. The clock sells the player when it runs out.',
+    body: 'Choose an increment and tap Bid. Custom and Max show the purse impact before confirmation. Pass can be undone for four seconds; the clock closes the lot.',
   },
   {
     title: 'Build a legal squad',
@@ -15,9 +15,13 @@ const STEPS = [
     title: 'Pick the XI, then play',
     body: 'After the auction, pick 11 players with one keeper and five bowling options, plus one impact player. Then the season runs from the first ball to the final.',
   },
+  {
+    title: 'Watch every ball',
+    body: 'Cinema shows an illustrative ground. Pause, step through the match, change speed or choose Lite. Replay revealed highlights, then open the scorecard for analysis and a shareable poster.',
+  },
 ];
 
-/** Three short cards for a first-time player. Safe to skip. */
+/** Short cards for a first-time player. Safe to skip. */
 export function Guide({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState(0);
   const dialog = useModalFocus(onClose);

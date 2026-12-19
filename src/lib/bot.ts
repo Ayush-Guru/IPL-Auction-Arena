@@ -11,10 +11,35 @@ function botRoll(s: GameState, teamId: number): number {
   return mulberry32(hashSeed(`${s.seed}:bot:${teamId}:${s.lotIndex}:${s.bid ?? 0}`))();
 }
 
-/** Each bot has its own small appetite for risk. */
+export type BotStyle = 'aggressive' | 'balanced' | 'saver';
+const BOT_STYLES: BotStyle[] = ['aggressive', 'balanced', 'saver'];
+
+/** Stable across reloads; neighbouring seats use different styles. */
+export function botStyle(s: GameState, teamId: number): BotStyle {
+  return BOT_STYLES[(hashSeed(`${s.seed}:styles`) + teamId) % BOT_STYLES.length];
+}
+
+/** Two repeatable targets, selected independently of hidden player ratings. */
+const targetCache = new WeakMap<string[], Map<string, string[]>>();
+export function botTargets(s: GameState, teamId: number): string[] {
+  let cached = targetCache.get(s.lots);
+  if (!cached) { cached = new Map(); targetCache.set(s.lots, cached); }
+  const key = `${s.seed}:${teamId}`;
+  const existing = cached.get(key);
+  if (existing) return existing;
+  const candidates = [...s.lots];
+  const rng = mulberry32(hashSeed(`${s.seed}:targets:${teamId}`));
+  const targets: string[] = [];
+  while (candidates.length && targets.length < 2) targets.push(candidates.splice(Math.floor(rng() * candidates.length), 1)[0]);
+  cached.set(key, targets);
+  return targets;
+}
+
+/** Style changes appetite without bypassing budget or squad limits. */
 export function botPersonality(s: GameState, teamId: number): number {
   const rng = mulberry32(hashSeed(`${s.seed}:mood:${teamId}`));
-  return 0.92 + rng() * 0.22;
+  const style = botStyle(s, teamId);
+  return (style === 'aggressive' ? 1.16 : style === 'saver' ? 0.84 : 1) * (0.97 + rng() * 0.06);
 }
 
 /** The role a bot would most like to buy next, so a room of bots is not a copy of itself. */
@@ -62,6 +87,7 @@ export function botValue(s: GameState, teamId: number, p: Player): number {
   if (needBowl && isBowlingOption(p) && p.bowling >= 70) value *= 1.18;
   if (!isOverseas(p) && st.indian < MIN_INDIAN_SQUAD) value *= 1.1;
   if (plan && (plan === p.role || (plan === 'All-rounder' && isBowlingOption(p)))) value *= 1.12;
+  if (botTargets(s, teamId).includes(p.id)) value *= 1.25;
 
   // A last keeper or a fifth bowler is worth more when the shelf is nearly empty.
   if ((needKeeper || needBowl) && roleLotsLeft(s, p) <= s.teams.length) value *= 1.25;
@@ -113,7 +139,7 @@ export function botBid(s: GameState, teamId: number, increment: number): number 
 
   const room = value - (s.bid ?? 0);
   // A bold bot jumps the price now and then.
-  if (room >= 2.5 && botRoll(s, teamId) > 0.86 && nextOpenBid(s, 2) <= value) return 2;
+  if (room >= 2.5 && botRoll(s, teamId) > (botStyle(s, teamId) === 'aggressive' ? 0.7 : 0.9) && nextOpenBid(s, 2) <= value) return 2;
   if (room >= LEVEL[s.botLevel ?? 'hard'].room) return 1;
   if (room >= 1) return Math.max(increment, 0.5);
   return increment;

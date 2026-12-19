@@ -1,0 +1,85 @@
+/* Phase 0: consistent interaction foundations and the primary bidding path. */
+button { min-width: 44px; min-height: 44px; touch-action: manipulation; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 2px solid #f5c542 !important;
+  outline-offset: 2px;
+}
+.btn { border-radius: 12px; font-weight: 750; font-size: 14px; }
+.btn.primary { min-height: 48px; color: #231905; background: #f5c542; }
+.btn.gold-outline { min-height: 44px; border-radius: 12px; border-color: #e9c76d; color: #ffeba9; background: transparent; }
+.btn.ghost { min-height: 44px; border-radius: 12px; background: transparent; }
+.btn:active:not(:disabled), .simplified-increments button:active { transform: scale(.97); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* The large price stays immediately below the player. */
+.matchroom-timer {
+  position: relative; width: 78px; height: 78px; margin: auto; justify-content: center;
+  border-radius: 50%; background: conic-gradient(#f5c542 var(--timer-progress), #ffffff20 0);
+  isolation: isolate;
+}
+.matchroom-timer::before { content: ''; position: absolute; z-index: -1; inset: 5px; border-radius: 50%; background: #101219; }
+.matchroom-timer > span { color: #e6d9bd; font-size: 9px; }
+.matchroom-timer > strong { color: #fff3d0; font-size: 30px; letter-spacing: 0; }
+.matchroom-timer > strong small { font-size: 12px; }
+.matchroom-timer > i { display: none; }
+.matchroom-timer.urgent { background: conic-gradient(#f16c6c var(--timer-progress), #ffffff20 0); animation: urgent-pulse .7s ease-in-out infinite alternate; }
+@keyframes urgent-pulse { to { box-shadow: 0 0 0 6px #ef646426; } }
+.matchroom-price > strong { color: #fff8e8; font-size: clamp(28px, 4vw, 44px); }
+.matchroom-analysis { padding: 10px 16px; border-top: 1px solid #ffffff20; }
+.matchroom-analysis > summary { min-height: 44px; display: flex; align-items: center; font-weight: 750; color: #f1ddaa; cursor: pointer; }
+
+.simplified-bid-controls { background: #151a25; }
+.simplified-bid-controls .matchroom-control-title { margin-bottom: 6px; }
+.simplified-bid-row { display: grid; grid-template-columns: minmax(150px, 1fr) repeat(4, auto); gap: 6px; align-items: stretch; }
+.simplified-bid-row .btn { padding: 7px 10px; white-space: nowrap; }
+.simplified-bid-row .simplified-primary { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.simplified-primary small { font-size: 12px; }
+.simplified-primary.success { background: #6dd895; color: #092b18; }
+.simplified-increments { display: flex; gap: 6px; margin: 4px 0 8px; }
+.simplified-increments button { flex: 1; min-width: 44px; min-height: 44px; border: 1px solid #bd9a50; border-radius: 12px; background: #1d2632; color: #fff3d0; font-size: 14px; font-weight: 750; }
+.simplified-increments button.selected { background: #f5c542; color: #201708; }
+.simplified-bid-reason { min-height: 18px; margin: 4px 0 0; color: #d8d9d6; font-size: 12px; }
+.simplified-bid-reason.error, .custom-bid-error { color: #ff9f9f; }
+.simplified-outbid, .simplified-undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; padding: 3px 8px; border-radius: 12px; background: #51282a; color: #ffe2df; font-size: 14px; font-weight: 700; }
+.simplified-outbid .btn, .simplified-undo .btn { color: #fff3d0; white-space: nowrap; }
+.simplified-undo { background: #243d34; }
+.custom-bid-dialog label { display: block; margin: 12px 0 4px; font-weight: 700; }
+.custom-bid-dialog input { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #d0b46a; border-radius: 12px; background: #101725; color: white; font: inherit; }
+.sheet-handle { width: 48px; height: 4px; margin: 0 auto 12px; border-radius: 99px; background: #c6c5bb; }
+@media (max-width: 760px) {
+  .auction-stage.mode-open { padding-bottom: calc(195px + env(safe-area-inset-bottom)); }
+  .simplified-bid-controls { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid #d8b65d; box-shadow: 0 -8px 25px #0009; }
+  .simplified-bid-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .simplified-bid-row .simplified-primary { grid-column: span 2; }
+  .simplified-bid-row .btn { min-width: 0; padding: 5px; font-size: 14px; }
+  .simplified-bid-row .simplified-primary { min-width: 0; }
+  .matchroom-timer { width: 70px; height: 70px; }
+  .matchroom-price > strong { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .btn:active:not(:disabled) { transform: none; }
+}
+.duel-bid-presets button, .brand .btn.small { min-width: 44px; min-height: 44px; }
+.canvas-stadium { position: relative; overflow: hidden; background: #091922; }
+.canvas-stadium canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.match-preferences { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 12px; }
+.match-preferences > div { display: flex; gap: 4px; }
+.match-preferences button { padding: 8px 12px; border: 1px solid #d3b45d; border-radius: 12px; color: #ffe9ab; background: #17212b; font-weight: 700; }
+.match-preferences button[aria-pressed=true] { background: #f5c542; color: #211807; }
+.broadcast-milestone { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #f5c54222; color: #ffe5a3; font-weight: 800; }
+.scorecard-tabs { display: flex; gap: 8px; margin: 14px 0; }
+.scorecard-tabs button { padding: 8px 14px; border: 1px solid #d3b45d; border-radius: 12px; background: transparent; color: #ffe8a5; font-weight: 700; }
+.scorecard-tabs button[aria-selected=true] { background: #f5c542; color: #201807; }
+.match-analysis h4 { color: #f5c542; margin: 18px 0 6px; }
+.match-analysis p { color: #d2d9d6; font-size: 13px; }
+.analysis-chart { display: block; width: 100%; max-height: 200px; background: #11222a; border-radius: 12px; }
+.analysis-wagon { width: 180px; height: 180px; margin: 0 auto; }
+.analysis-table-wrap { overflow-x: auto; margin-top: 16px; }
+.analysis-table-wrap table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.analysis-table-wrap caption { text-align: left; font-weight: 700; padding-bottom: 8px; }
+.analysis-table-wrap th, .analysis-table-wrap td { padding: 7px; border-bottom: 1px solid #ffffff22; text-align: left; }
+.broadcast-controls button { min-width: 44px; min-height: 44px; }
+.innings-break { margin: 10px 16px; padding: 12px; border: 1px solid #eacb7077; border-radius: 12px; background: #463923; color: #fff1bd; }
+.lineup-plan-actions button, .order-move-options button { min-width: 44px; min-height: 44px; }
+.sealed-max, .duel-max { margin-top: 8px; }

@@ -1,3 +1,4 @@
+import { archiveInnings } from './delivery-archive';
 import type { Fixture, Match, Season, SeasonTeam, TournamentFormat } from '../types';
 import { aggregateStats, buildTable, computeAwards, roundRobin } from './sim';
 import { hashSeed } from './rng';
@@ -38,7 +39,7 @@ export function nextFixture(season: Season): Fixture | null {
 
 /** Schedule each playoff only after its participants are known. */
 export function recordMatch(season: Season, playedMatch: Match): Season {
-  const previous = season.matches.map((m) => ({ ...m, innings: m.innings.map(({ deliveries: _deliveries, ...inn }) => inn) as Match['innings'] }));
+  const previous = season.matches.map((m) => ({ ...m, innings: m.innings.map((inn, i) => archiveInnings(inn, m.id, i as 0 | 1)) as Match['innings'] }));
   const matches = [...previous, playedMatch];
   const fixtures = [...season.fixtures];
   const table = buildTable(season.teams.map((t) => ({ id: t.id })), matches);

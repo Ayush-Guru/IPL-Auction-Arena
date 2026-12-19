@@ -141,6 +141,9 @@ export function skipSet(s: GameState): GameState {
   n.bidParticipants = [];
   n.openBidHistory = [];
   n.passed = [];
+  delete n.passUndoUntil;
+  delete n.passUndoGeneration;
+  delete n.undoPassRequest;
   n.sealedBids = {};
   delete n.sealedEditing;
   delete n.sealedRevealOrder;
@@ -347,17 +350,33 @@ export function placeMaxBid(s: GameState, teamId: number): GameState {
   return placeOpenTotal(s, teamId, maxBidFor(s, teamId));
 }
 
-export function passLot(s: GameState, teamId: number): GameState {
+export function passLot(s: GameState, teamId: number, now = Date.now()): GameState {
   if (s.roomPausedAt !== undefined) return s;
   if (s.phase !== 'auction' || !currentLot(s) || !s.teams[teamId] || !s.squads[teamId]) return s;
   if (s.mode === 'sealed' && (s.revealed || s.sealedRevealOrder || s.sealedBids[teamId] !== undefined)) return s;
-  if (s.mode === 'open' && openClockExpired(s)) return s;
+  if (s.mode === 'open' && openClockExpired(s, now)) return s;
   if (s.bidder === teamId || s.passed.includes(teamId)) return s;
   if (s.squads[teamId].length >= s.maxSquad) return s;
   const n = cloneState(s);
   n.passed.push(teamId);
-  resetOpenClock(n);
+  if (n.mode === 'open') {
+    n.passUndoUntil = { ...n.passUndoUntil, [teamId]: now + 4000 };
+    n.passUndoGeneration = { ...n.passUndoGeneration, [teamId]: (n.passUndoGeneration?.[teamId] ?? 0) + 1 };
+  }
+  resetOpenClock(n, now);
   n.log.push(`${n.teams[teamId].name} passes`);
+  return n;
+}
+
+/** Return from a recent pass on this lot, without extending the auction clock. */
+export function undoPassLot(s: GameState, teamId: number, now = Date.now()): GameState {
+  if (s.roomPausedAt !== undefined || s.mode !== 'open' || s.phase !== 'auction' || !currentLot(s) ||
+      !s.passed.includes(teamId) || !s.passUndoUntil?.[teamId] || now >= s.passUndoUntil[teamId] || openClockExpired(s, now)) return s;
+  const n = cloneState(s);
+  n.passed = n.passed.filter((id) => id !== teamId);
+  delete n.passUndoUntil![teamId];
+  delete n.undoPassRequest;
+  n.log.push(`${n.teams[teamId].name} returned to bidding`);
   return n;
 }
 
@@ -468,6 +487,9 @@ function advance(n: GameState) {
   n.bidParticipants = [];
   n.openBidHistory = [];
   n.passed = [];
+  delete n.passUndoUntil;
+  delete n.passUndoGeneration;
+  delete n.undoPassRequest;
   n.sealedBids = {};
   delete n.sealedEditing;
   delete n.sealedRevealOrder;
