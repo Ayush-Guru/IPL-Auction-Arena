@@ -1,3 +1,4 @@
+import { addShotMetadata } from './shot-metadata';
 import type {
   BattingRow,
   BowlingRow,
@@ -532,7 +533,7 @@ export function toMatch(s: LiveState): Match | null {
     venue: s.venue,
     city: s.city,
     pitch: s.pitch,
-    innings: [first, second],
+    innings: [addShotMetadata(first, 0, s.fixture.id), addShotMetadata(second, 1, s.fixture.id)],
     result,
     winner,
     tie,

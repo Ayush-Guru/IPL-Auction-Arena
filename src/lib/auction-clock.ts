@@ -35,6 +35,7 @@ export function guestClockSnapshot(state: GameState, hostNow: number, receivedAt
   const prep = state.season?.finalPrep;
   return {
     ...state,
+    passUndoUntil: state.passUndoUntil ? Object.fromEntries(Object.entries(state.passUndoUntil).map(([id, deadline]) => [id, deadline + offset])) : undefined,
     roomPausedAt: state.roomPausedAt === undefined ? undefined : state.roomPausedAt + offset,
     sealedClock: state.sealedClock ? { ...state.sealedClock, deadlineMs: state.sealedClock.deadlineMs + offset } : undefined,
     duelDeadlineMs: state.duelDeadlineMs !== undefined ? state.duelDeadlineMs + offset : undefined,

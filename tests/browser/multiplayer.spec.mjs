@@ -1,0 +1,79 @@
+import { test, expect } from '@playwright/test';
+import { startMockRelay } from '../support/mock-relay.mjs';
+
+test('approved guest pass/undo and host-controlled delivery playback stay synchronized', async ({ browser, baseURL }) => {
+  const relay = await startMockRelay(), contexts = [], errors = [];
+  const makePage = async () => {
+    const context = await browser.newContext({ viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true });
+    contexts.push(context);
+    await context.addInitScript(port => {
+      localStorage.setItem('ipl-auction-guide-v1', '1');
+      const OriginalWebSocket = window.WebSocket;
+      window.WebSocket = class extends OriginalWebSocket {
+        constructor(url, protocols) {
+          super(String(url).includes('supabase.co') ? String(url).replace(/^wss:\/\/[^/]+/, `ws://127.0.0.1:${port}`) : url, protocols);
+        }
+      };
+    }, relay.port);
+    const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message)); return page;
+  };
+  try {
+    const host = await makePage(), guest = await makePage();
+    await host.goto(baseURL);
+    await host.getByLabel('Your name').fill('Host'); await host.getByRole('button', { name: 'Continue', exact: true }).click();
+    await host.getByRole('button', { name: /Mumbai Indians/ }).click(); await host.getByRole('button', { name: 'Continue with Mumbai Indians' }).click();
+    await host.getByRole('button', { name: /Host a room with friends/ }).click(); await host.getByText('Share this code').waitFor();
+    const code = (await host.locator('header').innerText()).match(/ROOM (\w{4})/)[1];
+    await guest.goto(baseURL); await guest.getByLabel('Your name').fill('Friend'); await guest.getByLabel('Room code').fill(code);
+    await guest.getByRole('button', { name: 'Join', exact: true }).click(); await guest.getByText('Waiting for host approval').waitFor();
+    await host.getByRole('button', { name: 'Approve Friend' }).click(); await guest.getByRole('button', { name: /Chennai Super Kings/ }).click();
+    await guest.getByText('Waiting for the host').waitFor();
+    await host.evaluate(async () => {
+      const a = await import('/src/lib/auction.ts'), teams = await import('/src/data/teams.ts');
+      const opts = { teams: [0, 1].map(teams.emptyTeam), purse: 120, maxSquad: 12, mode: 'open', pool: 'mixed', showRatings: true, bidTimer: 30 };
+      const game = { ...a.createGame(opts), controllers: ['host', 'guest'], openClock: { deadlineMs: null, remainingMs: 30000 } };
+      const session = JSON.parse(localStorage.getItem('ipl-auction-room-v1'));
+      Object.assign(session, { opts, state: game, seats: [{ team: 1, name: 'Friend' }] });
+      localStorage.setItem('ipl-auction-room-v1', JSON.stringify(session)); localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(game));
+    });
+    await host.reload(); await host.getByRole('button', { name: 'Approve Friend' }).click();
+    const controls = guest.getByLabel('Your bid controls'); await expect(controls).toBeVisible();
+    await controls.getByRole('button', { name: 'Pass', exact: true }).click();
+    await expect(controls.getByRole('button', { name: 'Undo' })).toBeVisible();
+    await expect.poll(() => host.evaluate(() => JSON.parse(localStorage.getItem('ipl-auction-arena-v1')).passed.includes(1))).toBe(true);
+    await controls.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => host.evaluate(() => JSON.parse(localStorage.getItem('ipl-auction-arena-v1')).passed.includes(1))).toBe(false);
+    await controls.locator('.simplified-primary').click();
+    await expect.poll(() => host.evaluate(() => JSON.parse(localStorage.getItem('ipl-auction-arena-v1')).bidder)).toBe(1);
+
+    // Seed a completed match in the same room and reconnect the approved seat.
+    await host.evaluate(async () => {
+      const a = await import('/src/lib/auction.ts'), teams = await import('/src/data/teams.ts'), sq = await import('/src/lib/squad.ts'), sl = await import('/src/lib/season.ts'), sim = await import('/src/lib/sim.ts');
+      const opts = { teams: [0, 1].map(teams.emptyTeam), purse: 120, maxSquad: 12, mode: 'open', pool: 'mixed', showRatings: true, bidTimer: 30 };
+      let game = a.createGame(opts); while (game.phase === 'auction') game = a.skipSet(game);
+      game.lineups = game.squads.map(sq.pickLineup);
+      const sides = game.teams.map((t, id) => ({ id, name: t.name, ...game.lineups[id], city: t.city, venue: t.venue, pitch: t.pitch }));
+      let season = sl.createSeason(sides, 'sync-season', 'quick');
+      const match = sim.simulateMatch(sides, sl.nextFixture(season), season.seed); season = sl.recordMatch(season, match);
+      game = { ...game, controllers: ['host', 'guest'], phase: 'season', season, matchPlayback: { matchId: match.id, step: 3, view: 'cinema', auto: false, unit: 'delivery', rate: 1 } };
+      const session = JSON.parse(localStorage.getItem('ipl-auction-room-v1'));
+      Object.assign(session, { opts, state: game, seats: [{ team: 1, name: 'Friend' }] });
+      localStorage.setItem('ipl-auction-room-v1', JSON.stringify(session)); localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(game));
+    });
+    await host.reload(); await host.getByRole('button', { name: 'Approve Friend' }).click();
+    await expect(guest.locator('.broadcast-delivery')).toHaveCount(3);
+    await host.getByRole('button', { name: 'Next ball →' }).click();
+    await expect(guest.locator('.broadcast-delivery')).toHaveCount(4);
+    await host.getByRole('button', { name: '2×', exact: true }).click();
+    await expect(guest.getByRole('button', { name: '2×', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(guest.getByRole('button', { name: '2×', exact: true })).toBeDisabled();
+    await host.getByRole('button', { name: 'Broadcast', exact: true }).click();
+    await expect(guest.getByRole('button', { name: 'Lite', exact: true })).toBeVisible();
+    await expect(guest.locator('.canvas-stadium')).toHaveCount(0);
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    expect(errors).toEqual([]);
+  } finally {
+    await Promise.all(contexts.map(context => context.close()));
+    await relay.close();
+  }
+});

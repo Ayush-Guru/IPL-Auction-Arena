@@ -1,3 +1,4 @@
+import { restoreInnings } from './delivery-archive';
 import type { Delivery, Innings, Match } from '../types';
 import { hashSeed, mulberry32 } from './rng';
 
@@ -24,6 +25,7 @@ export interface OverSnap {
  * fall back to a stable approximate timeline that ends on the correct score.
  */
 export function inningsFlow(matchId: string, inningsIndex: 0 | 1, inn: Innings): OverSnap[] {
+  inn = restoreInnings(inn, matchId, inningsIndex);
   if (inn.deliveries?.length) {
     const out: OverSnap[] = [];
     let runs = 0, wickets = 0, balls = 0, overRuns = 0, overWickets = 0;

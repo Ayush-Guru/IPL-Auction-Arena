@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { MatchAnalysis } from './MatchAnalysis';
+import { matchPosterData } from '../lib/match-poster';
 import { fixtureLabel } from '../lib/season';
 import { createPortal } from 'react-dom';
 import { useModalFocus } from './useModalFocus';
@@ -84,6 +87,9 @@ export function Scorecard({
   onClose: () => void;
 }) {
   const dialog = useModalFocus(onClose);
+  const [tab, setTab] = useState<'scorecard' | 'analysis'>('scorecard');
+  const [shareStatus, setShareStatus] = useState('');
+  const share = async () => { setShareStatus('Preparing match poster…'); const { shareMatchPoster } = await import('../lib/match-poster-canvas'); const result = await shareMatchPoster(matchPosterData(match, teamNames, teamColors)); setShareStatus(result === 'shared' ? 'Poster shared.' : result === 'saved' ? 'Poster downloaded.' : 'Could not create the poster. Please try again.'); };
   return createPortal(
     <div ref={dialog} tabIndex={-1} className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Match scorecard" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -98,6 +104,10 @@ export function Scorecard({
           {match.venue ? `${match.venue}, ${match.city}` : 'Neutral ground'} · {match.pitch}
         </div>
         <div className="match-result">{match.result}</div>
+        <button type="button" className="btn gold-outline" onClick={() => void share()}>Share match poster</button><span className="small" role="status"> {shareStatus}</span>
+        <div className="scorecard-tabs" role="tablist" aria-label="Match details" onKeyDown={(event) => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); const next = tab === 'scorecard' ? 'analysis' : 'scorecard'; setTab(next); document.getElementById(`match-tab-${next}`)?.focus(); } }}><button type="button" role="tab" id="match-tab-scorecard" aria-selected={tab === 'scorecard'} aria-controls="match-tabpanel" tabIndex={tab === 'scorecard' ? 0 : -1} onClick={() => setTab('scorecard')}>Scorecard</button><button type="button" role="tab" id="match-tab-analysis" aria-selected={tab === 'analysis'} aria-controls="match-tabpanel" tabIndex={tab === 'analysis' ? 0 : -1} onClick={() => setTab('analysis')}>Analysis</button></div>
+        <div role="tabpanel" id="match-tabpanel" aria-labelledby={`match-tab-${tab}`}>
+        {tab === 'analysis' ? <MatchAnalysis match={match} names={teamNames} colors={teamColors} /> : <>
         {match.impactSubs && match.impactSubs.length > 0 && <div className="impact-event scorecard-impact"><b>IMPACT SUBSTITUTIONS · INNINGS BREAK</b>{match.impactSubs.map((sub) => <div key={sub.teamId}><span>{teamNames[sub.teamId]}</span> · {playerById(sub.playerIn).name} in / {playerById(sub.playerOut).name} out</div>)}</div>}
         {match.innings.map((inn, i) => (
           <InningsBlock
@@ -109,6 +119,8 @@ export function Scorecard({
         ))}
         <div className="potm-line">
           Player of the match: <b>{match.potm ? playerById(match.potm).name : '—'}</b>
+        </div>
+        </>}
         </div>
       </div>
     </div>,

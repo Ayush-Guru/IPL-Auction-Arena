@@ -1,0 +1,14 @@
+{
+  "name": "IPL Auction Arena",
+  "short_name": "Auction Arena",
+  "description": "Build your cricket squad, run an auction, and play a season.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a1230",
+  "theme_color": "#0a1230",
+  "icons": [
+    {"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

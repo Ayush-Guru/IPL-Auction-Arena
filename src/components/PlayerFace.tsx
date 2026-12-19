@@ -9,8 +9,8 @@ export function PlayerFace({ player, size = 122 }: { player: Player; size?: numb
   const [src, setSrc] = useState<string | null>(() => cachedFace(player.name));
   const [cartoon, setCartoon] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const current = useRef({ name: player.name, src });
-  current.current = { name: player.name, src };
+  const current = useRef({ name: player.name, src, size });
+  current.current = { name: player.name, src, size };
 
   useEffect(() => {
     let live = true;
@@ -24,10 +24,10 @@ export function PlayerFace({ player, size = 122 }: { player: Player; size?: numb
   }, [player.name]);
 
   const photoLoaded = () => {
-    if (!src || cartoon) return;
+    if (size < 80 || !src || cartoon) return;
     const name = player.name, original = src;
     void cartoonPortrait(original).then((result) => {
-      if (result && current.current.name === name && current.current.src === original) setCartoon(result);
+      if (result && current.current.name === name && current.current.src === original && current.current.size >= 80) setCartoon(result);
     });
   };
 

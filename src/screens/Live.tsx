@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fixture, Match, Season } from '../types';
 import { playerById } from '../lib/players';
 import { Crest } from '../components/Crest';
+import { CanvasStadium } from '../components/CanvasStadium';
 import { oversText } from '../lib/format';
 import { buzz } from '../lib/sound';
 import { isSpinner } from '../lib/sets';
@@ -52,6 +53,8 @@ const CONFETTI = Array.from({ length: 24 }, (_, i) => ({
 export function Live({
   season,
   fixture,
+  lite = false,
+  night = true,
   myTeam,
   names,
   colors,
@@ -60,6 +63,8 @@ export function Live({
 }: {
   season: Season;
   fixture: Fixture;
+  lite?: boolean;
+  night?: boolean;
   myTeam: number;
   names: string[];
   colors: string[];
@@ -362,6 +367,7 @@ export function Live({
       {head}
       {scoreline}
       {pulseBar}
+      {!lite && <CanvasStadium ball={live.deliveries[live.deliveries.length - 1]} ballKey={`${live.inningsIndex}-${live.deliveries.length}`} battingColor={colors[live.batTeam]} fieldingColor={colors[live.bowlTeam]} paused={false} duration={BALL_GAP_MS} night={night} />}
 
       {situation && <div className="live-situation">{situation}</div>}
 

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalFocus } from '../components/useModalFocus';
 import type { GameState } from '../types';
 import type { Net } from '../lib/room';
 import { duelBid, duelCards, duelMax, duelReady, expireDuel, nextDuel, revealDuel, setDuelSeconds } from '../lib/duel';
@@ -12,6 +14,7 @@ import { Crest } from '../components/Crest';
 import { BidImpact } from '../components/BidImpact';
 import { PlayerSheet } from '../components/PlayerSheet';
 import { iplCareer } from '../lib/ratings';
+import { buzz } from '../lib/sound';
 
 export function DuelAuction({ state, update, net, actionBusy = false, syncMessage = '' }: { state: GameState; update: (state: GameState) => void; net?: Net | null; actionBusy?: boolean; syncMessage?: string }) {
   const authority = net?.role !== 'guest' && state.roomPausedAt === undefined;
@@ -23,8 +26,10 @@ export function DuelAuction({ state, update, net, actionBusy = false, syncMessag
   const [amount, setAmount] = useState('');
   const [message, setMessage] = useState('');
   const [profile, setProfile] = useState<string | null>(null);
+  const [showMax, setShowMax] = useState(false);
   const [now, setNow] = useState(Date.now());
   const stateRef = useRef(state);
+  const lastSubmit = useRef(0);
   stateRef.current = state;
   const cards = duelCards(state);
   const round = Math.floor(state.lotIndex / state.teams.length) + 1;
@@ -69,7 +74,7 @@ export function DuelAuction({ state, update, net, actionBusy = false, syncMessag
     return () => window.clearTimeout(timer);
   }, [authority, state.phase, state.lotIndex, deadline, Boolean(state.duelResults), roomPaused]);
 
-  useEffect(() => { setPick(''); setAmount(''); setMessage(''); }, [state.lotIndex, seat]);
+  useEffect(() => { setPick(''); setAmount(''); setMessage(''); setShowMax(false); }, [state.lotIndex, seat]);
   useEffect(() => {
     if (!authority || roomPaused || state.duelResults || state.phase !== 'auction') return;
     const bot = state.teams.findIndex((team, i) => team.bot && state.duelBids?.[i] === undefined);
@@ -97,22 +102,23 @@ export function DuelAuction({ state, update, net, actionBusy = false, syncMessag
     return () => window.clearTimeout(timer);
   }, [authority, ready, state.lotIndex, state.duelResults, roomPaused]);
 
-  const submit = () => {
-    const value = Number(amount);
+  const submit = (provided?: number) => {
+    const value = provided ?? Number(amount);
     if (actionBusy) return;
     if (expired) { setMessage('Time is up. Waiting for reveal.'); return; }
     if (!controls(seat) || !pick) { setMessage('Choose one player card first.'); return; }
-    if (!amount || !Number.isFinite(value) || value < 0.5 || value > duelMax(state, seat) || Math.abs(value * 100 - Math.round(value * 100)) > 1e-7) {
+    if ((provided === undefined && !amount) || !Number.isFinite(value) || value < 0.5 || value > duelMax(state, seat) || Math.abs(value * 100 - Math.round(value * 100)) > 1e-7) {
       setMessage(`Enter ₹0.5cr–${cr(duelMax(state, seat))}, with up to 2 decimals.`); return;
     }
     const next = duelBid(state, seat, pick, value);
-    if (next !== state) { update(next); setMessage(net?.role === 'guest' ? '' : 'Bid locked. Your choice stays hidden until reveal.'); if (net?.role !== 'guest') { setPick(''); setAmount(''); } }
+    if (next !== state) { if (Date.now() - lastSubmit.current < 80) return; lastSubmit.current = Date.now(); buzz(12); setShowMax(false); update(next); setMessage(net?.role === 'guest' ? '' : 'Bid locked. Your choice stays hidden until reveal.'); if (net?.role !== 'guest') { setPick(''); setAmount(''); } }
   };
   const current = state.duelBids?.[seat];
   const selectedCareer = pick && state.showRatings ? iplCareer(playerById(pick).name) : undefined;
   useEffect(() => { if (net?.role === 'guest' && current) { setMessage('Bid confirmed by host. You can update it before reveal.'); } }, [current?.amount, current?.playerId, net?.role]);
   return (
     <main className="duel-arena">
+      {showMax && pick && <DuelMaxDialog player={playerById(pick).name} purse={state.purses[seat]} max={duelMax(state, seat)} disabled={actionBusy || !controls(seat) || ready || expired || Boolean(state.duelResults)} onClose={() => setShowMax(false)} onConfirm={() => submit(duelMax(state, seat))} />}
       {profile && <PlayerSheet player={playerById(profile)} showRatings={state.showRatings} onClose={() => setProfile(null)} />}
       <header className="duel-heading">
         <div><div className="duel-kicker"><i /> THE SECRET BID SHOWDOWN</div><h2>DUEL <em>DRAFT</em><span>⚡</span></h2><p>One bid. One player. Every round.</p></div>
@@ -135,11 +141,16 @@ export function DuelAuction({ state, update, net, actionBusy = false, syncMessag
       {state.duelResults ? <section className="duel-panel duel-reveal" aria-live="polite"><div className="duel-panel-head"><div><span>SEALED BIDS OPEN</span><h3>ROUND {round} RESULTS</h3></div><b>✓ COMPLETE</b></div><div className="duel-results">{results.map((r, rank) => <div key={r.teamId}><span><b className="duel-rank">{r.auto ? 'AUTO' : `#${rank + 1}`}</b><Crest name={state.teams[r.teamId].name} color={state.teams[r.teamId].color} size={25}/><b>{state.teams[r.teamId].name}</b></span><span>{playerById(r.playerId).name} <small>{r.auto ? '(timeout · auto allocation)' : r.fallback ? `(fallback · picked ${playerById(r.selectedId).name})` : '(direct win)'}</small></span><strong>{cr(r.amount)}</strong></div>)}</div>{authority ? <button className="duel-submit" onClick={() => update(nextDuel(state))}>{finished ? 'BUILD YOUR XI →' : 'NEXT ROUND →'}</button> : <p className="duel-help">Next round starts automatically…</p>}</section>
       : <section className="duel-panel"><div className="duel-panel-head"><div><span>YOUR SECRET PLAY</span><h3>LOCK YOUR BID</h3></div><b>🔒 {locked}/{state.teams.length} LOCKED</b></div>
         {owned.length > 1 && <div className="duel-seat-picker" aria-label="Choose team">{owned.map(i => <button className={seat === i ? 'active' : ''} key={i} onClick={() => setSeat(i)}>{state.teams[i].name} {state.duelBids?.[i] !== undefined ? '🔒' : ''}</button>)}</div>}
-        {controls(seat) ? <><p className="duel-help"><b>{state.teams[seat].name}</b> · {current ? 'Bid locked. You may update it before the reveal.' : 'Choose one card above, then enter your private bid.'}</p>{current && <div className="duel-confirmed"><span>✓ YOUR LOCKED BID</span><b>{playerById(current.playerId).name} · {cr(current.amount)}</b><small>Only your bid is visible to you.</small></div>}{pick && <div className="duel-picked"><span>TARGET <b>{playerById(pick).name}</b>{selectedCareer && <small>IPL CAREER · {selectedCareer.runs.toLocaleString('en-IN')} RUNS · {selectedCareer.wickets} WKTS</small>}</span><button type="button" onClick={() => setProfile(pick)}>VIEW PROFILE ↗</button></div>}<div className="duel-entry"><label>YOUR BID <span>CR</span><input type="number" inputMode="decimal" min="0.5" step="0.01" max={duelMax(state, seat)} value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.50" aria-label="Secret bid in crore" disabled={actionBusy} onKeyDown={e => { if (e.key === 'Enter' && pick && !ready && !expired) { e.preventDefault(); submit(); } }}/></label><button className="duel-submit" onClick={submit} disabled={actionBusy || !pick || ready || expired}>{actionBusy ? 'SENDING TO HOST…' : current ? 'UPDATE SECRET BID' : 'LOCK SECRET BID'} <span>↗</span></button></div><div className="duel-bid-presets" role="group" aria-label="Choose secret bid amount"><span>QUICK TOTAL</span>{[0.5, 1, 2, 5].map(value => <button type="button" key={value} disabled={actionBusy || value > duelMax(state, seat) || expired || ready} aria-pressed={amount !== '' && Number(amount) === value} onClick={() => setAmount(String(value))}>{cr(value)}</button>)}</div>{amount && <BidImpact purse={state.purses[seat]} max={duelMax(state, seat)} amount={Number(amount)} secret duel />}{actionBusy && <div className="bid-sync-inline">{syncMessage}</div>}<div className="duel-panel-foot">Minimum {cr(0.5)} · Max {cr(duelMax(state, seat))} · reserves {cr(0.5)} per remaining player</div>{message && <p className="duel-message" role="status">{message}</p>}</> : <p className="duel-help">Waiting for the other teams to lock their bids…</p>}
+        {controls(seat) ? <><p className="duel-help"><b>{state.teams[seat].name}</b> · {current ? 'Bid locked. You may update it before the reveal.' : 'Choose one card above, then enter your private bid.'}</p>{current && <div className="duel-confirmed"><span>✓ YOUR LOCKED BID</span><b>{playerById(current.playerId).name} · {cr(current.amount)}</b><small>Only your bid is visible to you.</small></div>}{pick && <div className="duel-picked"><span>TARGET <b>{playerById(pick).name}</b>{selectedCareer && <small>IPL CAREER · {selectedCareer.runs.toLocaleString('en-IN')} RUNS · {selectedCareer.wickets} WKTS</small>}</span><button type="button" onClick={() => setProfile(pick)}>VIEW PROFILE ↗</button></div>}<div className="duel-entry"><label>YOUR BID <span>CR</span><input type="number" inputMode="decimal" min="0.5" step="0.01" max={duelMax(state, seat)} value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.50" aria-label="Secret bid in crore" disabled={actionBusy} onKeyDown={e => { if (e.key === 'Enter' && pick && !ready && !expired) { e.preventDefault(); submit(); } }}/></label><button className="duel-submit" onClick={() => submit()} disabled={actionBusy || !pick || ready || expired}>{actionBusy ? 'SENDING TO HOST…' : current ? 'UPDATE SECRET BID' : 'LOCK SECRET BID'} <span>↗</span></button></div><div className="duel-bid-presets" role="group" aria-label="Choose secret bid amount"><span>QUICK TOTAL</span>{[0.5, 1, 2, 5].map(value => <button type="button" key={value} disabled={actionBusy || value > duelMax(state, seat) || expired || ready} aria-pressed={amount !== '' && Number(amount) === value} onClick={() => setAmount(String(value))}>{cr(value)}</button>)}</div><button type="button" className="btn gold-outline duel-max" disabled={actionBusy || !pick || ready || expired} onClick={() => setShowMax(true)}>Max · {cr(duelMax(state, seat))}</button>{amount && <BidImpact purse={state.purses[seat]} max={duelMax(state, seat)} amount={Number(amount)} secret duel />}{actionBusy && <div className="bid-sync-inline">{syncMessage}</div>}<div className="duel-panel-foot">Minimum {cr(0.5)} · Max {cr(duelMax(state, seat))} · reserves {cr(0.5)} per remaining player</div>{message && <p className="duel-message" role="status">{message}</p>}</> : <p className="duel-help">Waiting for the other teams to lock their bids…</p>}
         {ready && <div className="duel-ready" role="status">ALL BIDS LOCKED · REVEALING…</div>}
       </section>}
       {controls(seat) && <WarRoom state={state} team={seat} player={pick && cards.includes(pick) ? playerById(pick) : null} />}
       <p className="duel-rules">Same pick? Highest bid wins; other bidders get the remaining cards in bid order, at their own bid. Direct wins settle first; ties use rotating priority. If you miss the timer, a remaining card is assigned automatically for 0.5 cr. In an online room the host manages the clock.</p>
     </main>
   );
+}
+
+function DuelMaxDialog({ player, purse, max, disabled, onClose, onConfirm }: { player: string; purse: number; max: number; disabled: boolean; onClose: () => void; onConfirm: () => void }) {
+  const focus = useModalFocus(onClose);
+  return createPortal(<div className="modal-backdrop" onClick={onClose}><div ref={focus} className="modal max-bid-dialog" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="duel-max-title" onClick={event => event.stopPropagation()}><div className="sheet-handle" aria-hidden="true"/><h3 id="duel-max-title">Confirm maximum secret bid</h3><p>Bid {cr(max)} for {player}. Your choice remains private until reveal.</p><BidImpact purse={purse} max={max} amount={max} secret duel /><div className="max-bid-actions"><button type="button" className="btn ghost" onClick={onClose}>Cancel</button><button type="button" className="btn primary" disabled={disabled} onClick={onConfirm}>Confirm {cr(max)}</button></div></div></div>, document.body);
 }

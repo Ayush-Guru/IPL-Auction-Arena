@@ -26,6 +26,7 @@ import {
   skipSet,
   submitSealed,
   unsoldLot,
+  undoPassLot,
 } from '../lib/auction';
 import { cr, round2 } from '../lib/format';
 import { newOpenClock, openClockRemaining, setOpenClockPaused } from '../lib/auction-clock';
@@ -45,7 +46,7 @@ import { Crest } from '../components/Crest';
 import { POOL_NAMES, playerById } from '../lib/players';
 import { isOverseas, squadNeeds, squadStats } from '../lib/squad';
 import { INCREMENTS, SEALED_REVEAL_SECONDS } from '../lib/constants';
-import { botBid, botDelay, botSealedBid } from '../lib/bot';
+import { botBid, botDelay, botSealedBid, botStyle, botTargets } from '../lib/bot';
 import type { Net } from '../lib/room';
 import { loadShortlist, saveShortlist } from '../lib/scouting';
 
@@ -68,12 +69,14 @@ export function Auction({
   net,
   actionBusy = false,
   syncMessage = '',
+  actionFeedback = null,
 }: {
   state: GameState;
   update: (s: GameState) => void;
   net?: Net | null;
   actionBusy?: boolean;
   syncMessage?: string;
+  actionFeedback?: { status: 'sending' | 'confirmed' | 'rejected'; message: string } | null;
 }) {
   const mySeat = net ? net.me : null;
   const authority = net?.role !== 'guest' && state.roomPausedAt === undefined;
@@ -87,11 +90,27 @@ export function Auction({
     }
     return team === net.me;
   };
-  const [increment, setIncrement] = useState(0.5);
+  const [increment, setIncrement] = useState(() => {
+    try { const value = Number(localStorage.getItem('ipl-bid-increment')); return [0.5, 1, 2, 5].includes(value) ? value : 0.5; }
+    catch { return 0.5; }
+  });
   const [quickTeam, setQuickTeam] = useState<number | null>(null);
   const [quickRaiseOpen, setQuickRaiseOpen] = useState(false);
   const [showFloorDetails, setShowFloorDetails] = useState(false);
   const [maxConfirm, setMaxConfirm] = useState<number | null>(null);
+  const [sealedMax, setSealedMax] = useState<number | null>(null);
+  const [customTeam, setCustomTeam] = useState<number | null>(null);
+  const [undoNow, setUndoNow] = useState(Date.now());
+  const [localSuccess, setLocalSuccess] = useState(false);
+  const lastActionAt = useRef(0);
+  const pendingBid = useRef(false);
+  const acceptTap = () => {
+    const now = Date.now();
+    if (now - lastActionAt.current < 80) return false;
+    lastActionAt.current = now;
+    buzz(12);
+    return true;
+  };
   const [musicOn, setMusicOn] = useState(musicEnabled);
   const [playingMusic, setPlayingMusic] = useState(musicPlaying);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
@@ -125,7 +144,24 @@ export function Auction({
   const overseasCap = overseasLimit(state);
 
 
-  useEffect(() => { setDrafts({}); setOpenDrafts({}); setMaxConfirm(null); setQuickRaiseOpen(false); }, [state.lotIndex]);
+  useEffect(() => { setDrafts({}); setOpenDrafts({}); setMaxConfirm(null); setSealedMax(null); setCustomTeam(null); setQuickRaiseOpen(false); }, [state.lotIndex]);
+
+  useEffect(() => { try { localStorage.setItem('ipl-bid-increment', String(increment)); } catch { /* storage is optional */ } }, [increment]);
+  useEffect(() => {
+    if (!state.passUndoUntil || !Object.keys(state.passUndoUntil).length) return;
+    setUndoNow(Date.now());
+    const timer = window.setInterval(() => setUndoNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [state.passUndoUntil]);
+  useEffect(() => {
+    if (actionFeedback?.status === 'confirmed' && pendingBid.current) setLocalSuccess(true);
+    if (actionFeedback?.status === 'confirmed' || actionFeedback?.status === 'rejected') pendingBid.current = false;
+  }, [actionFeedback]);
+  useEffect(() => {
+    if (!localSuccess) return;
+    const timer = window.setTimeout(() => setLocalSuccess(false), 300);
+    return () => window.clearTimeout(timer);
+  }, [localSuccess]);
 
   useEffect(() => { saveShortlist(shortlist); }, [shortlist]);
   useEffect(() => subscribeMusic(() => setPlayingMusic(musicPlaying())), []);
@@ -425,10 +461,10 @@ export function Auction({
   const doBid = (teamId: number, raise = increment) => {
     if (actionBusy) return;
     const next = placeBid(state, teamId, raise);
-    if (next === state) return;
+    if (next === state || !acceptTap()) return;
+    pendingBid.current = net?.role === 'guest';
     update(next);
-    if (net?.role !== 'guest') speak(`${next.bid} crore to ${state.teams[teamId].name}`, 'bid');
-    if (net?.role !== 'guest') { playBid(); buzz(12); }
+    if (net?.role !== 'guest') { setLocalSuccess(true); speak(`${next.bid} crore to ${state.teams[teamId].name}`, 'bid'); playBid(); }
   };
 
   const doCustomBid = (teamId: number) => {
@@ -436,27 +472,39 @@ export function Auction({
     const text = openDrafts[teamId]?.trim();
     if (!text) return;
     const next = placeOpenTotal(state, teamId, Number(text));
-    if (next === state) return;
+    if (next === state || !acceptTap()) return;
+    pendingBid.current = net?.role === 'guest';
     update(next);
-    if (net?.role !== 'guest') setOpenDrafts((d) => ({ ...d, [teamId]: '' }));
+    setCustomTeam(null);
+    if (net?.role !== 'guest') { setLocalSuccess(true); setOpenDrafts((d) => ({ ...d, [teamId]: '' })); }
     if (net?.role !== 'guest') speak(`${next.bid} crore to ${state.teams[teamId].name}`, 'bid');
-    if (net?.role !== 'guest') { playBid(); buzz(12); }
+    if (net?.role !== 'guest') playBid();
   };
 
   const doMax = (teamId: number) => {
     if (actionBusy) return;
     const next = placeMaxBid(state, teamId);
+    if (next === state || !acceptTap()) return;
+    pendingBid.current = net?.role === 'guest';
     setMaxConfirm(null);
-    if (next === state) return;
     update(next);
+    if (net?.role !== 'guest') setLocalSuccess(true);
     if (net?.role !== 'guest') speak(`${next.bid} crore to ${state.teams[teamId].name}.`, 'bid');
-    if (net?.role !== 'guest') { playBid(); buzz(12); }
+    if (net?.role !== 'guest') playBid();
   };
 
   const doPass = (teamId: number) => {
     if (actionBusy) return;
     const next = passLot(state, teamId);
-    if (next !== state) update(next);
+    if (next !== state) { buzz(12); update(next); }
+  };
+
+  const undoPass = (teamId: number) => {
+    if (actionBusy) return;
+    const next = undoPassLot(state, teamId);
+    if (next === state) return;
+    buzz(12);
+    update(net?.role === 'guest' ? { ...next, undoPassRequest: { teamId, lotIndex: state.lotIndex, generation: state.passUndoGeneration?.[teamId] ?? 0 } } : next);
   };
 
   const beginEdit = (teamId: number, submitted: number) => {
@@ -478,27 +526,32 @@ export function Auction({
     const value = drafts[teamId]?.trim();
     const raw = value ? Number(value) : state.sealedBids[teamId] ?? lot.basePrice;
     const next = submitSealed(state, teamId, raw);
-    if (next !== state) {
+    if (next !== state && acceptTap()) {
       update(next);
       if (net?.role !== 'guest') setDrafts((d) => ({ ...d, [teamId]: '' }));
     }
   };
+  const doSealedMax = (teamId: number) => {
+    if (actionBusy) return;
+    const next = submitSealed(state, teamId, maxBidFor(state, teamId));
+    if (next === state || !acceptTap()) return;
+    setSealedMax(null);
+    update(next);
+    if (net?.role !== 'guest') setDrafts(d => ({ ...d, [teamId]: '' }));
+  };
 
 
   return (
-    <div className={`auction-stage open-live ${showFloorDetails ? 'floor-expanded' : ''} ${quickRaiseOpen ? 'quick-open' : ''}`}>
+    <div className={`auction-stage open-live mode-${state.mode} ${showFloorDetails ? 'floor-expanded' : ''} ${quickRaiseOpen ? 'quick-open' : ''}`}>
       {state.mode === 'open' && (() => {
         const owned = state.teams.map((_, i) => i).filter(seatOf);
         const mine = quickTeam !== null && owned.includes(quickTeam) ? quickTeam : owned[0];
         const minimum = state.bid === null ? lot.basePrice : round2(state.bid + 0.01);
-        const customText = mine === undefined ? '' : openDrafts[mine]?.trim() ?? '';
-        const customReason = mine === undefined || !customText ? null : openBidAmountReason(state, mine, Number(customText));
-        const myMax = mine === undefined ? 0 : maxBidFor(state, mine);
         const myReason = mine === undefined ? 'Waiting for your team' : openBidBlockReason(state, mine, 0.01);
         const seats = (side: number) => <div className={`arena-seats side-${side}`} aria-label={side ? 'More teams' : 'Auction teams'}>{state.teams.map((team, i) => {
           if (i % 2 !== side) return null;
           const high = state.bidder === i, out = state.passed.includes(i), participated = (state.bidParticipants ?? []).includes(i);
-          return <button type="button" className={`arena-seat ${high ? 'leading' : ''} ${out ? 'out' : ''}`} key={i} style={{ '--seat-color': team.color } as React.CSSProperties} onClick={() => setSquad(i)} aria-label={`${team.name} auction status, open squad`}><span className="arena-seat-crest"><Crest name={team.name} color={team.color} size={27} /></span><span className="arena-seat-copy"><b>{team.name}</b><small>{high ? 'LEADING' : out ? 'PASSED' : participated ? 'OUTBID' : 'READY'}{seatOf(i) ? ' · YOU' : team.bot ? ' · BOT' : ''}</small><span>{cr(state.purses[i])} left · {state.squads[i].length} signed</span></span></button>;
+          return <button type="button" className={`arena-seat ${high ? 'leading' : ''} ${out ? 'out' : ''}`} key={i} style={{ '--seat-color': team.color } as React.CSSProperties} onClick={() => setSquad(i)} aria-label={`${team.name} auction status, open squad`}><span className="arena-seat-crest"><Crest name={team.name} color={team.color} size={27} /></span><span className="arena-seat-copy"><b>{team.name}</b><small>{high ? 'LEADING' : out ? 'PASSED' : team.bot && canOpenBid(state, i, 0.5) ? 'THINKING' : participated ? 'OUTBID' : 'READY'}{seatOf(i) ? ' · YOU' : team.bot ? ' · BOT' : ''}</small><span>{cr(state.purses[i])} left · {state.squads[i].length} signed</span></span></button>;
         })}</div>;
         return <section className="matchroom" aria-label="Live auction table" style={{ order: 0, '--leader': highTeam === null ? '#b0bfd5' : state.teams[highTeam].color } as React.CSSProperties}>
           <div className="matchroom-top"><div className="matchroom-live"><i /> {state.pool === 'goated' ? 'GOATED IPL 60' : 'LIVE AUCTION'} <span>/</span> {set?.name ?? 'PLAYER AUCTION'}</div><div className="matchroom-top-actions"><span>LOT {state.lotIndex + 1} / {state.lots.length}</span>{authority && <button type="button" disabled={roomPaused} onClick={() => { const next = setOpenClockPaused(stateRef.current, !paused); if (next !== stateRef.current) update(next); }} aria-label={paused ? 'Resume the clock' : 'Pause the clock'}>{paused ? '▶ Resume' : 'Ⅱ Pause'}</button>}</div></div>
@@ -506,29 +559,33 @@ export function Auction({
             {seats(0)}
             <div className="matchroom-centre">
             <AuctionLotCard player={lot} lotNumber={state.lotIndex + 1} showRatings={state.showRatings} onOpen={() => setProfile(lot.id)} />
-            <div className="matchroom-bid-display"><div className={`matchroom-timer ${seconds <= 3 && !paused ? 'urgent' : ''}`} role="timer" aria-label={paused ? `Clock paused at ${seconds} seconds` : `${seconds} seconds remaining`}><span>{paused ? 'PAUSED' : 'TIME LEFT'}</span><strong>{seconds}<small>s</small></strong><i><b style={{ width: `${Math.max(0, Math.min(100, seconds / state.bidTimer * 100))}%` }} /></i></div><div className="matchroom-price"><span>{state.bid === null ? 'STARTING PRICE' : 'CURRENT BID'}</span><strong key={bidShown}>{cr(bidShown)}</strong><div>{highTeam === null ? 'Waiting for the first bid' : <><Crest name={state.teams[highTeam].name} color={state.teams[highTeam].color} size={18} /> <b>{state.teams[highTeam].name}</b> leads</>}</div></div></div>
+            <div className="matchroom-bid-display"><div className={`matchroom-timer ${seconds <= 3 && !paused ? 'urgent' : ''}`} style={{ '--timer-progress': `${Math.max(0, Math.min(100, seconds / state.bidTimer * 100))}%` } as React.CSSProperties} role="timer" aria-label={paused ? `Clock paused at ${seconds} seconds` : `${seconds} seconds remaining`}><span>{paused ? 'PAUSED' : 'TIME LEFT'}</span><strong>{seconds}<small>s</small></strong><i><b style={{ width: `${Math.max(0, Math.min(100, seconds / state.bidTimer * 100))}%` }} /></i></div><div className="matchroom-price"><span>{state.bid === null ? 'STARTING PRICE' : 'CURRENT BID'}</span><strong key={bidShown}>{cr(bidShown)}</strong><div>{highTeam === null ? 'Waiting for the first bid' : <><Crest name={state.teams[highTeam].name} color={state.teams[highTeam].color} size={18} /> <b>{state.teams[highTeam].name}</b> leads</>}</div></div></div>
             </div>
             {seats(1)}
           </div>
-          <div className="matchroom-controls">
-            <div className="matchroom-control-title"><div><span>YOUR BID</span>{mine !== undefined && (owned.length > 1 ? <select aria-label="Choose team for bidding" value={mine} onChange={(e) => setQuickTeam(Number(e.target.value))}>{owned.map((id) => <option key={id} value={id}>{state.teams[id].name}</option>)}</select> : <strong>{state.teams[mine].name}</strong>)}</div><div className="matchroom-budget"><span>PURSE <b>{mine === undefined ? '—' : cr(state.purses[mine])}</b></span><span>MAX <b>{mine === undefined ? '—' : cr(myMax)}</b></span></div></div>
-            {mine === undefined ? <p className="matchroom-hint">Waiting for a team to join the auction.</p> : <>
-              <div className="matchroom-quick" role="group" aria-label="Place a quick bid">{(state.bid === null ? [0.5] : [0.5, 1, 2, 5]).map((inc) => { const total = nextOpenBid(state, inc); const why = actionBusy ? (syncMessage || 'Waiting for host') : openBidBlockReason(state, mine, inc); return <button key={inc} type="button" disabled={Boolean(why)} title={why ?? undefined} onClick={() => doBid(mine, inc)}><span>{state.bid === null ? 'OPEN AT BASE' : `+${inc} cr`}</span><small>{why ?? `${cr(total)} total · ${cr(round2(state.purses[mine] - total))} left if won`}</small></button>; })}</div>
-              <div className="matchroom-custom"><label htmlFor="matchroom-total">EXACT TOTAL <span>₹ CR</span></label><div><input id="matchroom-total" type="number" inputMode="decimal" min={minimum} max={myMax} step="0.01" placeholder={String(minimum)} value={openDrafts[mine] ?? ''} aria-invalid={Boolean(customReason)} aria-describedby="matchroom-custom-hint" disabled={actionBusy} onKeyDown={(e) => { if (e.key === 'Enter' && customText && !customReason) { e.preventDefault(); doCustomBid(mine); } }} onChange={(e) => setOpenDrafts((d) => ({ ...d, [mine]: e.target.value }))} /><button type="button" disabled={actionBusy || !customText || Boolean(customReason)} onClick={() => doCustomBid(mine)}>BID TOTAL</button><button type="button" className="matchroom-max" disabled={actionBusy || !canOpenBid(state, mine, 0.01)} onClick={() => setMaxConfirm(mine)}>MAX</button></div></div>
-              <div className="matchroom-bottom"><span className={customReason ? 'matchroom-error' : ''} id="matchroom-custom-hint">{customReason ?? myReason ?? (state.bid === null ? 'Quick bids open at base price' : `Minimum ${cr(minimum)} · Reserve ${cr(round2(state.purses[mine] - myMax))}`)}</span><button type="button" className="matchroom-pass" disabled={actionBusy || state.bidder === mine || state.passed.includes(mine) || state.squads[mine].length >= state.maxSquad || seconds <= 0} onClick={() => doPass(mine)}>I’M OUT</button></div>
+          <div className="matchroom-controls simplified-bid-controls" aria-label="Your bid controls">
+            <div className="matchroom-control-title"><div><span>Your team</span>{mine !== undefined && (owned.length > 1 ? <select aria-label="Choose team for bidding" value={mine} onChange={(e) => setQuickTeam(Number(e.target.value))}>{owned.map((id) => <option key={id} value={id}>{state.teams[id].name}</option>)}</select> : <strong>{state.teams[mine].name}</strong>)}</div><div className="matchroom-budget"><span>Purse <b>{mine === undefined ? '—' : cr(state.purses[mine])}</b></span></div></div>
+            {mine === undefined ? <p className="matchroom-hint">Waiting for your team.</p> : <>
+              {outbid && state.bidder !== mine && (state.bidParticipants ?? []).includes(mine) && <div className="simplified-outbid" role="status"><span>Outbid by {outbid.team} · {cr(outbid.price)}</span><button type="button" className="btn ghost" disabled={actionBusy || Boolean(openBidBlockReason(state, mine, increment))} onClick={() => doBid(mine)}>Bid back {cr(nextOpenBid(state, increment))}</button></div>}
+              {quickRaiseOpen && <div className="simplified-increments" role="group" aria-label="Bid increment">{[0.5, 1, 2, 5].map((inc) => <button type="button" key={inc} aria-pressed={increment === inc} className={increment === inc ? 'selected' : ''} onClick={() => { setIncrement(inc); setQuickRaiseOpen(false); }}>+{inc}</button>)}</div>}
+              <div className="simplified-bid-row">
+                <button className={`btn primary simplified-primary ${localSuccess ? 'success' : ''}`} type="button" disabled={actionBusy || Boolean(openBidBlockReason(state, mine, increment))} onClick={() => doBid(mine)}>{actionBusy && actionFeedback?.status === 'sending' ? 'Sending…' : localSuccess ? '✓ Bid confirmed' : state.bidder === mine ? 'Leading' : `Bid ₹${cr(nextOpenBid(state, increment))}`}<small>+{increment} cr</small></button>
+                <button type="button" className="btn gold-outline simplified-increment" aria-label="Change bid increment" aria-expanded={quickRaiseOpen} onClick={() => setQuickRaiseOpen(!quickRaiseOpen)}>+{increment} ▾</button>
+                <button type="button" className="btn gold-outline" disabled={actionBusy || Boolean(myReason)} onClick={() => setCustomTeam(mine)}>Custom</button>
+                <button type="button" className="btn gold-outline" disabled={actionBusy || !canOpenBid(state, mine, 0.01)} onClick={() => setMaxConfirm(mine)}>Max</button>
+                <button type="button" className="btn ghost" disabled={actionBusy || roomPaused || state.bidder === mine || state.passed.includes(mine) || state.squads[mine].length >= state.maxSquad || seconds <= 0} onClick={() => doPass(mine)}>Pass</button>
+              </div>
+              {state.passed.includes(mine) && (state.passUndoUntil?.[mine] ?? 0) > (state.roomPausedAt === undefined ? undoNow : Math.min(undoNow, state.roomPausedAt)) && <div className="simplified-undo" role="status">Passed · {Math.max(0, Math.ceil(((state.passUndoUntil?.[mine] ?? 0) - (state.roomPausedAt === undefined ? undoNow : Math.min(undoNow, state.roomPausedAt))) / 1000))}s to undo <button type="button" className="btn ghost" disabled={actionBusy || roomPaused} onClick={() => undoPass(mine)}>Undo</button></div>}
+              <p className={`simplified-bid-reason ${actionFeedback?.status === 'rejected' ? 'error' : ''}`} role={actionFeedback?.status === 'rejected' ? 'alert' : 'status'}>{actionFeedback?.status === 'rejected' ? actionFeedback.message : actionBusy ? syncMessage : openBidBlockReason(state, mine, increment) ?? `Next bid ${cr(nextOpenBid(state, increment))}`}</p>
             </>}
-            {mine !== undefined && !myReason && (!customText || !customReason) && <BidImpact purse={state.purses[mine]} max={myMax} amount={customText && !customReason ? Number(customText) : nextOpenBid(state, increment)} label={customText ? 'EXACT BID · IF YOU WIN' : state.bid === null ? 'OPENING BID · IF YOU WIN' : `QUICK +${increment} · IF YOU WIN`} />}
-            {actionBusy && <div className="bid-sync-inline">{syncMessage}</div>}
-            {outbid && <div className="matchroom-outbid" role="status">OUTBID · {outbid.team} leads at {cr(outbid.price)}</div>}
           </div>
-          <BidBattle state={state} />
-          {mine !== undefined && <WarRoom state={state} team={mine} player={lot} />}
           <div className="matchroom-teams"><div className="matchroom-section-head"><span>THE ROOM <b>· {state.teams.length} TEAMS</b></span><small>TAP A TEAM TO VIEW SQUAD</small></div><div className="matchroom-team-list">{state.teams.map((team, i) => {
             const leading = state.bidder === i, passed = state.passed.includes(i), hasBid = (state.bidParticipants ?? []).includes(i);
             const status = leading ? 'LEADING' : passed ? 'OUT' : hasBid ? 'OUTBID' : state.squads[i].length >= state.maxSquad ? 'FULL' : maxBidFor(state, i) < minimum ? 'PURSE SHORT' : 'READY';
             return <button type="button" className={`matchroom-team ${leading ? 'leading' : ''} ${passed ? 'passed' : ''}`} key={i} style={{ '--franchise' : team.color } as React.CSSProperties} onClick={() => setSquad(i)} aria-label={`View the ${team.name} squad`}><span className="matchroom-team-top"><Crest name={team.name} color={team.color} size={19} /><b>{team.name}</b>{seatOf(i) && <em>YOU</em>}</span><span className="matchroom-team-bottom"><strong>{cr(state.purses[i])}</strong><span>{state.squads[i].length}/{state.maxSquad}</span></span><span className="matchroom-team-status">{status}</span></button>;
           })}</div></div>
           {mine !== undefined && <AuctionSquadOverview state={state} teamId={mine} onOpen={() => setSquad(mine)} />}
+          <details className="matchroom-analysis"><summary>Scouting and bid history</summary><BidBattle state={state} />{mine !== undefined && <WarRoom state={state} team={mine} player={lot} />}</details>
           <div className="matchroom-footer"><span>◷ Automatically sold or unsold when the clock ends</span><div><button type="button" disabled={state.muted} onClick={() => announcePlayer(lot.id, lot.name)}>▶ Name</button><button type="button" disabled={state.muted} aria-pressed={musicOn && playingMusic} onClick={() => { if (musicOn && !playingMusic) { retryMusic(); return; } const next = !musicOn; setMusicOn(next); setMusicEnabled(next); }}>{musicOn && playingMusic ? '♫ Music on' : '♫ Music off'}</button><button type="button" aria-expanded={showFloorDetails} onClick={() => setShowFloorDetails(!showFloorDetails)}>{showFloorDetails ? 'Hide extras ↑' : 'More info ↓'}</button></div></div>
         </section>;
       })()}
@@ -547,11 +604,11 @@ export function Auction({
           <div className="matchroom-top"><div className="matchroom-live"><i /> {state.pool === 'goated' ? 'GOATED IPL · SEALED' : 'SEALED AUCTION'} <span>/</span> {set?.name ?? 'PLAYER AUCTION'}</div><div className="matchroom-top-actions"><span>LOT {state.lotIndex + 1} / {state.lots.length}</span></div></div>
           <div className="matchroom-arena">
             <AuctionLotCard player={lot} lotNumber={state.lotIndex + 1} showRatings={state.showRatings} onOpen={() => setProfile(lot.id)} />
-            <div className="matchroom-bid-display"><div className={`matchroom-timer ${sealSeconds <= 3 && !isRevealing ? 'urgent' : ''}`} role="timer" aria-label={`${sealSeconds} seconds remaining`}><span>{isRevealing ? 'OPENING' : 'TIME LEFT'}</span><strong>{sealSeconds}<small>s</small></strong><i><b style={{ width: `${Math.max(0, Math.min(100, sealSeconds / SEALED_REVEAL_SECONDS * 100))}%` }} /></i></div><div className="matchroom-price"><span>{state.revealed ? 'WINNING BID' : 'SEALED BIDS'}</span><strong>{state.revealed ? cr(state.bid ?? 0) : 'PRIVATE'}</strong><div>{state.revealed && state.bidder !== null ? `${state.teams[state.bidder].name} wins` : allSealed ? 'Everyone ready · opening shortly' : 'Edit until the reveal starts'}</div></div></div>
+            <div className="matchroom-bid-display"><div className={`matchroom-timer ${sealSeconds <= 3 && !isRevealing ? 'urgent' : ''}`} style={{ '--timer-progress': `${Math.max(0, Math.min(100, sealSeconds / SEALED_REVEAL_SECONDS * 100))}%` } as React.CSSProperties} role="timer" aria-label={`${sealSeconds} seconds remaining`}><span>{isRevealing ? 'OPENING' : 'TIME LEFT'}</span><strong>{sealSeconds}<small>s</small></strong><i><b style={{ width: `${Math.max(0, Math.min(100, sealSeconds / SEALED_REVEAL_SECONDS * 100))}%` }} /></i></div><div className="matchroom-price"><span>{state.revealed ? 'WINNING BID' : 'SEALED BIDS'}</span><strong>{state.revealed ? cr(state.bid ?? 0) : 'PRIVATE'}</strong><div>{state.revealed && state.bidder !== null ? `${state.teams[state.bidder].name} wins` : allSealed ? 'Everyone ready · opening shortly' : 'Edit until the reveal starts'}</div></div></div>
           </div>
           {isRevealing ? <div className="matchroom-reveal" role="status" aria-live="polite"><div className="matchroom-section-head"><span>✦ OPENING THE BIDS</span><small>HIGHEST BID LAST</small></div>{state.sealedRevealOrder?.slice(0, state.sealedRevealCount ?? 0).map((id) => <div className="matchroom-reveal-row" key={id}><span><Crest name={state.teams[id].name} color={state.teams[id].color} size={18} /> {state.teams[id].name}</span><strong>{cr(state.sealedBids[id])}</strong></div>)}{!state.revealed && <p>Opening next bid…</p>}</div> : <div className="matchroom-controls">
             <div className="matchroom-control-title"><div><span>YOUR BID</span>{mine !== undefined && (owned.length > 1 ? <select aria-label="Choose team for bidding" value={mine} onChange={(e) => setQuickTeam(Number(e.target.value))}>{owned.map((id) => <option key={id} value={id}>{state.teams[id].name}</option>)}</select> : <strong>{state.teams[mine].name}</strong>)}</div><div className="matchroom-budget"><span>PURSE <b>{mine === undefined ? '—' : cr(state.purses[mine])}</b></span><span>MAX <b>{mine === undefined ? '—' : cr(max)}</b></span></div></div>
-            {mine === undefined ? <p className="matchroom-hint">Waiting for your team.</p> : submitted !== undefined && !editing ? <div className="matchroom-locked"><span>✓ BID SUBMITTED <b>{submitted >= 0 ? cr(submitted) : 'PRIVATE'}</b></span><button type="button" disabled={actionBusy} onClick={() => beginEdit(mine, submitted)}>Change bid</button></div> : <><div className="matchroom-custom"><label htmlFor="matchroom-sealed">YOUR SEALED TOTAL <span>₹ CR</span></label><div><input id="matchroom-sealed" type="number" inputMode="decimal" min={lot.basePrice} max={max} step="0.01" placeholder={String(submitted !== undefined && submitted >= 0 ? submitted : lot.basePrice)} value={drafts[mine] ?? ''} aria-invalid={draftText !== '' && !valid} disabled={actionBusy || !eligible} onKeyDown={(e) => { if (e.key === 'Enter' && eligible && valid) { e.preventDefault(); doSealed(mine); } }} onChange={(e) => setDrafts((d) => ({ ...d, [mine]: e.target.value }))} /><button type="button" disabled={actionBusy || !eligible || !valid} onClick={() => doSealed(mine)}>{submitted !== undefined ? 'UPDATE BID' : 'SUBMIT BID'}</button></div></div><div className="matchroom-sealed-quick" role="group" aria-label="Add to sealed bid">{[1, 2, 5].map((add) => { const base = Number.isFinite(amount) ? Math.max(lot.basePrice, amount) : lot.basePrice; return <button type="button" key={add} disabled={actionBusy || !eligible || round2(base + add) > max} onClick={() => setDrafts((d) => ({ ...d, [mine]: String(round2(base + add)) }))}>+{add} cr</button>; })}</div><div className="matchroom-bottom"><span>{state.passed.includes(mine) ? 'Passed this lot' : !eligible ? sealedBidBlockReason(state, mine) ?? 'Bidding closed' : valid ? `Minimum ${cr(lot.basePrice)} · change before reveal` : `Enter ${cr(lot.basePrice)} to ${cr(max)}, up to 2 decimals`}</span>{submitted !== undefined ? <button className="matchroom-pass" type="button" disabled={actionBusy} onClick={() => cancelEdit(mine)}>CANCEL</button> : <button className="matchroom-pass" type="button" disabled={actionBusy || !eligible} onClick={() => doPass(mine)}>PASS</button>}</div></>}
+            {mine === undefined ? <p className="matchroom-hint">Waiting for your team.</p> : submitted !== undefined && !editing ? <div className="matchroom-locked"><span>✓ BID SUBMITTED <b>{submitted >= 0 ? cr(submitted) : 'PRIVATE'}</b></span><button type="button" disabled={actionBusy} onClick={() => beginEdit(mine, submitted)}>Change bid</button></div> : <><div className="matchroom-custom"><label htmlFor="matchroom-sealed">YOUR SEALED TOTAL <span>₹ CR</span></label><div><input id="matchroom-sealed" type="number" inputMode="decimal" min={lot.basePrice} max={max} step="0.01" placeholder={String(submitted !== undefined && submitted >= 0 ? submitted : lot.basePrice)} value={drafts[mine] ?? ''} aria-invalid={draftText !== '' && !valid} disabled={actionBusy || !eligible} onKeyDown={(e) => { if (e.key === 'Enter' && eligible && valid) { e.preventDefault(); doSealed(mine); } }} onChange={(e) => setDrafts((d) => ({ ...d, [mine]: e.target.value }))} /><button type="button" disabled={actionBusy || !eligible || !valid} onClick={() => doSealed(mine)}>{submitted !== undefined ? 'UPDATE BID' : 'SUBMIT BID'}</button></div></div><div className="matchroom-sealed-quick" role="group" aria-label="Add to sealed bid">{[1, 2, 5].map((add) => { const base = Number.isFinite(amount) ? Math.max(lot.basePrice, amount) : lot.basePrice; return <button type="button" key={add} disabled={actionBusy || !eligible || round2(base + add) > max} onClick={() => setDrafts((d) => ({ ...d, [mine]: String(round2(base + add)) }))}>+{add} cr</button>; })}</div><button type="button" className="btn gold-outline sealed-max" disabled={actionBusy || !eligible} onClick={() => setSealedMax(mine)}>Max · {cr(max)}</button><div className="matchroom-bottom"><span>{state.passed.includes(mine) ? 'Passed this lot' : !eligible ? sealedBidBlockReason(state, mine) ?? 'Bidding closed' : valid ? `Minimum ${cr(lot.basePrice)} · change before reveal` : `Enter ${cr(lot.basePrice)} to ${cr(max)}, up to 2 decimals`}</span>{submitted !== undefined ? <button className="matchroom-pass" type="button" disabled={actionBusy} onClick={() => cancelEdit(mine)}>CANCEL</button> : <button className="matchroom-pass" type="button" disabled={actionBusy || !eligible} onClick={() => doPass(mine)}>PASS</button>}</div></>}
             {mine !== undefined && eligible && ((submitted !== undefined && submitted >= 0 && !editing) || valid) && <BidImpact purse={state.purses[mine]} max={max} amount={submitted !== undefined && submitted >= 0 && !editing ? submitted : amount} secret label={submitted !== undefined && !editing ? 'LOCKED BID · IF YOU WIN' : 'IF YOU WIN'} />}
             {actionBusy && <div className="bid-sync-inline">{syncMessage}</div>}
           </div>}
@@ -560,21 +617,6 @@ export function Auction({
           {mine !== undefined && <AuctionSquadOverview state={state} teamId={mine} onOpen={() => setSquad(mine)} />}
           <div className="matchroom-footer"><span>◷ Reveal when everyone is ready or time runs out</span><div><button type="button" disabled={state.muted} onClick={() => announcePlayer(lot.id, lot.name)}>▶ Name</button><button type="button" disabled={state.muted} aria-pressed={musicOn && playingMusic} onClick={() => { if (musicOn && !playingMusic) { retryMusic(); return; } const next = !musicOn; setMusicOn(next); setMusicEnabled(next); }}>{musicOn && playingMusic ? '♫ Music on' : '♫ Music off'}</button><button type="button" aria-expanded={showFloorDetails} onClick={() => setShowFloorDetails(!showFloorDetails)}>{showFloorDetails ? 'Hide extras ↑' : 'More info ↓'}</button></div></div>
         </section>;
-      })()}
-      {state.mode === 'open' && !profile && squad === null && maxConfirm === null && (() => {
-        const myTeams = state.teams.map((_, i) => i).filter(seatOf);
-        const mine = quickTeam !== null && myTeams.includes(quickTeam) ? quickTeam : myTeams[0];
-        if (mine === undefined) return null;
-        const reason = actionBusy ? syncMessage : openBidBlockReason(state, mine, increment);
-        return createPortal(<div className="quick-bid" aria-label="Quick bid controls">
-          {quickRaiseOpen && <div className="quick-raise-options" role="group" aria-label="Quick bid increment">{INCREMENTS.map((inc) => <button type="button" key={inc} aria-pressed={increment === inc} className={increment === inc ? 'selected' : ''} onClick={() => { setIncrement(inc); setQuickRaiseOpen(false); }}>+{inc}</button>)}</div>}
-          <div className="quick-bid-main"><div className="quick-bid-info">
-            {myTeams.length > 1 ? <select aria-label="Choose team for quick bid" value={mine} onChange={(e) => setQuickTeam(Number(e.target.value))}>{myTeams.map((id) => <option key={id} value={id}>{state.teams[id].name}</option>)}</select> : <span>YOUR BID · {state.teams[mine].name}</span>}
-            <strong>{reason ?? `Current ${cr(bidShown)}`}</strong>
-          </div>
-          <button type="button" className="quick-raise-toggle" aria-label="Change quick bid increment" aria-expanded={quickRaiseOpen} onClick={() => setQuickRaiseOpen(!quickRaiseOpen)}>+{increment} ▴</button>
-          <button className="btn primary quick-bid-button" disabled={Boolean(reason)} onClick={() => doBid(mine)}>{state.bidder === mine ? 'Leading' : `Bid ${cr(nextOpenBid(state, increment))}`}</button></div>
-        </div>, document.body);
       })()}
       <section className="arena-hero" style={{ order: 1 }} aria-label="Auction floor">
         <div className="arena-beam arena-beam-one" aria-hidden="true" />
@@ -731,10 +773,10 @@ export function Auction({
                 <div className="bot-plan" key={i}>
                   <span className="bp-name">
                     <Crest name={team.name} color={team.color} size={13} />
-                    {team.name}
+                    {team.name} · {botStyle(state, i)}
                   </span>
                   <span className={`bp-need ${needs.length > 2 ? 'hot' : ''}`}>
-                    {needs.length ? needs.join(' · ') : 'Squad ready'}
+                    {needs.length ? needs.join(' · ') : 'Squad ready'} · Targets: {botTargets(state, i).map((id) => playerById(id).name).join(', ')}
                   </span>
                 </div>
               );
@@ -1011,7 +1053,11 @@ export function Auction({
         </div>
       </div>
 
-      {maxConfirm !== null && <MaxBidDialog team={state.teams[maxConfirm].name} player={lot.name} amount={cr(maxBidFor(state, maxConfirm))} disabled={actionBusy || !seatOf(maxConfirm) || !canOpenBid(state, maxConfirm, 0.01)} onClose={() => setMaxConfirm(null)} onConfirm={() => doMax(maxConfirm)} />}
+      {maxConfirm !== null && <MaxBidDialog state={state} teamId={maxConfirm} player={lot.name} amount={cr(maxBidFor(state, maxConfirm))} disabled={actionBusy || !seatOf(maxConfirm) || !canOpenBid(state, maxConfirm, 0.01)} onClose={() => setMaxConfirm(null)} onConfirm={() => doMax(maxConfirm)} />}
+
+      {sealedMax !== null && <MaxBidDialog state={state} teamId={sealedMax} player={lot.name} amount={cr(maxBidFor(state, sealedMax))} disabled={actionBusy || !seatOf(sealedMax) || state.revealed || Boolean(state.sealedRevealOrder) || !canSealedBid(state, sealedMax)} secret onClose={() => setSealedMax(null)} onConfirm={() => doSealedMax(sealedMax)} />}
+
+      {customTeam !== null && <CustomBidDialog state={state} teamId={customTeam} value={openDrafts[customTeam] ?? ''} busy={actionBusy} onChange={(value) => setOpenDrafts((draft) => ({ ...draft, [customTeam]: value }))} onClose={() => setCustomTeam(null)} onConfirm={() => doCustomBid(customTeam)} />}
 
       {profile && <PlayerSheet player={playerById(profile)} showRatings={state.showRatings} onClose={() => setProfile(null)} />}
       {squad !== null && <TeamSquad state={state} teamId={squad} onClose={() => setSquad(null)} />}
@@ -1068,13 +1114,35 @@ export function Auction({
   );
 }
 
-function MaxBidDialog({ team, player, amount, disabled, onClose, onConfirm }: { team: string; player: string; amount: string; disabled: boolean; onClose: () => void; onConfirm: () => void }) {
+function MaxBidDialog({ state, teamId, player, amount, disabled, secret = false, onClose, onConfirm }: { state: GameState; teamId: number; player: string; amount: string; disabled: boolean; secret?: boolean; onClose: () => void; onConfirm: () => void }) {
   const dialog = useModalFocus(onClose);
+  const max = maxBidFor(state, teamId);
   return createPortal(<div className="modal-backdrop" onClick={onClose}>
     <div ref={dialog} tabIndex={-1} className="modal max-bid-dialog" role="dialog" aria-modal="true" aria-labelledby="max-bid-title" onClick={(event) => event.stopPropagation()}>
-      <span className="max-bid-kicker">⚡ HIGH STAKES</span><h3 id="max-bid-title">Confirm maximum bid</h3>
-      <p>{team} will bid <strong>{amount}</strong> for {player}. This keeps the required squad reserve.</p>
-      <p className="max-bid-warning">The auction clock keeps running. Confirm only if you want to bid this amount now.</p>
+      <div className="sheet-handle" aria-hidden="true" /><h3 id="max-bid-title">Confirm maximum bid</h3>
+      <p>{state.teams[teamId].name} will bid <strong>{amount}</strong> for {player}.{secret ? ' The bid stays private until the reveal.' : ''}</p>
+      <p className="max-bid-warning">This uses your maximum available budget while keeping the required squad reserve.</p>
+      <BidImpact purse={state.purses[teamId]} max={max} amount={max} secret={secret} />
       <div className="max-bid-actions"><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn primary" disabled={disabled} onClick={onConfirm}>Confirm {amount}</button></div>
+    </div></div>, document.body);
+}
+
+function CustomBidDialog({ state, teamId, value, busy, onChange, onClose, onConfirm }: { state: GameState; teamId: number; value: string; busy: boolean; onChange: (value: string) => void; onClose: () => void; onConfirm: () => void }) {
+  const dialog = useModalFocus(onClose);
+  const text = value.trim();
+  const amount = Number(text);
+  const reason = text ? openBidAmountReason(state, teamId, amount) : null;
+  const max = maxBidFor(state, teamId);
+  const lot = currentLot(state);
+  const stats = squadStats(state.squads[teamId]);
+  return createPortal(<div className="modal-backdrop" onClick={onClose}>
+    <div ref={dialog} tabIndex={-1} className="modal custom-bid-dialog" role="dialog" aria-modal="true" aria-labelledby="custom-bid-title" onClick={(event) => event.stopPropagation()}>
+      <div className="sheet-handle" aria-hidden="true" /><h3 id="custom-bid-title">Custom bid</h3>
+      <p>Enter the total bid for {state.teams[teamId].name}.</p>
+      <label htmlFor="custom-bid-total">Exact total · ₹ cr</label>
+      <input id="custom-bid-total" type="number" inputMode="decimal" min={state.bid === null ? lot?.basePrice : round2(state.bid + 0.01)} max={max} step="0.01" value={value} aria-invalid={Boolean(reason)} aria-describedby="custom-bid-reason" disabled={busy} onChange={(event) => onChange(event.target.value)} />
+      <p id="custom-bid-reason" className={reason ? 'custom-bid-error' : 'small muted'}>{reason ?? `Maximum ${cr(max)}`}</p>
+      {text && !reason && <><BidImpact purse={state.purses[teamId]} max={max} amount={amount} /><p className="small">If you win: squad {stats.size + 1}/{state.maxSquad} · overseas {stats.overseas + (lot && isOverseas(lot) ? 1 : 0)}/{overseasLimit(state)}</p></>}
+      <div className="max-bid-actions"><button className="btn ghost" onClick={onClose}>Cancel</button><button className="btn primary" disabled={busy || !text || Boolean(reason)} onClick={onConfirm}>{busy ? 'Sending…' : 'Confirm bid'}</button></div>
     </div></div>, document.body);
 }

@@ -55,3 +55,27 @@ rejected the action. Check the current authoritative bid before trying again.
 Record whether a failure is reproducible and whether the host or guests saw
 it. A preview test uses the real configured Realtime project unless explicitly
 pointed at a mock; it is not a separate production database.
+
+## Offline and configuration notes
+
+Production builds can be installed on supported browsers. After the first online
+load and successful service-worker installation, the app shell and bundled audio
+are available offline. Wikimedia portraits are cached as they are viewed (up to
+120); unseen portraits may fall back to the illustration when offline. Browser
+storage can be cleared or evicted, and an online room still needs the network and
+an open host. The app uses the browser Cache API, not IndexedDB.
+
+The default Supabase project is unchanged. To use a different project, set
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` at build time (see
+`.env.example`). Only a browser publishable/anon key belongs in these variables;
+never put a service-role or secret key in a Vite environment variable.
+
+The current relay accepts room codes and display names as invitations, not as
+proof of identity. Share invitations only with trusted friends. Dropping invalid
+messages and limiting their size improves resilience but does not authenticate a
+sender; matching a claimed ID to public presence alone would not provide that.
+
+Hosts now approve each new connection, including reconnects. The request displays
+only the name supplied by that browser: confirm the person through a trusted
+channel before approving. The approval step is not a substitute for authenticated
+accounts, and the current host-owned session still stops when the host leaves.

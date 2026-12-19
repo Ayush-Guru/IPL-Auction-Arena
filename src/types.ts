@@ -4,7 +4,7 @@ export type PlayerPool = 'mixed' | 'current' | 'legends' | 'goated';
 export type Phase = 'setup' | 'auction' | 'squads' | 'season' | 'results';
 export type BotLevel = 'easy' | 'normal' | 'hard';
 export type MatchView = 'cinema' | 'watch' | 'fast';
-export interface MatchPlayback { matchId: string; step: number; view: MatchView; auto: boolean; }
+export interface MatchPlayback { matchId: string; step: number; view: MatchView; auto: boolean; unit?: 'delivery'; rate?: 1 | 2 | 4; lite?: boolean; night?: boolean; }
 
 export interface AuctionSet {
   name: string;
@@ -80,6 +80,9 @@ export interface Delivery {
   runs: number;
   extra: 'wide' | null;
   wicket: boolean;
+  /** Synthetic direction in degrees and normalised distance; absent in older saves. */
+  shotAngleDeg?: number;
+  shotLength?: number;
 }
 
 export interface Innings {
@@ -91,6 +94,8 @@ export interface Innings {
   bowling: BowlingRow[];
   /** Optional for matches saved before delivery tracking was added. */
   deliveries?: Delivery[];
+  /** Compact, lossless archive of earlier completed deliveries. */
+  deliveryArchive?: string;
   extras?: number;
 }
 
@@ -228,6 +233,12 @@ export interface GameState {
   bid: number | null;
   bidder: number | null;
   passed: number[];
+  /** Authoritative undo deadline for passes on the current open-auction lot. */
+  passUndoUntil?: Record<number, number>;
+  /** Per-seat generation prevents an old undo from affecting a later pass on the same lot. */
+  passUndoGeneration?: Record<number, number>;
+  /** Guest intent only; the host validates it and never copies it into room state. */
+  undoPassRequest?: { teamId: number; lotIndex: number; generation: number };
   sealedBids: Record<number, number>;
   sealedClock?: { lotIndex: number; deadlineMs: number };
   /** Duel bids are host-authoritative and masked for other seats until reveal. */

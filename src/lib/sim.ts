@@ -1,3 +1,4 @@
+import { addShotMetadata } from './shot-metadata';
 import type {
   Awards,
   BattingRow,
@@ -148,7 +149,7 @@ function playMatch(
     venue: homeTeam.venue,
     city: homeTeam.city,
     pitch,
-    innings: [first, second],
+    innings: [addShotMetadata(first, 0, id), addShotMetadata(second, 1, id)],
     result,
     winner,
     tie,
