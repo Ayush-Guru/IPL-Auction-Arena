@@ -1,3 +1,4 @@
+import { fixtureLabel } from '../lib/season';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fixture, Match, Season } from '../types';
 import { playerById } from '../lib/players';
@@ -149,7 +150,7 @@ export function Live({
         ← Season
       </button>
       <span className="tiny muted">
-        {live.fixture.stage === 'final' ? 'FINAL' : `Round ${live.fixture.round}`} · {live.city}
+        {fixtureLabel(live.fixture).toUpperCase()} · {live.city}
       </span>
     </div>
   );

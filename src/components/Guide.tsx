@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useModalFocus } from './useModalFocus';
 
 const STEPS = [
   {
@@ -19,11 +20,12 @@ const STEPS = [
 /** Three short cards for a first-time player. Safe to skip. */
 export function Guide({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState(0);
+  const dialog = useModalFocus(onClose);
   const card = STEPS[step];
   const last = step === STEPS.length - 1;
 
   return createPortal(
-    <div className="sheet-backdrop guide-backdrop" role="dialog" aria-modal="true" aria-label="How to play" onClick={onClose}>
+    <div ref={dialog} tabIndex={-1} className="sheet-backdrop guide-backdrop" role="dialog" aria-modal="true" aria-label="How to play" onClick={onClose}>
       <div className="guide" onClick={(e) => e.stopPropagation()}>
         <span className="pill gold">How to play · {step + 1} of {STEPS.length}</span>
         <h3>{card.title}</h3>

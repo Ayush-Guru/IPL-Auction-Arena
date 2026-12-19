@@ -1,6 +1,7 @@
 import type {
   BattingRow,
   BowlingRow,
+  Delivery,
   Fixture,
   Innings,
   Match,
@@ -8,16 +9,17 @@ import type {
   Player,
   SeasonTeam,
 } from '../types';
-import { effectiveXI, pitchFactors } from './sim';
+import { effectiveXI, impactSubstitution, pitchFactors } from './sim';
 import { playerById } from './players';
-import { bowlScore } from './squad';
+import { selectBowlingAttack } from './squad';
 import { isSpinner } from './sets';
+import { eligibleBowlers } from './bowling';
+import { ballSkills, baseRunWeights, isWide, runsTowardTarget, sampleRuns, wicketProbability } from './ball-model';
 import { hashSeed, mulberry32 } from './rng';
 import { oversText } from './format';
 
 const OVERS = 20;
 const INNINGS_BALLS = OVERS * 6;
-const BOWLER_MAX_BALLS = 24;
 
 /** How the batter plays this ball. */
 export type Intent = 'block' | 'rotate' | 'attack';
@@ -60,6 +62,8 @@ export interface LiveState {
   runs: number;
   wickets: number;
   balls: number;
+  extras: number;
+  deliveries: Delivery[];
   bowlerId: string | null;
   lastBowlerId: string;
   fieldSet: FieldSet;
@@ -151,6 +155,8 @@ export function createLive(
     tick: 0,
     noteId: 0,
     catchFactor: 1,
+    extras: 0,
+    deliveries: [],
     overStartRuns: 0,
     overStartWickets: 0,
   };
@@ -198,12 +204,11 @@ function setupInnings(n: LiveState, index: 0 | 1): void {
   n.batTeam = batTeam;
   n.bowlTeam = bowlTeam;
 
-  const batsmen: Player[] = effectiveXI(teamOf(n, batTeam))
-    .map(playerById)
-    .sort((a, b) => b.batting * 0.6 + b.t20 * 0.4 - (a.batting * 0.6 + a.t20 * 0.4));
-  const fielders: Player[] = effectiveXI(teamOf(n, bowlTeam)).map(playerById);
+  const batSide = teamOf(n, batTeam), bowlSide = teamOf(n, bowlTeam);
+  const batsmen: Player[] = (index === 1 ? effectiveXI(batSide) : batSide.xi).map(playerById);
+  const fielders: Player[] = (index === 1 ? effectiveXI(bowlSide) : bowlSide.xi).map(playerById);
   const fieldAvg = fielders.reduce((sum, p) => sum + p.fielding, 0) / Math.max(1, fielders.length);
-  const attack = [...fielders].sort((a, b) => bowlScore(b) - bowlScore(a)).slice(0, 6);
+  const attack = selectBowlingAttack(fielders);
 
   n.order = batsmen.map((p) => p.id);
   n.attack = attack.map((p) => p.id);
@@ -223,6 +228,8 @@ function setupInnings(n: LiveState, index: 0 | 1): void {
   n.runs = 0;
   n.wickets = 0;
   n.balls = 0;
+  n.extras = 0;
+  n.deliveries = [];
   n.bowlerId = null;
   n.lastBowlerId = '';
   n.fieldSet = 'balanced';
@@ -230,6 +237,9 @@ function setupInnings(n: LiveState, index: 0 | 1): void {
   n.overStartWickets = 0;
   n.recent = [];
   n.notes = [];
+  if (index === 1) n.teams.map(impactSubstitution).forEach((sub) => {
+    if (sub) note(n, `Impact substitute · ${nameOf(n, sub.teamId)}: ${playerById(sub.playerIn).name} replaces ${playerById(sub.playerOut).name}.`, 'info');
+  });
   n.target = index === 1 ? (n.first?.runs ?? 0) + 1 : null;
   n.phase = 'play';
   note(
@@ -242,9 +252,7 @@ function setupInnings(n: LiveState, index: 0 | 1): void {
 }
 
 export function availableBowlers(s: LiveState): Player[] {
-  return s.attack
-    .map(playerById)
-    .filter((p) => p.id !== s.lastBowlerId && (s.bowlRows[p.id]?.balls ?? 0) < BOWLER_MAX_BALLS);
+  return eligibleBowlers(s.attack.map(playerById), (id) => s.bowlRows[id]?.balls ?? 0, s.balls, s.lastBowlerId);
 }
 
 export function chooseBowler(s: LiveState, bowlerId: string): LiveState {
@@ -304,26 +312,24 @@ function bowlBall(n: LiveState, intent: Intent): void {
   const bowlRow = n.bowlRows[bowler.id];
   const batHome = n.batTeam === n.fixture.home;
   const bowlHome = n.bowlTeam === n.fixture.home;
-  const batSkill = Math.min(1, ((bat.batting * 0.55 + bat.t20 * 0.45) / 100) * (batHome ? 1.02 : 1));
-  const bowlSkill = Math.min(
-    1,
-    ((bowler.bowling * 0.72 + bowler.t20 * 0.2 + bowler.fielding * 0.08) / 100) * (bowlHome ? 1.02 : 1),
-  );
+  const skills = ballSkills(bat, bowler, batHome, bowlHome);
+  const batSkill = skills.batting, bowlSkill = skills.bowling;
   const style = isSpinner(bowler) ? f.spin : f.pace;
   const intentWicket = intent === 'block' ? 0.62 : intent === 'attack' ? 1.95 : 1;
   const fieldWicket = n.fieldSet === 'attack' ? 1.22 : n.fieldSet === 'defend' ? 0.86 : 1;
-  const wicketProb = clamp(
-    0.012,
-    0.18,
-    0.042 *
-      f.wicket *
-      Math.pow(style, 0.9) *
-      (0.55 + 0.9 * bowlSkill) *
-      (1.4 - 0.75 * batSkill) *
-      n.catchFactor *
-      intentWicket *
-      fieldWicket,
-  );
+  const wicketProb = wicketProbability(f.wicket, style, batSkill, bowlSkill, n.catchFactor, intentWicket * fieldWicket, 0.18);
+
+  // A wide is an extra run and delivery, not a legal ball or ball faced.
+  if (isWide(n.extras ?? 0, () => rand(n))) {
+    n.extras = (n.extras ?? 0) + 1;
+    n.runs += 1;
+    bowlRow.runs += 1;
+    (n.deliveries ??= []).push({ batterId: bat.id, bowlerId: bowler.id, runs: 1, extra: 'wide', wicket: false });
+    n.recent = [...n.recent, 'WD'].slice(-12);
+    note(n, `Wide ball. ${bowler.name} concedes an extra.`, 'run', `${Math.floor(n.balls / 6)}.${n.balls % 6 + 1} wd`);
+    if (n.target !== null && n.runs >= n.target) endInnings(n);
+    return;
+  }
 
   n.balls += 1;
   batRow.balls += 1;
@@ -333,6 +339,7 @@ function bowlBall(n: LiveState, intent: Intent): void {
   const bowlName = bowler.name;
 
   if (rand(n) < wicketProb) {
+    (n.deliveries ??= []).push({ batterId: bat.id, bowlerId: bowler.id, runs: 0, extra: null, wicket: true });
     batRow.out = true;
     bowlRow.wickets += 1;
     n.wickets += 1;
@@ -354,14 +361,7 @@ function bowlBall(n: LiveState, intent: Intent): void {
       return;
     }
   } else {
-    const dot = Math.max(0.04, (0.46 - 0.2 * batSkill + 0.08 * bowlSkill) / f.runs);
-    const boundary = Math.pow(f.runs, 1.3);
-    let w0 = dot;
-    let w1 = 0.3;
-    let w2 = 0.1;
-    let w3 = 0.012;
-    let w4 = (0.06 + 0.06 * batSkill) * boundary;
-    let w6 = (0.03 + 0.05 * batSkill) * boundary;
+    let [w0, w1, w2, w3, w4, w6] = baseRunWeights(batSkill, bowlSkill, f.runs);
     if (intent === 'block') {
       w0 *= 2;
       w1 *= 1.15;
@@ -382,16 +382,8 @@ function bowlBall(n: LiveState, intent: Intent): void {
       w4 *= 0.85;
       w6 *= 0.78;
     }
-    const weights = [w0, w1, w2, w3, w4, w6];
-    const values = [0, 1, 2, 3, 4, 6];
-    const total = weights.reduce((a, b) => a + b, 0);
-    let roll = rand(n) * total;
-    let idx = 0;
-    while (idx < weights.length - 1 && roll > weights[idx]) {
-      roll -= weights[idx];
-      idx += 1;
-    }
-    const value = values[idx];
+    const value = runsTowardTarget(sampleRuns([w0, w1, w2, w3, w4, w6], () => rand(n)), n.runs, n.target);
+    (n.deliveries ??= []).push({ batterId: bat.id, bowlerId: bowler.id, runs: value, extra: null, wicket: false });
     const runsBefore = batRow.runs;
     n.runs += value;
     bowlRow.runs += value;
@@ -421,6 +413,7 @@ function bowlBall(n: LiveState, intent: Intent): void {
   if (n.balls % 6 === 0) {
     const overRuns = n.runs - n.overStartRuns;
     const overWkts = n.wickets - n.overStartWickets;
+    if (overRuns === 0) bowlRow.maidens += 1;
     note(
       n,
       `End of over ${n.balls / 6}: ${overRuns} run${overRuns === 1 ? '' : 's'}${overWkts ? `, ${overWkts} wicket${overWkts === 1 ? '' : 's'}` : ''}.`,
@@ -444,10 +437,10 @@ function bowlBall(n: LiveState, intent: Intent): void {
 function snapshot(n: LiveState): Innings {
   const batting = n.order
     .map((id) => n.batRows[id])
-    .filter((row): row is BattingRow => Boolean(row) && (row.balls > 0 || row.out));
+    .filter((row): row is BattingRow => Boolean(row) && (row.balls > 0 || row.out || n.order.slice(0, 2).includes(row.playerId)));
   const bowling = n.attack
     .map((id) => n.bowlRows[id])
-    .filter((row): row is BowlingRow => Boolean(row) && row.balls > 0);
+    .filter((row): row is BowlingRow => Boolean(row) && (row.balls > 0 || row.runs > 0));
   return {
     teamId: n.batTeam,
     runs: n.runs,
@@ -455,6 +448,8 @@ function snapshot(n: LiveState): Innings {
     balls: n.balls,
     batting,
     bowling,
+    extras: n.extras ?? 0,
+    deliveries: n.deliveries ?? [],
   };
 }
 
@@ -542,6 +537,7 @@ export function toMatch(s: LiveState): Match | null {
     winner,
     tie,
     potm: pickPotm(first, second),
+    impactSubs: s.teams.map(impactSubstitution).filter((sub): sub is NonNullable<typeof sub> => sub !== null),
     live: true,
   };
 }
@@ -600,7 +596,7 @@ export function autoIntent(s: LiveState): Intent {
   if (s.target === null) {
     if (s.balls >= 96) return 'attack';
     if (s.wickets >= 7) return 'rotate';
-    return s.balls >= 72 ? 'rotate' : 'rotate';
+    return s.balls >= 72 ? 'attack' : 'rotate';
   }
   const need = s.target - s.runs;
   const ballsLeft = Math.max(1, INNINGS_BALLS - s.balls);

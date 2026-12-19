@@ -1,4 +1,4 @@
-import type { Innings, Match } from '../types';
+import type { Delivery, Innings, Match } from '../types';
 import { hashSeed, mulberry32 } from './rng';
 
 /** One step of a match: the state of an innings after a given over. */
@@ -15,14 +15,35 @@ export interface OverSnap {
   wktsInOver: number;
   /** True when this over finished the innings. */
   last: boolean;
+  /** Actual deliveries, absent for older saved matches. */
+  deliveries?: Delivery[];
 }
 
 /**
- * Rebuild a per-over timeline from the innings total.
- * The run and wicket spread is stable for a given match, and the last over
- * always lands on the exact score, so the card never shows a wrong total.
+ * Use actual simulated deliveries. Older saved games have totals only, so they
+ * fall back to a stable approximate timeline that ends on the correct score.
  */
 export function inningsFlow(matchId: string, inningsIndex: 0 | 1, inn: Innings): OverSnap[] {
+  if (inn.deliveries?.length) {
+    const out: OverSnap[] = [];
+    let runs = 0, wickets = 0, balls = 0, overRuns = 0, overWickets = 0;
+    let deliveries: Delivery[] = [];
+    inn.deliveries.forEach((delivery, i) => {
+      deliveries.push(delivery);
+      runs += delivery.runs;
+      overRuns += delivery.runs;
+      if (delivery.wicket) { wickets++; overWickets++; }
+      if (!delivery.extra) balls++;
+      const last = i === inn.deliveries!.length - 1;
+      if ((!delivery.extra && balls % 6 === 0) || last) {
+        out.push({ innings: inningsIndex, teamId: inn.teamId, over: Math.max(1, Math.ceil((balls + (delivery.extra ? 1 : 0)) / 6)), runs, wickets, balls, inOver: overRuns, wktsInOver: overWickets, last, deliveries });
+        deliveries = [];
+        overRuns = 0;
+        overWickets = 0;
+      }
+    });
+    return out;
+  }
   const balls = inn.balls;
   const overs = Math.max(1, Math.ceil(balls / 6));
   const rng = mulberry32(hashSeed(`${matchId}:overs:${inningsIndex}:${inn.teamId}`));

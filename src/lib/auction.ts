@@ -1,5 +1,5 @@
-import type { AuctionMode, AuctionSet, BotLevel, GameState, Player, PlayerPool, Team } from '../types';
-import { playerById, playersForPool } from './players';
+import type { AuctionMode, AuctionSet, BotLevel, GameState, Player, PlayerPool, Team, TournamentFormat } from '../types';
+import { legacyGoatedPlayers, playerById, playersForPool } from './players';
 import { hashSeed, mulberry32, randomSeed, shuffle } from './rng';
 import { cr, round2 } from './format';
 import {
@@ -7,13 +7,15 @@ import {
   MAX_OVERSEAS_SQUAD,
   MIN_BOWLING_OPTIONS,
   MIN_INDIAN_SQUAD,
-  MIN_INDIAN_XI,
   MIN_SQUAD,
   RESERVE,
   maxOverseasFor,
 } from './constants';
 import { canAddToSquad, isOverseas, squadNeed } from './squad';
 import { SET_ORDER, playerSet, type SetName } from './sets';
+import { duelLots } from './duel';
+import { draftLots } from './draft';
+import { newOpenClock, openClockExpired, resetOpenClock } from './auction-clock';
 
 export interface GameOptions {
   teams: Team[];
@@ -23,10 +25,15 @@ export interface GameOptions {
   showRatings: boolean;
   pool: PlayerPool;
   bidTimer: number;
+  tournamentFormat?: TournamentFormat;
+  duelSeconds?: 10 | 20 | 30;
   botLevel?: BotLevel;
 }
 
 export function createGame(opts: GameOptions): GameState {
+  if (opts.pool === 'goated' && (opts.teams.length < 2 || opts.teams.length > 5)) throw new Error('GOATED 60 supports 2–5 teams.');
+  if (opts.mode === 'draft' && (opts.teams.length !== 2 || opts.pool !== 'goated')) throw new Error('Draft requires 2 teams and GOATED IPL 60.');
+  if (opts.mode === 'duel' && (opts.teams.length < 2 || opts.teams.length > 3)) throw new Error('Duel supports 2–3 teams.');
   const seed = randomSeed();
   const rng = mulberry32(hashSeed(seed));
   const teams: Team[] = opts.teams.map((team, i) => ({
@@ -38,18 +45,24 @@ export function createGame(opts: GameOptions): GameState {
     color: team.color || '#2a6df4',
     bot: Boolean(team.bot),
   }));
-  const { lots, sets } = buildSets(playersForPool(opts.pool), rng);
+  const { lots, sets } = opts.mode === 'draft' ? draftLots(playersForPool(opts.pool), rng) : opts.mode === 'duel' ? duelLots(playersForPool(opts.pool), teams.length, rng) : buildSets(playersForPool(opts.pool), rng);
   const order = shuffle(teams.map((_, i) => i), rng);
   const state: GameState = {
     v: 1,
     phase: 'auction',
     teams,
     purse: opts.purse,
-    maxSquad: opts.maxSquad,
+    maxSquad: opts.pool === 'goated' || opts.mode === 'duel' || opts.mode === 'draft' ? MIN_SQUAD : opts.maxSquad,
     mode: opts.mode,
     showRatings: opts.showRatings,
     pool: opts.pool,
     bidTimer: opts.bidTimer || DEFAULT_BID_TIMER,
+    duelSeconds: opts.mode === 'duel' ? opts.duelSeconds ?? 30 : undefined,
+    duelDeadlineMs: opts.mode === 'duel' ? Date.now() + (opts.duelSeconds ?? 30) * 1000 : undefined,
+    tournamentFormat: opts.tournamentFormat ?? 'classic',
+    openClock: opts.mode === 'open' ? newOpenClock(opts.bidTimer || DEFAULT_BID_TIMER) : undefined,
+    bidParticipants: [],
+    openBidHistory: [],
     botLevel: opts.botLevel ?? 'hard',
     playedCount: 0,
     seed,
@@ -125,10 +138,16 @@ export function skipSet(s: GameState): GameState {
   n.lotIndex = set.to;
   n.bid = null;
   n.bidder = null;
+  n.bidParticipants = [];
+  n.openBidHistory = [];
   n.passed = [];
   n.sealedBids = {};
+  delete n.sealedEditing;
+  delete n.sealedRevealOrder;
+  delete n.sealedRevealCount;
   n.revealed = false;
   scanFromCurrent(n);
+  resetOpenClock(n);
   return n;
 }
 
@@ -219,6 +238,20 @@ function keeperLotsLeft(s: GameState): number {
  * another team still needs them to field a legal XI.
  */
 function distributionAllows(s: GameState, teamId: number, p: Player): boolean {
+  // In the exact 60-player pool, never allow a team to hoard scarce XI roles.
+  if (s.pool === 'goated') {
+    const stats = s.squads.map((ids) => ids.map(playerById));
+    const isBowl = (player: Player) => player.role === 'Bowler' || player.role === 'All-rounder';
+    if (p.role === 'Wicketkeeper' && stats[teamId].some((player) => player.role === 'Wicketkeeper')) {
+      const otherNeeds = stats.reduce((n, roster, i) => n + (i !== teamId && !roster.some((player) => player.role === 'Wicketkeeper') ? 1 : 0), 0);
+      if (keeperLotsLeft(s) - 1 < otherNeeds) return false;
+    }
+    if (isBowl(p) && stats[teamId].filter(isBowl).length >= MIN_BOWLING_OPTIONS) {
+      const otherNeeds = stats.reduce((n, roster, i) => n + (i === teamId ? 0 : Math.max(0, MIN_BOWLING_OPTIONS - roster.filter(isBowl).length)), 0);
+      const left = s.lots.slice(s.lotIndex).map(playerById).filter(isBowl).length;
+      if (left - 1 < otherNeeds) return false;
+    }
+  }
   if (isOverseas(p)) {
     if (p.role !== 'Wicketkeeper') return true;
     if (keeperCount(s, teamId) === 0) return true;
@@ -239,66 +272,133 @@ export function nextOpenBid(s: GameState, increment: number): number {
   return s.bid === null ? lot.basePrice : round2(s.bid + increment);
 }
 
+/** Explain why a team cannot place this bid, including squad-building constraints. */
+export function openBidBlockReason(s: GameState, teamId: number, increment: number): string | null {
+  if (s.roomPausedAt !== undefined) return 'Room reconnecting';
+  const lot = currentLot(s);
+  if (s.mode !== 'open' || s.phase !== 'auction' || !lot || !s.teams[teamId] || !s.squads[teamId]) return 'Bid unavailable';
+  if (openClockExpired(s)) return 'Bidding closed';
+  if (s.bidder === teamId) return 'Leading';
+  if (s.passed.includes(teamId)) return 'Passed this lot';
+  if (s.squads[teamId].length >= s.maxSquad) return 'Squad full';
+  if (!overseasAllows(s, teamId, lot)) return 'Overseas slots full';
+  if (!indianRoomAllows(s, teamId, lot)) return 'Keep room for Indian players';
+  if (!distributionAllows(s, teamId, lot)) return 'Players reserved for other squads';
+  if (!lotBudgetAllows(s, teamId)) return 'Players reserved for other squads';
+  if (maxBidFor(s, teamId) < nextOpenBid(s, increment)) return `Purse short · max ${cr(maxBidFor(s, teamId))}`;
+  return null;
+}
+
 export function canOpenBid(s: GameState, teamId: number, increment: number): boolean {
-  const lot = currentLot(s);
-  if (s.mode !== 'open') return false;
-  if (!lot) return false;
-  if (s.bidder === teamId) return false;
-  if (s.passed.includes(teamId)) return false;
-  if (s.squads[teamId].length >= s.maxSquad) return false;
-  if (!overseasAllows(s, teamId, lot)) return false;
-  if (!indianRoomAllows(s, teamId, lot)) return false;
-  if (!distributionAllows(s, teamId, lot)) return false;
-  if (!lotBudgetAllows(s, teamId)) return false;
-  return maxBidFor(s, teamId) >= nextOpenBid(s, increment);
+  return openBidBlockReason(s, teamId, increment) === null;
 }
 
+export function sealedBidBlockReason(s: GameState, teamId: number): string | null {
+  if (s.roomPausedAt !== undefined) return 'Room reconnecting';
+  const lot = currentLot(s);
+  if (!lot || !s.squads[teamId]) return 'Bid unavailable';
+  if (s.passed.includes(teamId)) return 'Passed this lot';
+  if (s.squads[teamId].length >= s.maxSquad) return 'Squad full';
+  if (!overseasAllows(s, teamId, lot)) return 'Overseas slots full';
+  if (!indianRoomAllows(s, teamId, lot)) return 'Keep room for Indian players';
+  if (!distributionAllows(s, teamId, lot) || !lotBudgetAllows(s, teamId)) return 'Players reserved for other squads';
+  if (maxBidFor(s, teamId) < lot.basePrice) return `Purse short · max ${cr(maxBidFor(s, teamId))}`;
+  return null;
+}
 export function canSealedBid(s: GameState, teamId: number): boolean {
-  const lot = currentLot(s);
-  if (!lot) return false;
-  if (s.passed.includes(teamId)) return false;
-  if (s.squads[teamId].length >= s.maxSquad) return false;
-  if (!overseasAllows(s, teamId, lot)) return false;
-  if (!indianRoomAllows(s, teamId, lot)) return false;
-  if (!distributionAllows(s, teamId, lot)) return false;
-  if (!lotBudgetAllows(s, teamId)) return false;
-  return maxBidFor(s, teamId) >= lot.basePrice;
+  return sealedBidBlockReason(s, teamId) === null;
 }
 
-export function placeBid(s: GameState, teamId: number, increment: number): GameState {
-  if (!canOpenBid(s, teamId, increment)) return s;
-  const amount = nextOpenBid(s, increment);
+/** Validate an exact total in crore, including opening bids and the squad reserve. */
+export function openBidAmountReason(s: GameState, teamId: number, raw: number): string | null {
+  if (!Number.isFinite(raw) || raw <= 0 || Math.abs(raw * 100 - Math.round(raw * 100)) > 1e-7) return 'Enter an amount with up to 2 decimal places';
+  const lot = currentLot(s);
+  if (!lot || s.mode !== 'open' || s.phase !== 'auction') return 'Bid unavailable';
+  const amount = round2(raw);
+  const minimum = s.bid === null ? lot.basePrice : round2(s.bid + 0.01);
+  if (amount < minimum) return `Minimum ${cr(minimum)}`;
+  const increment = s.bid === null ? 0.01 : round2(amount - s.bid);
+  const reason = openBidBlockReason(s, teamId, increment);
+  if (reason) return reason;
+  if (amount > maxBidFor(s, teamId)) return `Purse short · max ${cr(maxBidFor(s, teamId))}`;
+  return null;
+}
+
+export function placeOpenTotal(s: GameState, teamId: number, amount: number): GameState {
+  if (openBidAmountReason(s, teamId, amount)) return s;
   const n = cloneState(s);
-  n.bid = amount;
+  n.bid = round2(amount);
   n.bidder = teamId;
-  n.log.push(`${n.teams[teamId].name} bids ${cr(amount)}`);
+  n.bidParticipants = [...new Set([...(n.bidParticipants ?? []), teamId])];
+  n.openBidHistory = [...(n.openBidHistory ?? []), { teamId, amount: n.bid }].slice(-8);
+  resetOpenClock(n);
+  n.log.push(`${n.teams[teamId].name} bids ${cr(n.bid)}`);
   return n;
 }
 
+export function placeBid(s: GameState, teamId: number, increment: number): GameState {
+  if (!Number.isFinite(increment) || increment <= 0 || !canOpenBid(s, teamId, increment)) return s;
+  return placeOpenTotal(s, teamId, nextOpenBid(s, increment));
+}
+
+/** Explicitly bid the team's maximum, including on the opening bid. */
+export function placeMaxBid(s: GameState, teamId: number): GameState {
+  if (!s.squads[teamId]) return s;
+  return placeOpenTotal(s, teamId, maxBidFor(s, teamId));
+}
+
 export function passLot(s: GameState, teamId: number): GameState {
+  if (s.roomPausedAt !== undefined) return s;
+  if (s.phase !== 'auction' || !currentLot(s) || !s.teams[teamId] || !s.squads[teamId]) return s;
+  if (s.mode === 'sealed' && (s.revealed || s.sealedRevealOrder || s.sealedBids[teamId] !== undefined)) return s;
+  if (s.mode === 'open' && openClockExpired(s)) return s;
   if (s.bidder === teamId || s.passed.includes(teamId)) return s;
   if (s.squads[teamId].length >= s.maxSquad) return s;
   const n = cloneState(s);
   n.passed.push(teamId);
+  resetOpenClock(n);
   n.log.push(`${n.teams[teamId].name} passes`);
   return n;
 }
 
 export function submitSealed(s: GameState, teamId: number, raw: number): GameState {
   const lot = currentLot(s);
-  if (!lot || s.mode !== 'sealed') return s;
+  if (!lot || s.mode !== 'sealed' || s.revealed || s.sealedRevealOrder) return s;
   if (!canSealedBid(s, teamId)) return s;
+  if (!Number.isFinite(raw) || Math.abs(raw * 100 - Math.round(raw * 100)) > 1e-7) return s;
   const amount = round2(raw);
-  if (!Number.isFinite(amount) || amount < lot.basePrice || amount > maxBidFor(s, teamId)) return s;
+  if (amount < lot.basePrice || amount > maxBidFor(s, teamId)) return s;
   const n = cloneState(s);
   n.sealedBids[teamId] = amount;
-  n.log.push(`${n.teams[teamId].name} locked a sealed bid`);
+  n.sealedEditing = (n.sealedEditing ?? []).filter((id) => id !== teamId);
+  n.log.push(`${n.teams[teamId].name} ${s.sealedBids[teamId] === undefined ? 'locked' : 'updated'} a sealed bid`);
   return n;
 }
 
+/** Start/cancel a revision without discarding the last submitted amount. */
+export function editSealedBid(s: GameState, teamId: number, editing: boolean): GameState {
+  if (s.roomPausedAt !== undefined) return s;
+  if (s.mode !== 'sealed' || s.revealed || s.sealedRevealOrder || s.sealedBids[teamId] === undefined) return s;
+  const ids = s.sealedEditing ?? [];
+  if (ids.includes(teamId) === editing) return s;
+  return { ...s, sealedEditing: editing ? [...ids, teamId] : ids.filter((id) => id !== teamId) };
+}
+
+/** All eligible teams have either submitted or passed, with no edits in progress. */
 export function sealedReady(s: GameState): boolean {
-  const eligible = s.teams.map((_, i) => i).filter((i) => canSealedBid(s, i));
-  return eligible.length > 0 && eligible.every((i) => s.sealedBids[i] !== undefined);
+  return s.mode === 'sealed' && !(s.sealedEditing?.length) && s.teams.every((_, i) =>
+    s.passed.includes(i) || !canSealedBid(s, i) || s.sealedBids[i] !== undefined,
+  );
+}
+
+/** Begin revealing bids from lowest to highest; the tie-priority winner is last. */
+export function beginSealedReveal(s: GameState): GameState {
+  if (s.mode !== 'sealed' || s.revealed || s.sealedRevealOrder) return s;
+  const entries = Object.entries(s.sealedBids).map(([id, amount]) => [Number(id), amount] as [number, number]);
+  if (!entries.length) return revealSealed(s);
+  const priority = priorityOrder(s);
+  entries.sort((a, b) => a[1] - b[1] || priority.indexOf(b[0]) - priority.indexOf(a[0]));
+  return { ...s, sealedRevealOrder: entries.map(([id]) => id), sealedRevealCount: 0 };
 }
 
 export function revealSealed(s: GameState): GameState {
@@ -365,11 +465,17 @@ export function canBuy(s: GameState, teamId: number, player: Player): boolean {
 function advance(n: GameState) {
   n.bid = null;
   n.bidder = null;
+  n.bidParticipants = [];
+  n.openBidHistory = [];
   n.passed = [];
   n.sealedBids = {};
+  delete n.sealedEditing;
+  delete n.sealedRevealOrder;
+  delete n.sealedRevealCount;
   n.revealed = false;
   n.lotIndex += 1;
   scanFromCurrent(n);
+  resetOpenClock(n);
 }
 
 /** Move forward until a lot that some team can buy, then finish the auction. */
@@ -396,31 +502,39 @@ function scanFromCurrent(n: GameState) {
  */
 function finalizeSquads(n: GameState) {
   const inSquad = new Set(n.squads.flat());
-  const unsold = playersForPool(n.pool ?? 'mixed')
+  const unsold = (n.pool === 'goated' && n.lots.length && !n.lots[0].endsWith('-ipl') ? legacyGoatedPlayers() : playersForPool(n.pool ?? 'mixed'))
     .filter((p) => !inSquad.has(p.id))
     .sort((a, b) => a.basePrice - b.basePrice || b.t20 - a.t20);
 
   n.notices = [
-    'Auction complete. Every team below 11 players was auto-filled from the unsold pool at base price.',
+    'Auction complete. Short squads were auto-filled from the unsold pool at base price.',
     'A keeper and five bowling options were added where a squad was short of a legal XI.',
   ];
+
+  if (n.pool === 'goated') {
+    fillGoatedSquads(n, unsold);
+    n.log.push('Auction complete.');
+    n.phase = 'squads';
+    return;
+  }
 
   for (let t = 0; t < n.teams.length; t += 1) {
     let guard = 0;
     while (guard < 40) {
       guard += 1;
-      const need = squadNeed(n.squads[t]);
+      const indianShort = n.squads[t].map(playerById).filter((p) => !isOverseas(p)).length < MIN_INDIAN_SQUAD;
+      const need = squadNeed(n.squads[t]) ?? (indianShort ? 'indian' : null);
       if (!need) break;
       const wantKeeper = need === 'keeper';
       const wantBowl = need === 'bowling';
       const isRole = wantKeeper || wantBowl;
       const roleMatch = (p: Player) =>
         (!wantKeeper || p.role === 'Wicketkeeper') &&
-        (!wantBowl || p.role === 'Bowler' || p.role === 'All-rounder');
-      const squadNow = n.squads[t].map(playerById);
-      const indianShort = squadNow.filter((p) => !isOverseas(p)).length < MIN_INDIAN_XI;
+        (!wantBowl || p.role === 'Bowler' || p.role === 'All-rounder') &&
+        (need !== 'indian' || !isOverseas(p));
+      const mustBeIndian = need === 'indian' || indianShort;
       const sortPick = (a: Player, b: Player) => {
-        if (indianShort && isOverseas(a) !== isOverseas(b)) return isOverseas(a) ? 1 : -1;
+        if (mustBeIndian && isOverseas(a) !== isOverseas(b)) return isOverseas(a) ? 1 : -1;
         return a.basePrice - b.basePrice || a.t20 - b.t20;
       };
 
@@ -432,9 +546,10 @@ function finalizeSquads(n: GameState) {
         swap = true;
       }
       if (!target) break;
-      if (!isRole && n.squads[t].length >= n.maxSquad) break;
+      if (!isRole && need !== 'indian' && n.squads[t].length >= n.maxSquad) break;
+      if (need === 'indian' && n.squads[t].length >= n.maxSquad) swap = true;
       if (isRole && n.squads[t].length >= n.maxSquad) swap = true;
-      if (swap && !releaseFor(n, t, target, unsold)) break;
+      if (swap && !releaseFor(n, t, target, unsold, need === 'indian')) break;
 
       const price = round2(Math.min(target.basePrice, n.purses[t]));
       n.purses[t] = round2(n.purses[t] - price);
@@ -448,11 +563,99 @@ function finalizeSquads(n: GameState) {
   n.phase = 'squads';
 }
 
+/** Round-robin fill preserves the limited Indian, keeper and bowling supply for every team. */
+function fillGoatedSquads(n: GameState, unsold: Player[]) {
+  const isBowl = (p: Player) => p.role === 'Bowler' || p.role === 'All-rounder';
+  for (let round = 0; round < MIN_SQUAD * 3; round++) {
+    let added = false;
+    for (let t = 0; t < n.teams.length; t++) {
+      const roster = n.squads[t];
+      const current = roster.map(playerById);
+      const need = squadNeed(roster);
+      if (!need) continue;
+      const others = n.squads.filter((_, i) => i !== t).map((ids) => ids.map(playerById));
+      const needIndian = others.reduce((v, r) => v + Math.max(0, MIN_INDIAN_SQUAD - r.filter((p) => !isOverseas(p)).length), 0);
+      const needKeeper = others.reduce((v, r) => v + (r.some((p) => p.role === 'Wicketkeeper') ? 0 : 1), 0);
+      const needBowling = others.reduce((v, r) => v + Math.max(0, MIN_BOWLING_OPTIONS - r.filter(isBowl).length), 0);
+      const availableIndian = unsold.filter((p) => !isOverseas(p)).length;
+      const availableKeeper = unsold.filter((p) => p.role === 'Wicketkeeper').length;
+      const availableBowling = unsold.filter(isBowl).length;
+      const eligible = unsold.filter((p) => {
+        if (!canAddToSquad(roster, p, n.maxSquad)) return false;
+        if (need === 'keeper' && p.role !== 'Wicketkeeper') return false;
+        if (need === 'bowling' && !isBowl(p)) return false;
+        if (!isOverseas(p) && availableIndian - 1 < needIndian) return false;
+        if (p.role === 'Wicketkeeper' && availableKeeper - 1 < needKeeper) return false;
+        if (isBowl(p) && availableBowling - 1 < needBowling) return false;
+        return true;
+      });
+      const indianShort = current.filter((p) => !isOverseas(p)).length < MIN_INDIAN_SQUAD;
+      eligible.sort((a, b) => {
+        if (isOverseas(a) !== isOverseas(b)) return indianShort ? (isOverseas(a) ? 1 : -1) : (isOverseas(a) ? -1 : 1);
+        return a.basePrice - b.basePrice || b.t20 - a.t20;
+      });
+      const target = eligible[0];
+      if (!target) continue;
+      const price = round2(Math.min(target.basePrice, n.purses[t]));
+      n.purses[t] = round2(n.purses[t] - price);
+      roster.push(target.id);
+      unsold.splice(unsold.indexOf(target), 1);
+      n.history.push({ playerId: target.id, teamId: t, price, round: n.lots.length, auto: true });
+      n.notices.push(`${n.teams[t].name} auto-filled ${target.name} at ${cr(price)}`);
+      added = true;
+    }
+    if (!added && !repairGoatedRole(n)) break;
+  }
+}
+
+/** If purchases block a legal XI, exchange same-nationality spares and disclose it. */
+function repairGoatedRole(n: GameState): boolean {
+  const bowling = (p: Player) => p.role === 'Bowler' || p.role === 'All-rounder';
+  for (let receiver = 0; receiver < n.teams.length; receiver++) {
+    const receiverPlayers = n.squads[receiver].map(playerById);
+    const need = squadNeed(n.squads[receiver]);
+    if (need !== 'keeper' && need !== 'bowling') continue;
+    for (let donor = 0; donor < n.teams.length; donor++) {
+      if (donor === receiver) continue;
+      const donorPlayers = n.squads[donor].map(playerById);
+      const donorKeepers = donorPlayers.filter((p) => p.role === 'Wicketkeeper').length;
+      const donorBowlers = donorPlayers.filter(bowling).length;
+      const receiverKeepers = receiverPlayers.filter((p) => p.role === 'Wicketkeeper').length;
+      const receiverBowlers = receiverPlayers.filter(bowling).length;
+      for (const incoming of donorPlayers) {
+        if (need === 'keeper' && (incoming.role !== 'Wicketkeeper' || donorKeepers <= 1)) continue;
+        if (need === 'bowling' && (!bowling(incoming) || donorBowlers <= MIN_BOWLING_OPTIONS)) continue;
+        for (const outgoing of receiverPlayers) {
+          if (isOverseas(incoming) !== isOverseas(outgoing)) continue;
+          if (outgoing.role === 'Wicketkeeper' && receiverKeepers <= 1) continue;
+          if (bowling(outgoing) && receiverBowlers <= MIN_BOWLING_OPTIONS) continue;
+          if (need === 'keeper' && outgoing.role === 'Wicketkeeper') continue;
+          if (need === 'bowling' && bowling(outgoing)) continue;
+          const exchange = (team: number, removed: Player, added: Player) => {
+            const index = n.squads[team].indexOf(removed.id);
+            n.squads[team][index] = added.id;
+            const sale = n.history.findIndex((h) => h.teamId === team && h.playerId === removed.id);
+            if (sale >= 0) { n.purses[team] = round2(n.purses[team] + n.history[sale].price); n.history.splice(sale, 1); }
+            const price = round2(Math.min(added.basePrice, n.purses[team]));
+            n.purses[team] = round2(n.purses[team] - price);
+            n.history.push({ playerId: added.id, teamId: team, price, round: n.lots.length, auto: true });
+          };
+          exchange(receiver, outgoing, incoming);
+          exchange(donor, incoming, outgoing);
+          n.notices.push(`To complete legal XIs, ${n.teams[receiver].name} exchanged ${outgoing.name} for ${incoming.name} with ${n.teams[donor].name}.`);
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 /** Release the cheapest spare player so a required role player can join. */
-function releaseFor(n: GameState, teamId: number, target: Player, unsold: Player[]): boolean {
+function releaseFor(n: GameState, teamId: number, target: Player, unsold: Player[], replaceOverseas = false): boolean {
   const squad = n.squads[teamId].map(playerById);
   const overseasFull = isOverseas(target) && squad.filter(isOverseas).length >= maxOverseasFor(n.maxSquad);
-  const candidates = [...(overseasFull ? squad.filter(isOverseas) : squad)].sort((a, b) => a.t20 - b.t20);
+  const candidates = [...(overseasFull || replaceOverseas ? squad.filter(isOverseas) : squad)].sort((a, b) => a.t20 - b.t20);
   const keeperTotal = squad.filter((p) => p.role === 'Wicketkeeper').length;
   const bowlTotal = squad.filter((p) => p.role === 'Bowler' || p.role === 'All-rounder').length;
   const spare = candidates.find((p) => {

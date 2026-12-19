@@ -1,5 +1,15 @@
-import Peer, { type DataConnection } from 'peerjs';
-import type { GameState } from '../types';
+import { draftChoose } from './draft';
+import { duelBid } from './duel';
+import { applyFinalImpact, applyFinalOrder } from './final-prep';
+import { RelayPeer, type RelayLink } from './relay';
+import type { GameState, MatchPlayback } from '../types';
+import { editSealedBid, openBidAmountReason, passLot, placeOpenTotal, submitSealed } from './auction';
+import { guestClockSnapshot, openClockExpired } from './auction-clock';
+import { MAX_OVERSEAS_XI, MIN_BOWLING_OPTIONS } from './constants';
+import { squadStats, isOverseas } from './squad';
+import { playerById } from './players';
+import { pauseRoomForOutage, resumeRoomAfterOutage } from './room-pause';
+import { TEAM_PRESETS } from '../data/teams';
 
 const PREFIX = 'iplarena26-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -18,6 +28,8 @@ export interface LobbyTeam {
   name: string;
   color: string;
   player: string | null;
+  /** Canonical IPL franchise, when the host supports choosing outside its initial roster. */
+  preset?: number;
 }
 
 export interface Lobby {
@@ -42,6 +54,7 @@ export interface GuestRoom {
   code: string;
   send: (state: GameState) => void;
   pick: (team: number) => void;
+  pickFranchise: (preset: number) => void;
   leave: () => void;
 }
 
@@ -51,14 +64,72 @@ function makeCode(): string {
   return code;
 }
 
-/** Guests must not see other teams' hidden sealed bids. */
-function forGuests(s: GameState): GameState {
+/** Guests see only their own bid and bids already opened by the host. */
+export function forGuests(s: GameState, seat?: number): GameState {
+  if (s.mode === 'duel' && !s.duelResults) {
+    const bids: NonNullable<GameState['duelBids']> = {};
+    Object.keys(s.duelBids ?? {}).forEach(k => { const id = Number(k); bids[id] = id === seat ? s.duelBids![id] : null; });
+    return { ...s, duelBids: bids };
+  }
   if (s.mode !== 'sealed' || s.revealed) return s;
+  const opened = s.sealedRevealOrder?.slice(0, s.sealedRevealCount ?? 0) ?? [];
   const hidden: Record<number, number> = {};
   Object.keys(s.sealedBids).forEach((k) => {
-    hidden[Number(k)] = -1;
+    const id = Number(k);
+    hidden[id] = id === seat || opened.includes(id) ? s.sealedBids[id] : -1;
   });
-  return { ...s, sealedBids: hidden };
+  return { ...s, sealedBids: hidden, sealedRevealOrder: s.sealedRevealOrder ? opened : undefined };
+}
+
+/** Apply only a valid open-auction bid or pass for the connected seat. */
+export function applyOpenGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  if (base.mode !== 'open' || base.phase !== 'auction' || openClockExpired(base)) return base;
+  if (!base.passed.includes(seat) && Array.isArray(incoming.passed) && incoming.passed.includes(seat)) return passLot(base, seat);
+  const amount = incoming.bid;
+  if (incoming.bidder !== seat || typeof amount !== 'number' || !Number.isFinite(amount)) return base;
+  return placeOpenTotal(base, seat, amount);
+}
+
+/** Apply only the connected seat's valid sealed action to the host's state. */
+export function applySealedGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  if (base.mode !== 'sealed' || base.phase !== 'auction' || base.revealed || base.sealedRevealOrder) return base;
+  const mine = incoming.sealedBids?.[seat];
+  if (typeof mine === 'number' && mine > 0 && mine !== base.sealedBids[seat]) return submitSealed(base, seat, mine);
+  const editing = Array.isArray(incoming.sealedEditing) && incoming.sealedEditing.includes(seat);
+  if (editing !== Boolean(base.sealedEditing?.includes(seat))) return editSealedBid(base, seat, editing);
+  if (!base.passed.includes(seat) && Array.isArray(incoming.passed) && incoming.passed.includes(seat) && base.sealedBids[seat] === undefined) return passLot(base, seat);
+  return base;
+}
+
+/** Validate the same XI and impact rules shown in the squad picker. */
+export function applyLineupGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  if (base.roomPausedAt !== undefined || base.phase !== 'squads' || !base.squads[seat]) return base;
+  const selection = incoming.lineups?.[seat];
+  const roster = base.squads[seat];
+  if (!selection || !Array.isArray(selection.xi) || selection.xi.length !== 11 || new Set(selection.xi).size !== 11 ||
+      selection.xi.some(id => typeof id !== 'string' || !roster.includes(id)) || typeof selection.impact !== 'string' ||
+      !roster.includes(selection.impact) || selection.xi.includes(selection.impact)) return base;
+  const stats = squadStats(selection.xi);
+  if (!stats.keepers || stats.bowling < MIN_BOWLING_OPTIONS || stats.overseas > MAX_OVERSEAS_XI ||
+      (stats.overseas >= MAX_OVERSEAS_XI && isOverseas(playerById(selection.impact)))) return base;
+  const existing = base.lineups[seat];
+  if (existing?.impact === selection.impact && existing.xi.every((id, i) => id === selection.xi[i])) return base;
+  return { ...base, lineups: base.lineups.map((lineup, i) => i === seat ? { xi: [...selection.xi], impact: selection.impact } : lineup) };
+}
+
+/** Only the connected seat may make its own current-turn draft choice. */
+export function applyDraftGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  const action = incoming.draftChoice;
+  if (base.mode !== 'draft' || !action || action.teamId !== seat || action.lotIndex !== base.lotIndex || incoming.lotIndex !== base.lotIndex || typeof action.playerId !== 'string') return base;
+  return draftChoose(base, seat, action.playerId);
+}
+
+/** Only accept this connected seat's current-round Duel bid. */
+export function applyDuelGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  if (base.mode !== 'duel' || base.phase !== 'auction' || base.duelResults || incoming.lotIndex !== base.lotIndex) return base;
+  const bid = incoming.duelBids?.[seat];
+  if (!bid || typeof bid.playerId !== 'string' || typeof bid.amount !== 'number') return base;
+  return duelBid(base, seat, bid.playerId, bid.amount);
 }
 
 function errText(err: unknown): string {
@@ -73,21 +144,31 @@ function cleanName(raw: unknown): string {
   return String(raw ?? '').trim().slice(0, 18);
 }
 
+/** Playback-only changes must not resend the entire season and ball-by-ball history. */
+export function playbackOnly(previous: GameState | null, next: GameState): boolean {
+  if (!previous || previous.phase !== 'season' || next.phase !== 'season' || !next.matchPlayback) return false;
+  const keys = new Set([...Object.keys(previous), ...Object.keys(next)]);
+  return [...keys].every(key => key === 'matchPlayback' || previous[key as keyof GameState] === next[key as keyof GameState]);
+}
+
 /**
  * The host owns the true game state and sends it to every guest.
  * The host picks only their own team. Every player picks their own team in the
  * lobby, and the host cannot hand out a team on someone else's behalf.
  */
 export function createHost(
-  teams: { name: string; color: string }[],
+  teams: { name: string; color: string; preset?: number }[],
   handlers: {
     hostTeam: number;
     hostName: string;
     onLobby: (l: Lobby) => void;
     onState: (s: GameState) => void;
     onError: (msg: string) => void;
+    onStatus?: (status: 'connected' | 'reconnecting') => void;
+    onFranchiseChange?: (seat: number, preset: number) => void;
   },
   session?: { code?: string; state?: GameState | null; seats?: { team: number; name: string }[] },
+  makePeer: (id?: string) => RelayPeer = (id) => new RelayPeer(id!, true),
 ): Promise<HostRoom> {
   return new Promise((resolve, reject) => {
     let attempt = 0;
@@ -96,8 +177,16 @@ export function createHost(
     const attemptCreate = () => {
       // A host reload keeps the room code. If the old peer still holds it, wait and retry.
       const code = wanted && attempt <= 4 ? wanted : makeCode();
-      const peer = new Peer(PREFIX + code, { debug: 0 });
-      const conns = new Map<string, DataConnection>();
+      const peer = makePeer(PREFIX + code);
+      let opened = false;
+      const hostTimer = setTimeout(() => {
+        if (opened) return;
+        peer.destroy();
+        const message = 'Could not open the room server. Check your connection and try again.';
+        handlers.onError(message);
+        reject(new Error(message));
+      }, 20000);
+      const conns = new Map<string, RelayLink>();
       const names = new Map<string, string>();
       const claims = new Map<string, { team: number; name: string }>();
       // Teams that guests picked before a reload, so they can take them back.
@@ -120,6 +209,7 @@ export function createHost(
             name: t.name,
             color: t.color,
             player: taken.get(i) ?? null,
+            preset: t.preset,
           })),
           me: claims.get(peerId)?.team ?? null,
           pending: [...conns.keys()].filter((id) => !claims.has(id)).length,
@@ -134,17 +224,21 @@ export function createHost(
         });
       };
 
-      const sendState = (conn: DataConnection) => {
-        if (!current || !conn.open) return;
-        conn.send(JSON.stringify({ t: 'state', v: version, state: forGuests(current) }));
+      const sendState = (conn: RelayLink) => {
+        if (!current || !conn.open || !claims.has(conn.peer)) return;
+        conn.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(current, claims.get(conn.peer)?.team) }));
       };
 
       const broadcast = (s: GameState) => {
+        if (current === s) return;
+        const onlyPlayback = playbackOnly(current, s);
         current = s;
         version++;
-        const payload = JSON.stringify({ t: 'state', v: version, state: forGuests(s) });
         conns.forEach((c) => {
-          if (c.open) c.send(payload);
+          if (!c.open || !claims.has(c.peer)) return;
+          c.send(onlyPlayback
+            ? JSON.stringify({ t: 'playback', v: version, playback: s.matchPlayback })
+            : JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(s, claims.get(c.peer)?.team) }));
         });
       };
 
@@ -155,6 +249,8 @@ export function createHost(
       };
 
       peer.on('open', () => {
+        opened = true;
+        clearTimeout(hostTimer);
         resolve({
           role: 'host',
           code,
@@ -169,30 +265,29 @@ export function createHost(
 
       peer.on('connection', (conn) => {
         conn.on('open', () => {
-          if (freeTeam() < 0) {
-            conn.send(JSON.stringify({ t: 'full' }));
-            setTimeout(() => conn.close(), 300);
-            return;
-          }
           conns.set(conn.peer, conn);
           conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
           sendState(conn);
           pushLobby();
         });
 
-        conn.on('data', (raw) => {
+        conn.on('data', (raw: unknown) => {
           let msg: {
             t?: string;
             v?: number;
             name?: string;
             team?: number;
+            preset?: number;
             state?: GameState;
+            actionId?: number;
           };
           try {
             msg = typeof raw === 'string' ? JSON.parse(raw) : (raw as typeof msg);
           } catch {
             return;
           }
+
+          if (msg?.t === 'resync') { sendState(conn); return; }
 
           if (msg?.t === 'hello') {
             names.set(conn.peer, cleanName(msg.name) || 'Player');
@@ -205,6 +300,38 @@ export function createHost(
               }
             }
             conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
+            if (current && !claims.has(conn.peer)) {
+              conn.send(JSON.stringify({ t: 'deny', reason: 'The auction has already started. Ask the host to start a new room and wait until you pick a team.', lobby: lobbyFor(conn.peer) }));
+            } else if (!current && freeTeam() < 0 && !claims.has(conn.peer)) {
+              conn.send(JSON.stringify({ t: 'deny', reason: 'Every team is taken. Ask the host to make room for you.', lobby: lobbyFor(conn.peer) }));
+            }
+            sendState(conn); // resend private seat data after reclaiming a seat
+            pushLobby();
+            return;
+          }
+
+          if (msg?.t === 'pick-franchise') {
+            const requested = Number(msg.preset);
+            const deny = (reason: string) => conn.send(JSON.stringify({ t: 'deny', reason, lobby: lobbyFor(conn.peer) }));
+            if (current) { deny('The auction has started. Rejoin using the name you used in the lobby.'); return; }
+            if (!Number.isInteger(requested) || requested < 0 || requested >= TEAM_PRESETS.length) { deny('That franchise cannot be selected in this room.'); return; }
+            const own = claims.get(conn.peer)?.team;
+            const existing = teams.findIndex((team) => team.preset === requested);
+            const taken = takenTeams();
+            if (existing < 0 && !handlers.onFranchiseChange) { deny('This room only supports the teams selected by the host.'); return; }
+            if (existing >= 0 && taken.has(existing) && existing !== own) { deny('Another player already picked that team. Choose a free one.'); return; }
+            const seat = existing >= 0 ? existing : own ?? freeTeam();
+            if (seat < 0 || seat === handlers.hostTeam || (taken.has(seat) && seat !== own)) { deny('Every team is taken. Ask the host to make room.'); return; }
+            if (existing < 0) {
+              const franchise = TEAM_PRESETS[requested];
+              if (teams.some((team, id) => id !== seat && team.name.trim().toLowerCase() === franchise.name.toLowerCase())) { deny('Another team already uses that name. Ask the host to rename it.'); return; }
+              teams[seat] = { name: franchise.name, color: franchise.color, preset: requested };
+              handlers.onFranchiseChange!(seat, requested);
+            }
+            const who = names.get(conn.peer) ?? 'Player';
+            claims.set(conn.peer, { team: seat, name: who });
+            lastSeat.set(who, seat);
+            conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
             pushLobby();
             return;
           }
@@ -214,6 +341,10 @@ export function createHost(
             const deny = (reason: string) => {
               conn.send(JSON.stringify({ t: 'deny', reason, lobby: lobbyFor(conn.peer) }));
             };
+            if (current) {
+              deny('The auction has started. Rejoin using the name you used in the lobby.');
+              return;
+            }
             if (!Number.isInteger(team) || team < 0 || team >= teams.length) {
               deny('That team is not in this room.');
               return;
@@ -237,70 +368,107 @@ export function createHost(
 
           if (msg?.t !== 'sync' || !msg.state || !current) return;
           const seat = claims.get(conn.peer)?.team;
-          if (seat === undefined) return;
+          const acknowledge = (ok: boolean, reason?: string) => {
+            if (typeof msg.actionId === 'number' && conn.open) conn.send(JSON.stringify({ t: 'ack', actionId: msg.actionId, ok, reason, v: version }));
+          };
+          if (seat === undefined) { acknowledge(false, 'Pick a team before bidding.'); return; }
+          if (current.roomPausedAt !== undefined) { sendState(conn); acknowledge(false, 'Host is reconnecting. Wait for the room to resume.'); return; }
           const incoming = msg.state;
-          if (msg.v !== version) {
-            conn.send(JSON.stringify({ t: 'state', v: version, state: forGuests(current) }));
+          if (msg.v !== version && !(typeof msg.v === 'number' && msg.v < version && incoming.phase === current.phase && incoming.lotIndex === current.lotIndex && (current.phase === 'auction' || current.phase === 'squads' || (current.phase === 'season' && current.season?.finalPrep && incoming.season?.finalPrep?.fixtureId === current.season.finalPrep.fixtureId)))) {
+            sendState(conn);
+            acknowledge(false, 'Room changed before your action arrived. Check the latest player and try again.');
             return;
           }
-          if (incoming.phase !== current.phase || incoming.teams.length !== current.teams.length) return;
-          if (incoming.lotIndex !== current.lotIndex) return;
-          if (incoming.bidder !== seat && incoming.bidder !== current.bidder) return;
-
-          // Take only what a seat may change, so the host stays the authority.
-          const base = current;
-          const sealedBids: Record<number, number> = { ...base.sealedBids };
-          if (base.mode === 'sealed' && !base.revealed) {
-            const mine = incoming.sealedBids[seat];
-            if (typeof mine === 'number' && mine > 0) sealedBids[seat] = mine;
-            Object.keys(incoming.sealedBids).forEach((k) => {
-              const id = Number(k);
-              if (id !== seat && sealedBids[id] === undefined) sealedBids[id] = incoming.sealedBids[id];
-            });
+          if (incoming.phase !== current.phase || incoming.teams.length !== current.teams.length || incoming.lotIndex !== current.lotIndex) {
+            sendState(conn); acknowledge(false, 'The round changed. Check the latest player and try again.'); return;
           }
-          const lineups = base.lineups.map((l, i) => {
-            if (i !== seat) return l;
-            const next = incoming.lineups?.[seat];
-            if (!next) return l;
-            const squad = base.squads[seat] ?? [];
-            const ok =
-              next.xi.length === 11 &&
-              next.xi.every((id) => squad.includes(id)) &&
-              (next.impact === null || squad.includes(next.impact)) &&
-              !next.xi.includes(next.impact ?? '');
-            return ok ? next : l;
-          });
 
-          const merged: GameState = {
-            ...base,
-            bid: incoming.bid,
-            bidder: incoming.bidder,
-            passed: incoming.passed,
-            sealedBids,
-            lineups,
-            log: incoming.log.slice(-60),
-          };
-          current = merged;
-          version++;
-          handlers.onState(merged);
-          handlers.onLobby(lobbyFor(''));
-          const payload = JSON.stringify({ t: 'state', v: version, state: forGuests(merged) });
-          conns.forEach((c) => {
-            if (c.open) c.send(payload);
-          });
+          // Auction actions are validated against the authoritative state for this seat.
+          const base = current;
+          if (base.phase === 'auction') {
+            const next = base.mode === 'draft' ? applyDraftGuestAction(base, seat, incoming) : base.mode === 'duel' ? applyDuelGuestAction(base, seat, incoming) : base.mode === 'sealed' ? applySealedGuestAction(base, seat, incoming) : applyOpenGuestAction(base, seat, incoming);
+            if (next === base) {
+              sendState(conn);
+              const reason = base.mode === 'open' && incoming.bidder === seat && typeof incoming.bid === 'number'
+                ? openBidAmountReason(base, seat, incoming.bid) : null;
+              acknowledge(false, reason || 'Bid not accepted. Check the current round and try again.');
+              return;
+            }
+            current = next;
+            version++;
+            handlers.onState(next);
+            acknowledge(true);
+            conns.forEach((c) => {
+              if (c.open && claims.has(c.peer)) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(next, claims.get(c.peer)?.team) }));
+            });
+            return;
+          }
+          if (base.phase === 'season') {
+            const proposed = Array.isArray(incoming.season?.teams) ? incoming.season.teams.find((team) => team.id === seat)?.xi : undefined;
+            const proposedImpact = incoming.season?.teams.find((team) => team.id === seat)?.impact;
+            const ordered = applyFinalOrder(base, seat, proposed);
+            const next = applyFinalImpact(ordered, seat, proposedImpact);
+            if (next === base) { sendState(conn); acknowledge(false, 'Final lineup change not accepted. Check the countdown and try again.'); return; }
+            current = next;
+            version++;
+            handlers.onState(next);
+            acknowledge(true);
+            conns.forEach((c) => {
+              if (c.open && claims.has(c.peer)) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(next, claims.get(c.peer)?.team) }));
+            });
+            return;
+          }
+          if (base.phase === 'squads') {
+            const next = applyLineupGuestAction(base, seat, incoming);
+            if (next === base) { sendState(conn); acknowledge(false, 'Lineup not accepted. Check XI and impact rules, then try again.'); return; }
+            current = next;
+            version++;
+            handlers.onState(next);
+            acknowledge(true);
+            conns.forEach((c) => {
+              if (c.open && claims.has(c.peer)) c.send(JSON.stringify({ t: 'state', v: version, hostNow: Date.now(), state: forGuests(next, claims.get(c.peer)?.team) }));
+            });
+            return;
+          }
+          sendState(conn);
+          acknowledge(false, 'This action is not available in the current phase.');
         });
 
         const drop = () => {
+          const old = claims.get(conn.peer);
           conns.delete(conn.peer);
           names.delete(conn.peer);
           claims.delete(conn.peer);
+          // A reconnect may arrive before the old tab's network presence expires.
+          // Give the waiting connection its previous seat when the stale one drops.
+          if (old && !takenTeams().has(old.team)) {
+            const waiting = [...names.entries()].find(([id, name]) => name === old.name && !claims.has(id) && conns.get(id)?.open);
+            if (waiting) {
+              const [id] = waiting;
+              claims.set(id, old);
+              const replacement = conns.get(id);
+              if (replacement) sendState(replacement);
+            }
+          }
           pushLobby();
         };
         conn.on('close', drop);
         conn.on('error', drop);
       });
 
+      peer.on('status', (status: 'connected' | 'reconnecting') => {
+        handlers.onStatus?.(status);
+        if (!current) return;
+        const next = status === 'reconnecting' ? pauseRoomForOutage(current) : resumeRoomAfterOutage(current);
+        if (next === current) return;
+        // Update the authoritative room immediately, before React can render or
+        // an incoming action can race the reconnect callback.
+        broadcast(next);
+        handlers.onState(next);
+      });
+
       peer.on('error', (err) => {
+        clearTimeout(hostTimer);
         const type = String((err as { type?: string })?.type ?? err);
         if (type.includes('unavailable-id') && attempt < 5) {
           attempt++;
@@ -309,6 +477,7 @@ export function createHost(
           setTimeout(attemptCreate, wanted && attempt <= 4 ? 1400 : 500);
           return;
         }
+        if (!opened) peer.destroy();
         handlers.onError(errText(err));
         reject(new Error(errText(err)));
       });
@@ -328,45 +497,104 @@ export function joinRoom(
     onError: (msg: string) => void;
     onDeny: (msg: string, l?: Lobby) => void;
     onClose: () => void;
+    onStatus?: (status: 'connected' | 'reconnecting') => void;
+    onActionStatus?: (status: 'sending' | 'confirmed' | 'rejected', message: string) => void;
   },
+  makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), false),
 ): GuestRoom {
-  const peer = new Peer({ debug: 0 });
-  let conn: DataConnection | null = null;
+  const peer = makePeer();
+  let conn: RelayLink | null = null;
   let version = 0;
+  let lastState: GameState | null = null;
+  let resyncPending = false;
+  let transportReady = true;
+  let stopped = false;
+  let joined = false;
+  let joinTimer: ReturnType<typeof setTimeout> | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let actionTimer: ReturnType<typeof setTimeout> | null = null;
+  let actionId = 0;
+  let acceptedVersion: number | null = null;
   const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
 
   const room: GuestRoom = {
     role: 'guest',
     code: clean,
     send: (s) => {
-      if (conn?.open) conn.send(JSON.stringify({ t: 'sync', v: version, state: s }));
+      if (!transportReady || !conn?.open) {
+        if (s.phase === 'auction' || s.phase === 'squads' || s.phase === 'season') handlers.onActionStatus?.('rejected', 'Not connected to the host. Reconnect before sending your action.');
+        return;
+      }
+      if (s.phase !== 'auction' && s.phase !== 'squads' && s.phase !== 'season') { conn.send(JSON.stringify({ t: 'sync', v: version, state: s })); return; }
+      if (actionTimer) { handlers.onActionStatus?.('sending', 'Waiting for the host to confirm your previous action…'); return; }
+      const id = ++actionId;
+      acceptedVersion = null;
+      handlers.onActionStatus?.('sending', 'Sending to host…');
+      actionTimer = setTimeout(() => {
+        actionTimer = null;
+        const message = acceptedVersion !== null ? 'Host accepted, but the latest room state did not arrive. Reconnect and check before retrying.' : s.phase === 'auction' ? 'Confirmation not received. Check your current bid before retrying.' : 'Confirmation not received. Check your current lineup before retrying.';
+        acceptedVersion = null;
+        handlers.onActionStatus?.('rejected', message);
+      }, 8000);
+      try { conn.send(JSON.stringify({ t: 'sync', v: version, state: s, actionId: id })); }
+      catch { if (actionTimer) clearTimeout(actionTimer); actionTimer = null; handlers.onActionStatus?.('rejected', 'Could not send. Check your connection and try again.'); }
     },
     pick: (team) => {
       if (conn?.open) conn.send(JSON.stringify({ t: 'pick', team }));
     },
+    pickFranchise: (preset) => {
+      if (conn?.open) conn.send(JSON.stringify({ t: 'pick-franchise', preset }));
+    },
     leave: () => {
-      stopped = true;
-      conn?.close();
-      peer.destroy();
+      stop();
     },
   };
 
   let tries = 0;
-  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    if (joinTimer) clearTimeout(joinTimer);
+    if (retryTimer) clearTimeout(retryTimer);
+    if (actionTimer) clearTimeout(actionTimer);
+    conn?.close();
+    peer.destroy();
+  };
+  const fail = (message: string) => {
+    if (stopped) return;
+    stop();
+    handlers.onError(message);
+  };
+  // PeerJS can stay silent forever if signaling, ICE or the first lobby message stalls.
+  joinTimer = setTimeout(() => fail('Connection timed out. Keep the host room open, check the code, then try again. If it still fails, try another network.'), 20000);
 
   const connect = () => {
     if (stopped) return;
-    const link = peer.connect(PREFIX + clean, { reliable: true });
+    const link = peer.connect(PREFIX + clean);
     conn = link;
     link.on('open', () => {
       tries = 0;
+      // A reloaded host starts a new version sequence; never compare it to the old link.
+      version = 0; lastState = null; resyncPending = false;
+      if (transportReady) handlers.onStatus?.('connected');
       link.send(JSON.stringify({ t: 'hello', name: cleanName(name) || 'Player' }));
     });
     link.on('data', (raw) => {
-      let msg: { t?: string; v?: number; lobby?: Lobby; state?: GameState; reason?: string };
+      let msg: { t?: string; v?: number; hostNow?: number; lobby?: Lobby; state?: GameState; playback?: MatchPlayback; reason?: string; actionId?: number; ok?: boolean };
       try {
         msg = typeof raw === 'string' ? JSON.parse(raw) : (raw as typeof msg);
       } catch {
+        return;
+      }
+      if (msg.t === 'ack' && msg.actionId === actionId && actionTimer) {
+        if (msg.ok && typeof msg.v === 'number' && msg.v > version) {
+          acceptedVersion = msg.v;
+          handlers.onActionStatus?.('sending', 'Host accepted · syncing the latest room…');
+          if (!resyncPending) { resyncPending = true; link.send(JSON.stringify({ t: 'resync' })); }
+          return;
+        }
+        clearTimeout(actionTimer); actionTimer = null; acceptedVersion = null;
+        handlers.onActionStatus?.(msg.ok ? 'confirmed' : 'rejected', msg.ok ? 'Host confirmed.' : msg.reason || 'Action not accepted. Try again.');
         return;
       }
       if (msg.t === 'full') {
@@ -378,28 +606,69 @@ export function joinRoom(
         return;
       }
       if (msg.t === 'lobby' && msg.lobby) {
+        joined = true;
+        if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
         handlers.onLobby(msg.lobby);
       }
       if (msg.t === 'state' && msg.state) {
+        if (typeof msg.v === 'number' && msg.v < version) return;
         version = msg.v ?? 0;
-        handlers.onState(msg.state);
+        resyncPending = false;
+        lastState = typeof msg.hostNow === 'number' ? guestClockSnapshot(msg.state, msg.hostNow) : msg.state;
+        handlers.onState(lastState);
+        if (actionTimer && acceptedVersion !== null && version >= acceptedVersion) {
+          clearTimeout(actionTimer); actionTimer = null; acceptedVersion = null;
+          handlers.onActionStatus?.('confirmed', 'Host confirmed.');
+        }
+      }
+      if (msg.t === 'playback' && msg.playback && lastState && lastState.phase === 'season' && typeof msg.v === 'number' && msg.v > version) {
+        if (msg.v !== version + 1 || resyncPending) {
+          if (!resyncPending) { resyncPending = true; link.send(JSON.stringify({ t: 'resync' })); }
+          return;
+        }
+        version = msg.v;
+        lastState = { ...lastState, matchPlayback: msg.playback };
+        handlers.onState(lastState);
       }
     });
     // A short drop should not end the game. The host keeps our seat by now.
     link.on('close', () => {
       if (stopped) return;
       tries += 1;
+      if (actionTimer) { clearTimeout(actionTimer); actionTimer = null; const message = acceptedVersion !== null ? 'Host accepted, but the room disconnected before syncing. Reconnect and check your action.' : 'Disconnected before confirmation. Reconnect and try again.'; acceptedVersion = null; handlers.onActionStatus?.('rejected', message); }
+      handlers.onStatus?.('reconnecting');
       if (tries <= 6) {
-        setTimeout(connect, 1600);
+        retryTimer = setTimeout(connect, 1600);
         return;
       }
-      handlers.onClose();
+      if (joined) { stop(); handlers.onClose(); }
+      else fail('Could not connect to the host. Keep their room open and try again.');
+    });
+    link.on('error', () => {
+      if (!stopped && !joined) fail('Could not connect to the host. Keep their room open and try again, or switch networks.');
     });
   };
 
   peer.on('open', connect);
+  peer.on('status', (status: 'connected' | 'reconnecting') => {
+    if (stopped) return;
+    transportReady = status === 'connected';
+    if (!transportReady) {
+      handlers.onStatus?.('reconnecting');
+      // A formerly open encrypted link cannot safely be assumed current after a
+      // channel outage. Re-handshake and reclaim the same seat on recovery.
+      conn?.close();
+    } else if (conn?.open) {
+      handlers.onStatus?.('connected');
+      conn.send(JSON.stringify({ t: 'resync' }));
+    }
+  });
 
-  peer.on('error', (err) => handlers.onError(errText(err)));
+  peer.on('error', (err) => {
+    if (stopped) return;
+    if (!joined) fail(errText(err));
+    else handlers.onError(errText(err));
+  });
 
   return room;
 }

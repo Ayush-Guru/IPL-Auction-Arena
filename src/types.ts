@@ -1,8 +1,10 @@
 export type Role = 'Batter' | 'Bowler' | 'All-rounder' | 'Wicketkeeper';
-export type AuctionMode = 'open' | 'sealed';
-export type PlayerPool = 'mixed' | 'current' | 'legends';
+export type AuctionMode = 'open' | 'sealed' | 'duel' | 'draft';
+export type PlayerPool = 'mixed' | 'current' | 'legends' | 'goated';
 export type Phase = 'setup' | 'auction' | 'squads' | 'season' | 'results';
 export type BotLevel = 'easy' | 'normal' | 'hard';
+export type MatchView = 'cinema' | 'watch' | 'fast';
+export interface MatchPlayback { matchId: string; step: number; view: MatchView; auto: boolean; }
 
 export interface AuctionSet {
   name: string;
@@ -36,6 +38,7 @@ export interface PlayerBase {
   batting: number;
   bowling: number;
   fielding: number;
+  /** Overall game rating in runtime players (raw source uses this field for T20). */
   t20: number;
   odi: number;
   test: number;
@@ -70,6 +73,15 @@ export interface BowlingRow {
   maidens: number;
 }
 
+/** One simulated delivery; wides do not count as legal balls. */
+export interface Delivery {
+  batterId: string;
+  bowlerId: string;
+  runs: number;
+  extra: 'wide' | null;
+  wicket: boolean;
+}
+
 export interface Innings {
   teamId: number;
   runs: number;
@@ -77,9 +89,13 @@ export interface Innings {
   balls: number;
   batting: BattingRow[];
   bowling: BowlingRow[];
+  /** Optional for matches saved before delivery tracking was added. */
+  deliveries?: Delivery[];
+  extras?: number;
 }
 
-export type Stage = 'league' | 'final';
+export type Stage = 'league' | 'playoff' | 'final';
+export type TournamentFormat = 'classic' | 'quick' | 'playoffs';
 
 /** One team's XI and ground for the season. */
 export interface SeasonTeam {
@@ -101,6 +117,8 @@ export interface Fixture {
   away: number;
 }
 
+export interface ImpactSubstitution { teamId: number; playerIn: string; playerOut: string; }
+
 export interface Match {
   id: string;
   stage: Stage;
@@ -115,6 +133,8 @@ export interface Match {
   winner: number | null;
   tie: boolean;
   potm: string;
+  /** Substitutions made at the innings break (absent in older saves). */
+  impactSubs?: ImpactSubstitution[];
   /** True when a person played this match ball by ball. */
   live?: boolean;
 }
@@ -157,6 +177,9 @@ export interface Awards {
 
 export interface Season {
   seed: string;
+  format?: TournamentFormat | 'final-only';
+  /** Host-authoritative pre-final preparation deadline, persisted across reloads. */
+  finalPrep?: { fixtureId: string; deadlineMs: number };
   teams: SeasonTeam[];
   /** Every scheduled match. The final appears after the league ends. */
   fixtures: Fixture[];
@@ -181,6 +204,15 @@ export interface GameState {
   showRatings: boolean;
   pool: PlayerPool;
   bidTimer: number;
+  tournamentFormat?: TournamentFormat;
+  /** Host transport outage: clocks and authoritative actions are temporarily frozen. */
+  roomPausedAt?: number;
+  /** Authoritative open-bid deadline; null deadline means the host paused it. */
+  openClock?: { deadlineMs: number | null; remainingMs: number };
+  /** Teams that have placed a bid on the current open lot. */
+  bidParticipants?: number[];
+  /** Most recent authoritative bids for the current open lot. */
+  openBidHistory?: { teamId: number; amount: number }[];
   botLevel: BotLevel;
   playedCount: number;
   seed: string;
@@ -197,10 +229,25 @@ export interface GameState {
   bidder: number | null;
   passed: number[];
   sealedBids: Record<number, number>;
+  sealedClock?: { lotIndex: number; deadlineMs: number };
+  /** Duel bids are host-authoritative and masked for other seats until reveal. */
+  duelBids?: Record<number, { playerId: string; amount: number; auto?: boolean } | null>;
+  duelResults?: { teamId: number; playerId: string; selectedId: string; amount: number; fallback: boolean; auto?: boolean }[];
+  draftChoice?: { teamId: number; playerId: string; lotIndex: number };
+  duelSeconds?: 10 | 20 | 30;
+  duelDeadlineMs?: number;
+  duelNextMs?: number;
+  /** Teams currently revising a submitted bid. Their last submitted bid remains valid. */
+  sealedEditing?: number[];
+  /** Host-controlled reveal order; guests receive only the already opened prefix. */
+  sealedRevealOrder?: number[];
+  sealedRevealCount?: number;
   revealed: boolean;
   log: string[];
   notices: string[];
   muted: boolean;
   season: Season | null;
+  /** Host-controlled match broadcast shared with online guests. */
+  matchPlayback?: MatchPlayback;
 }
 

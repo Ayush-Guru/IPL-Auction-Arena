@@ -1,3 +1,6 @@
+import { fixtureLabel } from '../lib/season';
+import { createPortal } from 'react-dom';
+import { useModalFocus } from './useModalFocus';
 import type { Innings, Match } from '../types';
 import { oversText } from '../lib/format';
 import { playerById } from '../lib/players';
@@ -42,6 +45,7 @@ function InningsBlock({ inn, teamName, color }: { inn: Innings; teamName: string
           ))}
         </tbody>
       </table>
+      {inn.extras !== undefined && <div className="scorecard-extras">Extras <b>{inn.extras}</b> <span className="muted">(wides {inn.extras})</span></div>}
       <table className="sc">
         <thead>
           <tr>
@@ -79,13 +83,14 @@ export function Scorecard({
   teamColors: string[];
   onClose: () => void;
 }) {
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
+  const dialog = useModalFocus(onClose);
+  return createPortal(
+    <div ref={dialog} tabIndex={-1} className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Match scorecard" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <button className="modal-close" onClick={onClose} aria-label="Close scorecard">
           ✕
         </button>
-        <div className="eyebrow">{match.stage === 'final' ? 'Final' : `Match ${match.id.slice(1)}`}</div>
+        <div className="eyebrow">{match.stage === 'league' ? `Match ${match.id.slice(1)}` : fixtureLabel(match)}</div>
         <h3 style={{ fontSize: 18 }}>
           {teamNames[match.home]} vs {teamNames[match.away]}
         </h3>
@@ -93,6 +98,7 @@ export function Scorecard({
           {match.venue ? `${match.venue}, ${match.city}` : 'Neutral ground'} · {match.pitch}
         </div>
         <div className="match-result">{match.result}</div>
+        {match.impactSubs && match.impactSubs.length > 0 && <div className="impact-event scorecard-impact"><b>IMPACT SUBSTITUTIONS · INNINGS BREAK</b>{match.impactSubs.map((sub) => <div key={sub.teamId}><span>{teamNames[sub.teamId]}</span> · {playerById(sub.playerIn).name} in / {playerById(sub.playerOut).name} out</div>)}</div>}
         {match.innings.map((inn, i) => (
           <InningsBlock
             key={i}
@@ -105,6 +111,7 @@ export function Scorecard({
           Player of the match: <b>{match.potm ? playerById(match.potm).name : '—'}</b>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

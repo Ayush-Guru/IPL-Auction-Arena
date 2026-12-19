@@ -4,15 +4,19 @@ import type { GameOptions } from './auction';
 import { teamPreset } from '../data/teams';
 
 const ROOM_KEY = 'ipl-auction-room-v1';
+const ROOM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** What the host needs to reopen the same room after a reload or a lost tab. */
 export interface RoomSession {
+  savedAt?: number;
   code: string;
   team: number;
   name: string;
   opts: GameOptions;
   state: GameState | null;
   seats: { team: number; name: string }[];
+  lobbyFill?: 'all' | 'some' | 'none';
+  lobbyBots?: Record<number, boolean>;
 }
 
 function fixTeams(teams: Team[]): Team[] {
@@ -81,7 +85,8 @@ export function clearGame() {
 
 export function saveRoomSession(session: RoomSession) {
   try {
-    localStorage.setItem(ROOM_KEY, JSON.stringify(session));
+    if (session.state?.phase === 'results') { localStorage.removeItem(ROOM_KEY); return; }
+    localStorage.setItem(ROOM_KEY, JSON.stringify({ ...session, savedAt: Date.now() }));
   } catch {
     /* storage full or blocked */
   }
@@ -92,6 +97,7 @@ export function loadRoomSession(): RoomSession | null {
     const raw = localStorage.getItem(ROOM_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as RoomSession;
+    if (!s || typeof s.savedAt !== 'number' || !Number.isFinite(s.savedAt) || s.savedAt > Date.now() + 60_000 || Date.now() - s.savedAt > ROOM_TTL_MS || s.state?.phase === 'results') { localStorage.removeItem(ROOM_KEY); return null; }
     if (!s || typeof s.code !== 'string' || s.code.length !== 4 || typeof s.team !== 'number') return null;
     if (!s.opts || !Array.isArray(s.opts.teams)) return null;
     return s;

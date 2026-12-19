@@ -2,6 +2,7 @@
 {"name":"Rohit Sharma","country":"India","role":"Batter","battingHand":"Right","bowlingStyle":"Right-arm offbreak","basePrice":2,"batting":92,"bowling":30,"fielding":78,"t20":93,"odi":92,"test":88},
 {"name":"Virat Kohli","country":"India","role":"Batter","battingHand":"Right","bowlingStyle":"Right-arm medium","basePrice":2,"batting":96,"bowling":35,"fielding":85,"t20":95,"odi":96,"test":92},
 {"name":"Shubman Gill","country":"India","role":"Batter","battingHand":"Right","bowlingStyle":"Right-arm offbreak","basePrice":2,"batting":89,"bowling":20,"fielding":80,"t20":89,"odi":88,"test":84},
+{"name":"Vaibhav Suryavanshi","country":"India","role":"Batter","battingHand":"Left","bowlingStyle":"None","basePrice":1.5,"batting":83,"bowling":10,"fielding":72,"t20":84,"odi":60,"test":55},
 {"name":"Yashasvi Jaiswal","country":"India","role":"Batter","battingHand":"Left","bowlingStyle":"Right-arm legbreak","basePrice":2,"batting":87,"bowling":20,"fielding":78,"t20":88,"odi":82,"test":78},
 {"name":"KL Rahul","country":"India","role":"Wicketkeeper","battingHand":"Right","bowlingStyle":"Right-arm medium","basePrice":2,"batting":89,"bowling":15,"fielding":84,"t20":89,"odi":90,"test":84},
 {"name":"Rishabh Pant","country":"India","role":"Wicketkeeper","battingHand":"Left","bowlingStyle":"Right-arm medium","basePrice":2,"batting":88,"bowling":15,"fielding":82,"t20":89,"odi":87,"test":85},

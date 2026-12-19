@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { GameState, Lineup, Match } from './types';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import type { GameState, Lineup, Match, MatchPlayback } from './types';
 import { createGame, type GameOptions } from './lib/auction';
 import { pickLineup } from './lib/squad';
 import { simulateMatch } from './lib/sim';
 import { createSeason, nextFixture, recordMatch } from './lib/season';
+import { applyFinalImpact, applyFinalOrder, finalCanStart, startFinalPrep } from './lib/final-prep';
 import { randomSeed } from './lib/rng';
+import { resumeRoomAfterOutage } from './lib/room-pause';
 import {
   clearGame,
   clearRoomSession,
@@ -16,22 +18,18 @@ import {
 } from './lib/storage';
 import { setSpeechEnabled } from './lib/speech';
 import { setSoundEnabled } from './lib/sound';
-import {
-  createHost,
-  joinRoom,
-  type GuestRoom,
-  type HostRoom,
-  type Lobby,
-  type Net,
-} from './lib/room';
+import type { GuestRoom, HostRoom, Lobby, Net } from './lib/room';
 import { Icon } from './components/Icon';
 import { Crest } from './components/Crest';
+import { TEAM_PRESETS } from './data/teams';
 import { Guide } from './components/Guide';
 import { Setup } from './screens/Setup';
-import { Auction } from './screens/Auction';
-import { Squads } from './screens/Squads';
-import { Season } from './screens/Season';
-import { Results } from './screens/Results';
+const KeepGiveDraft = lazy(() => import('./screens/KeepGiveDraft').then((module) => ({ default: module.KeepGiveDraft })));
+const DuelAuction = lazy(() => import('./screens/DuelAuction').then((module) => ({ default: module.DuelAuction })));
+const Auction = lazy(() => import('./screens/Auction').then((module) => ({ default: module.Auction })));
+const Squads = lazy(() => import('./screens/Squads').then((module) => ({ default: module.Squads })));
+const Season = lazy(() => import('./screens/Season').then((module) => ({ default: module.Season })));
+const Results = lazy(() => import('./screens/Results').then((module) => ({ default: module.Results })));
 
 const NAME_KEY = 'ipl-auction-name';
 const GUIDE_KEY = 'ipl-auction-guide-v1';
@@ -39,7 +37,7 @@ const GUIDE_KEY = 'ipl-auction-guide-v1';
 /** How the host fills the seats that no friend picked. */
 const FILL_MODES = [
   { id: 'all', name: 'All bots', note: 'Every open team bids on its own.' },
-  { id: 'some', name: 'Some bots', note: 'You pick which open teams are bots.' },
+  { id: 'some', name: 'Choose bots', note: 'Pick the teams below, one by one.' },
   { id: 'none', name: 'No bots', note: 'You bid for every open team on this phone.' },
 ] as const;
 
@@ -68,6 +66,8 @@ export default function App() {
   const [pendingOpts, setPendingOpts] = useState<GameOptions | null>(null);
   const [hostTeam, setHostTeam] = useState(0);
   const [roomMsg, setRoomMsg] = useState('');
+  const [reconnecting, setReconnecting] = useState(false);
+  const [actionStatus, setActionStatus] = useState<{ status: 'sending' | 'confirmed' | 'rejected'; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [fill, setFill] = useState<FillMode>('all');
@@ -79,15 +79,13 @@ export default function App() {
   const hostRef = useRef<HostRoom | null>(null);
   const guestRef = useRef<GuestRoom | null>(null);
   const netRef = useRef<Net | null>(null);
+  const hostOfflineRef = useRef(false);
+  const franchiseOverridesRef = useRef<Record<number, number>>({});
+  const pendingTeamPickRef = useRef<{ kind: 'seat' | 'franchise'; id: number } | null>(null);
   netRef.current = net;
 
   useEffect(() => {
     if (state && net?.role !== 'guest') saveGame(state);
-  }, [state, net]);
-
-  useEffect(() => {
-    if (!state || net?.role !== 'host') return;
-    hostRef.current?.broadcast(state);
   }, [state, net]);
 
   useEffect(() => {
@@ -97,7 +95,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem(GUIDE_KEY)) setGuide(true);
+      if (!hashCode() && !localStorage.getItem(GUIDE_KEY)) setGuide(true);
     } catch {
       /* storage blocked */
     }
@@ -119,14 +117,32 @@ export default function App() {
     };
   }, []);
 
+  // Host changes are published synchronously here (and when the room starts).
+  // Do not rebroadcast React state in an effect: a delayed render can otherwise
+  // overwrite newer guest actions already accepted by the authoritative room.
   const update = useCallback((next: GameState) => {
+    if (netRef.current?.role === 'guest') {
+      guestRef.current?.send(next);
+      return;
+    }
+    if (netRef.current?.role === 'host' && hostOfflineRef.current) return;
+    if (netRef.current?.role === 'host') hostRef.current?.broadcast(next);
     setState(next);
-    if (netRef.current?.role === 'guest') guestRef.current?.send(next);
+  }, []);
+
+  const hostStatus = useCallback((status: 'connected' | 'reconnecting') => {
+    const offline = status === 'reconnecting';
+    hostOfflineRef.current = offline;
+    setReconnecting(offline);
   }, []);
 
   const start = (opts: GameOptions) => setState(createGame(opts));
 
   const restart = () => {
+    if (net?.role !== 'guest' && !window.confirm('Start a new auction? The current game will be cleared.')) return;
+    hostOfflineRef.current = false;
+    setReconnecting(false);
+    setActionStatus(null);
     clearRoomSession();
     if (net?.role === 'guest') {
       guestRef.current?.leave();
@@ -138,7 +154,6 @@ export default function App() {
       window.history.replaceState(null, '', window.location.pathname);
       return;
     }
-    if (!window.confirm('Start a new auction? The current game will be cleared.')) return;
     clearGame();
     hostRef.current?.close();
     hostRef.current = null;
@@ -148,28 +163,46 @@ export default function App() {
     setState(null);
   };
 
+  // Lobby claims can arrive just before Start, so retain the latest host-authoritative changes synchronously.
+  const changeLobbyFranchise = (seat: number, preset: number) => {
+    const selected = TEAM_PRESETS[preset];
+    if (!selected) return;
+    franchiseOverridesRef.current = { ...franchiseOverridesRef.current, [seat]: preset };
+    setPendingOpts((previous) => previous ? { ...previous, teams: previous.teams.map((team, i) => i === seat ? { ...team, ...selected, owner: '' } : team) } : previous);
+  };
+
   /** Reopen the host's last room with the same code and the same game state. */
   const resumeHost = async (session: RoomSession) => {
     setBusy(true);
     setRoomMsg('');
     try {
+      franchiseOverridesRef.current = {};
       const opts = session.opts;
+      const restored = session.state ? resumeRoomAfterOutage(session.state) : null;
+      const { createHost } = await import('./lib/room');
       const room = await createHost(
-        opts.teams.map((t, i) => ({ name: t.name || `Team ${i + 1}`, color: t.color })),
+        opts.teams.map((t, i) => ({ name: t.name || `Team ${i + 1}`, color: t.color, preset: TEAM_PRESETS.findIndex((preset) => preset.city === t.city) })),
         {
           hostTeam: session.team,
           hostName: session.name || 'Host',
           onLobby: setLobby,
           onState: setState,
           onError: (m) => setRoomMsg(m),
+          onStatus: hostStatus,
+          onFranchiseChange: changeLobbyFranchise,
         },
-        { code: session.code, state: session.state, seats: session.seats },
+        { code: session.code, state: restored, seats: session.seats },
       );
       hostRef.current = room;
       seatsRef.current = session.seats;
       setPendingOpts(session.state ? null : opts);
+      if (!session.state) {
+        configureLobbyBots(opts, session.team);
+        if (session.lobbyFill && ['all', 'some', 'none'].includes(session.lobbyFill)) setFill(session.lobbyFill);
+        if (session.lobbyBots) setSeatBots(session.lobbyBots);
+      }
       setHostTeam(session.team);
-      if (session.state) setState(session.state);
+      if (restored) setState(restored);
       setNet({ role: 'host', me: session.team, name: session.name || 'Host', code: room.code });
       setRoomMsg(`Room ${room.code} is open again. Friends can rejoin with the code.`);
     } catch {
@@ -204,6 +237,8 @@ export default function App() {
             showRatings: state.showRatings,
             pool: state.pool,
             bidTimer: state.bidTimer,
+            duelSeconds: state.duelSeconds,
+            tournamentFormat: state.tournamentFormat,
             botLevel: state.botLevel,
           }
         : null);
@@ -214,9 +249,12 @@ export default function App() {
       name: net.name,
       opts,
       state: pendingOpts ? null : state,
-      seats: seatsRef.current,
+      // Active controllers remain reserved even if a guest is temporarily offline.
+      seats: state?.controllers ? state.teams.flatMap((team, id) => state.controllers?.[id] === 'guest' && team.owner ? [{ team: id, name: team.owner }] : []) : lobby ? lobby.teams.filter((team) => team.player && team.id !== net.me).map((team) => ({ team: team.id, name: team.player as string })) : seatsRef.current,
+      lobbyFill: fill,
+      lobbyBots: seatBots,
     });
-  }, [state, net, pendingOpts]);
+  }, [state, net, pendingOpts, lobby, fill, seatBots]);
 
   useEffect(() => {
     if (net?.role !== 'host' || !lobby) return;
@@ -225,78 +263,112 @@ export default function App() {
       .map((t) => ({ team: t.id, name: t.player as string }));
   }, [lobby, net]);
 
+  // Carry the setup's bot choices into the online lobby; claimed friends always override them.
+  const configureLobbyBots = (opts: GameOptions, team: number) => {
+    const open = opts.teams.map((item, id) => ({ id, bot: item.bot })).filter((item) => item.id !== team);
+    setSeatBots(Object.fromEntries(open.map((item) => [item.id, item.bot])));
+    setFill(open.every((item) => item.bot) ? 'all' : open.every((item) => !item.bot) ? 'none' : 'some');
+  };
+
   const hostGame = async (opts: GameOptions, team: number) => {
+    franchiseOverridesRef.current = {};
     setBusy(true);
     setRoomMsg('');
     try {
       const hostName = opts.teams[team]?.owner || savedName() || 'Host';
+      const { createHost } = await import('./lib/room');
       const room = await createHost(
-        opts.teams.map((t, i) => ({ name: t.name || `Team ${i + 1}`, color: t.color })),
+        opts.teams.map((t, i) => ({ name: t.name || `Team ${i + 1}`, color: t.color, preset: TEAM_PRESETS.findIndex((preset) => preset.city === t.city) })),
         {
           hostTeam: team,
           hostName,
           onLobby: setLobby,
           onState: setState,
           onError: (m) => setRoomMsg(m),
+          onStatus: hostStatus,
+          onFranchiseChange: changeLobbyFranchise,
         },
       );
       hostRef.current = room;
       setPendingOpts(opts);
+      configureLobbyBots(opts, team);
       setHostTeam(team);
       setNet({ role: 'host', me: team, name: hostName, code: room.code });
     } catch {
-      /* roomMsg carries the reason */
+      setRoomMsg((message) => message || 'Could not load or open the online room. Check your connection and try again.');
     } finally {
       setBusy(false);
     }
   };
 
-  const joinGame = (code: string, name: string) => {
+  const joinGame = async (code: string, name: string) => {
     if (busy) return;
     const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
     if (clean.length !== 4) {
       setRoomMsg('A room code has 4 letters or digits.');
       return;
     }
+    guestRef.current?.leave();
+    guestRef.current = null;
     setBusy(true);
     setRoomMsg('');
-    const room = joinRoom(clean, name, {
-      onLobby: (l) => {
-        setLobby(l);
-        setNet({ role: 'guest', me: l.me ?? -1, name, code: clean });
-        setBusy(false);
-      },
-      onState: (s) => {
-        setState(s);
-        setLobby(null);
-        setBusy(false);
-      },
-      onError: (m) => {
-        setRoomMsg(m);
-        setBusy(false);
-      },
-      onDeny: (m, l) => {
-        setRoomMsg(m);
-        if (l) setLobby(l);
-      },
-      onClose: () => {
-        setRoomMsg('The host closed the room. Start a new game.');
-        setNet(null);
-        setLobby(null);
-        guestRef.current = null;
-        setState(null);
-      },
-    });
-    guestRef.current = room;
+    try {
+      const { joinRoom } = await import('./lib/room');
+      const room = joinRoom(clean, name, {
+        onLobby: (l) => {
+          setLobby(l);
+          const wanted = pendingTeamPickRef.current;
+          if (wanted && l.me !== null && (wanted.kind === 'seat' ? l.me === wanted.id : l.teams[l.me]?.preset === wanted.id)) {
+            pendingTeamPickRef.current = null; setChanging(false); setRoomMsg('');
+          }
+          setNet({ role: 'guest', me: l.me ?? -1, name, code: clean });
+          setBusy(false);
+        },
+        onState: (s) => {
+          setState(s);
+          setLobby(null);
+          setBusy(false);
+        },
+        onError: (m) => {
+          setRoomMsg(m);
+          setBusy(false);
+        },
+        onDeny: (m, l) => {
+          pendingTeamPickRef.current = null;
+          setRoomMsg(m);
+          if (l) setLobby(l);
+        },
+        onStatus: (status) => setReconnecting(status === 'reconnecting'),
+        onActionStatus: (status, message) => setActionStatus({ status, message }),
+        onClose: () => {
+          setBusy(false);
+          setReconnecting(false);
+          setRoomMsg('Connection lost. Rejoin the room with the same name and code.');
+          setNet(null);
+          setLobby(null);
+          guestRef.current = null;
+          setState(null);
+        },
+      });
+      guestRef.current = room;
+    } catch {
+      setBusy(false);
+      setRoomMsg('Could not load online multiplayer. Check your connection and try again.');
+    }
   };
 
   useEffect(() => {
-    const code = hashCode();
-    if (code && savedName().trim().length >= 2) joinGame(code, savedName());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!actionStatus || actionStatus.status !== 'confirmed') return;
+    const timer = window.setTimeout(() => setActionStatus(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [actionStatus]);
+
+  useEffect(() => { setActionStatus(null); }, [state?.phase, state?.lotIndex]);
 
   const cancelHost = () => {
+    hostOfflineRef.current = false;
+    setReconnecting(false);
+    setActionStatus(null);
     clearRoomSession();
     hostRef.current?.close();
     hostRef.current = null;
@@ -307,16 +379,27 @@ export default function App() {
   };
 
   const pickTeam = (team: number) => {
+    pendingTeamPickRef.current = { kind: 'seat', id: team };
     guestRef.current?.pick(team);
+  };
+  const pickFranchise = (preset: number) => {
+    pendingTeamPickRef.current = { kind: 'franchise', id: preset };
+    guestRef.current?.pickFranchise(preset);
   };
 
   const seatBot = (team: number) => seatBots[team] !== false;
 
-  const toggleSeat = (team: number) =>
-    setSeatBots((prev) => ({ ...prev, [team]: !seatBot(team) }));
+  const toggleSeat = (team: number) => {
+    setSeatBots((prev) => {
+      const next = Object.fromEntries((pendingOpts?.teams ?? []).map((_, id) => [id, fill === 'all' ? true : fill === 'none' ? false : prev[id] !== false]));
+      next[team] = !next[team];
+      return next;
+    });
+    setFill('some');
+  };
 
   const startHosted = () => {
-    if (!pendingOpts || !hostRef.current) return;
+    if (!pendingOpts || !hostRef.current || hostOfflineRef.current || (lobby?.pending ?? 0) > 0) return;
     const claimed = new Map(hostRef.current.seats().map((s) => [s.team, s.name]));
     const name = net?.name || savedName() || 'Host';
     // Every team gets exactly one controller, so no team is left without a bidder.
@@ -328,6 +411,7 @@ export default function App() {
     });
     const teams = pendingOpts.teams.map((t, i) => ({
       ...t,
+      ...(franchiseOverridesRef.current[i] === undefined ? {} : TEAM_PRESETS[franchiseOverridesRef.current[i]]),
       bot: controllers[i] === 'bot',
       owner: i === hostTeam ? name : claimed.get(i) ?? (controllers[i] === 'host' ? name : ''),
     }));
@@ -351,13 +435,13 @@ export default function App() {
     }
   };
 
-  const confirmLineup = (teamId: number, lineup: Lineup) => {
+  const confirmLineup = (teamId: number, lineup: Lineup, editOnly = false) => {
     if (!state) return;
     const lineups = [...state.lineups];
     lineups[teamId] = lineup;
     const next = net
       ? { ...state, lineups }
-      : { ...state, lineups, selecting: Math.min(state.teams.length, state.selecting + 1) };
+      : { ...state, lineups, selecting: editOnly ? state.selecting : Math.min(state.teams.length, state.selecting + 1) };
     update(next);
   };
 
@@ -391,6 +475,8 @@ export default function App() {
       showRatings: state.showRatings,
       pool: state.pool,
       bidTimer: state.bidTimer,
+      duelSeconds: state.duelSeconds,
+      tournamentFormat: state.tournamentFormat,
       botLevel: state.botLevel,
     });
     update(controllers ? { ...next, controllers } : next);
@@ -410,18 +496,56 @@ export default function App() {
         pitch: team.pitch,
       };
     });
-    const season = createSeason(teams, seed);
-    update({ ...state, phase: 'season', season, seed, playedCount: 0 });
+    const season = createSeason(teams, seed, state.tournamentFormat, state.mode === 'duel' && teams.length === 2);
+    update({ ...state, phase: 'season', season, seed, playedCount: 0, matchPlayback: { matchId: '', step: 0, view: 'watch', auto: true } });
+  };
+
+  const beginFinalPrep = () => {
+    if (!state?.season || net?.role === 'guest') return;
+    const season = startFinalPrep(state.season);
+    if (season !== state.season) update({ ...state, season });
+  };
+
+  // Only the host may end the preparation break and simulate the already-scheduled final.
+  const startFinalNow = () => {
+    if (!state?.season || net?.role === 'guest') return;
+    const fixture = nextFixture(state.season);
+    if (!fixture || fixture.stage !== 'final') return;
+    const season = { ...state.season, finalPrep: { fixtureId: fixture.id, deadlineMs: Date.now() } };
+    const match = simulateMatch(season.teams, fixture, season.seed);
+    const completed = recordMatch(season, match);
+    update({ ...state, season: completed, playedCount: completed.matches.length, matchPlayback: { matchId: match.id, step: 0, view: state.matchPlayback?.view ?? 'watch', auto: state.matchPlayback?.auto ?? true } });
+  };
+
+  const changeFinalOrder = (teamId: number, order: string[]) => {
+    if (!state) return;
+    const owned = !net ? !state.teams[teamId]?.bot : net.role === 'guest' ? net.me === teamId : (state.controllers?.[teamId] ?? (teamId === net.me ? 'host' : 'bot')) === 'host';
+    if (!owned) return;
+    const next = applyFinalOrder(state, teamId, order);
+    if (next !== state) update(next);
+  };
+
+  const changeFinalImpact = (teamId: number, impact: string) => {
+    if (!state) return;
+    const owned = !net ? !state.teams[teamId]?.bot : net.role === 'guest' ? net.me === teamId : (state.controllers?.[teamId] ?? (teamId === net.me ? 'host' : 'bot')) === 'host';
+    if (!owned) return;
+    const next = applyFinalImpact(state, teamId, impact);
+    if (next !== state) update(next);
+  };
+
+  const changePlayback = (playback: MatchPlayback) => {
+    if (!state || net?.role === 'guest' || state.phase !== 'season') return;
+    update({ ...state, matchPlayback: playback });
   };
 
   /** Play the next fixture without any input from the phone. */
   const advanceMatch = () => {
     if (!state?.season) return;
     const fixture = nextFixture(state.season);
-    if (!fixture) return;
+    if (!fixture || !finalCanStart(state.season)) return;
     const match = simulateMatch(state.season.teams, fixture, state.season.seed);
     const season = recordMatch(state.season, match);
-    update({ ...state, season, playedCount: season.matches.length });
+    update({ ...state, season, playedCount: season.matches.length, matchPlayback: { matchId: match.id, step: 0, view: state.matchPlayback?.view ?? 'watch', auto: state.matchPlayback?.auto ?? true } });
   };
 
   /** A live match ends and its result joins the season. */
@@ -438,11 +562,12 @@ export default function App() {
     let guard = 0;
     let fixture = nextFixture(season);
     while (fixture && guard < 200) {
+      if (!finalCanStart(season)) break;
       guard += 1;
       season = recordMatch(season, simulateMatch(season.teams, fixture, season.seed));
       fixture = nextFixture(season);
     }
-    update({ ...state, season, playedCount: season.matches.length, phase: 'results' });
+    update({ ...state, season, playedCount: season.matches.length, phase: fixture ? 'season' : 'results' });
   };
 
   useEffect(() => {
@@ -458,21 +583,23 @@ export default function App() {
       : []);
   const openSeats = hostSeats.filter((t) => !t.player && t.id !== hostTeam);
   const botSeats = openSeats.filter((t) => (fill === 'none' ? false : fill === 'all' ? true : seatBot(t.id)));
-  const myTeam = net ? state?.teams[net.me] : undefined;
+  const myTeam = net ? state?.teams[net.me] ?? pendingOpts?.teams[net.me] : undefined;
   // In a solo game the host plays the team that is not a bot.
+  const actionBusy = Boolean(net && (reconnecting || (net.role === 'guest' && actionStatus?.status === 'sending')));
+  const syncMessage = reconnecting ? 'Reconnecting to the room…' : actionBusy ? actionStatus?.message ?? 'Sending to host…' : '';
   const myTeamId = net ? net.me : Math.max(0, state?.teams.findIndex((t) => !t.bot) ?? 0);
   const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || '';
   const waitingCount = lobby ? lobby.teams.filter((t) => t.player).length : 0;
   const pendingPlayers = lobby?.pending ?? 0;
 
   return (
-    <div className="app">
+    <div className={`app ${state?.phase === 'auction' ? 'app-auction' : !state && !net ? 'app-setup' : ''}`}>
       <header className="brand">
         <div className="brand-mark">IPL</div>
         <div className="grow">
           <h1>IPL Auction Arena</h1>
           <div className="sub">
-            {net ? `Room ${net.code} · ${net.role === 'host' ? 'host' : 'player'}` : 'Auction room · 2026'}
+            {net ? `Room ${net.code} · ${net.role === 'host' ? 'host' : reconnecting ? 'reconnecting…' : 'player'}` : 'Auction room · 2026'}
           </div>
         </div>
         {headerName && <span className="me-badge">{headerName}</span>}
@@ -487,7 +614,11 @@ export default function App() {
         {state && (
           <button
             className="btn small ghost"
-            onClick={() => setState({ ...state, muted: !state.muted })}
+            onClick={() => {
+              const next = { ...state, muted: !state.muted };
+              if (net?.role === 'host') update(next);
+              else setState(next);
+            }}
             aria-label={state.muted ? 'Unmute auctioneer' : 'Mute auctioneer'}
             title={state.muted ? 'Unmute auctioneer' : 'Mute auctioneer'}
           >
@@ -519,8 +650,8 @@ export default function App() {
               ))}
             </div>
             <p className="small muted">
-              Friends open the link, enter their name and pick a free team. {waitingCount - 1} player
-              {waitingCount - 1 === 1 ? '' : 's'} joined.
+              Keep this screen open. Friends open the link, enter their name, tap Join room and pick any unclaimed IPL franchise. Start only after they have picked. {Math.max(0, waitingCount - 1)} player
+              {Math.max(0, waitingCount - 1) === 1 ? '' : 's'} joined.
             </p>
             <button className="btn ghost wide" style={{ marginTop: 6 }} onClick={copyInvite}>
               {copied ? 'Invite copied' : 'Copy invite link'}
@@ -549,7 +680,7 @@ export default function App() {
                     <Crest name={t.name} color={t.color} size={20} />
                     <span className="rt-name">{t.name}</span>
                     <span className={`rt-state ${t.player ? 'ok' : ''}`}>
-                      {t.id === hostTeam ? 'Your team' : t.player ?? (botSeat ? 'Bot' : 'You')}
+                      {t.id === hostTeam ? 'Your team' : t.player ?? (botSeat ? 'Open · bot if empty' : 'Open · host if empty')}
                     </span>
                   </div>
                 );
@@ -571,22 +702,23 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              {fill === 'some' && openSeats.length > 0 && (
+              {openSeats.length > 0 && <>
+                <p className="bot-seat-explain">Tap an open team to switch between bot and host. A friend can pick any unclaimed franchise; it replaces an open team slot.</p>
                 <div className="seat-toggles">
                   {openSeats.map((t) => (
                     <button
                       key={t.id}
-                      className={`seat-toggle ${fill === 'some' && seatBot(t.id) ? 'bot' : ''}`}
+                      className={`seat-toggle ${(fill === 'all' || (fill === 'some' && seatBot(t.id))) ? 'bot' : ''}`}
                       onClick={() => toggleSeat(t.id)}
-                      aria-pressed={seatBot(t.id)}
+                      aria-pressed={fill === 'all' || (fill === 'some' && seatBot(t.id))}
                     >
                       <Crest name={t.name} color={t.color} size={18} />
                       <span>{t.name}</span>
-                      <b>{seatBot(t.id) ? 'Bot' : 'You'}</b>
+                      <b>{fill === 'all' || (fill === 'some' && seatBot(t.id)) ? 'Bot' : 'Host'}</b>
                     </button>
                   ))}
                 </div>
-              )}
+              </>}
               <p className="tiny muted">
                 {pendingPlayers > 0
                   ? 'A friend has joined but has not picked a team yet.'
@@ -600,7 +732,7 @@ export default function App() {
               className="btn primary wide"
               style={{ marginTop: 14 }}
               onClick={startHosted}
-              disabled={pendingPlayers > 0}
+              disabled={pendingPlayers > 0 || reconnecting}
             >
               {pendingPlayers > 0
                 ? `Waiting for ${pendingPlayers} player${pendingPlayers === 1 ? '' : 's'} to pick a team`
@@ -627,32 +759,23 @@ export default function App() {
               <span className="pill gold">Room {net.code}</span>
               <h2 className="onboard-title">{changing ? 'Change your team' : 'Choose your team'}</h2>
               <p className="small muted">
-                {net.name}, tap one free team. Two players cannot pick the same team. The host cannot pick a team
-                for you.
+                {net.name}, pick any IPL team not already taken by a player. A new franchise replaces one open team slot; the total number of teams stays the same.
               </p>
-              <div className="tiny muted" style={{ marginTop: 6 }}>
-                {lobby.teams.filter((t) => !t.player).length} of {lobby.teams.length} teams still free.
-              </div>
-              <div className="room-teams pick">
-                {lobby.teams.map((t) => {
-                  const mine = t.player === net.name && t.player !== null;
-                  return (
-                    <button
-                      key={t.id}
-                      className={`room-team ${t.player ? 'taken' : 'free'} ${mine ? 'mine' : ''}`}
-                      style={{ ['--team' as string]: t.color }}
-                      disabled={Boolean(t.player)}
-                      onClick={() => pickTeam(t.id)}
-                    >
-                      <Crest name={t.name} color={t.color} size={22} />
-                      <span className="rt-name">{t.name}</span>
-                      <span className={`rt-state ${t.player ? '' : 'ok'}`}>
-                        {mine ? 'Yours' : t.player ?? 'Free'}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <div className="guest-choice-heading"><strong>Choose your franchise</strong><span>{lobby.teams.filter((t) => !t.player).length} open slots</span></div>
+              {lobby.teams.some((team) => typeof team.preset === 'number' && team.preset >= 0) ? <div className="room-teams pick guest-available">{TEAM_PRESETS.map((preset, id) => {
+                const seat = lobby.teams.find((team) => team.preset === id);
+                const mine = seat?.id === lobby.me;
+                const taken = Boolean(seat?.player && !mine);
+                const full = !seat && lobby.me === null && lobby.teams.every((team) => team.player);
+                return <button key={id} type="button" className={`room-team ${taken || full ? 'taken' : 'free'} ${mine ? 'mine' : ''}`} style={{ '--team': seat?.color ?? preset.color } as React.CSSProperties} disabled={taken || full || reconnecting} onClick={() => mine ? setChanging(false) : pickFranchise(id)}><Crest name={seat?.name ?? preset.name} color={seat?.color ?? preset.color} size={22} /><span className="rt-name">{seat?.name ?? preset.name}</span><span className={`rt-state ${taken || full ? '' : 'ok'}`}>{mine ? 'Yours' : taken ? seat?.player : full ? 'Room full' : 'Choose'}</span></button>;
+              })}{lobby.teams.filter((team) => typeof team.preset !== 'number' || team.preset < 0).map((team) => {
+                const mine = team.id === lobby.me;
+                const taken = Boolean(team.player && !mine);
+                return <button key={`custom-${team.id}`} type="button" className={`room-team ${taken ? 'taken' : 'free'} ${mine ? 'mine' : ''}`} style={{ '--team': team.color } as React.CSSProperties} disabled={taken || reconnecting} onClick={() => mine ? setChanging(false) : pickTeam(team.id)}><Crest name={team.name} color={team.color} size={22} /><span className="rt-name">{team.name}</span><span className={`rt-state ${taken ? '' : 'ok'}`}>{mine ? 'Yours' : team.player ?? 'Choose'}</span></button>;
+              })}</div> : <div className="room-teams pick guest-available">{lobby.teams.map((t) => {
+                const mine = t.id === lobby.me;
+                return <button key={t.id} type="button" className={`room-team ${t.player && !mine ? 'taken' : 'free'} ${mine ? 'mine' : ''}`} style={{ '--team': t.color } as React.CSSProperties} disabled={Boolean(t.player && !mine) || reconnecting} onClick={() => mine ? setChanging(false) : pickTeam(t.id)}><Crest name={t.name} color={t.color} size={22} /><span className="rt-name">{t.name}</span><span className={`rt-state ${t.player && !mine ? '' : 'ok'}`}>{mine ? 'Yours' : t.player ?? 'Choose'}</span></button>;
+              })}</div>}
               {changing && (
                 <button className="btn primary wide" style={{ marginTop: 12 }} onClick={() => setChanging(false)}>
                   Keep my team
@@ -720,8 +843,11 @@ export default function App() {
         />
       )}
 
+      {net?.role === 'guest' && (state?.phase === 'auction' || state?.phase === 'squads' || state?.phase === 'season') && actionStatus && !reconnecting && <div className={`bid-feedback ${actionStatus.status}`} role={actionStatus.status === 'rejected' ? 'alert' : 'status'}>{actionStatus.message}</div>}
+      {net && reconnecting && <div className="room-reconnect" role="status">{net.role === 'host' ? 'Room connection interrupted. The host game is paused until the room reconnects.' : 'Connection interrupted · reconnecting to the host. Actions are not sent while offline.'}</div>}
       <div className="stage" key={state?.phase ?? 'setup'}>
-        {state?.phase === 'auction' && <Auction state={state} update={update} net={net} />}
+        <Suspense fallback={<div className="card" role="status">Loading the arena…</div>}>
+        {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} />)}
 
         {state?.phase === 'squads' && (
           <Squads
@@ -730,6 +856,8 @@ export default function App() {
             onStartSeason={() => startSeason(state.seed)}
             onRestart={restart}
             net={net}
+            reconnecting={reconnecting}
+            actionBusy={actionBusy}
           />
         )}
 
@@ -739,6 +867,11 @@ export default function App() {
             onAdvance={advanceMatch}
             onResult={liveResult}
             onFinish={finishSeason}
+            onStartFinalPrep={beginFinalPrep}
+            onStartFinalNow={startFinalNow}
+            onFinalOrder={changeFinalOrder}
+            onFinalImpact={changeFinalImpact}
+            onPlayback={changePlayback}
             myTeam={myTeamId}
             net={net}
           />
@@ -754,6 +887,7 @@ export default function App() {
             net={net}
           />
         )}
+        </Suspense>
       </div>
 
       {guide && <Guide onClose={closeGuide} />}

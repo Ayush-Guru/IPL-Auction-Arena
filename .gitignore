@@ -1,0 +1,6 @@
+node_modules/
+.cache/
+dist/
+out/
+shots/
+sketch-preview.html

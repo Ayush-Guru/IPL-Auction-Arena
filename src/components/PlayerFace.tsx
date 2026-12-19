@@ -1,42 +1,50 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Player } from '../types';
 import { PlayerSketch } from './PlayerSketch';
 import { cachedFace, faceUrl } from '../lib/faces';
+import { cartoonPortrait } from '../lib/cartoon';
 
-/**
- * The real photo of the player when Wikipedia has one, and the ink caricature
- * underneath until the photo loads. Same size and shape on every screen.
- */
+/** A softly cartoon-styled real portrait when available; otherwise the original photo or an illustrated fallback. */
 export function PlayerFace({ player, size = 122 }: { player: Player; size?: number }) {
   const [src, setSrc] = useState<string | null>(() => cachedFace(player.name));
+  const [cartoon, setCartoon] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const current = useRef({ name: player.name, src });
+  current.current = { name: player.name, src };
 
   useEffect(() => {
     let live = true;
     setSrc(cachedFace(player.name));
+    setCartoon(null);
     setFailed(false);
     faceUrl(player.name).then((url) => {
       if (live && url) setSrc(url);
     });
-    return () => {
-      live = false;
-    };
+    return () => { live = false; };
   }, [player.name]);
+
+  const photoLoaded = () => {
+    if (!src || cartoon) return;
+    const name = player.name, original = src;
+    void cartoonPortrait(original).then((result) => {
+      if (result && current.current.name === name && current.current.src === original) setCartoon(result);
+    });
+  };
 
   return (
     <span className="face" style={{ width: size, height: size }}>
       <PlayerSketch player={player} size={size} />
-      {src && !failed && (
-        <img
-          className="face-photo"
-          src={src}
-          alt={`${player.name} photo`}
-          width={size}
-          height={size}
-          loading="lazy"
-          onError={() => setFailed(true)}
-        />
-      )}
+      {src && !failed && <img
+        className="face-photo"
+        src={cartoon ?? src}
+        alt={`${player.name} ${cartoon ? 'cartoon-styled portrait' : 'photo'}`}
+        data-portrait-style={cartoon ? 'cartoon' : 'photo'}
+        width={size}
+        height={size}
+        loading="lazy"
+        onLoad={photoLoaded}
+        onError={() => { if (cartoon) setCartoon(null); else setFailed(true); }}
+      />}
     </span>
   );
 }

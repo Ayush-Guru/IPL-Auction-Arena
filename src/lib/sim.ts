@@ -3,6 +3,7 @@ import type {
   BattingRow,
   BowlingRow,
   Fixture,
+  Delivery,
   Innings,
   Match,
   Pitch,
@@ -13,12 +14,14 @@ import type {
 } from '../types';
 import { playerById } from './players';
 import { hashSeed, mulberry32 } from './rng';
-import { bowlScore, isBowlingOption } from './squad';
+import { isBowlingOption, isOverseas, selectBowlingAttack } from './squad';
+import { MAX_OVERSEAS_XI, MIN_BOWLING_OPTIONS } from './constants';
 import { isSpinner } from './sets';
+import { eligibleBowlers } from './bowling';
+import { ballSkills, baseRunWeights, isWide, runsTowardTarget, sampleRuns, wicketProbability } from './ball-model';
 
 const OVERS = 20;
 const INNINGS_BALLS = OVERS * 6;
-const BOWLER_MAX_BALLS = 24;
 
 export type { SeasonTeam };
 
@@ -49,15 +52,32 @@ const PITCHES: Pitch[] = ['Flat deck', 'Green top', 'Dry turner', 'Balanced'];
  * The XI always keeps a keeper, so he is never the player taken off.
  */
 export function effectiveXI(team: SeasonTeam): string[] {
-  if (!team.impact) return team.xi;
+  if (!team.impact || team.xi.includes(team.impact)) return team.xi;
   const imp = playerById(team.impact);
   const xi = team.xi.map(playerById);
   const keepers = xi.filter((p) => p.role === 'Wicketkeeper').length;
+  const bowling = xi.filter(isBowlingOption).length;
+  const overseas = xi.filter(isOverseas).length;
   const group = (p: Player) => (isBowlingOption(p) ? 'bowl' : p.role === 'Wicketkeeper' ? 'keep' : 'bat');
-  const sameRole = xi.filter((p) => group(p) === group(imp) && !(p.role === 'Wicketkeeper' && keepers <= 1));
-  const pool = sameRole.length > 0 ? sameRole : xi;
+  const safe = xi.filter((p) => {
+    if (p.role === 'Wicketkeeper' && imp.role !== 'Wicketkeeper' && keepers <= 1) return false;
+    if (isBowlingOption(p) && !isBowlingOption(imp) && bowling <= MIN_BOWLING_OPTIONS) return false;
+    if (overseas - Number(isOverseas(p)) + Number(isOverseas(imp)) > MAX_OVERSEAS_XI) return false;
+    return true;
+  });
+  const sameRole = safe.filter((p) => group(p) === group(imp));
+  const pool = sameRole.length ? sameRole : safe;
+  if (!pool.length) return team.xi;
   const weakest = [...pool].sort((a, b) => a.t20 - b.t20)[0];
   return xi.map((p) => (p.id === weakest.id ? imp.id : p.id));
+}
+
+/** The chosen impact player replaces a safe teammate at the innings break. */
+export function impactSubstitution(team: SeasonTeam): import('../types').ImpactSubstitution | null {
+  if (!team.impact) return null;
+  const effective = effectiveXI(team);
+  const playerOut = team.xi.find((id) => !effective.includes(id));
+  return playerOut && effective.includes(team.impact) ? { teamId: team.id, playerIn: team.impact, playerOut } : null;
 }
 
 /** Play one scheduled match. The same seed and fixture always give the same match. */
@@ -90,7 +110,7 @@ function playMatch(
   teamMap: Map<number, SeasonTeam>,
   home: number,
   away: number,
-  stage: 'league' | 'final',
+  stage: Fixture['stage'],
   id: string,
   round: number,
 ): Match {
@@ -100,8 +120,9 @@ function playMatch(
   const homeBatsFirst = rng() < 0.5;
   const firstId = homeBatsFirst ? home : away;
   const secondId = homeBatsFirst ? away : home;
-  const first = simInnings(rng, teamMap.get(firstId)!, teamMap.get(secondId)!, null, pitch, home);
-  const second = simInnings(rng, teamMap.get(secondId)!, teamMap.get(firstId)!, first.runs + 1, pitch, home);
+  const first = simInnings(rng, teamMap.get(firstId)!, teamMap.get(secondId)!, null, pitch, home, false);
+  const impactSubs = [homeTeam, awayTeam].map(impactSubstitution).filter((sub): sub is NonNullable<typeof sub> => sub !== null);
+  const second = simInnings(rng, teamMap.get(secondId)!, teamMap.get(firstId)!, first.runs + 1, pitch, home, true);
   const tie = first.runs === second.runs;
 
   let winner: number | null = null;
@@ -132,6 +153,7 @@ function playMatch(
     winner,
     tie,
     potm: pickPotm(first, second),
+    impactSubs,
   };
 }
 
@@ -142,15 +164,14 @@ function simInnings(
   target: number | null,
   pitch: Pitch,
   homeId: number,
+  impactActive: boolean,
 ): Innings {
   const f = pitchFactors(pitch);
-  const batsmen: Player[] = effectiveXI(batTeam)
-    .map(playerById)
-    .sort((a, b) => b.batting * 0.6 + b.t20 * 0.4 - (a.batting * 0.6 + a.t20 * 0.4));
-  const fielders: Player[] = effectiveXI(bowlTeam).map(playerById);
+  const batsmen: Player[] = (impactActive ? effectiveXI(batTeam) : batTeam.xi).map(playerById);
+  const fielders: Player[] = (impactActive ? effectiveXI(bowlTeam) : bowlTeam.xi).map(playerById);
   const fieldAvg = fielders.reduce((sum, p) => sum + p.fielding, 0) / Math.max(1, fielders.length);
   const catchFactor = 0.9 + 0.2 * (fieldAvg / 100);
-  const attack: Player[] = [...fielders].sort((a, b) => bowlScore(b) - bowlScore(a)).slice(0, 6);
+  const attack: Player[] = selectBowlingAttack(fielders);
   const batHome = batTeam.id === homeId;
   const bowlHome = bowlTeam.id === homeId;
 
@@ -163,6 +184,9 @@ function simInnings(
     bowlRows.set(p.id, { playerId: p.id, balls: 0, runs: 0, wickets: 0, maidens: 0 }),
   );
 
+  const deliveries: Delivery[] = [];
+  const entered = new Set([batsmen[0]?.id, batsmen[1]?.id]);
+  let extras = 0;
   let runs = 0;
   let wickets = 0;
   let balls = 0;
@@ -173,11 +197,13 @@ function simInnings(
 
   for (let over = 0; over < OVERS && wickets < 10; over++) {
     if (target !== null && runs >= target) break;
-    const options = attack.filter((p) => bowlRows.get(p.id)!.balls < BOWLER_MAX_BALLS && p.id !== lastBowler);
+    const options = eligibleBowlers(attack, (id) => bowlRows.get(id)?.balls ?? 0, balls, lastBowler);
     if (options.length === 0) break;
     const bowler = pickWeighted(options, (p) => {
       const fit = isSpinner(p) ? f.spin : f.pace;
-      return Math.max(10, p.bowling) * fit + p.t20 * 0.15 + 8;
+      // Seamers tend to take the new ball and the death; spin operates more in the middle.
+      const phaseFit = isSpinner(p) ? (over < 6 ? 0.65 : over < 15 ? 1.35 : 0.8) : (over < 6 || over >= 16 ? 1.2 : 0.9);
+      return (Math.max(10, p.bowling) * fit + p.t20 * 0.15 + 8) * phaseFit;
     }, rng);
     lastBowler = bowler.id;
     const bowlerRow = bowlRows.get(bowler.id)!;
@@ -189,30 +215,38 @@ function simInnings(
       const bat = batsmen[striker];
       if (!bat) break;
       const batRow = batRows.get(bat.id)!;
-      const batSkill = Math.min(1, ((bat.batting * 0.55 + bat.t20 * 0.45) / 100) * (batHome ? 1.02 : 1));
-      const bowlSkill = Math.min(
-        1,
-        ((bowler.bowling * 0.72 + bowler.t20 * 0.2 + bowler.fielding * 0.08) / 100) * (bowlHome ? 1.02 : 1),
-      );
+      const skills = ballSkills(bat, bowler, batHome, bowlHome);
+      const batSkill = skills.batting, bowlSkill = skills.bowling;
       const style = isSpinner(bowler) ? f.spin : f.pace;
-      const wicketProb = Math.max(
-        0.012,
-        Math.min(
-          0.14,
-          0.042 * f.wicket * Math.pow(style, 0.9) * (0.55 + 0.9 * bowlSkill) * (1.4 - 0.75 * batSkill) * catchFactor,
-        ),
-      );
+      const requiredRate = target === null ? 0 : Math.max(0, (target - runs) * 6 / Math.max(1, INNINGS_BALLS - balls));
+      // Pressure and the death overs encourage risk; a damaged innings rebuilds more cautiously.
+      const phaseAggression = over < 6 ? 1.08 : over >= 16 ? 1.3 : 1;
+      const chaseAggression = target === null ? 1 : requiredRate > 11 ? 1.2 : requiredRate < 6 ? 0.88 : 1;
+      const aggression = phaseAggression * chaseAggression * (wickets >= 7 && over < 16 ? 0.87 : 1);
+      // Wides add a run and an extra delivery, but never a ball faced or bowled.
+      if (isWide(extras, rng)) {
+        extras += 1;
+        runs += 1;
+        overRuns += 1;
+        bowlerRow.runs += 1;
+        deliveries.push({ batterId: bat.id, bowlerId: bowler.id, runs: 1, extra: 'wide', wicket: false });
+        ball -= 1;
+        continue;
+      }
+      const wicketProb = wicketProbability(f.wicket, style, batSkill, bowlSkill, catchFactor, aggression, 0.14);
 
       batRow.balls += 1;
       bowlerRow.balls += 1;
       balls += 1;
 
       if (rng() < wicketProb) {
+        deliveries.push({ batterId: bat.id, bowlerId: bowler.id, runs: 0, extra: null, wicket: true });
         batRow.out = true;
         bowlerRow.wickets += 1;
         wickets += 1;
         if (nextBatter < batsmen.length) {
           striker = nextBatter;
+          entered.add(batsmen[nextBatter].id);
           nextBatter += 1;
         } else {
           wickets = 10;
@@ -220,18 +254,12 @@ function simInnings(
         continue;
       }
 
-      const dot = Math.max(0.04, (0.46 - 0.2 * batSkill + 0.08 * bowlSkill) / f.runs);
-      const boundary = Math.pow(f.runs, 1.3);
-      const weights = [dot, 0.3, 0.1, 0.012, (0.06 + 0.06 * batSkill) * boundary, (0.03 + 0.05 * batSkill) * boundary];
-      const values = [0, 1, 2, 3, 4, 6];
-      const total = weights.reduce((a, b) => a + b, 0);
-      let roll = rng() * total;
-      let idx = 0;
-      while (idx < weights.length - 1 && roll > weights[idx]) {
-        roll -= weights[idx];
-        idx += 1;
-      }
-      const value = values[idx];
+      const weights = baseRunWeights(batSkill, bowlSkill, f.runs);
+      weights[0] /= aggression; weights[4] *= aggression; weights[5] *= aggression;
+      const rawRuns = sampleRuns(weights, rng);
+      // Batters stop running once the target is reached; boundaries count in full.
+      const value = runsTowardTarget(rawRuns, runs, target);
+      deliveries.push({ batterId: bat.id, bowlerId: bowler.id, runs: value, extra: null, wicket: false });
       runs += value;
       overRuns += value;
       bowlerRow.runs += value;
@@ -241,16 +269,16 @@ function simInnings(
       if (value % 2 === 1) [striker, nonStriker] = [nonStriker, striker];
     }
 
-    if (overRuns === 0) bowlerRow.maidens += 1;
+    if (overRuns === 0 && balls % 6 === 0) bowlerRow.maidens += 1;
     [striker, nonStriker] = [nonStriker, striker];
   }
 
   const batting = batsmen
     .map((p) => batRows.get(p.id)!)
-    .filter((row) => row.balls > 0 || row.out);
-  const bowling = attack.map((p) => bowlRows.get(p.id)!).filter((row) => row.balls > 0);
+    .filter((row) => entered.has(row.playerId));
+  const bowling = attack.map((p) => bowlRows.get(p.id)!).filter((row) => row.balls > 0 || row.runs > 0);
 
-  return { teamId: batTeam.id, runs, wickets, balls, batting, bowling };
+  return { teamId: batTeam.id, runs, wickets, balls, batting, bowling, deliveries, extras };
 }
 
 function pickWeighted<T>(items: T[], weight: (item: T) => number, rng: () => number): T {
@@ -345,7 +373,10 @@ function compareRows(a: TableRow, b: TableRow): number {
 
 export function aggregateStats(teams: SeasonTeam[], matches: Match[]): PlayerSeasonStats[] {
   const owner = new Map<string, number>();
-  teams.forEach((t) => t.xi.forEach((id) => owner.set(id, t.id)));
+  teams.forEach((t) => {
+    t.xi.forEach((id) => owner.set(id, t.id));
+    if (t.impact) owner.set(t.impact, t.id);
+  });
   const stats = new Map<string, PlayerSeasonStats>();
 
   const get = (playerId: string, teamId: number): PlayerSeasonStats => {
@@ -369,6 +400,7 @@ export function aggregateStats(teams: SeasonTeam[], matches: Match[]): PlayerSea
   };
 
   matches.forEach((m) => {
+    m.impactSubs?.forEach((sub) => { owner.set(sub.playerIn, sub.teamId); owner.set(sub.playerOut, sub.teamId); });
     m.innings.forEach((inn) => {
       inn.batting.forEach((b) => {
         const row = get(b.playerId, owner.get(b.playerId) ?? inn.teamId);
@@ -378,7 +410,8 @@ export function aggregateStats(teams: SeasonTeam[], matches: Match[]): PlayerSea
         row.sixes += b.sixes;
       });
       inn.bowling.forEach((b) => {
-        const row = get(b.playerId, owner.get(b.playerId) ?? inn.teamId);
+        const other = m.innings.find((otherInn) => otherInn.teamId !== inn.teamId)?.teamId ?? inn.teamId;
+        const row = get(b.playerId, owner.get(b.playerId) ?? other);
         row.wickets += b.wickets;
         row.ballsBowled += b.balls;
         row.runsConceded += b.runs;
@@ -408,14 +441,14 @@ function emptyStat(): PlayerSeasonStats {
 export function computeAwards(stats: PlayerSeasonStats[]): Awards {
   const list = stats.length > 0 ? stats : [emptyStat()];
   const bestBatter = [...list].sort((a, b) => b.runs - a.runs || b.wickets - a.wickets)[0];
-  const bestBowler = [...list].sort(
+  const bestBowler = list.filter((s) => s.ballsBowled > 0).sort(
     (a, b) => b.wickets - a.wickets || a.runsConceded / Math.max(1, a.ballsBowled) - b.runsConceded / Math.max(1, b.ballsBowled),
-  )[0];
+  )[0] ?? emptyStat();
   const allRound = list
     .filter((s) => s.wickets >= 3 && s.runs >= 50)
     .sort((a, b) => b.runs + b.wickets * 20 - (a.runs + a.wickets * 20));
   const bestAllRounder =
-    allRound[0] ?? [...list].sort((a, b) => b.runs + b.wickets * 20 - (a.runs + a.wickets * 20))[0];
+    allRound[0] ?? list.filter((s) => s.runs > 0 && s.wickets > 0).sort((a, b) => b.runs + b.wickets * 20 - (a.runs + a.wickets * 20))[0] ?? emptyStat();
   const pott = [...list].sort(
     (a, b) => b.runs + b.wickets * 20 + b.potm * 25 - (a.runs + a.wickets * 20 + a.potm * 25),
   )[0];

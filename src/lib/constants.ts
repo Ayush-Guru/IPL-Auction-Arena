@@ -2,7 +2,7 @@ export const MIN_SQUAD = 12;
 export const MAX_SQUAD = 15;
 export const DEFAULT_PURSE = 120;
 export const RESERVE = 0.5;
-export const INCREMENTS = [0.25, 0.5, 1] as const;
+export const INCREMENTS = [0.25, 0.5, 1, 2, 5] as const;
 export const STORAGE_KEY = 'ipl-auction-arena-v1';
 export const LOT_COUNT = 150;
 
