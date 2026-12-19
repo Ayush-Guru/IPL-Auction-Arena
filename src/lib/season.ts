@@ -1,5 +1,6 @@
 import type { Fixture, Match, Season, SeasonTeam, TournamentFormat } from '../types';
 import { aggregateStats, buildTable, computeAwards, roundRobin } from './sim';
+import { hashSeed } from './rng';
 
 function leagueFixtures(ids: number[], quick: boolean): Fixture[] {
   const rounds = roundRobin(ids);
@@ -11,12 +12,12 @@ function leagueFixtures(ids: number[], quick: boolean): Fixture[] {
   return out;
 }
 
-export function createSeason(teams: SeasonTeam[], seed: string, format: TournamentFormat = 'classic'): Season {
+export function createSeason(teams: SeasonTeam[], seed: string, format: TournamentFormat = 'classic', directFinal = false): Season {
   // Legacy saves and rooms with fewer than four teams keep the classic final.
-  const safeFormat = format === 'quick' || (format === 'playoffs' && teams.length >= 4) ? format : 'classic';
+  const safeFormat = directFinal && teams.length === 2 ? 'final-only' : format === 'quick' || (format === 'playoffs' && teams.length >= 4) ? format : 'classic';
   return {
     seed, format: safeFormat, teams,
-    fixtures: leagueFixtures(teams.map((t) => t.id), safeFormat === 'quick'),
+    fixtures: safeFormat === 'final-only' ? [{ id: 'FINAL', stage: 'final', round: 1, home: teams[0].id, away: teams[1].id }] : leagueFixtures(teams.map((t) => t.id), safeFormat === 'quick'),
     matches: [], table: buildTable(teams.map((t) => ({ id: t.id })), []),
     champion: -1, runnerUp: -1, awards: computeAwards([]), stats: [],
   };
@@ -43,9 +44,9 @@ export function recordMatch(season: Season, playedMatch: Match): Season {
   const table = buildTable(season.teams.map((t) => ({ id: t.id })), matches);
   // Tied knockout matches advance the higher league seed, including Q1 and Q2.
   if (playedMatch.stage !== 'league' && playedMatch.tie) {
-    const winner = table.find((row) => row.teamId === playedMatch.home || row.teamId === playedMatch.away)?.teamId ?? playedMatch.home;
-    const name = season.teams.find((t) => t.id === winner)?.name ?? 'The higher team';
-    matches[matches.length - 1] = { ...playedMatch, winner, result: `Match tied — ${name} win on league position` };
+    const winner = season.format === 'final-only' ? (hashSeed(`${season.seed}:${playedMatch.id}:tie-break`) % 2 ? playedMatch.home : playedMatch.away) : table.find((row) => row.teamId === playedMatch.home || row.teamId === playedMatch.away)?.teamId ?? playedMatch.home;
+    const name = season.teams.find((t) => t.id === winner)?.name ?? 'The winner';
+    matches[matches.length - 1] = { ...playedMatch, winner, result: season.format === 'final-only' ? `Match tied — ${name} win the tiebreak draw` : `Match tied — ${name} win on league position` };
   }
   const byId = (id: string) => matches.find((m) => m.id === id);
   const schedule = (id: string, stage: Fixture['stage'], home: number, away: number) => {

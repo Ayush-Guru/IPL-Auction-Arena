@@ -5,6 +5,7 @@ import { fixtureLabel } from '../lib/season';
 import { playerById } from '../lib/players';
 import { Scorecard } from '../components/Scorecard';
 import { Crest } from '../components/Crest';
+import { ChampionshipJourney } from '../components/ChampionshipJourney';
 import { Icon } from '../components/Icon';
 import { pickLineup } from '../lib/squad';
 import { sharePoster } from '../lib/poster';
@@ -12,6 +13,18 @@ import type { Net } from '../lib/room';
 
 type Tab = 'overview' | 'past';
 type HistoryTab = 'matches' | 'table' | 'records';
+
+/** Standard roving focus for the two horizontal tab lists. */
+function tabKeys(event: React.KeyboardEvent<HTMLDivElement>) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+  if (current < 0 || !tabs.length) return;
+  event.preventDefault();
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (current + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  tabs[next].focus();
+  tabs[next].click();
+}
 
 export function Results({
   state,
@@ -55,7 +68,7 @@ export function Results({
   const playoffs = season.matches.filter((m) => m.stage === 'playoff');
 
   const byRuns = [...season.stats].filter((s) => s.balls > 0).sort((a, b) => b.runs - a.runs).slice(0, 6);
-  const byWickets = [...season.stats].sort((a, b) => b.wickets - a.wickets).slice(0, 6);
+  const byWickets = season.stats.filter((s) => s.ballsBowled > 0).sort((a, b) => b.wickets - a.wickets).slice(0, 6);
   const bySixes = [...season.stats].sort((a, b) => b.sixes - a.sixes).slice(0, 5);
   const bySR = [...season.stats]
     .filter((s) => s.balls >= 80)
@@ -167,6 +180,7 @@ export function Results({
         className="champion"
         style={{ '--team': state.teams[season.champion]?.color ?? '#f2c14e' } as React.CSSProperties}
       >
+        <div className="champion-scene" aria-hidden="true" />
         <div className="champion-crest">
           <Crest
             name={names[season.champion]}
@@ -197,17 +211,20 @@ export function Results({
         </button>
       </div>
 
-      <div className="tabs" role="tablist" aria-label="Season results">
-        <button role="tab" aria-selected={tab === 'overview'} className={`tab ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>Overview</button>
-        <button role="tab" aria-selected={tab === 'past'} className={`tab ${tab === 'past' ? 'active' : ''}`} onClick={() => setTab('past')}>Past performance</button>
+      <div className="tabs" role="tablist" aria-label="Season results" onKeyDown={tabKeys}>
+        <button id="results-overview" role="tab" aria-controls="results-panel" aria-selected={tab === 'overview'} tabIndex={tab === 'overview' ? 0 : -1} className={`tab ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>Overview</button>
+        <button id="results-past" role="tab" aria-controls="results-panel" aria-selected={tab === 'past'} tabIndex={tab === 'past' ? 0 : -1} className={`tab ${tab === 'past' ? 'active' : ''}`} onClick={() => setTab('past')}>Past performance</button>
       </div>
+      <div id="results-panel" role="tabpanel" aria-labelledby={`results-${tab}`}>
+      {tab === 'overview' && <ChampionshipJourney matches={season.matches} champion={season.champion} names={names} colors={state.teams.map((team) => team.color)} onOpen={setOpenMatch} />}
       {tab === 'overview' && finalMatch && <div style={{ marginBottom: 14 }}><div className="section-title">The final</div>{matchCard(finalMatch)}</div>}
-      {tab === 'past' && <div className="tabs" role="tablist" aria-label="Past performance">
-        {(['matches', 'table', 'records'] as HistoryTab[]).map((item) => <button role="tab" aria-selected={historyTab === item} key={item} className={`tab ${historyTab === item ? 'active' : ''}`} onClick={() => setHistoryTab(item)}>{item === 'matches' ? 'Matches' : item === 'table' ? 'Points table' : 'Records'}</button>)}
+      {tab === 'past' && <div className="tabs" role="tablist" aria-label="Past performance" onKeyDown={tabKeys}>
+        {(['matches', 'table', 'records'] as HistoryTab[]).map (item => <button id={`history-${item}`} role="tab" aria-controls="history-panel" aria-selected={historyTab === item} tabIndex={historyTab === item ? 0 : -1} key={item} className={`tab ${historyTab === item ? 'active' : ''}`} onClick={() => setHistoryTab(item)}>{item === 'matches' ? 'Matches' : item === 'table' ? 'Points table' : 'Records'}</button>)}
       </div>}
-
+      <div id={tab === 'past' ? 'history-panel' : undefined} role={tab === 'past' ? 'tabpanel' : undefined} aria-labelledby={tab === 'past' ? `history-${historyTab}` : undefined}>
       {tab === 'past' && historyTab === 'matches' && (
         <div>
+          {season.format === 'final-only' && finalMatch && matchCard(finalMatch)}
           {playoffs.length > 0 && <div className="card"><div className="section-title">IPL Playoffs</div>{playoffs.map(matchCard)}</div>}
           {[...rounds.keys()].sort((a, b) => a - b).map((round) => (
             <div key={round} style={{ marginBottom: 14 }}>
@@ -221,7 +238,7 @@ export function Results({
       {tab === 'past' && historyTab === 'table' && (
         <div className="card">
           <div className="section-title">Points table</div>
-          <div className="table-wrap">
+          {season.format !== 'final-only' && <div className="table-wrap">
             <table className="pts">
               <thead>
                 <tr>
@@ -237,7 +254,7 @@ export function Results({
               </thead>
               <tbody>
                 {season.table.map((row, i) => (
-                  <tr key={row.teamId} className={i < 2 ? 'qualify' : ''}>
+                  <tr key={row.teamId} className={i < (season.format === 'playoffs' ? 4 : 2) ? 'qualify' : ''}>
                     <td>{i + 1}</td>
                     <td>
                       <span className="team-cell">
@@ -264,9 +281,9 @@ export function Results({
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>}
           <p className="small muted" style={{ marginTop: 10 }}>
-            2 points for a win, 1 point each for a tie. Net run rate is the tiebreak. The top two play the final.
+            {season.format === 'final-only' ? 'Duel 1v1: straight to the final, with no league stage.' : <>2 points for a win, 1 point each for a tie. Net run rate is the tiebreak. {season.format === 'playoffs' ? 'The top four enter the playoffs.' : 'The top two play the final.'}</>}
           </p>
         </div>
       )}
@@ -458,6 +475,8 @@ export function Results({
         </div>
       )}
 
+      </div>
+      </div>
       {net?.role === 'guest' ? (
         <div className="lobby-wait" style={{ marginTop: 14 }}>
           <span className="dot" />

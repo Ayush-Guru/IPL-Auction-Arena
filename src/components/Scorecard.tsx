@@ -1,6 +1,6 @@
 import { fixtureLabel } from '../lib/season';
-import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useModalFocus } from './useModalFocus';
 import type { Innings, Match } from '../types';
 import { oversText } from '../lib/format';
 import { playerById } from '../lib/players';
@@ -83,15 +83,11 @@ export function Scorecard({
   teamColors: string[];
   onClose: () => void;
 }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const dialog = useModalFocus(onClose);
   return createPortal(
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Match scorecard" onClick={onClose}>
+    <div ref={dialog} tabIndex={-1} className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Match scorecard" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="modal-close" onClick={onClose} aria-label="Close scorecard" autoFocus>
+        <button className="modal-close" onClick={onClose} aria-label="Close scorecard">
           ✕
         </button>
         <div className="eyebrow">{match.stage === 'league' ? `Match ${match.id.slice(1)}` : fixtureLabel(match)}</div>

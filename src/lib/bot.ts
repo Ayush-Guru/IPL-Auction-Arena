@@ -91,8 +91,8 @@ export function botValue(s: GameState, teamId: number, p: Player): number {
   // The room moves on: a bot that just won a lot drops back a little, so one
   // team cannot buy half the set while the other teams watch.
   const recent = s.history.slice(-2);
-  if (recent.length > 0 && recent[recent.length - 1].teamId === teamId) value *= 0.8;
-  else if (recent.length === 2 && recent.every((h) => h.teamId === teamId)) value *= 0.68;
+  if (recent.length === 2 && recent.every((h) => h.teamId === teamId)) value *= 0.68;
+  else if (recent.length > 0 && recent[recent.length - 1].teamId === teamId) value *= 0.8;
 
   return Math.min(round2(value), maxBidFor(s, teamId));
 }

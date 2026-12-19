@@ -5,6 +5,7 @@ import { cr } from '../lib/format';
 import { PLAYERS, POOL_NAMES, playersForPool } from '../lib/players';
 import { TEAM_PRESETS, teamPreset } from '../data/teams';
 import { Crest } from '../components/Crest';
+import { pinTeam, toggleTeam } from '../lib/team-selection';
 import {
   BID_TIMERS,
   BOT_LEVELS,
@@ -75,6 +76,8 @@ export function Setup({
   const [teamIdx, setTeamIdx] = useState<number | null>(null);
   const [count, setCount] = useState(10);
   const [teams, setTeams] = useState<Team[]>(makeTeams);
+  const [rosterOrder, setRosterOrder] = useState<number[]>(() => TEAM_PRESETS.map((_, i) => i));
+  const [vacancies, setVacancies] = useState(0);
   const [purse, setPurse] = useState(120);
   const [maxSquad, setMaxSquad] = useState(15);
   const [mode, setMode] = useState<AuctionMode>('open');
@@ -100,14 +103,24 @@ export function Setup({
     if (step === 'rules') window.scrollTo({ top: 0 });
   }, [step]);
 
-  const minCount = pool === 'goated' || mode === 'duel' || mode === 'draft' ? 2 : Math.max(2, (teamIdx ?? 0) + 1);
+  const minCount = 2;
   const effectiveMaxSquad = pool === 'goated' || mode === 'duel' || mode === 'draft' ? MIN_SQUAD : maxSquad;
-  // Keep the chosen franchise even if it is normally outside the first five.
-  const activeIndices = Array.from({ length: count }, (_, i) => i);
-  if ((pool === 'goated' || mode === 'duel' || mode === 'draft') && teamIdx !== null && !activeIndices.includes(teamIdx)) activeIndices[count - 1] = teamIdx;
+  const activeIndices = rosterOrder.slice(0, count - vacancies);
   const myActiveIndex = teamIdx === null ? -1 : activeIndices.indexOf(teamIdx);
 
-  const changeCount = (n: number) => setCount(Math.min(mode === 'draft' ? 2 : mode === 'duel' ? 3 : pool === 'goated' ? 5 : 10, Math.max(minCount, n)));
+  const changeCount = (n: number) => {
+    setCount(Math.min(mode === 'draft' ? 2 : mode === 'duel' ? 2 : pool === 'goated' ? 5 : 10, Math.max(minCount, n)));
+    setVacancies(0);
+    setError('');
+  };
+
+  const toggleFranchise = (id: number) => {
+    const next = toggleTeam(rosterOrder, activeIndices.length, count, id);
+    if (!next) { setError(`Remove a selected team first, then choose another. You can pick ${count} teams.`); return; }
+    setRosterOrder(next.order);
+    setVacancies(count - next.activeCount);
+    setError('');
+  };
 
   const update = (index: number, patch: Partial<Team>) => {
     setTeams((prev) => prev.map((t, i) => (i === index ? { ...t, ...patch } : t)));
@@ -115,14 +128,15 @@ export function Setup({
 
   const chooseTeam = (index: number) => {
     setTeamIdx(index);
+    setRosterOrder((prev) => pinTeam(prev, index));
+    setVacancies(0);
     setTeams((prev) =>
       prev.map((t, i) => ({
         ...t,
-        bot: i !== index,
+        bot: i === index ? false : i === teamIdx ? true : t.bot,
         owner: i === index ? t.owner || cleanName : t.owner,
       })),
     );
-    if (index + 1 > count) setCount(index + 1);
   };
 
   const goTeam = () => {
@@ -138,8 +152,11 @@ export function Setup({
     setStep('rules');
   };
 
-  const build = (): GameOptions | null => {
-    const active = activeIndices.map((i) => ({ ...teams[i], name: teams[i].name.trim() || teamPreset(i).name }));
+  const build = (allowOpenSeats = false): GameOptions | null => {
+    if (!allowOpenSeats && activeIndices.length !== count) { setError(`Choose ${count - activeIndices.length} more team${count - activeIndices.length === 1 ? '' : 's'} from all 10 franchises before starting on this phone.`); return null; }
+    // Online vacancies use temporary default franchises; each friend may replace an open slot.
+    const chosenIndices = allowOpenSeats ? rosterOrder.slice(0, count) : activeIndices;
+    const active = chosenIndices.map((i) => ({ ...teams[i], name: teams[i].name.trim() || teamPreset(i).name }));
     if (new Set(active.map((t) => t.name.toLowerCase())).size !== active.length) {
       setError('Two teams have the same name. Make them different.');
       return null;
@@ -185,7 +202,7 @@ export function Setup({
 
   const host = () => {
     if (teamIdx === null) return;
-    const opts = build();
+    const opts = build(true);
     if (!opts) return;
     const own = opts.teams[myActiveIndex];
     if (own) own.bot = false;
@@ -355,14 +372,35 @@ export function Setup({
             </button>
           </div>
 
-          <div className="card">
+          <section className="franchise-picker" aria-label="Choose participating teams">
+            <div className="franchise-heading">
+              <div><span>YOUR AUCTION · YOUR TEAMS</span><h3>Choose the franchises</h3><p>All 10 teams are available. Tap a selected team to remove it, then pick any other franchise.</p></div>
+              <div className="franchise-count"><small>TEAMS</small><div className="stepper"><button type="button" onClick={() => changeCount(count - 1)} disabled={count <= 2} aria-label="Fewer teams">−</button><div className="value">{count}</div><button type="button" onClick={() => changeCount(count + 1)} disabled={count >= (mode === 'draft' ? 2 : mode === 'duel' ? 2 : pool === 'goated' ? 5 : 10)} aria-label="More teams">+</button></div></div>
+            </div>
+            <div className="franchise-progress" aria-live="polite"><strong>{activeIndices.length} / {count} selected</strong><span>{vacancies ? `Choose ${vacancies} more or leave open online` : 'Tap a selected team to swap it'}</span></div>
+            {error && (vacancies > 0 || error.startsWith('Remove a selected team')) && <p className="franchise-selection-error" role="status">{error}</p>}
+            <div className="franchise-slots">{TEAM_PRESETS.map((preset, id) => {
+              const selected = activeIndices.includes(id);
+              const mine = id === teamIdx;
+              return <div className={`franchise-choice ${selected ? 'selected' : ''}`} key={id} style={{ '--team': teams[id].color } as React.CSSProperties}>
+                <button type="button" className="franchise-select" aria-pressed={selected} aria-label={`${teams[id].name}, ${mine ? 'your team' : selected ? 'selected, tap to remove' : 'not selected, tap to add'}`} disabled={mine} onClick={() => toggleFranchise(id)}>
+                  <Crest name={teams[id].name} color={teams[id].color} size={28} /><span className="franchise-name"><strong>{teams[id].name}</strong><small>{mine ? 'YOUR TEAM' : selected ? 'SELECTED · TAP TO REMOVE' : 'TAP TO ADD'}</small></span><span className="franchise-check" aria-hidden="true">{selected ? '✓' : '+'}</span>
+                </button>
+                {selected && !mine && <button type="button" className={`franchise-bot ${teams[id].bot ? 'on' : ''}`} aria-label={`${teams[id].name}: ${teams[id].bot ? 'bot' : 'human'}, tap to switch`} aria-pressed={teams[id].bot} onClick={() => update(id, { bot: !teams[id].bot })}>{teams[id].bot ? 'BOT' : 'HUMAN'}</button>}
+              </div>;
+            })}</div>
+            <p className="franchise-note">For online rooms you can leave slots open: friends choose any untaken IPL team. Default teams fill slots that nobody claims. BOT / HUMAN applies to this phone.</p>
+          </section>
+
+          <div className="card auction-rules-card">
             <div className="section-title">Auction rules</div>
             <div className="field">
               <label htmlFor="player-pool">Player pool</label>
               <select id="player-pool" disabled={mode === 'draft'} value={pool} onChange={(e) => {
                 const next = e.target.value as PlayerPool;
                 setPool(next);
-                setCount((old) => mode === 'duel' ? Math.min(3, old) : next === 'goated' ? Math.min(5, old) : Math.max(old, (teamIdx ?? 0) + 1));
+                setVacancies(0);
+                setCount((old) => mode === 'duel' ? Math.min(2, old) : next === 'goated' ? Math.min(5, old) : old);
                 setError('');
               }}>
                 <option value="goated">GOATED IPL 60 · IPL legends & stars</option>
@@ -378,19 +416,19 @@ export function Setup({
             <div className="field">
               <label>Auction mode</label>
               <div className="option-grid">
-                <button className={`option ${mode === 'open' ? 'active' : ''}`} aria-pressed={mode === 'open'} onClick={() => { setMode('open'); if (pool !== 'goated') setCount((old) => Math.max(old, (teamIdx ?? 0) + 1)); }}>
+                <button className={`option ${mode === 'open' ? 'active' : ''}`} aria-pressed={mode === 'open'} onClick={() => setMode('open')}>
                   <div className="opt-title">Open bidding</div>
                   <div className="opt-sub">Teams raise the bid with quick increments up to 5 crore.</div>
                 </button>
-                <button className={`option ${mode === 'sealed' ? 'active' : ''}`} aria-pressed={mode === 'sealed'} onClick={() => { setMode('sealed'); if (pool !== 'goated') setCount((old) => Math.max(old, (teamIdx ?? 0) + 1)); }}>
+                <button className={`option ${mode === 'sealed' ? 'active' : ''}`} aria-pressed={mode === 'sealed'} onClick={() => setMode('sealed')}>
                   <div className="opt-title">Sealed bids</div>
                   <div className="opt-sub">Edit your hidden bid before the reveal. Highest wins.</div>
                 </button>
-                <button className={`option duel-setup-option ${mode === 'duel' ? 'active' : ''}`} aria-pressed={mode === 'duel'} onClick={() => { setMode('duel'); setCount((old) => Math.min(3, old)); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }}>
+                <button className={`option duel-setup-option ${mode === 'duel' ? 'active' : ''}`} aria-pressed={mode === 'duel'} onClick={() => { setMode('duel'); setVacancies(0); setCount(2); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }}>
                   <div className="opt-title">⚡ DUEL DRAFT <span>NEW</span></div>
-                  <div className="opt-sub">2–3 teams. Same number of cards. One secret bid each, one player guaranteed every round.</div>
+                  <div className="opt-sub">1v1 · two cards. One secret bid each, one player guaranteed every round. Straight to the final!</div>
                 </button>
-                <button className={`option draft-setup-option ${mode === 'draft' ? 'active' : ''}`} aria-pressed={mode === 'draft'} onClick={() => { setMode('draft'); setPool('goated'); setCount(2); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }}>
+                <button className={`option draft-setup-option ${mode === 'draft' ? 'active' : ''}`} aria-pressed={mode === 'draft'} onClick={() => { setMode('draft'); setPool('goated'); setVacancies(0); setCount(2); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }}>
                   <div className="opt-title">✦ KEEP OR GIVE <span>NEW</span></div>
                   <div className="opt-sub">1v1 · six picks each. Choose one GOATED IPL star, give the other away.</div>
                 </button>
@@ -399,71 +437,47 @@ export function Setup({
 
             {mode === 'draft' && <p className="duel-setup-note">12 pairs · 6 turns per team · Pick one and the other goes to your opponent. Matching roles and nationalities make balanced 12-player squads. No bids or purse.</p>}
             {mode === 'duel' && <p className="duel-setup-note">12 rounds · Bowlers → all-rounders → wicketkeepers → batters · Your bid buys exactly one player. If your pick is taken, you get a remaining card at your own bid. Equal bids use rotating priority. Each round has a ₹0.5cr minimum; player base prices don’t apply here. Missed bids automatically get a remaining player for ₹0.5cr.</p>}
-          <div className="field tournament-format">
-              <label htmlFor="tournament-format">Tournament format</label>
-              <select id="tournament-format" value={tournamentFormat} onChange={(e) => setTournamentFormat(e.target.value as TournamentFormat)}>
-                <option value="classic">Classic · home &amp; away + top-two final</option>
-                <option value="quick">Quick cup · play each team once + final</option>
-                <option value="playoffs" disabled={mode === 'duel' || mode === 'draft'}>IPL playoffs · home &amp; away + top four</option>
-              </select>
-              <div className="tiny muted" style={{ marginTop: 6 }}>IPL playoffs: Qualifier 1, Eliminator, Qualifier 2 and Final. Requires 4+ teams.</div>
-            </div>
-
-            {mode !== 'draft' && <div className="field">
-              <label>Purse for each team (crore)</label>
+            {mode !== 'draft' && <div className="field rules-purse">
+              <label htmlFor="rules-purse">Purse per team <span>₹ crore</span></label>
               <div className="row">
-                <input
-                  type="range"
-                  min={20}
-                  max={300}
-                  step={5}
-                  value={purse}
-                  onChange={(e) => setPurse(Number(e.target.value))}
-                />
-                <input
-                  type="number"
-                  min={10}
-                  max={500}
-                  value={purse}
-                  onChange={(e) => setPurse(Number(e.target.value))}
-                  style={{ width: 92, minHeight: 44, textAlign: 'right' }}
-                />
+                <input aria-label="Purse slider" type="range" min={20} max={300} step={5} value={purse} onChange={(e) => setPurse(Number(e.target.value))} />
+                <input id="rules-purse" type="number" min={10} max={500} value={purse} onChange={(e) => setPurse(Number(e.target.value))} />
               </div>
             </div>}
 
-            <div className="field">
-              <label>Maximum squad size</label>
-              <select value={effectiveMaxSquad} disabled={pool === 'goated' || mode === 'duel' || mode === 'draft'} onChange={(e) => setMaxSquad(Number(e.target.value))}>
-                {[12, 13, 14, 15].map((n) => (
-                  <option key={n} value={n}>
-                    {n} players (minimum is {MIN_SQUAD})
-                  </option>
-                ))}
-              </select>
-              <div className="tiny muted" style={{ marginTop: 6 }}>
-                With {effectiveMaxSquad} players your squad can have at most {maxOverseasFor(effectiveMaxSquad)} overseas players, because
-                every squad needs {MIN_INDIAN_SQUAD} Indian players.
+            <div className="rules-settings">
+              <div className="rules-settings-head"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 17h16M8 4v6m8 4v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></span><div><strong>Match setup</strong><small>The finishing touches</small></div></div>
+              <div className="rules-settings-grid">
+                <div className="field rules-setting">
+                  <label htmlFor="tournament-format">Tournament</label>
+                  <select id="tournament-format" disabled={mode === 'duel'} value={mode === 'duel' ? 'final-only' : tournamentFormat} onChange={(e) => setTournamentFormat(e.target.value as TournamentFormat)}>
+                    <option value="final-only" disabled>1v1 · straight to final</option>
+                    <option value="classic">Classic · home &amp; away + final</option>
+                    <option value="quick">Quick cup · single round + final</option>
+                    <option value="playoffs" disabled={mode === 'duel' || mode === 'draft'}>IPL playoffs · top four</option>
+                  </select>
+                  {mode === 'duel' && <small>1v1 · straight to the final after XI selection</small>}
+                  {mode !== 'duel' && tournamentFormat === 'playoffs' && <small>Qualifier 1, Eliminator, Qualifier 2 &amp; Final · 4+ teams</small>}
+                </div>
+                <div className="field rules-setting">
+                  <label htmlFor="rules-squad-size">Squad size</label>
+                  <select id="rules-squad-size" value={effectiveMaxSquad} disabled={pool === 'goated' || mode === 'duel' || mode === 'draft'} onChange={(e) => setMaxSquad(Number(e.target.value))}>
+                    {[12, 13, 14, 15].map((n) => <option key={n} value={n}>{n} players</option>)}
+                  </select>
+                  <small>Max {maxOverseasFor(effectiveMaxSquad)} overseas · min {MIN_INDIAN_SQUAD} Indian</small>
+                </div>
+                <div className="field rules-setting">
+                  <label htmlFor="rules-bot-level">Bot strength</label>
+                  <select id="rules-bot-level" value={botLevel} onChange={(e) => setBotLevel(e.target.value as BotLevel)}>
+                    {BOT_LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                  </select>
+                </div>
+                {mode !== 'draft' && <div className="field rules-setting">
+                  <label htmlFor="auction-timer">{mode === 'duel' ? 'Duel timer' : 'Time after each bid'}</label>
+                  {mode === 'duel' ? <select id="auction-timer" value={duelSeconds} onChange={(e) => setDuelSeconds(Number(e.target.value) as 10 | 20 | 30)}>{[10, 20, 30].map(n => <option key={n} value={n}>{n} seconds</option>)}</select> : <select id="auction-timer" value={bidTimer} onChange={(e) => setBidTimer(Number(e.target.value))}>{BID_TIMERS.map(n => <option key={n} value={n}>{n} seconds</option>)}</select>}
+                </div>}
               </div>
-            </div>
-
-            <div className="two-fields">
-              <div className="field">
-                <label>Bot strength</label>
-                <select value={botLevel} onChange={(e) => setBotLevel(e.target.value as BotLevel)}>
-                  {BOT_LEVELS.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {mode !== 'draft' && <div className="field">
-                <label htmlFor="auction-timer">{mode === 'duel' ? 'Duel round timer' : 'Time after each bid'}</label>
-                {mode === 'duel' ? <select id="auction-timer" value={duelSeconds} onChange={(e) => setDuelSeconds(Number(e.target.value) as 10 | 20 | 30)}>{[10, 20, 30].map(n => <option key={n} value={n}>{n} seconds</option>)}</select> : <select id="auction-timer" value={bidTimer} onChange={(e) => setBidTimer(Number(e.target.value))}>{BID_TIMERS.map(n => <option key={n} value={n}>{n} seconds</option>)}</select>}
-              </div>}
-            </div>
-            <div className="tiny muted">
-              {mode === 'draft' ? 'No clock: each team chooses on its turn.' : mode === 'duel' ? 'When time expires, missing bids receive a remaining player at 0.5 crore. Results advance automatically after 6 seconds.' : `${BOT_LEVELS.find((l) => l.id === botLevel)?.note} The clock restarts after every bid.`}
+              <div className="rules-tip">{mode === 'draft' ? 'No clock · pick on your turn' : mode === 'duel' ? 'Missed bid: ₹0.5cr · auto-next in 6 seconds' : `${BOT_LEVELS.find((l) => l.id === botLevel)?.note} Clock resets after each bid.`}</div>
             </div>
 
             <div className="switch-row" style={{ marginTop: 12 }}>
@@ -474,29 +488,19 @@ export function Setup({
               <button
                 className={`switch ${showRatings ? 'on' : ''}`}
                 onClick={() => setShowRatings(!showRatings)}
-                aria-label="Toggle player ratings"
+                role="switch"
+                aria-checked={showRatings}
+                aria-label="Show player ratings"
               />
             </div>
           </div>
 
           <details className="card sheet">
             <summary>Teams · {count} in this auction</summary>
-            <div className="field" style={{ marginTop: 12 }}>
-              <label>Number of teams</label>
-              <div className="stepper">
-                <button onClick={() => changeCount(count - 1)} aria-label="Fewer teams">
-                  −
-                </button>
-                <div className="value">{count}</div>
-                <button onClick={() => changeCount(count + 1)} aria-label="More teams">
-                  +
-                </button>
-              </div>
-            </div>
             <div className="seat-actions">
               <span className="tiny muted">
                 {activeIndices.filter((i) => teams[i].bot).length} bot ·{' '}
-                {count - activeIndices.filter((i) => teams[i].bot).length} human
+                {activeIndices.length - activeIndices.filter((i) => teams[i].bot).length} human
               </span>
             </div>
             <div className="bot-modes">
@@ -565,7 +569,7 @@ export function Setup({
               ); })}
             </div>
             <p className="tiny muted" style={{ marginTop: 10 }}>
-              In an online room every team that a friend picks on their phone becomes human. You never pick for them.
+              Online friends pick any unclaimed IPL franchise, replacing an open team slot and its bot setting.
             </p>
           </details>
 
@@ -591,9 +595,9 @@ export function Setup({
             </p>
           </details>
 
-          {error && (
-            <div className="error" style={{ marginTop: 12 }}>
-              {error}
+          {(error || joinError) && (
+            <div className="error" role="alert" style={{ marginTop: 12 }}>
+              {error || joinError}
             </div>
           )}
 

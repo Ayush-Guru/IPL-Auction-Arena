@@ -19,6 +19,11 @@ const KIT: Record<string, { main: string; dark: string; trim: string }> = {
   'Sri Lanka': { main: '#2050a8', dark: '#123570', trim: '#f0c65a' },
   Afghanistan: { main: '#1d5fa8', dark: '#103c70', trim: '#d3202a' },
   Bangladesh: { main: '#0f6b3a', dark: '#084424', trim: '#d3202a' },
+  Ireland: { main: '#168245', dark: '#09532d', trim: '#f6b665' },
+  Zimbabwe: { main: '#c63831', dark: '#7c1c1b', trim: '#f4d074' },
+  Nepal: { main: '#234da4', dark: '#142b68', trim: '#d84745' },
+  Netherlands: { main: '#eb811d', dark: '#aa4e13', trim: '#223d78' },
+  Namibia: { main: '#357ab6', dark: '#174676', trim: '#d94345' },
 };
 
 /** The jersey colour for a player's country, so cards can match the artwork. */
@@ -85,6 +90,7 @@ export function PlayerSketch({
           <stop offset="55%" stopColor={GOLD} />
           <stop offset="100%" stopColor={GOLD_DARK} />
         </linearGradient>
+        <linearGradient id={`cap-${ids}`} x1="0" y1="0" x2="0.7" y2="1"><stop offset="0%" stopColor={kit.main}/><stop offset="100%" stopColor={kit.dark}/></linearGradient>
         <linearGradient id={`shirt-${ids}`} x1="0" y1="0" x2="0.4" y2="1">
           <stop offset="0%" stopColor={kit.main} />
           <stop offset="100%" stopColor={kit.dark} />
@@ -100,7 +106,7 @@ export function PlayerSketch({
           <ellipse cx="60" cy="34" rx="27" ry="21" />
         </clipPath>
         <radialGradient id={`glow-${ids}`} cx="0.5" cy="0.42" r="0.5">
-          <stop offset="0%" stopColor="#ffe7b4" stopOpacity="0.5" />
+          <stop offset="0%" stopColor="#ffd998" stopOpacity="0.62" />
           <stop offset="55%" stopColor={GOLD} stopOpacity="0.22" />
           <stop offset="100%" stopColor={GOLD} stopOpacity="0" />
         </radialGradient>
@@ -204,6 +210,8 @@ export function PlayerSketch({
         <ellipse cx="60" cy="66" rx="12" ry="7" fill={shade} opacity="0.24" />
         <path d="M38 46c3-10 11-17 22-17s19 7 22 17c-6-7-13-10-22-10s-16 3-22 10z" fill={shade} opacity="0.22" />
         <ellipse cx="80" cy="62" rx="6" ry="9" fill={shade} opacity="0.22" />
+        <path d="M78 33c8 13 6 32-3 43" stroke="#321d13" strokeOpacity="0.16" strokeWidth="4" fill="none" filter={`url(#soft2-${ids})`} />
+        {(gear === 0 || gear === 1 || turban) && <ellipse cx="60" cy="40" rx="22" ry="5" fill="#1b100c" opacity="0.18" filter={`url(#soft2-${ids})`} />}
       </g>
 
       {/* hair */}
@@ -265,7 +273,7 @@ export function PlayerSketch({
             strokeOpacity="0.22"
             strokeWidth="1.2"
           />
-          <path d="M38 40c8-6 16-8 22-8s14 2 22 8" stroke={`url(#hairSheen-${ids})`} strokeWidth="6" />
+          <path d="M38 40c8-6 16-8 22-8s14 2 22 8" stroke={`url(#hairSheen-${ids})`} strokeWidth="2.4" />
         </g>
       )}
 
@@ -278,9 +286,10 @@ export function PlayerSketch({
         </>
       ) : gear === 0 ? (
         <>
-          <path d="M36 43c0-16 10-26 24-26s24 10 24 26z" fill={kit.main} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M36 43c0-16 10-26 24-26s24 10 24 26z" fill={`url(#cap-${ids})`} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
           <path d="M36 42c0-15 10-25 24-25s24 10 24 25z" fill="#ffffff" opacity="0.09" />
           <path d="M32 42c-4 0-7 1-9 3 3 2 6 3 10 3l27-2z" fill={kit.trim} stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="M33 47c8 2 17 1 27-1" fill="none" stroke="#120d0b" strokeWidth="2" strokeOpacity="0.45" />
           <circle cx="60" cy="18" r="2.2" fill={kit.trim} stroke={INK} strokeWidth="0.9" />
           <path d="M42 28c4-5 10-8 18-8" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="2" fill="none" strokeLinecap="round" />
         </>
@@ -323,6 +332,7 @@ export function PlayerSketch({
       <path d="M47 57c2 1.2 6 1.2 8 0M65 57c2 1.2 6 1.2 8 0" stroke="#ffffff" strokeOpacity="0.22" strokeWidth="1" fill="none" />
 
       {/* nose */}
+      <ellipse cx="64" cy="61" rx="5" ry="2" fill={shade} opacity="0.34" filter={`url(#soft2-${ids})`} />
       <path d="M61.6 49c1 4 2.2 8 3.4 11" fill="none" stroke={shade} strokeWidth="4" opacity="0.45" strokeLinecap="round" filter={`url(#soft2-${ids})`} />
       <path d="M56 47c-1 5-2 8-3 10" fill="none" stroke="#ffffff" strokeOpacity="0.22" strokeWidth="2.4" strokeLinecap="round" filter={`url(#soft2-${ids})`} />
       <path d="M59 50c-0.6 5-1.6 8-3.4 10.5" fill="none" stroke={shade} strokeWidth="1.4" strokeLinecap="round" />

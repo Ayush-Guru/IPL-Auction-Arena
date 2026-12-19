@@ -110,11 +110,20 @@ export class RelayPeer extends Events {
     this.channel.subscribe(status => {
       if (this.stopped) return;
       if (status === 'SUBSCRIBED') {
+        this.emit('status', 'connected');
         void this.channel.track({ id: this.id, host: this.host }).then(result => {
-          if (result !== 'ok') this.emit('error', { type: 'server' });
+          if (result !== 'ok' && !this.stopped) {
+            this.emit('status', 'reconnecting');
+            this.emit('error', { type: 'server' });
+          }
+        }).catch(() => {
+          if (!this.stopped) { this.emit('status', 'reconnecting'); this.emit('error', { type: 'network' }); }
         });
         if (!this.host && !this.announced) { this.announced = true; this.emit('open', this.id); }
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') this.emit('error', { type: 'network' });
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        this.emit('status', 'reconnecting');
+        this.emit('error', { type: 'network' });
+      }
     });
   }
   private presence() {

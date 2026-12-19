@@ -1,14 +1,14 @@
 # Fantasy game ratings
 
-These numbers are editorial game estimates, not official IPL ratings. Mixed,
-current and legends pools use all-format fantasy OVRs derived from the source
-T20, ODI and Test baselines, with curated estimates for established greats.
+These numbers are editorial game estimates, not official IPL ratings. All pools now use IPL-focused fantasy OVRs: established players have curated
+ratings, while others use T20 baselines blended with available IPL data.
+Existing saved player IDs also use the updated IPL ratings.
 
 GOATED IPL 60 is a separate set of exactly 60 IPL-focused player cards. Its
 fantasy OVRs are curated around IPL performance and include Vaibhav
 Suryavanshi. They are not official rankings or career projections. The IPL
-cards have distinct internal IDs, so saved all-format squads retain their
-existing ratings. Draft and GOATED IPL auctions use these IPL cards.
+cards have distinct internal IDs; older removed cards remain resolvable for
+saved squads. Draft and GOATED IPL auctions use these IPL cards.
 
 Batting and bowling estimates for the IPL cards use the existing baseline
 adjusted by IPL career strike rate, average, economy and bowling strike rate,

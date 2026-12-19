@@ -22,7 +22,7 @@ export function finalCanStart(season: Season, now = Date.now()): boolean {
 /** Only a permutation of the existing finalist XI may be submitted before the deadline. */
 export function applyFinalOrder(state: GameState, teamId: number, order: unknown, now = Date.now()): GameState {
   const season = state.season;
-  if (state.phase !== 'season' || !season || !Array.isArray(order) || !order.every((id) => typeof id === 'string')) return state;
+  if (state.roomPausedAt !== undefined || state.phase !== 'season' || !season || !Array.isArray(order) || !order.every((id) => typeof id === 'string')) return state;
   const final = nextFixture(season);
   if (!final || final.stage !== 'final' || (teamId !== final.home && teamId !== final.away)) return state;
   if (!season.finalPrep || season.finalPrep.fixtureId !== final.id || now >= season.finalPrep.deadlineMs) return state;
@@ -39,7 +39,7 @@ export function applyFinalOrder(state: GameState, teamId: number, order: unknown
 /** Change only the controlled finalist's impact substitute during final preparation. */
 export function applyFinalImpact(state: GameState, teamId: number, impact: unknown, now = Date.now()): GameState {
   const season = state.season;
-  if (state.phase !== 'season' || !season || typeof impact !== 'string') return state;
+  if (state.roomPausedAt !== undefined || state.phase !== 'season' || !season || typeof impact !== 'string') return state;
   const final = nextFixture(season);
   if (!final || final.stage !== 'final' || (teamId !== final.home && teamId !== final.away)) return state;
   if (!season.finalPrep || season.finalPrep.fixtureId !== final.id || now >= season.finalPrep.deadlineMs) return state;

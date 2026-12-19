@@ -3,7 +3,7 @@
  * picture link is kept in localStorage, so the auction shows the same face
  * on every screen and needs no photo files in the bundle.
  */
-const CACHE_KEY = 'ipl-faces-v4';
+const CACHE_KEY = 'ipl-faces-v5';
 
 type Cache = Record<string, string>; // '' means "looked up, no photo"
 
@@ -61,7 +61,7 @@ async function query(title: string): Promise<WikiPage | undefined> {
     '&prop=pageimages|description&piprop=thumbnail&pithumbsize=640&titles=' +
     encodeURIComponent(title);
   const res = await fetch(url);
-  if (!res.ok) return undefined;
+  if (!res.ok) throw new Error(`Photo lookup failed: ${res.status}`);
   const data = (await res.json()) as { query?: { pages?: Record<string, WikiPage> } };
   return Object.values(data.query?.pages ?? {})[0];
 }
@@ -90,7 +90,7 @@ async function search(name: string): Promise<WikiPage | undefined> {
     encodeURIComponent(`${name} cricketer`) +
     '&prop=pageimages|description&piprop=thumbnail&pithumbsize=640';
   const res = await fetch(url);
-  if (!res.ok) return undefined;
+  if (!res.ok) throw new Error(`Photo lookup failed: ${res.status}`);
   const data = (await res.json()) as { query?: { pages?: Record<string, WikiPage> } };
   const pages = Object.values(data.query?.pages ?? {});
   return pages.find((p) => sameName(p.title, name) && thumbnail(p));

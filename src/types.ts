@@ -177,7 +177,7 @@ export interface Awards {
 
 export interface Season {
   seed: string;
-  format?: TournamentFormat;
+  format?: TournamentFormat | 'final-only';
   /** Host-authoritative pre-final preparation deadline, persisted across reloads. */
   finalPrep?: { fixtureId: string; deadlineMs: number };
   teams: SeasonTeam[];
@@ -205,10 +205,14 @@ export interface GameState {
   pool: PlayerPool;
   bidTimer: number;
   tournamentFormat?: TournamentFormat;
+  /** Host transport outage: clocks and authoritative actions are temporarily frozen. */
+  roomPausedAt?: number;
   /** Authoritative open-bid deadline; null deadline means the host paused it. */
   openClock?: { deadlineMs: number | null; remainingMs: number };
   /** Teams that have placed a bid on the current open lot. */
   bidParticipants?: number[];
+  /** Most recent authoritative bids for the current open lot. */
+  openBidHistory?: { teamId: number; amount: number }[];
   botLevel: BotLevel;
   playedCount: number;
   seed: string;
@@ -225,6 +229,7 @@ export interface GameState {
   bidder: number | null;
   passed: number[];
   sealedBids: Record<number, number>;
+  sealedClock?: { lotIndex: number; deadlineMs: number };
   /** Duel bids are host-authoritative and masked for other seats until reveal. */
   duelBids?: Record<number, { playerId: string; amount: number; auto?: boolean } | null>;
   duelResults?: { teamId: number; playerId: string; selectedId: string; amount: number; fallback: boolean; auto?: boolean }[];

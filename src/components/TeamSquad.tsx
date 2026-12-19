@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { GameState } from '../types';
 import { cr } from '../lib/format';
@@ -6,6 +6,7 @@ import { playerById } from '../lib/players';
 import { isOverseas, squadNeeds } from '../lib/squad';
 import { Crest } from './Crest';
 import { PlayerFace } from './PlayerFace';
+import { useModalFocus } from './useModalFocus';
 import { SquadFilters } from './SquadFilters';
 import { filterSquad, SQUAD_FILTERS, type SquadFilter } from '../lib/squad-filter';
 
@@ -31,16 +32,12 @@ export function TeamSquad({
   const overseas = squad.filter(isOverseas).length;
   const needs = squadNeeds(state.squads[teamId]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const dialog = useModalFocus(onClose);
 
   return createPortal(
     <div
+      ref={dialog}
+      tabIndex={-1}
       className="sheet-backdrop"
       role="dialog"
       aria-modal="true"

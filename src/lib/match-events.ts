@@ -20,3 +20,12 @@ export function recentMatchEvents(shown: OverSnap[]) {
     return over.deliveries.map((ball, index) => ({ label: `${innings} · ${deliveryBallLabel(over, index)}`, outcome: deliveryOutcome(ball), detail: ball, wicket: ball.wicket }));
   }).slice(-8).reverse();
 }
+
+/** Key moments are derived strictly from the overs already revealed, newest first. */
+export function turningPoints(shown: OverSnap[], limit = 4) {
+  if (limit <= 0) return [];
+  return shown.flatMap((over) => (over.deliveries ?? []).flatMap((ball, index) => {
+    if (!ball.wicket && (ball.extra || (ball.runs !== 4 && ball.runs !== 6))) return [];
+    return [{ innings: over.innings, label: deliveryBallLabel(over, index), ball }];
+  })).slice(-Math.max(0, limit)).reverse();
+}

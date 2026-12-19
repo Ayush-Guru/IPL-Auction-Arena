@@ -27,21 +27,28 @@ export function Squads({
   onStartSeason,
   onRestart,
   net,
+  reconnecting = false,
+  actionBusy = false,
 }: {
   state: GameState;
-  onConfirm: (teamId: number, lineup: Lineup) => void;
+  onConfirm: (teamId: number, lineup: Lineup, editOnly?: boolean) => void;
   onStartSeason: () => void;
   onRestart: () => void;
   net?: Net | null;
+  reconnecting?: boolean;
+  actionBusy?: boolean;
 }) {
+  const [editingTeam, setEditingTeam] = useState<number | null>(null);
   if (net) {
-    return <OnlineSquads state={state} onConfirm={onConfirm} onStartSeason={onStartSeason} net={net} />;
+    return <OnlineSquads state={state} onConfirm={onConfirm} onStartSeason={onStartSeason} net={net} reconnecting={reconnecting} actionBusy={actionBusy} />;
   }
+  if (editingTeam !== null) return <TeamPick key={`edit-${editingTeam}`} state={state} teamId={editingTeam} editing onCancel={() => setEditingTeam(null)} onConfirm={(team, lineup) => { onConfirm(team, lineup, true); setEditingTeam(null); }} />;
   if (state.selecting >= state.teams.length) {
-    return <LineupSummary state={state} onStartSeason={onStartSeason} onRestart={onRestart} />;
+    return <LineupSummary state={state} onStartSeason={onStartSeason} onRestart={onRestart} onEdit={setEditingTeam} />;
   }
+  const previous = state.teams.findIndex((team, i) => i < state.selecting && !team.bot && state.lineups[i]);
   return (
-    <TeamPick key={state.selecting} state={state} teamId={state.selecting} onConfirm={onConfirm} />
+    <TeamPick key={state.selecting} state={state} teamId={state.selecting} onConfirm={onConfirm} onEditPrevious={previous >= 0 ? () => setEditingTeam(previous) : undefined} />
   );
 }
 
@@ -50,16 +57,30 @@ function OnlineSquads({
   onConfirm,
   onStartSeason,
   net,
+  reconnecting,
+  actionBusy,
 }: {
   state: GameState;
   onConfirm: (teamId: number, lineup: Lineup) => void;
   onStartSeason: () => void;
   net: Net;
+  reconnecting: boolean;
+  actionBusy: boolean;
 }) {
+  const [editing, setEditing] = useState(false);
+  const pending = useRef<Lineup | null>(null);
   const me = net.me >= 0 ? net.me : 0;
+  const roomPaused = reconnecting || state.roomPausedAt !== undefined;
   const lineup = state.lineups[me];
-  if (!lineup) {
-    return <TeamPick key={me} state={state} teamId={me} onConfirm={onConfirm} />;
+  useEffect(() => {
+    const sent = pending.current;
+    if (sent && lineup?.impact === sent.impact && lineup.xi.every((id, i) => id === sent.xi[i])) { pending.current = null; setEditing(false); }
+  }, [lineup]);
+  if (!lineup || editing) {
+    return <TeamPick key={me} state={state} teamId={me} editing={Boolean(lineup)} actionBusy={actionBusy} onCancel={lineup ? () => setEditing(false) : undefined} onConfirm={(team, next) => {
+      if (lineup && lineup.impact === next.impact && lineup.xi.every((id, i) => id === next.xi[i])) { setEditing(false); return; }
+      pending.current = next; onConfirm(team, next);
+    }} reconnecting={reconnecting} />;
   }
   const readyCount = state.teams.filter((t, i) => t.bot || Boolean(state.lineups[i])).length;
   return (
@@ -95,8 +116,9 @@ function OnlineSquads({
         </div>
       </div>
 
+      <button className="btn ghost wide" style={{ marginTop: 12 }} disabled={roomPaused || actionBusy} onClick={() => setEditing(true)}>Edit XI + impact</button>
       {net.role === 'host' ? (
-        <button className="btn primary wide" style={{ marginTop: 14 }} onClick={onStartSeason}>
+        <button className="btn primary wide" style={{ marginTop: 14 }} disabled={roomPaused} onClick={onStartSeason}>
           Start the season
         </button>
       ) : (
@@ -113,12 +135,23 @@ function TeamPick({
   state,
   teamId,
   onConfirm,
+  reconnecting = false,
+  editing = false,
+  actionBusy = false,
+  onCancel,
+  onEditPrevious,
 }: {
   state: GameState;
   teamId: number;
   onConfirm: (teamId: number, lineup: Lineup) => void;
+  reconnecting?: boolean;
+  editing?: boolean;
+  actionBusy?: boolean;
+  onCancel?: () => void;
+  onEditPrevious?: () => void;
 }) {
   const team = state.teams[teamId];
+  const roomPaused = reconnecting || state.roomPausedAt !== undefined;
   const squad = state.squads[teamId];
   const saved = state.lineups[teamId];
   const best = useMemo(() => pickLineup(squad), [squad]);
@@ -158,13 +191,14 @@ function TeamPick({
   };
 
   useEffect(() => {
+    if (roomPaused || editing) return;
     if (left <= 0) {
       finish(problems.length === 0 ? { xi, impact } : best);
       return;
     }
     const timer = setTimeout(() => setLeft((v) => v - 1), 1000);
     return () => clearTimeout(timer);
-  }, [left]);
+  }, [left, roomPaused, editing]);
 
   const toggleXI = (id: string) => {
     if (xi.includes(id)) {
@@ -204,7 +238,7 @@ function TeamPick({
         </p>
       </div>
 
-      <div className="pick-clock">
+      {!editing && <div className="pick-clock">
         <div>
           <div className="clock-label">Time to pick</div>
           <div className="clock">
@@ -216,6 +250,7 @@ function TeamPick({
         </div>
       </div>
 
+      }
       <div className="pick-rules">
         <span className={xi.length === 11 ? 'flag ok' : 'flag'}>XI {xi.length}/11</span>
         <span className={report.keepers >= 1 ? 'flag ok' : 'flag bad'}>Keeper {report.keepers}</span>
@@ -253,7 +288,7 @@ function TeamPick({
                   {isImp ? <span className="tag green">IMPACT</span> : null}
                 </div>
                 <div className="tiny muted pick-meta">
-                  {p.role} · {isOverseas(p) ? p.country : 'India'} · OVR {p.t20}
+                  {p.role} · {isOverseas(p) ? p.country : 'India'}{state.showRatings ? ` · OVR ${p.t20}` : ''}
                 </div>
               </div>
               <button
@@ -294,15 +329,17 @@ function TeamPick({
         </button>
         <button
           className="btn primary grow"
-          disabled={problems.length > 0}
+          disabled={roomPaused || actionBusy || problems.length > 0}
           onClick={() => finish({ xi, impact })}
         >
           Confirm XI + impact
         </button>
       </div>
-      <div className="footer-note">
-        Every team gets {PICK_SECONDS / 60} minutes. When the clock hits zero the best XI is taken.
-      </div>
+      {onCancel && <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={onCancel}>Cancel editing</button>}
+      {onEditPrevious && <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={onEditPrevious}>Edit previous team</button>}
+      {!editing && <div className="footer-note">
+        Every team gets {PICK_SECONDS / 60} minutes. When the clock hits zero, your current valid XI is submitted; otherwise the best XI is used.
+      </div>}
     </div>
   );
 }
@@ -311,10 +348,12 @@ function LineupSummary({
   state,
   onStartSeason,
   onRestart,
+  onEdit,
 }: {
   state: GameState;
   onStartSeason: () => void;
   onRestart: () => void;
+  onEdit: (team: number) => void;
 }) {
   const [shareNote, setShareNote] = useState<Record<number, string>>({});
   const overseasCap = maxOverseasFor(state.maxSquad);
@@ -387,6 +426,7 @@ function LineupSummary({
               </div>
               <div className="squad-head-actions">
                 <span className="pill gold">{state.squads[i].length} players</span>
+                {!team.bot && <button className="btn small ghost" onClick={() => onEdit(i)}>Edit XI</button>}
                 <button className="btn small ghost" onClick={() => share(i)}>
                   <Icon name="share" size={13} />
                   {shareNote[i] || 'Share'}
@@ -404,7 +444,7 @@ function LineupSummary({
                       {p.name} <span className="role">{p.role}</span>
                     </span>
                     <span className="role">{isOverseas(p) ? p.country : 'India'}</span>
-                    <span className="val">{p.t20}</span>
+                    {state.showRatings && <span className="val">{p.t20}</span>}
                   </div>
                 );
               })}
@@ -415,7 +455,7 @@ function LineupSummary({
                 {playerById(lineup.impact).name}
                 <span className="muted tiny">
                   {' '}
-                  · {playerById(lineup.impact).role} · OVR {playerById(lineup.impact).t20}
+                  · {playerById(lineup.impact).role}{state.showRatings ? ` · OVR ${playerById(lineup.impact).t20}` : ''}
                 </span>
               </div>
             )}

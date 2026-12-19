@@ -9,11 +9,12 @@ export function newOpenClock(seconds: number, now = Date.now(), paused = false) 
 export function openClockRemaining(state: GameState, now = Date.now()): number {
   const clock = state.openClock;
   if (!clock) return state.bidTimer * 1000; // old saves get a fresh clock at mount
-  return Math.max(0, clock.deadlineMs === null ? clock.remainingMs : clock.deadlineMs - now);
+  const time = state.roomPausedAt === undefined ? now : Math.min(now, state.roomPausedAt);
+  return Math.max(0, clock.deadlineMs === null ? clock.remainingMs : clock.deadlineMs - time);
 }
 
 export function openClockExpired(state: GameState, now = Date.now()): boolean {
-  return Boolean(state.mode === 'open' && state.openClock && state.openClock.deadlineMs !== null && openClockRemaining(state, now) <= 0);
+  return Boolean(state.roomPausedAt === undefined && state.mode === 'open' && state.openClock && state.openClock.deadlineMs !== null && openClockRemaining(state, now) <= 0);
 }
 
 export function resetOpenClock(state: GameState, now = Date.now()): void {
@@ -34,6 +35,8 @@ export function guestClockSnapshot(state: GameState, hostNow: number, receivedAt
   const prep = state.season?.finalPrep;
   return {
     ...state,
+    roomPausedAt: state.roomPausedAt === undefined ? undefined : state.roomPausedAt + offset,
+    sealedClock: state.sealedClock ? { ...state.sealedClock, deadlineMs: state.sealedClock.deadlineMs + offset } : undefined,
     duelDeadlineMs: state.duelDeadlineMs !== undefined ? state.duelDeadlineMs + offset : undefined,
     duelNextMs: state.duelNextMs !== undefined ? state.duelNextMs + offset : undefined,
     openClock: clock && clock.deadlineMs !== null ? { ...clock, deadlineMs: clock.deadlineMs + offset } : clock,

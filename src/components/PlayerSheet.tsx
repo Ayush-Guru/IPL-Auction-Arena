@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { Player } from '../types';
 import { cr } from '../lib/format';
 import { PlayerFace } from './PlayerFace';
+import { useModalFocus } from './useModalFocus';
 import { kitColor } from './PlayerSketch';
 import { iplCareer } from '../lib/ratings';
 
@@ -21,16 +21,10 @@ function Stat({ label, value }: { label: string; value: number }) {
 /** Full player profile. Opens from a lot card so the small card stays tidy. */
 export function PlayerSheet({ player, onClose, showRatings = true }: { player: Player; onClose: () => void; showRatings?: boolean }) {
   const career = iplCareer(player.name);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const dialog = useModalFocus(onClose);
 
   return createPortal(
-    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label={`${player.name} profile`} onClick={onClose}>
+    <div ref={dialog} tabIndex={-1} className="sheet-backdrop" role="dialog" aria-modal="true" aria-label={`${player.name} profile`} onClick={onClose}>
       <div className="player-sheet" onClick={(e) => e.stopPropagation()}>
         <button className="sheet-close" onClick={onClose} aria-label="Close profile">
           ×
@@ -57,14 +51,14 @@ export function PlayerSheet({ player, onClose, showRatings = true }: { player: P
             <Stat label="Fielding" value={player.fielding} />
           </div>
           <div className="rating-evidence">
-            <div><span>OVERALL GAME RATING</span><strong>{player.t20}</strong></div>
+            <div><span>IPL GAME RATING</span><strong>{player.t20}</strong></div>
             <p>{career ? `IPL career: ${career.runs} runs off ${career.batBalls} balls · ${career.wickets} wickets in ${Math.floor(career.bowlBalls / 6)}.${career.bowlBalls % 6} overs (2008–2026).` : 'No confidently matched IPL record available.'}</p>
-            <p>Overall ratings are fantasy game estimates across formats, including curated ratings for major stars; they are not official rankings.</p>
+            <p>IPL ratings are fantasy game estimates based on career data and editorial judgment, not official rankings.</p>
           </div>
         </> : <p className="tiny muted">Blind mode is on. Player ratings are hidden until the auction ends.</p>}
 
         <p className="tiny muted ps-note">
-          The photo comes from Wikipedia. If a player has no photo, the card draws an ink caricature from the name.
+          Photos come from Wikipedia and are gently cartoon-styled in your browser when the image allows it. If unavailable, the original photo or an illustrated fallback is shown.
         </p>
       </div>
     </div>,

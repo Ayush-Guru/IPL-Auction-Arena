@@ -12,6 +12,7 @@ export function draftTurn(s: GameState): number {
 export function draftCards(s: GameState): string[] { return s.lots.slice(s.lotIndex, s.lotIndex + 2); }
 /** The current team keeps the selected card; the opponent receives the other. */
 export function draftChoose(s: GameState, teamId: number, playerId: string): GameState {
+  if (s.roomPausedAt !== undefined) return s;
   if (s.mode !== 'draft' || s.phase !== 'auction' || s.teams.length !== 2 || teamId !== draftTurn(s)) return s;
   const cards = draftCards(s);
   if (cards.length !== 2 || !cards.includes(playerId) || s.squads.some(roster => roster.length >= 12)) return s;
