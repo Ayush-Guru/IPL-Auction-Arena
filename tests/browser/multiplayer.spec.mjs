@@ -22,6 +22,7 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
     const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message)); return page;
   };
   try {
+    console.log('LIVE_STAGE create pages');
     const host = await makePage(), guest = await makePage();
     await host.goto(baseURL);
     await host.getByLabel('Your name').fill('Host'); await host.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -40,6 +41,7 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
       Object.assign(session, { opts, state: game, seats: [{ team: 1, name: 'Friend' }] });
       localStorage.setItem('ipl-auction-room-v1', JSON.stringify(session)); localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(game));
     });
+    console.log('LIVE_STAGE restore auction');
     await host.reload(); await host.getByRole('button', { name: 'Approve Friend' }).click();
     const controls = guest.getByLabel('Your bid controls'); await expect(controls).toBeVisible();
     await controls.getByRole('button', { name: 'Pass', exact: true }).click();
@@ -52,6 +54,7 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
 
     // Network interruption on a guest: it must rejoin the approved seat and
     // recover the authoritative bid, not use an unsynchronized local action.
+    console.log('LIVE_STAGE guest outage');
     await guest.context().setOffline(true);
     // Offline emulation alone doesn't terminate an already-open WebSocket.
     await guest.evaluate(() => window.__testSockets.forEach(socket => socket.close(4000, 'test outage')));
@@ -66,6 +69,7 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
     await expect(guest.getByLabel('Your bid controls')).toBeVisible({ timeout: 15000 });
     await expect(guest.locator('.bid-row.high.mine')).toHaveCount(1, { timeout: 15000 });
 
+    console.log('LIVE_STAGE outage restored');
     // Seed a completed match in the same room and reconnect the approved seat.
     await host.evaluate(async () => {
       const a = await import('/src/lib/auction.ts'), teams = await import('/src/data/teams.ts'), sq = await import('/src/lib/squad.ts'), sl = await import('/src/lib/season.ts'), sim = await import('/src/lib/sim.ts');
@@ -80,6 +84,7 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
       Object.assign(session, { opts, state: game, seats: [{ team: 1, name: 'Friend' }] });
       localStorage.setItem('ipl-auction-room-v1', JSON.stringify(session)); localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(game));
     });
+    console.log('LIVE_STAGE restore playback');
     await host.reload(); await host.getByRole('button', { name: 'Approve Friend' }).click();
     await expect(guest.locator('.broadcast-delivery')).toHaveCount(3);
     await host.getByRole('button', { name: 'Next ball →' }).click();
@@ -92,8 +97,11 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
     await expect(guest.locator('.canvas-stadium')).toHaveCount(0);
     expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     expect(errors).toEqual([]);
+    console.log('LIVE_STAGE scenario complete');
   } finally {
+    console.log('LIVE_STAGE closing contexts');
     await Promise.all(contexts.map(context => context.close()));
+    console.log('LIVE_STAGE contexts closed');
     if (relay) await relay.close();
   }
 });

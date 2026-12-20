@@ -34,6 +34,8 @@ jobs:
             python3 - <<'PYCODE'
           import re
           text = open('live-test-output.txt', encoding='utf-8', errors='replace').read()
+          for stage in re.findall(r'LIVE_STAGE ([a-z ]+)', text):
+              print('::notice::Live test stage: ' + stage)
           for kind in re.findall(r'(?:TimeoutError|Error): (?:locator\.[a-zA-Z]+|expect\([^\n]{0,80}\)|Test timeout[^\n]*)', text):
               print('::error::Live Realtime test: ' + kind[:160])
           for line in re.findall(r'tests/browser/multiplayer\.spec\.mjs:\d+:\d+', text):
