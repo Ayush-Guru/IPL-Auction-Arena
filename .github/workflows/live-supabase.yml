@@ -25,6 +25,21 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Host and guest over live Supabase Realtime
-        run: npx playwright test tests/browser/multiplayer.spec.mjs
+        run: |
+          set +e
+          npx playwright test tests/browser/multiplayer.spec.mjs > live-test-output.txt 2>&1
+          result=$?
+          cat live-test-output.txt
+          if [ "$result" -ne 0 ]; then
+            python3 - <<'PYCODE'
+          import re
+          text = open('live-test-output.txt', encoding='utf-8', errors='replace').read()
+          for kind in re.findall(r'(?:TimeoutError|Error): (?:locator\.[a-zA-Z]+|expect\([^\n]{0,80}\)|Test timeout[^\n]*)', text):
+              print('::error::Live Realtime test: ' + kind[:160])
+          for line in re.findall(r'tests/browser/multiplayer\.spec\.mjs:\d+:\d+', text):
+              print('::error::Failure location: ' + line)
+          PYCODE
+          fi
+          exit "$result"
         env:
           LIVE_SUPABASE: '1'
