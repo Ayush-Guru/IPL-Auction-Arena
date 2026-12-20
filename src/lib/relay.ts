@@ -118,7 +118,7 @@ export class RelayLink extends Events {
 }
 
 export class RelayPeer extends Events {
-  readonly id: string;
+  id: string;
   private channel: RealtimeChannel;
   private client: SupabaseClient;
   private host: boolean;
@@ -176,15 +176,24 @@ export class RelayPeer extends Events {
   }
   connect(_roomId: string): RelayLink {
     const link = new RelayLink('host', this); // peer id is replaced once the host answers.
-    void this.begin(link);
+    // A fast reconnect can precede the server's presence-leave event. Give the
+    // new handshake a fresh address so a stale host-side link cannot swallow it.
+    // This is a routing identifier, not an authenticated identity.
+    this.id = crypto.randomUUID();
+    if (this.helloTimer) { clearInterval(this.helloTimer); this.helloTimer = null; }
+    void this.channel.track({ id: this.id, host: false }).then(result => {
+      if (result !== 'ok') throw new Error('Room presence unavailable');
+      if (!this.stopped && !link.terminated) return this.begin(link);
+    }).catch(() => { if (!this.stopped && !link.terminated) { this.emit('error', { type: 'network' }); link.end(); } });
     return link;
   }
   private async begin(link: RelayLink) {
     try {
-      this.keypair = await gen();
-      this.publicKey = await crypto.subtle.exportKey('jwk', this.keypair.publicKey);
+      const keypair = await gen();
+      const publicKey = await crypto.subtle.exportKey('jwk', keypair.publicKey);
       if (this.stopped || link.terminated) return;
-      const hello = () => { if (!this.stopped && !link.open && this.publicKey) void this.post({ t: 'hello', from: this.id, pub: this.publicKey }).catch(() => this.emit('error', { type: 'network' })); };
+      this.keypair = keypair; this.publicKey = publicKey;
+      const hello = () => { if (!this.stopped && !link.terminated && !link.open && this.publicKey) void this.post({ t: 'hello', from: this.id, pub: this.publicKey }).catch(() => this.emit('error', { type: 'network' })); };
       this.links.set('host', link);
       hello();
       this.helloTimer = setInterval(hello, 2000);

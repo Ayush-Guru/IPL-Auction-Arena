@@ -55,6 +55,9 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
     // Network interruption on a guest: it must rejoin the approved seat and
     // recover the authoritative bid, not use an unsynchronized local action.
     console.log('LIVE_STAGE guest outage');
+    // Exercise the real service race where the old presence remains visible
+    // briefly after its socket disconnects. Live Supabase controls this itself.
+    relay?.delayNextLeave(8000);
     await guest.context().setOffline(true);
     // Offline emulation alone doesn't terminate an already-open WebSocket.
     await guest.evaluate(() => window.__testSockets.forEach(socket => socket.close(4000, 'test outage')));

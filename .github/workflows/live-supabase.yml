@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - '.github/workflows/live-supabase.yml'
+      - 'src/lib/relay.ts'
+      - 'src/lib/room.ts'
       - 'tests/browser/multiplayer.spec.mjs'
 
 permissions:
