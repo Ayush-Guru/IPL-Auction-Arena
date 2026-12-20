@@ -131,17 +131,27 @@ export class RelayPeer extends Events {
   private stopped = false;
   private announced = false;
   private helloTimer: ReturnType<typeof setInterval> | null = null;
+  // Browser offline signals are advisory, but are useful to immediately stop
+  // accepting actions instead of waiting for a websocket heartbeat timeout.
+  private browserOffline = () => { if (!this.stopped) this.emit('status', 'reconnecting'); };
+  private browserOnline = () => {
+    if (!this.stopped && this.client.realtime.isConnected() && this.channel.state === 'joined') this.emit('status', 'connected');
+  };
   constructor(roomId: string, host: boolean, client = createClient(URL, KEY)) {
     super();
     this.roomId = roomId; this.host = host; this.client = client;
     this.id = crypto.randomUUID();
     this.channel = client.channel(`room-v3-${roomId}`, { config: { broadcast: { self: false, ack: true }, presence: { key: this.id } } });
+    if (typeof window !== 'undefined') {
+      window.addEventListener('offline', this.browserOffline);
+      window.addEventListener('online', this.browserOnline);
+    }
     this.channel.on('broadcast', { event: 'wire' }, ({ payload }) => { void this.message(payload as Envelope); });
     this.channel.on('presence', { event: 'sync' }, () => this.presence());
     this.channel.subscribe(status => {
       if (this.stopped) return;
       if (status === 'SUBSCRIBED') {
-        this.emit('status', 'connected');
+        this.emit('status', typeof navigator !== 'undefined' && navigator.onLine === false ? 'reconnecting' : 'connected');
         void this.channel.track({ id: this.id, host: this.host }).then(result => {
           if (result !== 'ok' && !this.stopped) {
             this.emit('status', 'reconnecting');
@@ -232,6 +242,10 @@ export class RelayPeer extends Events {
     if (this.stopped) return;
     for (const link of [...this.links.values()]) link.close();
     this.stopped = true;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('offline', this.browserOffline);
+      window.removeEventListener('online', this.browserOnline);
+    }
     if (this.helloTimer) clearInterval(this.helloTimer);
     void this.client.removeChannel(this.channel);
   }

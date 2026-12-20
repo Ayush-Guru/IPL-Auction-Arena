@@ -12,6 +12,12 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
       localStorage.setItem('ipl-auction-guide-v1', '1');
       const OriginalWebSocket = window.WebSocket;
       window.__testSockets = [];
+      window.__cutSocketsOnOffline = false;
+      // Simulate a broken physical connection before the app sees the browser
+      // offline event, so its graceful close cannot reach the old host link.
+      window.addEventListener('offline', () => {
+        if (window.__cutSocketsOnOffline) window.__testSockets.forEach(socket => socket.close(4000, 'test outage'));
+      });
       window.WebSocket = class extends OriginalWebSocket {
         constructor(url, protocols) {
           super(!live && String(url).includes('supabase.co') ? String(url).replace(/^wss:\/\/[^/]+/, `ws://127.0.0.1:${port}`) : url, protocols);
@@ -58,9 +64,10 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
     // Exercise the real service race where the old presence remains visible
     // briefly after its socket disconnects. Live Supabase controls this itself.
     relay?.delayNextLeave(8000);
+    await guest.evaluate(() => { window.__cutSocketsOnOffline = true; });
     await guest.context().setOffline(true);
-    // Offline emulation alone doesn't terminate an already-open WebSocket.
-    await guest.evaluate(() => window.__testSockets.forEach(socket => socket.close(4000, 'test outage')));
+    // A browser offline signal should immediately block actions even before
+    // the websocket heartbeat notices that the network has gone away.
     await expect(guest.getByText(/Connection interrupted/)).toBeVisible({ timeout: 20000 });
     await guest.context().setOffline(false);
     try { await host.getByRole('button', { name: 'Approve Friend' }).click({ timeout: 30000 }); }

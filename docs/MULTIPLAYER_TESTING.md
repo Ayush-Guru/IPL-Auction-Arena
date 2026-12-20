@@ -102,5 +102,7 @@ substitute for testing real mobile-network changes. Established guests now wait
 for the transport to return rather than exhausting retries while it is offline;
 they can leave the room from the reconnect banner. Each new guest handshake uses
 a fresh routing ID so delayed server presence cleanup does not block a reconnect;
-the mock test simulates a stale presence. Routing IDs are not authentication.
-Real-device and adverse-network testing is still needed.
+the mock test simulates a stale presence. Browser offline events also stop actions
+without waiting for a transport heartbeat; online events alone do not prove the
+network or the host is reachable. Routing IDs are not authentication. Real-device
+and adverse-network testing is still needed.
