@@ -5,6 +5,7 @@ import { cr } from '../lib/format';
 import { PLAYERS, POOL_NAMES, playersForPool } from '../lib/players';
 import { TEAM_PRESETS, teamPreset } from '../data/teams';
 import { Crest } from '../components/Crest';
+import { CountUp } from '../components/CountUp';
 import { pinTeam, toggleTeam } from '../lib/team-selection';
 import {
   BID_TIMERS,
@@ -233,10 +234,11 @@ export function Setup({
             <h2>RUN YOUR OWN <span className="gold-text">IPL AUCTION.</span></h2>
             <p>Build your squad. Own the bidding war. Take your team all the way.</p>
           </div>
+          <div className="hero-path" aria-label="Auction, squad, season"><span>✦ Auction</span><span>◉ Squad</span><span>◆ Season</span></div>
           <div className="hero-meta">
-            <span><b>{PLAYERS.length}</b><small>REAL PLAYERS</small></span>
-            <span><b>06</b><small>AUCTION SETS</small></span>
-            <span><b>10</b><small>HOME GROUNDS</small></span>
+            <span><b><CountUp value={PLAYERS.length} /></b><small>REAL PLAYERS</small></span>
+            <span><b><CountUp value={6} pad={2} /></b><small>AUCTION SETS</small></span>
+            <span><b><CountUp value={10} pad={2} /></b><small>HOME GROUNDS</small></span>
           </div>
         </div>
       ) : (

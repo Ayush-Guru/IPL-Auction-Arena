@@ -72,10 +72,20 @@ never put a service-role or secret key in a Vite environment variable.
 
 The current relay accepts room codes and display names as invitations, not as
 proof of identity. Share invitations only with trusted friends. Dropping invalid
-messages and limiting their size improves resilience but does not authenticate a
-sender; matching a claimed ID to public presence alone would not provide that.
+messages and limiting their size improves resilience but does not verify a
+participant’s real identity; matching a claimed ID to public presence alone
+would not provide that.
 
 Hosts now approve each new connection, including reconnects. The request displays
 only the name supplied by that browser: confirm the person through a trusted
 channel before approving. The approval step is not a substitute for authenticated
 accounts, and the current host-owned session still stops when the host leaves.
+
+Room protocol v3 authenticates the routing fields and close signal with the
+established link key. Chunk assemblies are independently bounded and expire;
+invalid or unauthenticated frames do not close an established link. This protects the
+frame only once a link is established: the initial key exchange and presence
+claims still do not verify a person's identity, and approval remains essential.
+Older v2 clients cannot join v3 rooms: all players should reload/update before
+starting a new session. Real Supabase connectivity and adverse-network behavior
+still require a live multi-device test.

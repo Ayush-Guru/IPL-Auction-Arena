@@ -23,7 +23,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .matchroom-timer > strong small { font-size: 12px; }
 .matchroom-timer > i { display: none; }
 .matchroom-timer.urgent { background: conic-gradient(#f16c6c var(--timer-progress), #ffffff20 0); animation: urgent-pulse .7s ease-in-out infinite alternate; }
-@keyframes urgent-pulse { to { box-shadow: 0 0 0 6px #ef646426; } }
+@keyframes urgent-pulse { from { transform: scale(1); } to { transform: scale(1.05); } }
 .matchroom-price > strong { color: #fff8e8; font-size: clamp(28px, 4vw, 44px); }
 .matchroom-analysis { padding: 10px 16px; border-top: 1px solid #ffffff20; }
 .matchroom-analysis > summary { min-height: 44px; display: flex; align-items: center; font-weight: 750; color: #f1ddaa; cursor: pointer; }
@@ -47,7 +47,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .custom-bid-dialog input { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #d0b46a; border-radius: 12px; background: #101725; color: white; font: inherit; }
 .sheet-handle { width: 48px; height: 4px; margin: 0 auto 12px; border-radius: 99px; background: #c6c5bb; }
 @media (max-width: 760px) {
-  .auction-stage.mode-open { padding-bottom: calc(195px + env(safe-area-inset-bottom)); }
+  .auction-stage.mode-open { padding-bottom: calc(var(--bid-bar-height, 440px) + 16px); }
   .simplified-bid-controls { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid #d8b65d; box-shadow: 0 -8px 25px #0009; }
   .simplified-bid-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .simplified-bid-row .simplified-primary { grid-column: span 2; }
@@ -83,3 +83,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .innings-break { margin: 10px 16px; padding: 12px; border: 1px solid #eacb7077; border-radius: 12px; background: #463923; color: #fff1bd; }
 .lineup-plan-actions button, .order-move-options button { min-width: 44px; min-height: 44px; }
 .sealed-max, .duel-max { margin-top: 8px; }
+
+/* Narrow headers keep each label intact instead of squeezing words between controls. */
+@media (max-width: 420px) {
+  .matchroom-top { flex-wrap: wrap; gap: 2px 8px; }
+  .matchroom-live { flex: 1 0 100%; white-space: nowrap; }
+  .matchroom-top-actions { margin-left: auto; }
+  .stadium-heading { flex-wrap: wrap; gap: 4px 10px; letter-spacing: .08em; }
+  .stadium-heading > span, .stadium-heading > small { white-space: nowrap; }
+}
+.stadium-caption > b { color: #fff1ca; }
+.stadium-caption > span { color: #d3e2e3; }

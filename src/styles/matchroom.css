@@ -223,7 +223,7 @@
 .stadium-ball.is-boundary { animation-name: stadium-boundary; }.stadium-ball.is-wicket { animation-name: stadium-wicket; }.stadium-ball.is-paused { animation-play-state: paused; }
 @keyframes stadium-delivery { 0% { transform: translate(0,0); } 45% { transform: translate(0,-48px); } 100% { transform: translate(38px,-65px); } }
 @keyframes stadium-boundary { 0% { transform: translate(0,0); } 35% { transform: translate(0,-48px); } 100% { transform: translate(115px,-100px); } }
-@keyframes stadium-wicket { 0% { transform: translate(0,0); } 70%,100% { transform: translate(0,-48px); background: #ff637e; box-shadow: 0 0 20px 5px #ff637e; } }
+@keyframes stadium-wicket { 0% { transform: translate(0,0); } 70%,100% { transform: translate(0,-48px); opacity: .7; } }
 .stadium-caption { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; margin: 0 14px 13px; padding: 9px 11px; border-radius: 6px; background: #08131bd9; }
 .stadium-caption b { color: #f9da94; font-size: 12px; }.stadium-caption span { color: #a3bbc1; font-size: 9px; font-weight: 800; }
 .stadium-feed { display: flex; min-width: 0; flex-direction: column; background: #0c1520; }
@@ -321,13 +321,13 @@
 .stadium-field .stadium-ball.is-four { animation: cricket-four 2.05s ease-out both; }
 .stadium-field .stadium-ball.is-six { animation: cricket-six 2.05s ease-out both; }
 .stadium-field .stadium-ball.is-wicket { animation: cricket-wicket 1.9s ease-in both; }
-@keyframes cricket-four { 0% { left: 50%; top: 66%; transform: translate(-50%,-50%) scale(1); } 32% { left: 50%; top: 42%; transform: translate(-50%,-50%) scale(1); } 55% { transform: translate(-50%,-85%) scale(1.1); } 70% { transform: translate(-50%,-50%) scale(1); } 85% { transform: translate(-50%,-70%) scale(1); } 100% { left: var(--shot-x); top: var(--shot-y); transform: translate(-50%,-50%) scale(1); } }
-@keyframes cricket-six { 0% { left: 50%; top: 66%; transform: translate(-50%,-50%) scale(1); } 32% { left: 50%; top: 42%; transform: translate(-50%,-50%) scale(1); } 65% { transform: translate(-50%,-190%) scale(1.8); box-shadow: 0 0 20px 5px #ffe499; } 100% { left: var(--shot-x); top: var(--shot-y); transform: translate(-50%,-50%) scale(.85); } }
-@keyframes cricket-wicket { 0% { left: 50%; top: 66%; } 55%,100% { left: 50%; top: 42%; background: #ff7d8d; box-shadow: 0 0 22px 7px #ff536f; } }
+@keyframes cricket-four { 0% { transform: translate(-50%,-50%); } 32% { transform: translate(-50%,calc(-50% - 45px)); } 100% { transform: translate(calc(-50% + 90px),calc(-50% - 80px)); } }
+@keyframes cricket-six { 0% { transform: translate(-50%,-50%); } 32% { transform: translate(-50%,calc(-50% - 45px)); } 65% { transform: translate(60px,-150px) scale(1.8); } 100% { transform: translate(110px,-100px) scale(.85); } }
+@keyframes cricket-wicket { 0% { transform: translate(-50%,-50%); } 55%,100% { transform: translate(-50%,calc(-50% - 45px)); opacity: .7; } }
 .stadium-fielder.chasing { animation: cricket-chase 2s ease-out both; }
-@keyframes cricket-chase { 0%,32% { transform: translate(-50%,-50%); } 100% { left: var(--run-x); top: var(--run-y); transform: translate(-50%,-50%); } }
+@keyframes cricket-chase { 0%,32% { transform: translate(-50%,-50%); } 100% { transform: translate(calc(-50% + 12px),calc(-50% - 8px)); } }
 .stadium-fielder.celebrating { animation: cricket-celebrate 1.9s ease-out both; }
-@keyframes cricket-celebrate { 0%,55%,100% { transform: translate(-50%,-50%); } 68%,84% { transform: translate(-50%,-115%) scale(1.25); box-shadow: 0 0 12px #ffe6a5; } 76%,92% { transform: translate(-50%,-50%); } }
+@keyframes cricket-celebrate { 0%,55%,100% { transform: translate(-50%,-50%); } 68%,84% { transform: translate(-50%,-115%) scale(1.25); } 76%,92% { transform: translate(-50%,-50%); } }
 .stadium-moment { position: absolute; z-index: 5; top: 11%; left: 50%; padding: 5px 12px; border: 1px solid #f8dd9ca8; border-radius: 5px; background: #07121de8; color: #ffdb8a; font-size: clamp(13px, 2vw, 20px); font-weight: 950; letter-spacing: .12em; white-space: nowrap; opacity: 0; animation: cricket-moment 2.05s ease-out both; }
 .stadium-moment.is-wicket { color: #ff99a7; border-color: #ff8390a8; }.stadium-moment.is-four { color: #a1fff0; border-color: #91fff0a8; }
 @keyframes cricket-moment { 0%,39% { opacity: 0; transform: translate(-50%, 5px) scale(.8); } 58%,88% { opacity: 1; transform: translate(-50%,0) scale(1); } 100% { opacity: .85; transform: translate(-50%,0) scale(1); } }

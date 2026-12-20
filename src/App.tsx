@@ -893,7 +893,7 @@ export default function App() {
       {waitingApproval && state && <div className="room-reconnect" role="status">Waiting for the host to approve your rejoin. Actions are paused.</div>}
       {net && reconnecting && <div className="room-reconnect" role="status">{net.role === 'host' ? 'Room connection interrupted. The host game is paused until the room reconnects.' : 'Connection interrupted · reconnecting to the host. Actions are not sent while offline.'}</div>}
       <div className="stage" key={state?.phase ?? 'setup'}>
-        <Suspense fallback={<div className="card" role="status">Loading the arena…</div>}>
+        <Suspense fallback={<div className="card skeleton-card" role="status" aria-label="Loading the arena"><span className="sr-only">Loading the arena…</span><i /><i /><i /></div>}>
         {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} />)}
 
         {state?.phase === 'squads' && (
