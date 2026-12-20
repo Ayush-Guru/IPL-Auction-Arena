@@ -375,7 +375,7 @@ test('bundled licensed player cutout and credits load offline-ready and on poste
   const card = page.getByRole('button', { name: 'Open full profile for Virat Kohli' });
   await expect(card.locator('[data-portrait-style="bundled-cutout"]')).toBeVisible();
   await expect(page.locator('.photo-credits')).toContainText('NAPARAZZI');
-  await card.click(); await expect(page.getByRole('dialog', { name: 'Virat Kohli profile' }).getByText(/Bundled photo:/)).toBeVisible();
+  await card.click(); await expect(page.getByRole('dialog', { name: 'Virat Kohli profile' }).getByText(/Bundled photo:/)).toContainText('CC BY-SA 2.0');
   const result = await page.evaluate(async () => {
     const { shareMatchPoster } = await import('/src/lib/match-poster-canvas.ts');
     let text = [];
@@ -385,4 +385,36 @@ test('bundled licensed player cutout and credits load offline-ready and on poste
     finally { CanvasRenderingContext2D.prototype.fillText = original; }
   });
   expect(result.outcome).toBe('saved'); expect(result.text.join(' ')).toContain('NAPARAZZI'); expect(result.text.join(' ')).toContain('CC BY-SA 2.0');
+});
+
+test('each bundled player photo is transparent and carries its own export credits', async ({ page }) => {
+  await page.goto('/');
+  const photos = await page.evaluate(async () => {
+    const { bundledCutouts, bundledCutout } = await import('/src/lib/bundled-cutouts.ts');
+    const { drawMatchPoster } = await import('/src/lib/match-poster-canvas.ts');
+    const results = [];
+    for (const [id, photo] of Object.entries(bundledCutouts)) {
+      const image = new Image(); image.src = photo.url; await image.decode();
+      const sample = document.createElement('canvas'); sample.width = image.naturalWidth; sample.height = image.naturalHeight;
+      const context = sample.getContext('2d'); context.drawImage(image, 0, 0);
+      const alpha = context.getImageData(0, 0, sample.width, sample.height).data;
+      let transparent = false, opaque = false;
+      for (let i = 3; i < alpha.length; i += 4) { if (alpha[i] === 0) transparent = true; if (alpha[i] === 255) opaque = true; }
+      const lines = [], yPositions = [], original = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (str, x, y, ...rest) { lines.push(str); yPositions.push(y); return original.call(this, str, x, y, ...rest); };
+      try { drawMatchPoster({ title: 'Test', venue: '', result: 'Test', potm: photo.name, teams: [] }, image, photo); }
+      finally { CanvasRenderingContext2D.prototype.fillText = original; }
+      results.push({ id, transparent, opaque, alternateId: bundledCutout(`${id}-ipl`) === photo,
+        author: photo.author, source: photo.source, origin: photo.origin, license: photo.license, label: photo.licenseLabel,
+        text: lines.join(''), maxY: Math.max(...yPositions) });
+    }
+    return results;
+  });
+  expect(photos.map(photo => photo.id)).toEqual(expect.arrayContaining(['virat-kohli', 'rohit-sharma', 'ms-dhoni', 'jasprit-bumrah', 'hardik-pandya', 'suryakumar-yadav']));
+  for (const photo of photos) {
+    expect(photo.transparent && photo.opaque && photo.alternateId).toBe(true);
+    for (const credit of [photo.author, photo.source, photo.license, photo.label, ...(photo.origin ? [photo.origin] : [])]) expect(photo.text).toContain(credit);
+    expect(photo.text).toContain('background removed');
+    expect(photo.maxY).toBeLessThan(1350);
+  }
 });

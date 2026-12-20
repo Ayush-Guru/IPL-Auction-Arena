@@ -1,10 +1,10 @@
 import type { MatchPosterData } from './match-poster';
 import { getPlayerCutout } from './player-cutouts';
-import { bundledCutout } from './bundled-cutouts';
+import { bundledCutout, type BundledCutout } from './bundled-cutouts';
 
 const safeColor = (value: string | undefined, fallback: string) => value && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : fallback;
 
-export function drawMatchPoster(data: MatchPosterData, cutout?: HTMLImageElement, bundled = false): HTMLCanvasElement {
+export function drawMatchPoster(data: MatchPosterData, cutout?: HTMLImageElement, credit?: BundledCutout): HTMLCanvasElement {
   const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1350;
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Canvas unavailable');
   const bg = ctx.createLinearGradient(0,0,1080,1350); bg.addColorStop(0,'#14283b'); bg.addColorStop(1,'#07131d'); ctx.fillStyle=bg; ctx.fillRect(0,0,1080,1350);
@@ -32,11 +32,27 @@ export function drawMatchPoster(data: MatchPosterData, cutout?: HTMLImageElement
   ctx.fillStyle='#fff'; ctx.globalAlpha=.23; ctx.fillRect(62,94,32,6); ctx.restore();
   }
   ctx.fillStyle='#bed0d3'; ctx.font='600 25px sans-serif'; ctx.fillText('PLAYER OF THE MATCH',540,1115); ctx.fillStyle='#f5c542'; ctx.font='700 42px sans-serif'; ctx.fillText(data.potm,540,1170,900);
-  ctx.fillStyle='#91a9ab'; ctx.font='500 22px sans-serif'; ctx.fillText('Built from the auction to the final',540,1285);
-  if (bundled) {
-    ctx.font='500 17px sans-serif';
-    ctx.fillText('Photo: NAPARAZZI · cropped, background removed · poster with photo CC BY-SA 2.0',540,1312,1000);
-    ctx.fillText('commons.wikimedia.org/wiki/File:Virat_Kohli_January_2015_(cropped).jpg · creativecommons.org/licenses/by-sa/2.0/',540,1335,1030);
+  ctx.fillStyle='#c5d5d5';
+  if (credit) {
+    // Keep creator, change notice, license and both source links in the exported
+    // image itself, not just in the app. Wrap long source URLs without dropping text.
+    ctx.font='500 15px sans-serif';
+    const lines: string[] = [];
+    const wrap = (text: string) => {
+      let line = '';
+      for (const character of text) {
+        if (line && ctx.measureText(line + character).width > 1010) { lines.push(line); line = ''; }
+        line += character;
+      }
+      if (line) lines.push(line);
+    };
+    wrap(`Photo: ${credit.author} · cropped, background removed · ${credit.licenseLabel}`);
+    wrap(credit.source);
+    if (credit.origin) wrap(credit.origin);
+    wrap(credit.license);
+    lines.forEach((line, index) => ctx.fillText(line, 540, 1250 + index * 19));
+  } else {
+    ctx.font='500 22px sans-serif'; ctx.fillText('Built from the auction to the final',540,1285);
   }
   return canvas;
 }
@@ -56,7 +72,7 @@ export async function shareMatchPoster(data: MatchPosterData): Promise<'shared' 
       } catch { /* Keep the offline illustrated fallback. */ }
       finally { if (photo) URL.revokeObjectURL(url); }
     }
-    const blob = await new Promise<Blob | null>(resolve => drawMatchPoster(data, cutout, bundled && Boolean(cutout)).toBlob(resolve, 'image/png')); if (!blob) return 'failed';
+    const blob = await new Promise<Blob | null>(resolve => drawMatchPoster(data, cutout, bundled && cutout ? bundle : undefined).toBlob(resolve, 'image/png')); if (!blob) return 'failed';
     const file = new File([blob], 'ipl-match-result.png', { type:'image/png' });
     if (navigator.canShare?.({ files:[file] }) && navigator.share) { try { await navigator.share({ files:[file], title:data.title }); return 'shared'; } catch { /* offer download */ } }
     const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download='ipl-match-result.png'; document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),4000); return 'saved';

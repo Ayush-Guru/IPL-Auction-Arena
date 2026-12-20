@@ -24,6 +24,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 /** Full player profile. Opens from a lot card so the small card stays tidy. */
 export function PlayerSheet({ player, onClose, showRatings = true }: { player: Player; onClose: () => void; showRatings?: boolean }) {
   const career = iplCareer(player.name);
+  const photo = bundledCutout(player.id);
   const dialog = useModalFocus(onClose);
   const [hasCutout, setHasCutout] = useState(false);
   const [photoStatus, setPhotoStatus] = useState('');
@@ -75,7 +76,7 @@ export function PlayerSheet({ player, onClose, showRatings = true }: { player: P
           {hasCutout && <button type="button" disabled={busy} onClick={() => { setBusy(true); void removePlayerCutout(player.id).then(() => { setHasCutout(false); setPhotoStatus('Cutout removed.'); }).catch(() => setPhotoStatus('Could not remove cutout.')).finally(() => setBusy(false)); }}>Remove cutout</button>}
           <p role="status">{photoStatus}</p>
         </details>
-        {bundledCutout(player.id) && <p className="tiny muted">Bundled photo: <a href={bundledCutout(player.id)!.source} target="_blank" rel="noreferrer">NAPARAZZI</a>, cropped and background removed · <a href={bundledCutout(player.id)!.license} target="_blank" rel="noreferrer">CC BY-SA 2.0</a>.</p>}
+        {photo && <p className="tiny muted">Bundled photo: <a href={photo.source} target="_blank" rel="noreferrer">{photo.author}</a>, cropped and background removed · <a href={photo.license} target="_blank" rel="noreferrer">{photo.licenseLabel}</a>{photo.origin && <> · <a href={photo.origin} target="_blank" rel="noreferrer">original source</a></>}.</p>}
         <p className="tiny muted ps-note">
           Without your cutout, a bundled photo, Wikipedia photo or illustrated fallback is shown. Wikipedia photos may be cartoon-styled in your browser.
         </p>
