@@ -7,6 +7,7 @@ import { Crest } from '../components/Crest';
 import { Icon } from '../components/Icon';
 import { PlayerSketch } from '../components/PlayerSketch';
 import { PlayerFace } from '../components/PlayerFace';
+import { PlayerSheet } from '../components/PlayerSheet';
 import { SquadFilters } from '../components/SquadFilters';
 import { LineupPlan } from '../components/LineupPlan';
 import { ImpactSelect } from '../components/ImpactSelect';
@@ -159,6 +160,7 @@ function TeamPick({
   const [impact, setImpact] = useState<string | null>(saved?.impact ?? best.impact);
   const [left, setLeft] = useState(PICK_SECONDS);
   const [filter, setFilter] = useState<SquadFilter>('all');
+  const [profile, setProfile] = useState<string | null>(null);
   const finished = useRef(false);
 
   const roster = squad.map(playerById);
@@ -263,6 +265,22 @@ function TeamPick({
         <span className={impact ? 'flag ok' : 'flag bad'}>Impact {impact ? 'set' : '—'}</span>
       </div>
 
+      <section className="formation" aria-label="Playing eleven formation">
+        <div className="formation-head"><strong>YOUR XI</strong><span>{xi.length} / 11</span></div>
+        <div className="formation-pitch">
+          {(['Wicketkeeper', 'Batter', 'All-rounder', 'Bowler'] as const).map(role => {
+            const players = xi.map(playerById).filter(player => player.role === role);
+            return players.length > 0 && <div className="formation-row" key={role} aria-label={role}>
+              {players.map(player => <button type="button" className="formation-player" key={player.id} onClick={() => setProfile(player.id)} aria-label={`Open ${player.name} profile`}>
+                <span className="formation-shirt" style={{ '--kit': team.color } as React.CSSProperties} aria-hidden="true">{player.name.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join('')}</span>
+                <span>{player.name.split(' ').slice(-1)[0]}</span>
+              </button>)}
+            </div>;
+          })}
+        </div>
+        <div className="formation-progress" role="progressbar" aria-label="Players selected" aria-valuemin={0} aria-valuemax={11} aria-valuenow={xi.length}><span style={{ transform: `scaleX(${Math.min(1, xi.length / 11)})` }} /></div>
+      </section>
+      {profile && <PlayerSheet player={playerById(profile)} onClose={() => setProfile(null)} showRatings={state.showRatings} />}
       <p className="tiny muted" style={{ marginBottom: 10 }}>
         Your XI and batting order are ready automatically. Change the order, XI or impact player only if you want to.
       </p>

@@ -3684,20 +3684,12 @@ test("relay discards invalid or oversized packets without closing a healthy link
   link.on("error", (error) => errors.push(error.message));
   link.ready(key);
   const iv = crypto.getRandomValues(new Uint8Array(12));
+  const fields = { t: "data", from: "friend", to: "host", messageId: "one", part: 0, total: 1 };
+  const additionalData = new TextEncoder().encode(JSON.stringify(['room-v3', fields.t, fields.from, fields.to, fields.messageId, fields.part, fields.total]));
   const payload = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    key,
-    new TextEncoder().encode("still connected"),
+    { name: "AES-GCM", iv, additionalData }, key, new TextEncoder().encode("still connected"),
   );
-  const base = {
-    t: "data",
-    from: "friend",
-    to: "host",
-    iv: Buffer.from(iv).toString("base64"),
-    payload: Buffer.from(payload).toString("base64"),
-    messageId: "one",
-    part: 0,
-  };
+  const base = { ...fields, iv: Buffer.from(iv).toString("base64"), payload: Buffer.from(payload).toString("base64") };
   link.receive({ ...base, total: 25 });
   link.receive({ ...base, total: 1, payload: "not-base64!" });
   link.receive({ ...base, total: 1 });
@@ -3922,4 +3914,46 @@ test("playback persistence coalesces only routine ticks and flushes explicit cha
   assert.deepEqual(saved, [2, 4, 5]);
   queue.submit(6, true); queue.clear(); queue.flush();
   assert.deepEqual(saved, [2, 4, 5]);
+});
+
+test('relay binds chunk routing and close frames to the established link and retains interleaved messages', async () => {
+  const { RelayLink } = await vite.ssrLoadModule('/src/lib/relay.ts');
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+  const link = new RelayLink('friend', { id: 'host', post: async () => {}, remove: () => {} });
+  const received = []; link.on('data', data => received.push(data)); link.ready(key);
+  const frame = async (type, id, part, total, text) => {
+    const m = { t: type, from: 'friend', to: 'host', messageId: id, part, total };
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const additionalData = new TextEncoder().encode(JSON.stringify(['room-v3', m.t, m.from, m.to, m.messageId, m.part, m.total]));
+    const payload = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData }, key, new TextEncoder().encode(text));
+    return { ...m, iv: Buffer.from(iv).toString('base64'), payload: Buffer.from(payload).toString('base64') };
+  };
+  const a0 = await frame('data', 'a', 0, 2, 'first '), a1 = await frame('data', 'a', 1, 2, 'message');
+  const b0 = await frame('data', 'b', 0, 2, 'second '), b1 = await frame('data', 'b', 1, 2, 'message');
+  link.receive(a0); link.receive(b0); link.receive({ ...a1, messageId: 'b' });
+  link.receive(a1); link.receive(b1);
+  link.receive({ t: 'bye', from: 'friend', to: 'host' });
+  link.receive({ ...a0, t: 'bye' });
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.deepEqual(received, ['first message', 'second message']);
+  assert.equal(link.open, true);
+  link.receive(await frame('bye', 'closing', 0, 1, 'bye'));
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(link.open, false);
+});
+
+
+test("frame pacing adapts without collecting data unless observed", async () => {
+  const { createFramePacer, summarizeFrames, observeCanvasFrames, publishCanvasFrame, canvasFrameObserved } = await vite.ssrLoadModule('/src/lib/frame-pacer.ts');
+  const pacer = createFramePacer(); assert.equal(pacer.fps, 60);
+  for (let i = 0; i < 6; i++) pacer.observe(30, 2);
+  assert.equal(pacer.fps, 30);
+  for (let i = 0; i < 120; i++) pacer.observe(16.7, 2);
+  assert.equal(pacer.fps, 60);
+  assert.equal(canvasFrameObserved(), false);
+  const received = [], stop = observeCanvasFrames(s => received.push(s));
+  publishCanvasFrame({ at: 10, drawMs: 2, ceiling: 60 }); stop();
+  assert.equal(received.length, 1); assert.equal(canvasFrameObserved(), false);
+  const summary = summarizeFrames([{at:0,drawMs:2,ceiling:60},{at:16,drawMs:3,ceiling:60},{at:1016,drawMs:1,ceiling:60},{at:1049,drawMs:4,ceiling:30}]);
+  assert.equal(summary.samples, 2); assert.equal(summary.medianMs, 16); assert.equal(summary.reducedCeiling, true);
 });

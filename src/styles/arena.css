@@ -273,11 +273,7 @@ select:focus {
   animation: livePulse 1.8s infinite;
 }
 
-@keyframes livePulse {
-  0% { box-shadow: 0 0 0 0 rgba(255, 93, 79, 0.55); }
-  70% { box-shadow: 0 0 0 7px rgba(255, 93, 79, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(255, 93, 79, 0); }
-}
+@keyframes livePulse { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.3); opacity: 1; } }
 
 .broadcast-lot {
   margin-left: auto;
@@ -919,9 +915,7 @@ table.pts td:nth-child(2) {
   animation: outbidBlink 0.55s ease 2;
 }
 
-@keyframes outbidBlink {
-  50% { background: rgba(226, 87, 76, 0.3); }
-}
+@keyframes outbidBlink { 50% { opacity: .65; } }
 
 .bid-row.mine.high {
   box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.5);
@@ -1379,15 +1373,11 @@ table.pts.records {
    Identity pass: name, team choice, animated onboarding and room seats
    ========================================================================== */
 
+/* Keep the stage free of transforms, including during entrance: fixed mobile
+   bidding controls must use the viewport as their containing block. */
 @keyframes stageIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes riseIn {
@@ -1429,16 +1419,7 @@ table.pts.records {
   }
 }
 
-@keyframes btnShine {
-  0%,
-  72% {
-    left: -60%;
-  }
-  88%,
-  100% {
-    left: 130%;
-  }
-}
+@keyframes btnShine { 0%, 72% { transform: skewX(-18deg) translateX(0); } 88%, 100% { transform: skewX(-18deg) translateX(450%); } }
 
 @keyframes codeIn {
   from {
@@ -1451,18 +1432,7 @@ table.pts.records {
   }
 }
 
-@keyframes bidPop {
-  from {
-    opacity: 0.4;
-    transform: translateY(5px);
-    filter: blur(2px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-}
+@keyframes bidPop { from { opacity: .4; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 
 .stage {
   animation: stageIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -2104,14 +2074,9 @@ details.sheet > :last-child {
   50% { transform: translateY(-3px); }
 }
 
-@keyframes pulseRing {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(242, 193, 78, 0.4); }
-  50% { box-shadow: 0 0 0 6px rgba(242, 193, 78, 0); }
-}
+@keyframes pulseRing { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.06); opacity: .3; } }
 
-@keyframes barFill {
-  from { width: 0 !important; }
-}
+@keyframes barFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* Cartoon portraits */
 .sketch {
@@ -3744,12 +3709,12 @@ button.team-chip:hover .t-open {
 .arena-beam { position: absolute; z-index: -1; top: -55%; width: 13%; height: 180%; pointer-events: none; background: linear-gradient(90deg, transparent, #91fff72b, transparent); filter: blur(9px); transform-origin: top; animation: arenaSweep 7s ease-in-out infinite alternate; }
 .arena-beam-one { right: 24%; transform: rotate(22deg); }
 .arena-beam-two { right: 4%; transform: rotate(-20deg); background: linear-gradient(90deg, transparent, #fa70df31, transparent); animation-delay: -3s; }
-@keyframes arenaSweep { from { opacity: .35; translate: -12px 0; } to { opacity: .85; translate: 16px 0; } }
+@keyframes arenaSweep { from { opacity: .35; transform: rotate(var(--beam-angle, 0deg)) translateX(-12px); } to { opacity: .85; transform: rotate(var(--beam-angle, 0deg)) translateX(16px); } }
 .arena-topline { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 15px; border-bottom: 1px solid #d4ffff1b; background: #070f20a3; }
 .arena-live, .arena-edition { font-size: 9px; font-weight: 850; letter-spacing: 1.4px; white-space: nowrap; }
 .arena-live { display: flex; align-items: center; gap: 7px; color: #fff; }
 .arena-live i { display: block; width: 7px; height: 7px; border-radius: 50%; background: #ff597d; box-shadow: 0 0 0 4px #ff597d1b, 0 0 14px #ff597d; animation: liveBreath 1.8s ease-in-out infinite; }
-@keyframes liveBreath { 50% { box-shadow: 0 0 0 6px #ff597d12, 0 0 18px #ff597d; } }
+@keyframes liveBreath { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 .arena-edition { color: #a0b6c8; }
 .arena-edition b { color: #67f1db; }
 .arena-headline { display: flex; align-items: end; justify-content: space-between; gap: 14px; padding: 16px 19px 15px; }
@@ -3896,7 +3861,7 @@ button.team-chip:hover .t-open {
 @keyframes clockSweep { 0%, 45% { transform: translateX(-120%); } 80%, 100% { transform: translateX(120%); } }
 .auction-stage .bid-clock.clock-danger { border-color: #ff5b777d; background: linear-gradient(100deg, #4f172de8, #21152dea); animation: dangerPulse .8s ease-in-out infinite alternate; }
 .auction-stage .clock-danger .clock-track span { background: linear-gradient(90deg, #ff4a6c, #ffb876); box-shadow: 0 0 16px #ff5375; }
-@keyframes dangerPulse { to { box-shadow: 0 0 22px #ff456761, inset 0 0 17px #ff456729; } }
+@keyframes dangerPulse { from { opacity: .8; } to { opacity: 1; } }
 .auction-stage .spotlight-card { overflow: hidden; border-color: #83fff2aa; background: radial-gradient(ellipse at 84% 0%, #c53fc440, transparent 43%), linear-gradient(110deg, #092438ed, #0b142bf2 57%, #21142df2), url('/images/arena-game-night.jpg') center / cover; }
 .spotlight-tech { position: absolute; top: 46px; right: 14px; display: flex; gap: 4px; opacity: .55; pointer-events: none; }
 .spotlight-tech i { width: 18px; height: 3px; background: #88ffec; transform: skewX(-35deg); box-shadow: 0 0 7px #6cffdf; }
@@ -3907,13 +3872,13 @@ button.team-chip:hover .t-open {
 .auction-stage .spotlight-header, .bid-console-header { letter-spacing: 1.6px; }
 .auction-stage .bid-panel { position: relative; overflow: hidden; border-color: #b077f278; box-shadow: 0 18px 40px #0008, 0 0 28px #b34dd721, inset 0 1px #fff1; }
 .auction-stage .bid-panel::before { content: ''; position: absolute; top: 0; left: 12%; width: 36%; height: 2px; background: linear-gradient(90deg, transparent, #a7fff3, #df8dff, transparent); box-shadow: 0 0 14px #a7fff3; pointer-events: none; animation: consoleLight 4s ease-in-out infinite alternate; }
-@keyframes consoleLight { to { left: 55%; } }
+@keyframes consoleLight { from { transform: translateX(0); } to { transform: translateX(120%); } }
 .console-bars { display: inline-flex !important; align-items: end !important; gap: 2px !important; height: 12px; margin-left: 5px; }
 .console-bars b { width: 2px; height: 45%; background: #6dffe4; animation: consoleEqualize .9s ease-in-out infinite alternate; }
 .console-bars b:nth-child(2) { height: 90%; animation-delay: -.35s; }
 .console-bars b:nth-child(3) { height: 65%; animation-delay: -.6s; }
 .console-bars b:nth-child(4) { height: 100%; animation-delay: -.2s; }
-@keyframes consoleEqualize { to { height: 20%; opacity: .45; } }
+@keyframes consoleEqualize { from { transform: scaleY(1); opacity: 1; } to { transform: scaleY(.45); opacity: .45; } }
 .auction-stage .bid-row.mine .btn.gold-outline:not(:disabled), .quick-bid .quick-bid-button:not(:disabled) { position: relative; box-shadow: 0 5px 20px #65ffdf4a; transition: transform .15s, box-shadow .15s; }
 .auction-stage .bid-row.mine .btn.gold-outline:not(:disabled):hover, .quick-bid .quick-bid-button:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 5px 26px #65ffdf8a; }
 .auction-stage .bid-row.mine .btn.gold-outline:not(:disabled):active, .quick-bid .quick-bid-button:not(:disabled):active { transform: scale(.96); }
@@ -4317,9 +4282,9 @@ button.team-chip:hover .t-open {
 .setup .option .opt-title { color: #ecfffa; }
 .setup .option .opt-sub { color: #b4c9d1; }
 .setup .section-title { color: #ecfffc; }
-@keyframes setupBeam { from { opacity: .35; translate: -14px 0; } to { opacity: .8; translate: 17px 0; } }
+@keyframes setupBeam { from { opacity: .35; transform: rotate(var(--beam-angle, 0deg)) translateX(-14px); } to { opacity: .8; transform: rotate(var(--beam-angle, 0deg)) translateX(17px); } }
 @keyframes setupSpark { 0% { opacity: 0; transform: translateY(0) scale(.5); } 20% { opacity: .9; } 100% { opacity: 0; transform: translate(17px, -110px) scale(1.1); } }
-@keyframes entryPulse { 50% { box-shadow: 0 0 0 7px #7dffdf0a, 0 0 20px #7dffdf; } }
+@keyframes entryPulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
 @media (max-width: 520px) {
   .setup-arena.hero-stage { min-height: 0; background-position: 61% center !important; }
   .setup-hero-top { padding: 10px 13px; font-size: 8px; letter-spacing: .7px; }

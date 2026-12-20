@@ -17,8 +17,13 @@ type Envelope = { t: 'hello' | 'welcome' | 'data' | 'bye'; from: string; to?: st
 // More than enough for current season snapshots while bounding per-message memory.
 const CHUNK_BYTES = 48_000;
 const MAX_CHUNKS = 24;
+const MAX_ASSEMBLIES = 4;
+const ASSEMBLY_TTL_MS = 30_000;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
+// Bind routing and chunk metadata to each authenticated frame. The room code
+// and initial key exchange still do not authenticate participant identity.
+const frameAAD = (m: Envelope) => enc.encode(JSON.stringify(['room-v3', m.t, m.from, m.to, m.messageId, m.part, m.total]));
 const to64 = (data: ArrayBuffer | Uint8Array) => {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
@@ -39,7 +44,7 @@ export class RelayLink extends Events {
   private outgoing: Promise<void> = Promise.resolve();
   private incoming: Promise<void> = Promise.resolve();
   private pending: Envelope[] = [];
-  private pieces = new Map<string, { total: number; chunks: Uint8Array[]; size: number }>();
+  private pieces = new Map<string, { total: number; chunks: Uint8Array[]; size: number; created: number }>();
   constructor(public peer: string, private owner: RelayPeer) { super(); }
   ready(key: CryptoKey) {
     if (this.closed) return;
@@ -60,8 +65,9 @@ export class RelayLink extends Events {
       for (let part = 0; part < total; part++) {
         if (this.closed) return;
         const iv = crypto.getRandomValues(new Uint8Array(12));
-        const payload = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes.subarray(part * CHUNK_BYTES, (part + 1) * CHUNK_BYTES));
-        await this.owner.post({ t: 'data', from: this.owner.id, to: this.peer, iv: to64(iv), payload: to64(payload), messageId, part, total });
+        const frame: Envelope = { t: 'data', from: this.owner.id, to: this.peer, messageId, part, total };
+        const payload = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: frameAAD(frame) }, key, bytes.subarray(part * CHUNK_BYTES, (part + 1) * CHUNK_BYTES));
+        await this.owner.post({ ...frame, iv: to64(iv), payload: to64(payload) });
       }
     }).catch(() => { this.emit('error', new Error('Room message could not be sent.')); this.close(); });
   }
@@ -70,12 +76,20 @@ export class RelayLink extends Events {
     if (!this.key) { if (this.pending.length < MAX_CHUNKS) this.pending.push(message); return; }
     const key = this.key;
     this.incoming = this.incoming.then(async () => {
-      if (this.closed || !message.iv || !message.payload || !message.messageId || !Number.isInteger(message.part) || !Number.isInteger(message.total)) return;
+      if (this.closed || (message.t !== 'data' && message.t !== 'bye') || message.from !== this.peer || message.to !== this.owner.id || typeof message.iv !== 'string' || typeof message.payload !== 'string' || typeof message.messageId !== 'string' || !message.messageId || !Number.isInteger(message.part) || !Number.isInteger(message.total)) return;
       const part = message.part!, total = message.total!;
       if (part < 0 || total < 1 || total > MAX_CHUNKS || part >= total || message.payload.length > 64_024 || message.iv.length > 32 || message.messageId.length > 64) return;
-      const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: from64(message.iv) }, key, from64(message.payload)));
+      if (message.t === 'bye' && (part !== 0 || total !== 1)) return;
+      const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: from64(message.iv), additionalData: frameAAD(message) }, key, from64(message.payload)));
+      if (plain.length > CHUNK_BYTES) return;
+      if (message.t === 'bye') { if (dec.decode(plain) === 'bye') this.end(); return; }
+      const now = Date.now();
+      for (const [id, assembly] of this.pieces) if (now - assembly.created > ASSEMBLY_TTL_MS) this.pieces.delete(id);
       let entry = this.pieces.get(message.messageId);
-      if (part === 0) { entry = { total, chunks: [], size: 0 }; this.pieces.clear(); this.pieces.set(message.messageId, entry); }
+      if (part === 0 && !entry) {
+        if (this.pieces.size >= MAX_ASSEMBLIES) return;
+        entry = { total, chunks: [], size: 0, created: now }; this.pieces.set(message.messageId, entry);
+      }
       if (!entry || entry.total !== total || part !== entry.chunks.length) return;
       entry.chunks.push(plain); entry.size += plain.length;
       if (entry.chunks.length === total) {
@@ -89,8 +103,18 @@ export class RelayLink extends Events {
       // The next full snapshot can still be delivered normally.
     });
   }
-  close() { if (!this.closed) { void this.owner.post({ t: 'bye', from: this.owner.id, to: this.peer }).catch(() => {}); this.end(); } }
-  end() { if (this.closed) return; this.closed = true; this.open = false; this.owner.remove(this); this.emit('close'); }
+  close() {
+    if (this.closed) return;
+    const key = this.key;
+    if (key) {
+      const frame: Envelope = { t: 'bye', from: this.owner.id, to: this.peer, messageId: crypto.randomUUID(), part: 0, total: 1 };
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      void crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: frameAAD(frame) }, key, enc.encode('bye'))
+        .then(payload => this.owner.post({ ...frame, iv: to64(iv), payload: to64(payload) })).catch(() => {});
+    }
+    this.end();
+  }
+  end() { if (this.closed) return; this.closed = true; this.open = false; this.pending.length = 0; this.pieces.clear(); this.owner.remove(this); this.emit('close'); }
 }
 
 export class RelayPeer extends Events {
@@ -111,7 +135,7 @@ export class RelayPeer extends Events {
     super();
     this.roomId = roomId; this.host = host; this.client = client;
     this.id = crypto.randomUUID();
-    this.channel = client.channel(`room-v2-${roomId}`, { config: { broadcast: { self: false, ack: true }, presence: { key: this.id } } });
+    this.channel = client.channel(`room-v3-${roomId}`, { config: { broadcast: { self: false, ack: true }, presence: { key: this.id } } });
     this.channel.on('broadcast', { event: 'wire' }, ({ payload }) => { void this.message(payload as Envelope); });
     this.channel.on('presence', { event: 'sync' }, () => this.presence());
     this.channel.subscribe(status => {
@@ -188,10 +212,10 @@ export class RelayPeer extends Events {
         if (this.helloTimer) { clearInterval(this.helloTimer); this.helloTimer = null; }
         link.ready(key);
         this.presence();
-      } else if (m.t === 'data') {
+      } else if (m.t === 'data' || m.t === 'bye') {
         const link = this.links.get(m.from) ?? (!this.host ? this.links.get('host') : undefined);
         link?.receive(m);
-      } else if (m.t === 'bye') this.links.get(m.from)?.end();
+      }
     } catch { this.emit('error', { type: 'network' }); }
   }
   remove(link: RelayLink) { if (this.links.get(link.peer) === link) this.links.delete(link.peer); }

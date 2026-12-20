@@ -21,3 +21,23 @@ The canvas caches its static field until resized, limits animation frames, and s
 `npm test` includes delivery-timeline, no-future-HUD, extras, geometry, analysis sums, legacy-save and poster-model checks. `npm run build` checks TypeScript and the production bundle. The mock-relay browser tests used during development verify host/guest step, playback rate and Lite synchronization; they do not establish that a live Supabase deployment is reachable or secure against malicious participants.
 
 Browser smoke tests are tracked in `tests/browser/` and run in CI. To run them locally, install Chromium once with `npx playwright install chromium`, then run `npm run test:browser`. The room test uses a local mock relay; it is not a substitute for a live Supabase connection test.
+
+## Night stadium presentation
+The day/night backdrops are AI-generated fictional stadium artwork. The ground
+and actors are illustrative, not real tracking. The static scene is cached on
+one canvas and delivery animation is drawn on a second, with device pixel ratio
+capped at 2 and foreground painting adaptively capped at 30 or 60 fps. Reduced
+motion renders the final frame immediately; Lite removes the animation canvas.
+A browser smoke test logs replay frame intervals in headless Chromium, but those
+numbers are not a benchmark on a real phone. Phone performance still needs to be
+measured on the intended devices. Player profile photos remain sourced through
+Wikipedia or the existing illustrated fallback; real-player photo cutouts are
+not bundled.
+The match poster uses team-colour gradients and remains exportable offline; it
+does not yet include an actual transparent player-photo cutout. Profile photo
+availability still depends on Wikimedia and the existing fallback illustration.
+
+### On-device performance check
+During a visible Cinema match with Broadcast (not Lite), open **Device performance check** under the ground and tap **Measure this device**. Keep playback running for ten seconds. It reports median and p95 intervals between canvas draws and p95 draw-call duration, excluding long gaps between deliveries; this is not a full-page benchmark. It requires at least 20 intervals. Measurements stay in memory on that device and are never sent or stored. The canvas attempts a 60 FPS ceiling and steps down to 30 when frames or drawing are consistently slow; Lite disables it entirely. No physical-phone benchmark has been performed in the sandbox.
+
+The result poster now includes a transparent generic illustrated player cutout, rendered locally rather than a real-player photo. Real-player transparent photography is not included: appropriate rights-cleared images have not been supplied. The poster exports offline and does not load or embed cross-origin images.

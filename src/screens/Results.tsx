@@ -7,6 +7,7 @@ import { Scorecard } from '../components/Scorecard';
 import { Crest } from '../components/Crest';
 import { ChampionshipJourney } from '../components/ChampionshipJourney';
 import { Icon } from '../components/Icon';
+import { CountUp } from '../components/CountUp';
 import { pickLineup } from '../lib/squad';
 import { sharePoster } from '../lib/poster';
 import type { Net } from '../lib/room';
@@ -301,7 +302,7 @@ export function Results({
                 <div className="a-name">{nameOf(season.awards.orangeCap)}</div>
                 <div className="tiny muted">{teamOf(season.awards.orangeCap)}</div>
               </div>
-              <div className="a-stat">{statOf(season.awards.orangeCap)?.runs ?? 0} runs</div>
+              <div className="a-stat"><CountUp value={statOf(season.awards.orangeCap)?.runs ?? 0} /> runs</div>
             </div>
             <div className="award purple">
               <div className="icon">
@@ -312,7 +313,7 @@ export function Results({
                 <div className="a-name">{nameOf(season.awards.purpleCap)}</div>
                 <div className="tiny muted">{teamOf(season.awards.purpleCap)}</div>
               </div>
-              <div className="a-stat">{statOf(season.awards.purpleCap)?.wickets ?? 0} wkts</div>
+              <div className="a-stat"><CountUp value={statOf(season.awards.purpleCap)?.wickets ?? 0} /> wkts</div>
             </div>
             <div className="award">
               <div className="icon">

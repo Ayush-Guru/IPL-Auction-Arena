@@ -42,6 +42,9 @@ import { AuctionSquadOverview } from '../components/AuctionSquadOverview';
 import { PlayerSheet } from '../components/PlayerSheet';
 import { TeamSquad } from '../components/TeamSquad';
 import { useModalFocus } from '../components/useModalFocus';
+import { Odometer } from '../components/Odometer';
+import { ParticleBurst } from '../components/ParticleBurst';
+import { sharedPlayerTransition } from '../components/sharedPlayerTransition';
 import { Crest } from '../components/Crest';
 import { POOL_NAMES, playerById } from '../lib/players';
 import { isOverseas, squadNeeds, squadStats } from '../lib/squad';
@@ -102,8 +105,30 @@ export function Auction({
   const [customTeam, setCustomTeam] = useState<number | null>(null);
   const [undoNow, setUndoNow] = useState(Date.now());
   const [localSuccess, setLocalSuccess] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const bidBarRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stage = stageRef.current, bar = bidBarRef.current;
+    if (!stage || !bar) return;
+    const measure = () => stage.style.setProperty('--bid-bar-height', `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+    // Without ResizeObserver, keep the conservative CSS fallback rather than
+    // capturing a stale height when undo or the increment picker appears.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure); stage.style.removeProperty('--bid-bar-height'); };
+  }, [state.mode]);
   const lastActionAt = useRef(0);
   const pendingBid = useRef(false);
+  const previousPrice = useRef(state.bid);
+  const [burst, setBurst] = useState(0);
+  useEffect(() => {
+    if (state.bid !== null && previousPrice.current !== null && state.bid > previousPrice.current) setBurst(n => n + 1);
+    else if (state.bid !== null && previousPrice.current === null) setBurst(n => n + 1);
+    previousPrice.current = state.bid;
+  }, [state.bid]);
   const acceptTap = () => {
     const now = Date.now();
     if (now - lastActionAt.current < 80) return false;
@@ -428,8 +453,8 @@ export function Auction({
 
   if (!lot) {
     return (
-      <div className="card">
-        <p>Loading the next lot…</p>
+      <div className="card skeleton-card" role="status" aria-label="Loading the next lot">
+        <span className="sr-only">Loading the next lot…</span><i /><i /><i />
       </div>
     );
   }
@@ -542,7 +567,8 @@ export function Auction({
 
 
   return (
-    <div className={`auction-stage open-live mode-${state.mode} ${showFloorDetails ? 'floor-expanded' : ''} ${quickRaiseOpen ? 'quick-open' : ''}`}>
+    <div ref={stageRef} className={`auction-stage open-live mode-${state.mode} ${showFloorDetails ? 'floor-expanded' : ''} ${quickRaiseOpen ? 'quick-open' : ''}`}>
+      {outbid && <div key={`${outbid.team}-${outbid.price}`} className="outbid-edge" aria-hidden="true" />}
       {state.mode === 'open' && (() => {
         const owned = state.teams.map((_, i) => i).filter(seatOf);
         const mine = quickTeam !== null && owned.includes(quickTeam) ? quickTeam : owned[0];
@@ -558,12 +584,12 @@ export function Auction({
           <div className="matchroom-arena">
             {seats(0)}
             <div className="matchroom-centre">
-            <AuctionLotCard player={lot} lotNumber={state.lotIndex + 1} showRatings={state.showRatings} onOpen={() => setProfile(lot.id)} />
-            <div className="matchroom-bid-display"><div className={`matchroom-timer ${seconds <= 3 && !paused ? 'urgent' : ''}`} style={{ '--timer-progress': `${Math.max(0, Math.min(100, seconds / state.bidTimer * 100))}%` } as React.CSSProperties} role="timer" aria-label={paused ? `Clock paused at ${seconds} seconds` : `${seconds} seconds remaining`}><span>{paused ? 'PAUSED' : 'TIME LEFT'}</span><strong>{seconds}<small>s</small></strong><i><b style={{ width: `${Math.max(0, Math.min(100, seconds / state.bidTimer * 100))}%` }} /></i></div><div className="matchroom-price"><span>{state.bid === null ? 'STARTING PRICE' : 'CURRENT BID'}</span><strong key={bidShown}>{cr(bidShown)}</strong><div>{highTeam === null ? 'Waiting for the first bid' : <><Crest name={state.teams[highTeam].name} color={state.teams[highTeam].color} size={18} /> <b>{state.teams[highTeam].name}</b> leads</>}</div></div></div>
+            <AuctionLotCard player={lot} lotNumber={state.lotIndex + 1} showRatings={state.showRatings} onOpen={() => sharedPlayerTransition(() => setProfile(lot.id))} />
+            <div className="matchroom-bid-display"><div className={`matchroom-timer ${seconds <= 3 && !paused ? 'urgent' : ''}`} style={{ '--timer-progress': `${Math.max(0, Math.min(100, seconds / state.bidTimer * 100))}%` } as React.CSSProperties} role="timer" aria-label={paused ? `Clock paused at ${seconds} seconds` : `${seconds} seconds remaining`}><span>{paused ? 'PAUSED' : 'TIME LEFT'}</span><strong>{seconds}<small>s</small></strong><i><b style={{ width: `${Math.max(0, Math.min(100, seconds / state.bidTimer * 100))}%` }} /></i></div><div className="matchroom-price">{burst > 0 && <ParticleBurst key={burst} />}<span>{state.bid === null ? 'BASE' : 'BID'}</span><strong><Odometer value={cr(bidShown)} /></strong><div>{highTeam === null ? 'Waiting for the first bid' : <><Crest name={state.teams[highTeam].name} color={state.teams[highTeam].color} size={18} /> <b>{state.teams[highTeam].name}</b> leads</>}</div></div></div>
             </div>
             {seats(1)}
           </div>
-          <div className="matchroom-controls simplified-bid-controls" aria-label="Your bid controls">
+          <div ref={bidBarRef} className="matchroom-controls simplified-bid-controls" aria-label="Your bid controls">
             <div className="matchroom-control-title"><div><span>Your team</span>{mine !== undefined && (owned.length > 1 ? <select aria-label="Choose team for bidding" value={mine} onChange={(e) => setQuickTeam(Number(e.target.value))}>{owned.map((id) => <option key={id} value={id}>{state.teams[id].name}</option>)}</select> : <strong>{state.teams[mine].name}</strong>)}</div><div className="matchroom-budget"><span>Purse <b>{mine === undefined ? '—' : cr(state.purses[mine])}</b></span></div></div>
             {mine === undefined ? <p className="matchroom-hint">Waiting for your team.</p> : <>
               {outbid && state.bidder !== mine && (state.bidParticipants ?? []).includes(mine) && <div className="simplified-outbid" role="status"><span>Outbid by {outbid.team} · {cr(outbid.price)}</span><button type="button" className="btn ghost" disabled={actionBusy || Boolean(openBidBlockReason(state, mine, increment))} onClick={() => doBid(mine)}>Bid back {cr(nextOpenBid(state, increment))}</button></div>}
@@ -582,7 +608,7 @@ export function Auction({
           <div className="matchroom-teams"><div className="matchroom-section-head"><span>THE ROOM <b>· {state.teams.length} TEAMS</b></span><small>TAP A TEAM TO VIEW SQUAD</small></div><div className="matchroom-team-list">{state.teams.map((team, i) => {
             const leading = state.bidder === i, passed = state.passed.includes(i), hasBid = (state.bidParticipants ?? []).includes(i);
             const status = leading ? 'LEADING' : passed ? 'OUT' : hasBid ? 'OUTBID' : state.squads[i].length >= state.maxSquad ? 'FULL' : maxBidFor(state, i) < minimum ? 'PURSE SHORT' : 'READY';
-            return <button type="button" className={`matchroom-team ${leading ? 'leading' : ''} ${passed ? 'passed' : ''}`} key={i} style={{ '--franchise' : team.color } as React.CSSProperties} onClick={() => setSquad(i)} aria-label={`View the ${team.name} squad`}><span className="matchroom-team-top"><Crest name={team.name} color={team.color} size={19} /><b>{team.name}</b>{seatOf(i) && <em>YOU</em>}</span><span className="matchroom-team-bottom"><strong>{cr(state.purses[i])}</strong><span>{state.squads[i].length}/{state.maxSquad}</span></span><span className="matchroom-team-status">{status}</span></button>;
+            return <button type="button" className={`matchroom-team ${leading ? 'leading' : ''} ${passed ? 'passed' : ''}`} key={i} style={{ '--franchise' : team.color } as React.CSSProperties} onClick={() => setSquad(i)} aria-label={`View the ${team.name} squad, ${status.toLowerCase()}, purse ${cr(state.purses[i])}`}><span className="matchroom-team-top"><Crest name={team.name} color={team.color} size={19} /><b>{team.name}</b>{seatOf(i) && <em>YOU</em>}</span><span className="matchroom-team-bottom"><strong>{cr(state.purses[i])}</strong><span>{state.squads[i].length}/{state.maxSquad}</span></span><span className="matchroom-team-status">{status}</span></button>;
           })}</div></div>
           {mine !== undefined && <AuctionSquadOverview state={state} teamId={mine} onOpen={() => setSquad(mine)} />}
           <details className="matchroom-analysis"><summary>Scouting and bid history</summary><BidBattle state={state} />{mine !== undefined && <WarRoom state={state} team={mine} player={lot} />}</details>
@@ -613,7 +639,7 @@ export function Auction({
             {actionBusy && <div className="bid-sync-inline">{syncMessage}</div>}
           </div>}
           {mine !== undefined && <WarRoom state={state} team={mine} player={lot} />}
-          <div className="matchroom-teams"><div className="matchroom-section-head"><span>THE ROOM <b>· {state.teams.length} TEAMS</b></span><small>TAP A TEAM TO VIEW SQUAD</small></div><div className="matchroom-team-list">{state.teams.map((team, i) => <button type="button" className="matchroom-team" key={i} style={{ '--franchise': team.color } as React.CSSProperties} onClick={() => setSquad(i)} aria-label={`View the ${team.name} squad`}><span className="matchroom-team-top"><Crest name={team.name} color={team.color} size={19} /><b>{team.name}</b>{seatOf(i) && <em>YOU</em>}</span><span className="matchroom-team-bottom"><strong>{cr(state.purses[i])}</strong><span>{state.squads[i].length}/{state.maxSquad}</span></span><span className="matchroom-team-status">{state.sealedBids[i] !== undefined ? 'SUBMITTED' : state.passed.includes(i) ? 'PASSED' : 'WAITING'}</span></button>)}</div></div>
+          <div className="matchroom-teams"><div className="matchroom-section-head"><span>THE ROOM <b>· {state.teams.length} TEAMS</b></span><small>TAP A TEAM TO VIEW SQUAD</small></div><div className="matchroom-team-list">{state.teams.map((team, i) => <button type="button" className="matchroom-team" key={i} style={{ '--franchise': team.color } as React.CSSProperties} onClick={() => setSquad(i)} aria-label={`View the ${team.name} squad, ${status.toLowerCase()}, purse ${cr(state.purses[i])}`}><span className="matchroom-team-top"><Crest name={team.name} color={team.color} size={19} /><b>{team.name}</b>{seatOf(i) && <em>YOU</em>}</span><span className="matchroom-team-bottom"><strong>{cr(state.purses[i])}</strong><span>{state.squads[i].length}/{state.maxSquad}</span></span><span className="matchroom-team-status">{state.sealedBids[i] !== undefined ? 'SUBMITTED' : state.passed.includes(i) ? 'PASSED' : 'WAITING'}</span></button>)}</div></div>
           {mine !== undefined && <AuctionSquadOverview state={state} teamId={mine} onOpen={() => setSquad(mine)} />}
           <div className="matchroom-footer"><span>◷ Reveal when everyone is ready or time runs out</span><div><button type="button" disabled={state.muted} onClick={() => announcePlayer(lot.id, lot.name)}>▶ Name</button><button type="button" disabled={state.muted} aria-pressed={musicOn && playingMusic} onClick={() => { if (musicOn && !playingMusic) { retryMusic(); return; } const next = !musicOn; setMusicOn(next); setMusicEnabled(next); }}>{musicOn && playingMusic ? '♫ Music on' : '♫ Music off'}</button><button type="button" aria-expanded={showFloorDetails} onClick={() => setShowFloorDetails(!showFloorDetails)}>{showFloorDetails ? 'Hide extras ↑' : 'More info ↓'}</button></div></div>
         </section>;
@@ -730,7 +756,7 @@ export function Auction({
               className={`team-chip ${highTeam === i ? 'high' : ''} ${seatOf(i) ? 'mine' : ''} ${state.passed.includes(i) ? 'passed' : ''}`}
               style={{ borderTopColor: team.color }}
               onClick={() => setSquad(i)}
-              aria-label={`View the ${team.name} squad`}
+              aria-label={`View the ${team.name} squad, ${status.toLowerCase()}, purse ${cr(state.purses[i])}`}
             >
               <span className="tname">
                 <Crest name={team.name} color={team.color} size={16} />
@@ -907,7 +933,7 @@ export function Auction({
                         team.owner && <span className="own">Player: {team.owner}</span>
                       )}
                     </div>
-                    <button type="button" className="floor-squad-link" onClick={() => setSquad(i)} aria-label={`View the ${team.name} squad`}>Squad ↗</button>
+                    <button type="button" className="floor-squad-link" onClick={() => setSquad(i)} aria-label={`View the ${team.name} squad, ${status.toLowerCase()}, purse ${cr(state.purses[i])}`}>Squad ↗</button>
                     {team.bot ? (
                       <span className="pill">Bot</span>
                     ) : !seatOf(i) ? (
@@ -1064,7 +1090,7 @@ export function Auction({
 
       {flash &&
         createPortal(
-          <div className={`stamp-layer ${flash.kind} ${flash.mine ? 'mine' : ''}`} aria-live="polite">
+          <div className={`stamp-layer ${flash.kind} ${flash.mine ? 'mine' : ''}`} style={{ '--sale-color': state.teams.find(team => team.name === flash.team)?.color ?? '#d5ab45' } as React.CSSProperties} aria-live="polite">
             {flash.kind === 'sold' && flash.mine &&
               CONFETTI.map((c, i) => (
                 <span
@@ -1082,7 +1108,7 @@ export function Auction({
                 />
               ))}
             <div className="stamp">
-              <span className="stamp-word">{flash.kind === 'sold' ? 'Sold' : 'Unsold'}</span>
+              <span className="stamp-hammer" aria-hidden="true" /><span className="stamp-word">{flash.kind === 'sold' ? 'Sold' : 'Unsold'}</span>
               <span className="stamp-name">{flash.name}</span>
               <span className="stamp-sub">
                 {flash.kind === 'sold'

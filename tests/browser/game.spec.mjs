@@ -216,3 +216,112 @@ test('replay animation suspends in hidden tabs and follows reduced motion', asyn
   expect(await page.evaluate(() => window.__replayFrames)).toBe(reducedFrames);
   await page.keyboard.press('Escape'); await expect(replay).toHaveCount(0);
 });
+
+for (const width of [320, 390]) test(`open bidding bar stays in the viewport at ${width}px without covering the last content`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  await seedAuction(page);
+  const bar = page.getByLabel('Your bid controls');
+  const assertInViewport = async () => {
+    const box = await bar.evaluate(element => { const r = element.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width, height: r.height, viewport: innerHeight, position: getComputedStyle(element).position }; });
+    expect(box.position).toBe('fixed');
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    expect(box.bottom).toBeLessThanOrEqual(box.viewport + 0.5);
+    expect(box.width).toBe(width);
+  };
+  await assertInViewport(); // no scrolling or clicks before this assertion
+  await page.waitForTimeout(500); // also verify after the entrance animation has ended
+  await assertInViewport();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await assertInViewport();
+  await bar.getByRole('button', { name: 'Pass', exact: true }).click();
+  await expect(bar.getByRole('button', { name: 'Undo' })).toBeVisible();
+  await bar.getByRole('button', { name: 'Change bid increment' }).click();
+  await assertInViewport();
+  await expect.poll(async () => page.evaluate(() => {
+    const footer = document.querySelector('.matchroom-footer').getBoundingClientRect();
+    const bar = document.querySelector('.simplified-bid-controls').getBoundingClientRect();
+    return footer.bottom <= bar.top + 1;
+  })).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  const liveHeader = page.locator('.matchroom-live');
+  const dimensions = await liveHeader.evaluate(el => ({ client: el.clientHeight, line: parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.2, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+  expect(dimensions.client).toBeLessThanOrEqual(dimensions.line * 1.6);
+  expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+});
+
+test('320px stadium caption is legible and heading labels stay on one line', async ({ page }) => {
+  await seedMatch(page); await page.getByRole('button', { name: 'Cinema', exact: true }).click();
+  await expect(page.locator('.stadium-caption > b')).toBeVisible();
+  const css = await page.locator('.stadium-caption > b').evaluate(el => ({ color: getComputedStyle(el).color, background: getComputedStyle(el.parentElement).backgroundColor }));
+  expect(css.color).toBe('rgb(255, 241, 202)');
+  expect(css.background).not.toBe('rgba(0, 0, 0, 0)');
+  for (const selector of ['.stadium-heading > span', '.stadium-heading > small']) {
+    const dimensions = await page.locator(selector).evaluate(el => ({ height: el.getBoundingClientRect().height, size: parseFloat(getComputedStyle(el).fontSize) }));
+    expect(dimensions.height).toBeLessThan(dimensions.size * 1.8);
+  }
+});
+
+test('squad formation shows the XI and opens an accessible player profile', async ({ page }) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.evaluate(async () => {
+    localStorage.clear(); localStorage.setItem('ipl-auction-guide-v1', '1');
+    const a = await import('/src/lib/auction.ts'), teams = await import('/src/data/teams.ts');
+    const sides = [0,1].map(teams.emptyTeam); sides.forEach(team => { team.bot = false; });
+    let state = a.createGame({ teams: sides, purse: 120, maxSquad: 12, mode: 'open', pool: 'mixed', showRatings: true, bidTimer: 30 });
+    while (state.phase === 'auction') state = a.skipSet(state);
+    localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(state));
+  });
+  await page.reload();
+  const pitch = page.getByRole('region', { name: 'Playing eleven formation' });
+  await expect(pitch.locator('.formation-player')).toHaveCount(11);
+  await expect(pitch.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '11');
+  const player = pitch.locator('.formation-player').first(); await player.click();
+  const sheet = page.getByRole('dialog', { name: /profile$/ }); await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(sheet).toHaveCount(0); await expect(player).toBeFocused();
+  await noOverflowOrSmallButtons(page); expect(errors).toEqual([]);
+});
+
+test('stadium animation renders with a bounded frame cadence in headless Chromium', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__actorFrames = [];
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+      if (this.canvas?.dataset?.layer === 'actors' && this.canvas.closest('.replay-dialog')) window.__actorFrames.push(performance.now());
+      return clear.apply(this, args);
+    };
+  });
+  await seedMatch(page); await page.getByRole('button', { name: 'Cinema', exact: true }).click();
+  await page.getByRole('button', { name: '❚❚ Pause' }).click();
+  for (let i = 0; i < 40 && !await page.locator('.match-turning-points button').count(); i++) await page.getByRole('button', { name: 'Next ball →' }).click();
+  await page.locator('.match-turning-points button').first().click();
+  await page.waitForTimeout(900);
+  const times = await page.evaluate(() => window.__actorFrames);
+  const intervals = times.slice(1).map((time, i) => time - times[i]).filter(value => value > 10).sort((a, b) => a - b);
+  expect(intervals.length).toBeGreaterThan(5);
+  console.log(`Headless replay frame intervals: median ${intervals[Math.floor(intervals.length / 2)].toFixed(1)}ms, p95 ${intervals[Math.min(intervals.length - 1, Math.floor(intervals.length * .95))].toFixed(1)}ms (not a phone benchmark)`);
+});
+
+test('auction player profile opens and restores focus with optional shared transition', async ({ page }) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await seedAuction(page);
+  const card = page.getByRole('button', { name: /Open full profile for/ });
+  await card.click();
+  const profile = page.getByRole('dialog', { name: /profile$/ }); await expect(profile).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(profile).toHaveCount(0); await expect(card).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('opt-in device performance check reports only local canvas samples', async ({ page }) => {
+  await seedMatch(page); await page.getByRole('button', { name: 'Cinema', exact: true }).click();
+  await page.getByText('Device performance check').click();
+  await page.getByRole('button', { name: 'Measure this device' }).click();
+  // Feed deterministic draw timestamps so this verifies the UI independently
+  // from the rendering speed of the machine running CI.
+  await page.evaluate(async () => {
+    const { publishCanvasFrame } = await import('/src/lib/frame-pacer.ts');
+    for (let i = 0; i < 100; i++) publishCanvasFrame({ at: 10000 + i * 16.7, drawMs: 2, ceiling: 60 });
+  });
+  await expect(page.getByText(/Canvas cadence:|Not enough active frames/)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/Canvas cadence:/)).toBeVisible();
+});

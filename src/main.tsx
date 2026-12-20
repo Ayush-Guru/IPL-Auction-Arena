@@ -1,8 +1,16 @@
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-700.css';
+import '@fontsource/barlow-condensed/latin-700.css';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+// CSS ambient effects pause with canvas animation when the tab is backgrounded.
+const syncVisibility = () => document.documentElement.classList.toggle('page-hidden', document.hidden);
+document.addEventListener('visibilitychange', syncVisibility);
+syncVisibility();
 
 // Service workers run only in production and require HTTPS (or localhost).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
