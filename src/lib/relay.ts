@@ -118,7 +118,7 @@ export class RelayLink extends Events {
 }
 
 export class RelayPeer extends Events {
-  readonly id: string;
+  id: string;
   private channel: RealtimeChannel;
   private client: SupabaseClient;
   private host: boolean;
@@ -131,17 +131,27 @@ export class RelayPeer extends Events {
   private stopped = false;
   private announced = false;
   private helloTimer: ReturnType<typeof setInterval> | null = null;
+  // Browser offline signals are advisory, but are useful to immediately stop
+  // accepting actions instead of waiting for a websocket heartbeat timeout.
+  private browserOffline = () => { if (!this.stopped) this.emit('status', 'reconnecting'); };
+  private browserOnline = () => {
+    if (!this.stopped && this.client.realtime.isConnected() && this.channel.state === 'joined') this.emit('status', 'connected');
+  };
   constructor(roomId: string, host: boolean, client = createClient(URL, KEY)) {
     super();
     this.roomId = roomId; this.host = host; this.client = client;
     this.id = crypto.randomUUID();
     this.channel = client.channel(`room-v3-${roomId}`, { config: { broadcast: { self: false, ack: true }, presence: { key: this.id } } });
+    if (typeof window !== 'undefined') {
+      window.addEventListener('offline', this.browserOffline);
+      window.addEventListener('online', this.browserOnline);
+    }
     this.channel.on('broadcast', { event: 'wire' }, ({ payload }) => { void this.message(payload as Envelope); });
     this.channel.on('presence', { event: 'sync' }, () => this.presence());
     this.channel.subscribe(status => {
       if (this.stopped) return;
       if (status === 'SUBSCRIBED') {
-        this.emit('status', 'connected');
+        this.emit('status', typeof navigator !== 'undefined' && navigator.onLine === false ? 'reconnecting' : 'connected');
         void this.channel.track({ id: this.id, host: this.host }).then(result => {
           if (result !== 'ok' && !this.stopped) {
             this.emit('status', 'reconnecting');
@@ -176,15 +186,24 @@ export class RelayPeer extends Events {
   }
   connect(_roomId: string): RelayLink {
     const link = new RelayLink('host', this); // peer id is replaced once the host answers.
-    void this.begin(link);
+    // A fast reconnect can precede the server's presence-leave event. Give the
+    // new handshake a fresh address so a stale host-side link cannot swallow it.
+    // This is a routing identifier, not an authenticated identity.
+    this.id = crypto.randomUUID();
+    if (this.helloTimer) { clearInterval(this.helloTimer); this.helloTimer = null; }
+    void this.channel.track({ id: this.id, host: false }).then(result => {
+      if (result !== 'ok') throw new Error('Room presence unavailable');
+      if (!this.stopped && !link.terminated) return this.begin(link);
+    }).catch(() => { if (!this.stopped && !link.terminated) { this.emit('error', { type: 'network' }); link.end(); } });
     return link;
   }
   private async begin(link: RelayLink) {
     try {
-      this.keypair = await gen();
-      this.publicKey = await crypto.subtle.exportKey('jwk', this.keypair.publicKey);
+      const keypair = await gen();
+      const publicKey = await crypto.subtle.exportKey('jwk', keypair.publicKey);
       if (this.stopped || link.terminated) return;
-      const hello = () => { if (!this.stopped && !link.open && this.publicKey) void this.post({ t: 'hello', from: this.id, pub: this.publicKey }).catch(() => this.emit('error', { type: 'network' })); };
+      this.keypair = keypair; this.publicKey = publicKey;
+      const hello = () => { if (!this.stopped && !link.terminated && !link.open && this.publicKey) void this.post({ t: 'hello', from: this.id, pub: this.publicKey }).catch(() => this.emit('error', { type: 'network' })); };
       this.links.set('host', link);
       hello();
       this.helloTimer = setInterval(hello, 2000);
@@ -223,6 +242,10 @@ export class RelayPeer extends Events {
     if (this.stopped) return;
     for (const link of [...this.links.values()]) link.close();
     this.stopped = true;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('offline', this.browserOffline);
+      window.removeEventListener('online', this.browserOnline);
+    }
     if (this.helloTimer) clearInterval(this.helloTimer);
     void this.client.removeChannel(this.channel);
   }

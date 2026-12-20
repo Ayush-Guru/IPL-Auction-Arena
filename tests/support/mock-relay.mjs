@@ -4,11 +4,14 @@ import { WebSocketServer } from 'ws';
 export async function startMockRelay() {
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
-  const clients = new Set();
+  const clients = new Set(), ghosts = new Set(), ghostTimers = new Set();
+  let nextLeaveDelay = 0;
   const send = (client, topic, event, payload, ref = null, join = null) => { if (client.readyState === 1) client.send(JSON.stringify([join, ref, topic, event, payload])); };
   const presence = topic => {
     const entries = {};
-    for (const client of clients) if (client.topic === topic && client.presence) entries[client.key] = { metas: [{ ...client.presence, phx_ref: client.phxref }] };
+    for (const client of [...clients, ...ghosts]) if (client.topic === topic && client.presence) {
+      (entries[client.key] ??= { metas: [] }).metas.push({ ...client.presence, phx_ref: client.phxref });
+    }
     return entries;
   };
   const notify = (client, joins, leaves) => {
@@ -41,11 +44,26 @@ export async function startMockRelay() {
     });
     client.on('close', () => {
       clients.delete(client);
-      if (client.presence) notify(client, {}, { [client.key]: { metas: [{ ...client.presence, phx_ref: client.phxref }] } });
+      const delay = nextLeaveDelay; nextLeaveDelay = 0;
+      const leave = () => {
+        ghosts.delete(client);
+        if (client.presence) notify(client, {}, { [client.key]: { metas: [{ ...client.presence, phx_ref: client.phxref }] } });
+      };
+      if (delay && client.presence) {
+        ghosts.add(client);
+        const timer = setTimeout(() => { ghostTimers.delete(timer); leave(); }, delay);
+        ghostTimers.add(timer);
+      } else leave();
     });
   });
   return {
     port: server.address().port,
-    close: () => new Promise(resolve => { for (const client of clients) client.terminate(); server.close(resolve); }),
+    delayNextLeave: ms => { nextLeaveDelay = ms; },
+    close: () => new Promise(resolve => {
+      nextLeaveDelay = 0;
+      for (const timer of ghostTimers) clearTimeout(timer);
+      for (const client of clients) client.terminate();
+      server.close(resolve);
+    }),
   };
 }
