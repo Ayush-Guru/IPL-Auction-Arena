@@ -9,11 +9,12 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
     contexts.push(context);
     await context.addInitScript(({ port, live }) => {
       localStorage.setItem('ipl-auction-guide-v1', '1');
-      if (live) return;
       const OriginalWebSocket = window.WebSocket;
+      window.__testSockets = [];
       window.WebSocket = class extends OriginalWebSocket {
         constructor(url, protocols) {
-          super(String(url).includes('supabase.co') ? String(url).replace(/^wss:\/\/[^/]+/, `ws://127.0.0.1:${port}`) : url, protocols);
+          super(!live && String(url).includes('supabase.co') ? String(url).replace(/^wss:\/\/[^/]+/, `ws://127.0.0.1:${port}`) : url, protocols);
+          if (String(url).includes('supabase.co')) window.__testSockets.push(this);
         }
       };
     }, { port: relay?.port ?? 0, live });
@@ -47,6 +48,17 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
     await expect.poll(() => host.evaluate(() => JSON.parse(localStorage.getItem('ipl-auction-arena-v1')).passed.includes(1))).toBe(false);
     await controls.locator('.simplified-primary').click();
     await expect.poll(() => host.evaluate(() => JSON.parse(localStorage.getItem('ipl-auction-arena-v1')).bidder)).toBe(1);
+
+    // Network interruption on a guest: it must rejoin the approved seat and
+    // recover the authoritative bid, not use an unsynchronized local action.
+    await guest.context().setOffline(true);
+    // Offline emulation alone doesn't terminate an already-open WebSocket.
+    await guest.evaluate(() => window.__testSockets.forEach(socket => socket.close(4000, 'test outage')));
+    await expect(guest.getByText(/Connection interrupted/)).toBeVisible({ timeout: 20000 });
+    await guest.context().setOffline(false);
+    await host.getByRole('button', { name: 'Approve Friend' }).click({ timeout: 30000 });
+    await expect(guest.getByLabel('Your bid controls')).toBeVisible({ timeout: 15000 });
+    await expect(guest.locator('.bid-row.high.mine')).toHaveCount(1, { timeout: 15000 });
 
     // Seed a completed match in the same room and reconnect the approved seat.
     await host.evaluate(async () => {

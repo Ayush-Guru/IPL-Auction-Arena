@@ -656,16 +656,19 @@ export function joinRoom(
     });
     // A short drop should not end the game. The host keeps our seat by now.
     link.on('close', () => {
-      if (stopped) return;
+      if (stopped || conn !== link) return;
+      conn = null;
       tries += 1;
       if (actionTimer) { clearTimeout(actionTimer); actionTimer = null; const message = acceptedVersion !== null ? 'Host accepted, but the room disconnected before syncing. Reconnect and check your action.' : 'Disconnected before confirmation. Reconnect and try again.'; acceptedVersion = null; handlers.onActionStatus?.('rejected', message); }
       handlers.onStatus?.('reconnecting');
-      if (tries <= 6) {
-        retryTimer = setTimeout(connect, 1600);
+      // An established room must wait for Realtime to reconnect before
+      // attempting another handshake. Retrying while the channel is offline
+      // exhausted the budget and sent guests back to setup prematurely.
+      if (joined || tries <= 6) {
+        if (transportReady && !retryTimer) retryTimer = setTimeout(() => { retryTimer = null; if (!stopped && transportReady && !conn) connect(); }, 1600);
         return;
       }
-      if (joined) { stop(); handlers.onClose(); }
-      else fail('Could not connect to the host. Keep their room open and try again.');
+      fail('Could not connect to the host. Keep their room open and try again.');
     });
     link.on('error', () => {
       if (!stopped && !joined) fail('Could not connect to the host. Keep their room open and try again, or switch networks.');
@@ -684,6 +687,8 @@ export function joinRoom(
     } else if (conn?.open) {
       handlers.onStatus?.('connected');
       conn.send(JSON.stringify({ t: 'resync' }));
+    } else if (joined && !conn && !retryTimer) {
+      retryTimer = setTimeout(() => { retryTimer = null; if (!stopped && transportReady && !conn) connect(); }, 0);
     }
   });
 

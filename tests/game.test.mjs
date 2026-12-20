@@ -3957,3 +3957,29 @@ test("frame pacing adapts without collecting data unless observed", async () => 
   const summary = summarizeFrames([{at:0,drawMs:2,ceiling:60},{at:16,drawMs:3,ceiling:60},{at:1016,drawMs:1,ceiling:60},{at:1049,drawMs:4,ceiling:30}]);
   assert.equal(summary.samples, 2); assert.equal(summary.medianMs, 16); assert.equal(summary.reducedCeiling, true);
 });
+
+test('established guests wait for the transport before retrying an outage', async t => {
+  const { EventEmitter } = await import('node:events');
+  const { joinRoom } = await vite.ssrLoadModule('/src/lib/room.ts');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const links = [];
+  class Link extends EventEmitter {
+    constructor() { super(); this.open = true; }
+    send() {}
+    close() { if (this.open) { this.open = false; this.emit('close'); } }
+  }
+  class Peer extends EventEmitter {
+    connect() { const link = new Link(); links.push(link); return link; }
+    destroy() {}
+  }
+  const peer = new Peer(), statuses = [];
+  const room = joinRoom('ABCD', 'Guest', { onLobby() {}, onState() {}, onError() {}, onDeny() {}, onClose() { assert.fail('guest was dropped'); }, onStatus(s) { statuses.push(s); } }, () => peer);
+  peer.emit('open'); links[0].emit('open');
+  links[0].emit('data', JSON.stringify({ t:'lobby', lobby:{ teams:[], me:1, pending:0 } }));
+  peer.emit('status', 'reconnecting');
+  for (let i = 0; i < 10; i++) { t.mock.timers.tick(1600); peer.emit('status', 'reconnecting'); }
+  assert.equal(links.length, 1, 'do not reconnect on an offline transport');
+  peer.emit('status', 'connected'); t.mock.timers.tick(1);
+  assert.equal(links.length, 2); links[1].emit('open');
+  assert.equal(statuses.at(-1), 'connected'); room.leave();
+});

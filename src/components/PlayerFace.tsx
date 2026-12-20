@@ -4,13 +4,14 @@ import { PlayerSketch } from './PlayerSketch';
 import { cachedFace, faceUrl } from '../lib/faces';
 import { cartoonPortrait } from '../lib/cartoon';
 import { getPlayerCutout, onPlayerCutoutChange } from '../lib/player-cutouts';
+import { bundledCutout } from '../lib/bundled-cutouts';
 
 /** A softly cartoon-styled real portrait when available; otherwise the original photo or an illustrated fallback. */
 export function PlayerFace({ player, size = 122 }: { player: Player; size?: number }) {
   const [src, setSrc] = useState<string | null>(() => cachedFace(player.name));
   const [cartoon, setCartoon] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [cutout, setCutout] = useState<string | null>(null);
+  const [cutout, setCutout] = useState<{ url: string; local: boolean } | null>(null);
   const current = useRef({ name: player.name, src, size });
   current.current = { name: player.name, src, size };
 
@@ -32,7 +33,8 @@ export function PlayerFace({ player, size = 122 }: { player: Player; size?: numb
       void getPlayerCutout(player.id).then(blob => {
         if (!live || current !== revision) return;
         const next = blob ? URL.createObjectURL(blob) : null;
-        setCutout(next);
+        const bundled = bundledCutout(player.id);
+        setCutout(next ? { url: next, local: true } : bundled ? { url: bundled.url, local: false } : null);
         if (currentUrl) URL.revokeObjectURL(currentUrl);
         currentUrl = next;
       });
@@ -64,7 +66,7 @@ export function PlayerFace({ player, size = 122 }: { player: Player; size?: numb
         onLoad={photoLoaded}
         onError={() => { if (cartoon) setCartoon(null); else setFailed(true); }}
       />}
-      {cutout && <img className="face-photo face-cutout" src={cutout} alt={`${player.name} user-provided cutout`} data-portrait-style="cutout" width={size} height={size} />}
+      {cutout && <img className="face-photo face-cutout" src={cutout.url} alt={`${player.name} ${cutout.local ? 'user-provided' : 'licensed'} cutout`} data-portrait-style={cutout.local ? "cutout" : "bundled-cutout"} width={size} height={size} onError={() => setCutout(null)} />}
     </span>
   );
 }

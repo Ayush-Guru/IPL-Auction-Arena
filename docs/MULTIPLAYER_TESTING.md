@@ -94,3 +94,10 @@ still require a live multi-device test.
 ## Live Realtime integration workflow
 
 The separate **Live Supabase integration** GitHub Actions workflow runs the host/guest browser scenario against the configured Supabase Realtime project with no local mock. It uses temporary synthetic players and an ephemeral room; it does not test physical devices, authenticated identity, host migration, malicious peers, or all network conditions. The workflow can also be run manually with `gh workflow run live-supabase.yml --ref <current-branch>` once the workflow exists on the default branch. Normal `npm run test:browser` continues to use the mock. Never include real room codes or bids in logs.
+
+The automated browser scenario also briefly disconnects and reconnects a guest,
+checks host reapproval, and confirms the guest sees the existing lead. Browser
+network emulation closes the Realtime WebSocket explicitly; it is not a
+substitute for testing real mobile-network changes. Established guests now wait
+for the transport to return rather than exhausting retries while it is offline;
+they can leave the room from the reconnect banner.
