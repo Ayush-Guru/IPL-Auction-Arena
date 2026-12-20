@@ -1,4 +1,6 @@
 import { createPortal } from 'react-dom';
+import { useEffect, useState } from 'react';
+import { getPlayerCutout, removePlayerCutout, savePlayerCutout } from '../lib/player-cutouts';
 import type { Player } from '../types';
 import { cr } from '../lib/format';
 import { PlayerFace } from './PlayerFace';
@@ -22,6 +24,10 @@ function Stat({ label, value }: { label: string; value: number }) {
 export function PlayerSheet({ player, onClose, showRatings = true }: { player: Player; onClose: () => void; showRatings?: boolean }) {
   const career = iplCareer(player.name);
   const dialog = useModalFocus(onClose);
+  const [hasCutout, setHasCutout] = useState(false);
+  const [photoStatus, setPhotoStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { let live = true; void getPlayerCutout(player.id).then(blob => { if (live) setHasCutout(Boolean(blob)); }); return () => { live = false; }; }, [player.id]);
 
   return createPortal(
     <div ref={dialog} tabIndex={-1} className="sheet-backdrop" role="dialog" aria-modal="true" aria-label={`${player.name} profile`} onClick={onClose}>
@@ -57,8 +63,19 @@ export function PlayerSheet({ player, onClose, showRatings = true }: { player: P
           </div>
         </> : <p className="tiny muted">Blind mode is on. Player ratings are hidden until the auction ends.</p>}
 
+        <details className="cutout-settings"><summary>Use my player cutout</summary>
+          <p>Choose a transparent PNG or WebP (max 4 MB, 2048 × 2048). Only use photos you have the rights to use. Saved on this device, not shared with the room.</p>
+          <label className="cutout-upload">Choose cutout<input type="file" accept="image/png,image/webp" disabled={busy} aria-label="Choose player cutout" onChange={event => {
+            const file = event.currentTarget.files?.[0]; event.currentTarget.value = '';
+            if (!file) return;
+            setBusy(true); setPhotoStatus('Saving…');
+            void savePlayerCutout(player.id, file).then(() => { setHasCutout(true); setPhotoStatus('Cutout saved on this device.'); }).catch(error => setPhotoStatus(error instanceof Error ? error.message : 'Could not save cutout.')).finally(() => setBusy(false));
+          }} /></label>
+          {hasCutout && <button type="button" disabled={busy} onClick={() => { setBusy(true); void removePlayerCutout(player.id).then(() => { setHasCutout(false); setPhotoStatus('Cutout removed.'); }).catch(() => setPhotoStatus('Could not remove cutout.')).finally(() => setBusy(false)); }}>Remove cutout</button>}
+          <p role="status">{photoStatus}</p>
+        </details>
         <p className="tiny muted ps-note">
-          Photos come from Wikipedia and are gently cartoon-styled in your browser when the image allows it. If unavailable, the original photo or an illustrated fallback is shown.
+          Without your cutout, photos come from Wikipedia and are gently cartoon-styled in your browser when the image allows it. If unavailable, the original photo or an illustrated fallback is shown.
         </p>
       </div>
     </div>,

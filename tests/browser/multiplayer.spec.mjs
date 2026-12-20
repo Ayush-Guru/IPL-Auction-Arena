@@ -2,19 +2,21 @@ import { test, expect } from '@playwright/test';
 import { startMockRelay } from '../support/mock-relay.mjs';
 
 test('approved guest pass/undo and host-controlled delivery playback stay synchronized', async ({ browser, baseURL }) => {
-  const relay = await startMockRelay(), contexts = [], errors = [];
+  const live = process.env.LIVE_SUPABASE === '1';
+  const relay = live ? null : await startMockRelay(), contexts = [], errors = [];
   const makePage = async () => {
     const context = await browser.newContext({ viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true });
     contexts.push(context);
-    await context.addInitScript(port => {
+    await context.addInitScript(({ port, live }) => {
       localStorage.setItem('ipl-auction-guide-v1', '1');
+      if (live) return;
       const OriginalWebSocket = window.WebSocket;
       window.WebSocket = class extends OriginalWebSocket {
         constructor(url, protocols) {
           super(String(url).includes('supabase.co') ? String(url).replace(/^wss:\/\/[^/]+/, `ws://127.0.0.1:${port}`) : url, protocols);
         }
       };
-    }, relay.port);
+    }, { port: relay?.port ?? 0, live });
     const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message)); return page;
   };
   try {
@@ -74,6 +76,6 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
     expect(errors).toEqual([]);
   } finally {
     await Promise.all(contexts.map(context => context.close()));
-    await relay.close();
+    if (relay) await relay.close();
   }
 });
