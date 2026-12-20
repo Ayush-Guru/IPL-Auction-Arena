@@ -129,3 +129,6 @@ button:not(:disabled) { transition-duration: 90ms !important; }
 .cutout-settings button, .cutout-upload { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: 4px 8px 4px 0; padding: 8px 12px; color: #fff; background: #164550; border: 1px solid #8ddcd1; border-radius: 7px; font: inherit; cursor: pointer; }
 .cutout-upload:focus-within { outline: 2px solid white; outline-offset: 2px; }
 .cutout-upload input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.photo-credits { margin: 16px auto; padding: 0 14px 8px; max-width: 960px; color: #a9c1ca; font-size: 11px; text-align: center; }
+.photo-credits a, .player-sheet a { color: #b5e8df; }
+.room-reconnect button { margin-left: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid currentColor; border-radius: 6px; color: inherit; background: #112c38; font: inherit; cursor: pointer; }

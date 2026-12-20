@@ -367,3 +367,22 @@ test('locally supplied transparent player cutouts persist, export and can be rem
   await expect(profile.getByRole('status')).toContainText('removed');
   await expect(profile.locator('[data-portrait-style="cutout"]')).toHaveCount(0);
 });
+
+test('bundled licensed player cutout and credits load offline-ready and on posters', async ({ page }) => {
+  await seedAuction(page);
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); s.lots[0] = 'virat-kohli'; localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(s)); });
+  await page.reload();
+  const card = page.getByRole('button', { name: 'Open full profile for Virat Kohli' });
+  await expect(card.locator('[data-portrait-style="bundled-cutout"]')).toBeVisible();
+  await expect(page.locator('.photo-credits')).toContainText('NAPARAZZI');
+  await card.click(); await expect(page.getByRole('dialog', { name: 'Virat Kohli profile' }).getByText(/Bundled photo:/)).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const { shareMatchPoster } = await import('/src/lib/match-poster-canvas.ts');
+    let text = [];
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (str, ...args) { text.push(str); return original.call(this, str, ...args); };
+    try { return { outcome: await shareMatchPoster({ title: 'Test', venue: '', result: 'Test win', potm: 'Virat Kohli', potmId: 'virat-kohli', teams: [] }), text }; }
+    finally { CanvasRenderingContext2D.prototype.fillText = original; }
+  });
+  expect(result.outcome).toBe('saved'); expect(result.text.join(' ')).toContain('NAPARAZZI'); expect(result.text.join(' ')).toContain('CC BY-SA 2.0');
+});

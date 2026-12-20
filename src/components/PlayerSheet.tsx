@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { getPlayerCutout, removePlayerCutout, savePlayerCutout } from '../lib/player-cutouts';
+import { bundledCutout } from '../lib/bundled-cutouts';
 import type { Player } from '../types';
 import { cr } from '../lib/format';
 import { PlayerFace } from './PlayerFace';
@@ -74,8 +75,9 @@ export function PlayerSheet({ player, onClose, showRatings = true }: { player: P
           {hasCutout && <button type="button" disabled={busy} onClick={() => { setBusy(true); void removePlayerCutout(player.id).then(() => { setHasCutout(false); setPhotoStatus('Cutout removed.'); }).catch(() => setPhotoStatus('Could not remove cutout.')).finally(() => setBusy(false)); }}>Remove cutout</button>}
           <p role="status">{photoStatus}</p>
         </details>
+        {bundledCutout(player.id) && <p className="tiny muted">Bundled photo: <a href={bundledCutout(player.id)!.source} target="_blank" rel="noreferrer">NAPARAZZI</a>, cropped and background removed · <a href={bundledCutout(player.id)!.license} target="_blank" rel="noreferrer">CC BY-SA 2.0</a>.</p>}
         <p className="tiny muted ps-note">
-          Without your cutout, photos come from Wikipedia and are gently cartoon-styled in your browser when the image allows it. If unavailable, the original photo or an illustrated fallback is shown.
+          Without your cutout, a bundled photo, Wikipedia photo or illustrated fallback is shown. Wikipedia photos may be cartoon-styled in your browser.
         </p>
       </div>
     </div>,

@@ -31,14 +31,14 @@ motion renders the final frame immediately; Lite removes the animation canvas.
 A browser smoke test logs replay frame intervals in headless Chromium, but those
 numbers are not a benchmark on a real phone. Phone performance still needs to be
 measured on the intended devices. Player profile photos remain sourced through
-Wikipedia or the existing illustrated fallback; real-player photo cutouts are
-not bundled.
+Wikipedia, bundled licensed cutouts, or the existing illustrated fallback.
+Currently only Virat Kohli has a bundled real-player cutout.
 The match poster uses team-colour gradients and remains exportable offline.
-Real-player photo cutouts are not bundled; profile photo availability depends on
-Wikimedia, locally imported cutouts, or the fallback illustration.
+Other player photo availability depends on Wikimedia, locally imported cutouts,
+or the fallback illustration.
 
 ### On-device performance check
 During a visible Cinema match with Broadcast (not Lite), open **Device performance check** under the ground and tap **Measure this device**. Keep playback running for ten seconds. It reports median and p95 intervals between canvas draws and p95 draw-call duration, excluding long gaps between deliveries; this is not a full-page benchmark. It requires at least 20 intervals. Measurements stay in memory on that device and are never sent or stored. The canvas attempts a 60 FPS ceiling and steps down to 30 when frames or drawing are consistently slow; Lite disables it entirely. No physical-phone benchmark has been performed in the sandbox.
 
 ### User-supplied transparent player photos
-Open a player profile → **Use my player cutout** → **Choose cutout**. A transparent PNG or WebP under 4 MB and no larger than 2048 × 2048 can be imported. Use only images you are entitled to use and share. The app does not automatically remove a photo background or verify its subject, license or attribution. The cutout is stored in this browser's IndexedDB, applies to both the standard and IPL variants of that player, and is not sent to the room or synced between devices. Remove it from the same profile; clearing browser storage or eviction can also remove it. If the player is Player of the Match, the locally stored cutout is included in exported match posters; otherwise the generic illustration remains. Offline poster export never loads a remote image. No real-player cutouts are bundled.
+Open a player profile → **Use my player cutout** → **Choose cutout**. A transparent PNG or WebP under 4 MB and no larger than 2048 × 2048 can be imported. Use only images you are entitled to use and share. The app does not automatically remove a photo background or verify its subject, license or attribution. The cutout is stored in this browser's IndexedDB, applies to both the standard and IPL variants of that player, and is not sent to the room or synced between devices. Remove it from the same profile; clearing browser storage or eviction can also remove it. If the player is Player of the Match, the locally stored cutout is included in exported match posters; otherwise the generic illustration remains. Offline poster export never loads a remote image. A Virat Kohli cutout is bundled; other real-player cutouts are not. The bundled photograph is credited in the app and on posters, and its attribution and license are included alongside the asset.
