@@ -1,0 +1,30 @@
+name: Live Supabase integration
+
+# An explicit verification of the configured project's ephemeral Realtime room.
+# This is intentionally separate from the offline/mock CI suite.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/live-supabase.yml'
+      - 'tests/browser/multiplayer.spec.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  real-realtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Host and guest over live Supabase Realtime
+        run: npx playwright test tests/browser/multiplayer.spec.mjs
+        env:
+          LIVE_SUPABASE: '1'

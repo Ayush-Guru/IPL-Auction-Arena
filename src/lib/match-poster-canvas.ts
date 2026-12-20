@@ -1,8 +1,9 @@
 import type { MatchPosterData } from './match-poster';
+import { getPlayerCutout } from './player-cutouts';
 
 const safeColor = (value: string | undefined, fallback: string) => value && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : fallback;
 
-export function drawMatchPoster(data: MatchPosterData): HTMLCanvasElement {
+export function drawMatchPoster(data: MatchPosterData, cutout?: HTMLImageElement): HTMLCanvasElement {
   const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1350;
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Canvas unavailable');
   const bg = ctx.createLinearGradient(0,0,1080,1350); bg.addColorStop(0,'#14283b'); bg.addColorStop(1,'#07131d'); ctx.fillStyle=bg; ctx.fillRect(0,0,1080,1350);
@@ -17,18 +18,38 @@ export function drawMatchPoster(data: MatchPosterData): HTMLCanvasElement {
   ctx.fillStyle='#f5c542'; ctx.font='700 25px sans-serif'; ctx.fillText('FULL TIME',540,945); ctx.fillStyle='#fff'; ctx.font='700 43px sans-serif'; ctx.fillText(data.result,540,1010,900);
   // Transparent, generic illustrated player cutout. No third-party image or
   // likeness is implied, and the poster remains exportable offline.
+  if (cutout) {
+    ctx.save();
+    const scale = Math.min(180 / cutout.naturalWidth, 200 / cutout.naturalHeight);
+    const width = cutout.naturalWidth * scale, height = cutout.naturalHeight * scale;
+    ctx.drawImage(cutout, 200 - width / 2, 1205 - height, width, height);
+    ctx.restore();
+  } else {
   ctx.save(); ctx.globalAlpha=.48; ctx.translate(120,1015);
   ctx.fillStyle=safeColor(data.teams[0]?.color, '#d3ae54');
   ctx.beginPath(); ctx.arc(78,38,30,0,Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.moveTo(28,180); ctx.quadraticCurveTo(22,96,51,85); ctx.lineTo(105,85); ctx.quadraticCurveTo(136,96,128,180); ctx.closePath(); ctx.fill();
   ctx.fillStyle='#fff'; ctx.globalAlpha=.23; ctx.fillRect(62,94,32,6); ctx.restore();
+  }
   ctx.fillStyle='#bed0d3'; ctx.font='600 25px sans-serif'; ctx.fillText('PLAYER OF THE MATCH',540,1115); ctx.fillStyle='#f5c542'; ctx.font='700 42px sans-serif'; ctx.fillText(data.potm,540,1170,900);
   ctx.fillStyle='#91a9ab'; ctx.font='500 22px sans-serif'; ctx.fillText('Built from the auction to the final',540,1285);
   return canvas;
 }
 export async function shareMatchPoster(data: MatchPosterData): Promise<'shared' | 'saved' | 'failed'> {
   try {
-    const blob = await new Promise<Blob | null>(resolve => drawMatchPoster(data).toBlob(resolve, 'image/png')); if (!blob) return 'failed';
+    // Only user-imported local blobs are drawn; never taint the export canvas.
+    const photo = data.potmId ? await getPlayerCutout(data.potmId) : null;
+    let cutout: HTMLImageElement | undefined;
+    if (photo) {
+      const url = URL.createObjectURL(photo);
+      try {
+        const image = new Image();
+        await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error('Cutout unavailable')); image.src = url; });
+        cutout = image;
+      } catch { /* Keep the offline illustrated fallback. */ }
+      finally { URL.revokeObjectURL(url); }
+    }
+    const blob = await new Promise<Blob | null>(resolve => drawMatchPoster(data, cutout).toBlob(resolve, 'image/png')); if (!blob) return 'failed';
     const file = new File([blob], 'ipl-match-result.png', { type:'image/png' });
     if (navigator.canShare?.({ files:[file] }) && navigator.share) { try { await navigator.share({ files:[file], title:data.title }); return 'shared'; } catch { /* offer download */ } }
     const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download='ipl-match-result.png'; document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),4000); return 'saved';

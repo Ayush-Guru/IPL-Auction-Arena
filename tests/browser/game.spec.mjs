@@ -325,3 +325,45 @@ test('opt-in device performance check reports only local canvas samples', async 
   await expect(page.getByText(/Canvas cadence:|Not enough active frames/)).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(/Canvas cadence:/)).toBeVisible();
 });
+
+test('locally supplied transparent player cutouts persist, export and can be removed', async ({ page }) => {
+  await seedAuction(page);
+  const card = page.getByRole('button', { name: /Open full profile for/ });
+  const name = (await card.getAttribute('aria-label')).replace('Open full profile for ', '');
+  await card.click();
+  const profile = page.getByRole('dialog', { name: /profile$/ });
+  await profile.getByText('Use my player cutout').click();
+  const makeImage = async transparent => Buffer.from(await page.evaluate(async transparent => {
+    const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d'); if (!transparent) { ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 64, 64); }
+    ctx.fillStyle = 'red'; ctx.fillRect(16, 8, 32, 48);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    return Array.from(new Uint8Array(await blob.arrayBuffer()));
+  }, transparent));
+  const input = profile.getByLabel('Choose player cutout');
+  await input.setInputFiles({ name: 'opaque.png', mimeType: 'image/png', buffer: await makeImage(false) });
+  await expect(profile.getByRole('status')).toContainText('transparent background');
+  await input.setInputFiles({ name: 'cutout.png', mimeType: 'image/png', buffer: await makeImage(true) });
+  await expect(profile.getByRole('status')).toContainText('saved on this device');
+  await expect(profile.locator('[data-portrait-style="cutout"]')).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(card.locator('[data-portrait-style="cutout"]')).toBeVisible();
+  await page.reload();
+  await expect(card.locator('[data-portrait-style="cutout"]')).toBeVisible();
+  const poster = await page.evaluate(async name => {
+    const { PLAYERS } = await import('/src/lib/players.ts');
+    const { shareMatchPoster } = await import('/src/lib/match-poster-canvas.ts');
+    const player = PLAYERS.find(p => p.name === name);
+    let pixel;
+    const original = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (...args) { pixel = [...this.getContext('2d').getImageData(200, 1100, 1, 1).data]; return original.apply(this, args); };
+    try {
+      const result = await shareMatchPoster({ title: 'Test', venue: '', result: 'Test win', potm: name, potmId: player.id, teams: [] });
+      return { result, pixel };
+    } finally { HTMLCanvasElement.prototype.toBlob = original; }
+  }, name);
+  expect(poster.result).toBe('saved'); expect(poster.pixel[0]).toBeGreaterThan(200); expect(poster.pixel[1]).toBeLessThan(20);
+  await card.click(); await profile.getByText('Use my player cutout').click();
+  await profile.getByRole('button', { name: 'Remove cutout' }).click();
+  await expect(profile.getByRole('status')).toContainText('removed');
+  await expect(profile.locator('[data-portrait-style="cutout"]')).toHaveCount(0);
+});

@@ -122,3 +122,10 @@ button:not(:disabled) { transition-duration: 90ms !important; }
 .frame-diagnostics { margin: 8px 0; color: #c7d8df; font-size: 11px; }
 .frame-diagnostics summary { cursor: pointer; color: #9adbd4; }
 .frame-diagnostics button { min-height: 44px; padding: 6px 12px; color: #fff; background: #123c46; border: 1px solid #78d8cf; border-radius: 6px; }
+/* Transparent, locally supplied cutouts sit over the regular illustrative card. */
+.face .face-cutout, .lot-card-portrait .face-cutout, .matchroom-photo .face-cutout, .auction-stage .spotlight-portrait .face-cutout { object-fit: contain; object-position: center bottom; filter: none; }
+.cutout-settings { margin-top: 14px; font-size: 12px; color: #d3e3e8; }
+.cutout-settings summary { cursor: pointer; color: #a6e8df; }
+.cutout-settings button, .cutout-upload { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: 4px 8px 4px 0; padding: 8px 12px; color: #fff; background: #164550; border: 1px solid #8ddcd1; border-radius: 7px; font: inherit; cursor: pointer; }
+.cutout-upload:focus-within { outline: 2px solid white; outline-offset: 2px; }
+.cutout-upload input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
