@@ -3,6 +3,7 @@ import { startMockRelay } from '../support/mock-relay.mjs';
 
 test('approved guest pass/undo and host-controlled delivery playback stay synchronized', async ({ browser, baseURL }) => {
   const live = process.env.LIVE_SUPABASE === '1';
+  if (live) test.setTimeout(120000);
   const relay = live ? null : await startMockRelay(), contexts = [], errors = [];
   const makePage = async () => {
     const context = await browser.newContext({ viewport: { width: 320, height: 844 }, isMobile: true, hasTouch: true });
@@ -56,7 +57,12 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
     await guest.evaluate(() => window.__testSockets.forEach(socket => socket.close(4000, 'test outage')));
     await expect(guest.getByText(/Connection interrupted/)).toBeVisible({ timeout: 20000 });
     await guest.context().setOffline(false);
-    await host.getByRole('button', { name: 'Approve Friend' }).click({ timeout: 30000 });
+    try { await host.getByRole('button', { name: 'Approve Friend' }).click({ timeout: 30000 }); }
+    catch (error) {
+      const diag = await guest.evaluate(() => ({ sockets: window.__testSockets.map(s => s.readyState), banner: !!document.querySelector('.room-reconnect'), inRoom: !!document.querySelector('[aria-label=\"Your bid controls\"]'), approval: document.body.innerText.includes('Waiting for the host to approve your rejoin') }));
+      console.log(`::error::Reconnect diagnostic: sockets=${diag.sockets.join(',')} banner=${diag.banner} inRoom=${diag.inRoom} approval=${diag.approval}`);
+      throw error;
+    }
     await expect(guest.getByLabel('Your bid controls')).toBeVisible({ timeout: 15000 });
     await expect(guest.locator('.bid-row.high.mine')).toHaveCount(1, { timeout: 15000 });
 
