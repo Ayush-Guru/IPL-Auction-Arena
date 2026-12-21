@@ -7,8 +7,8 @@ import { getPlayerCutout, onPlayerCutoutChange } from '../lib/player-cutouts';
 import { bundledCutout } from '../lib/bundled-cutouts';
 import { playerCardArt } from '../lib/player-card-art';
 
-/** Card artwork is opt-in; locally supplied cutouts always take precedence. */
-export function PlayerFace({ player, size = 122, cardArtwork = false }: { player: Player; size?: number; cardArtwork?: boolean }) {
+/** Uploaded player-card artwork is the default across every game mode; local cutouts always take precedence. */
+export function PlayerFace({ player, size = 122, cardArtwork = true }: { player: Player; size?: number; cardArtwork?: boolean }) {
   const [src, setSrc] = useState<string | null>(() => cachedFace(player.name));
   const [cartoon, setCartoon] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
