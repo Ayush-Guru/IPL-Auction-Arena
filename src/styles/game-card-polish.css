@@ -1,0 +1,96 @@
+/* Consistent collectible-card finish across the live game, roster, auction and season UI. */
+:root {
+  --foil-cyan: #78edff;
+  --foil-violet: #ba8cff;
+  --foil-gold: #f4cb65;
+  --foil-line: #77eaff62;
+  --foil-surface: #081226;
+}
+
+/* Shared card frames: layered edge, low-gloss inner rim and soft colour bloom. */
+.app:not(.app-setup) :is(.card, .player-sheet, .formation, .broadcast-details, .matchroom, .duel-panel, .duel-team, .draft-instructions, .season-hero, .broadcast-match, .auction-rules-card, .franchise-picker) {
+  border: 1px solid var(--foil-line);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 #ffffff1c,
+    inset 0 0 0 1px #b88aff13,
+    0 14px 34px #0008,
+    0 0 22px #53dfff12;
+}
+.app:not(.app-setup) :is(.card, .player-sheet, .formation, .broadcast-details, .matchroom, .duel-panel, .duel-team, .draft-instructions, .season-hero, .broadcast-match, .auction-rules-card, .franchise-picker) :is(h2, h3, .section-title, .formation-head, .broadcast-player-title) {
+  text-shadow: 0 0 16px #67ddff28;
+}
+
+/* Subtle foil rim on every interactive player/team tile. */
+.app:not(.app-setup) :is(.formation-player, .live-role-group, .matchroom-team, .duel-team, .award, .room-team, .franchise-choice, .bid-row, .broadcast-player, .season-card, .result-card) {
+  border-color: #73e7ff48;
+  box-shadow: inset 0 1px #ffffff10, 0 5px 18px #0003;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease, filter .2s ease;
+}
+.app:not(.app-setup) :is(.formation-player, .matchroom-team, .duel-team, .award, .room-team, .franchise-choice, .bid-row, .broadcast-player, .season-card, .result-card):hover {
+  border-color: #a8f6ffad;
+  box-shadow: inset 0 0 0 1px #ba8cff30, 0 8px 24px #0005, 0 0 17px #54dfff1e;
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+/* Foil-finished controls, inputs and selected states. */
+.app:not(.app-setup) .btn:not(:disabled) {
+  border-color: #7feaff7a;
+  box-shadow: inset 0 1px #ffffff20, 0 5px 15px #0004;
+}
+.app:not(.app-setup) .btn.primary:not(:disabled) {
+  color: #071729;
+  background: linear-gradient(115deg, #b8fbff, #6eddf5 38%, #b994ff 76%, #f4d47a);
+  box-shadow: inset 0 1px #fff9, 0 6px 18px #52dfff2e, 0 0 18px #9772ff16;
+}
+.app:not(.app-setup) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  border-color: #6fdcfb55;
+  border-radius: 8px;
+  background-color: #071226;
+  box-shadow: inset 0 2px 9px #0005;
+}
+.app:not(.app-setup) :is(input:not([type='checkbox']):not([type='radio']), select, textarea):focus-visible {
+  border-color: #a5f5ff;
+  box-shadow: 0 0 0 3px #63ddff28, 0 0 17px #75dbff20;
+}
+.app:not(.app-setup) .pill {
+  border-color: #7be8ff66;
+  background: linear-gradient(120deg, #70eaff18, #b887ff16);
+}
+.app:not(.app-setup) .pill.gold {
+  color: #ffe6a0;
+  border-color: #eac76b70;
+  background: linear-gradient(110deg, #f3cc661f, #a982ff12);
+}
+
+/* Labels and mini readouts get the same compact premium hierarchy as card stats. */
+.app:not(.app-setup) :is(.eyebrow, .season-eyebrow, .section-title, .broadcast-live, .matchroom-live, .duel-kicker, .duel-stage-title span) {
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.app:not(.app-setup) :is(.stat, .award-grid, .matchroom-bid-display, .current-bid, .bid-raise-preview, .bid-console-header, .chase-board, .scorecard, .broadcast-scorecard) {
+  border-color: #68dfff49;
+  box-shadow: inset 0 1px #ffffff12, 0 7px 18px #0003;
+}
+.app:not(.app-setup) :is(.section-title, .formation-head, .season-eyebrow, .broadcast-player-title)::after {
+  content: '';
+  display: block;
+  flex: 1 1 28px;
+  height: 1px;
+  margin-left: 8px;
+  background: linear-gradient(90deg, #70eaff78, #b987ff44, transparent);
+}
+
+/* Keep the collectible treatment responsive and calm for reduced-motion users. */
+@media (max-width: 640px) {
+  .app:not(.app-setup) :is(.card, .player-sheet, .formation, .broadcast-details, .matchroom, .duel-panel, .duel-team, .draft-instructions, .season-hero, .broadcast-match, .auction-rules-card, .franchise-picker) {
+    border-radius: 11px;
+  }
+  .app:not(.app-setup) :is(.formation-player, .matchroom-team, .duel-team, .award, .room-team, .franchise-choice, .bid-row, .broadcast-player, .season-card, .result-card):hover {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app:not(.app-setup) :is(.formation-player, .matchroom-team, .duel-team, .award, .room-team, .franchise-choice, .bid-row, .broadcast-player, .season-card, .result-card) { transition: none; }
+}

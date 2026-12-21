@@ -1,16 +1,16 @@
 import { test, expect } from '@playwright/test';
 
-async function seedAuction(page, mode = 'open') {
+async function seedAuction(page, mode = 'open', showRatings = true) {
   await page.goto('/');
-  await page.evaluate(async (mode) => {
+  await page.evaluate(async ({ mode, showRatings }) => {
     localStorage.clear();
     localStorage.setItem('ipl-auction-guide-v1', '1');
     const a = await import('/src/lib/auction.ts'), teams = await import('/src/data/teams.ts');
     const sides = [0, 1].map(teams.emptyTeam); sides.forEach(team => { team.bot = false; });
-    const game = a.createGame({ teams: sides, purse: 120, maxSquad: 12, mode, pool: 'mixed', showRatings: true, bidTimer: 30, duelSeconds: 30 });
+    const game = a.createGame({ teams: sides, purse: 120, maxSquad: 12, mode, pool: mode === 'draft' ? 'goated' : 'mixed', showRatings, bidTimer: 30, duelSeconds: 30 });
     if (mode === 'open') game.openClock = { deadlineMs: null, remainingMs: 30000 };
     localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(game));
-  }, mode);
+  }, { mode, showRatings });
   await page.reload();
 }
 
@@ -373,9 +373,11 @@ test('bundled licensed player cutout and credits load offline-ready and on poste
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); s.lots[0] = 'virat-kohli'; localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(s)); });
   await page.reload();
   const card = page.getByRole('button', { name: 'Open full profile for Virat Kohli' });
-  await expect(card.locator('[data-portrait-style="bundled-cutout"]')).toBeVisible();
+  await expect(card.locator('.rated-player-poster img')).toHaveAttribute('src', '/images/player-cards/virat-kohli-rated.webp');
   await expect(page.locator('.photo-credits')).toContainText('NAPARAZZI');
-  await card.click(); await expect(page.getByRole('dialog', { name: 'Virat Kohli profile' }).getByText(/Bundled photo:/)).toContainText('CC BY-SA 2.0');
+  await card.click();
+  await expect(page.getByRole('dialog', { name: 'Virat Kohli profile' }).locator('[data-portrait-style="bundled-cutout"]')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Virat Kohli profile' }).getByText(/Bundled photo:/)).toContainText('CC BY-SA 2.0');
   const result = await page.evaluate(async () => {
     const { shareMatchPoster } = await import('/src/lib/match-poster-canvas.ts');
     let text = [];
@@ -417,4 +419,254 @@ test('each bundled player photo is transparent and carries its own export credit
     expect(photo.text).toContain('background removed');
     expect(photo.maxY).toBeLessThan(1350);
   }
+});
+
+
+for (const mode of ['open', 'sealed', 'duel', 'draft']) test(`${mode} hologram cards show player data and preserve blind mode`, async ({ page }) => {
+  await seedAuction(page, mode, true);
+  // Exercise the dynamic template with a player who has no complete poster.
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); s.lots[0] = 'sachin-tendulkar'; localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(s)); });
+  await page.reload();
+  const cards = page.locator(mode === 'open' || mode === 'sealed' ? '.lot-card' : '.duel-card');
+  await expect(cards.first()).toBeVisible();
+  await expect(cards.first().locator('.face')).toBeVisible();
+  const player = await page.evaluate(async () => { const state = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); const { playerById } = await import('/src/lib/players.ts'); return playerById(state.lots[state.lotIndex]); });
+  await expect(cards.first()).toContainText(player.name);
+  await expect(cards.first()).toContainText(String(player.t20));
+  await expect(cards.first()).toContainText(String(player.batting));
+  await expect(cards.first()).toContainText(player.country);
+  await expect(cards.first().locator(mode === 'open' || mode === 'sealed' ? '.lot-card-name' : '.duel-card-bottom strong')).not.toBeEmpty();
+  await expect(cards.first().locator(mode === 'open' || mode === 'sealed' ? '.lot-card-rating' : '.duel-card-rating small')).toBeVisible();
+  expect(await cards.first().evaluate(el => getComputedStyle(el).backgroundImage)).toContain('player-hologram-chamber.webp');
+  await noOverflowOrSmallButtons(page);
+  await seedAuction(page, mode, false);
+  const blindCard = page.locator(mode === 'open' || mode === 'sealed' ? '.lot-card' : '.duel-card').first();
+  await expect(blindCard).toContainText(/ratings hidden/i);
+  await expect(blindCard.locator('.lot-card-rating, .lot-card-stats, .lot-card-career, .duel-card-rating small, .duel-card-stats b')).toHaveCount(0);
+  await noOverflowOrSmallButtons(page);
+});
+
+for (const mode of ['open', 'sealed', 'duel', 'draft']) test(`${mode} profiles show detailed estimates but never leak them in blind mode`, async ({ page }) => {
+  async function openProfile() {
+    if (mode === 'draft') await page.locator('.draft-profile-links button').first().click();
+    else await page.locator('.lot-card').click();
+  }
+  await seedAuction(page, mode, true);
+  if (mode === 'duel') {
+    await page.locator('.duel-card').first().click();
+    await page.locator('.duel-picked button').click();
+  } else await openProfile();
+  const profile = page.getByRole('dialog').filter({ has: page.locator('.player-sheet') });
+  const breakdown = profile.locator('.skill-breakdown');
+  await expect(breakdown).toBeVisible();
+  await expect(breakdown.locator('.skill-row')).toHaveCount(9);
+  await expect(breakdown).toContainText('NOT MEASURED STATS');
+  const expected = await page.evaluate(async () => {
+    const state = JSON.parse(localStorage.getItem('ipl-auction-arena-v1'));
+    const { playerById } = await import('/src/lib/players.ts');
+    const { skillBreakdown } = await import('/src/lib/skill-breakdown.ts');
+    return Object.values(skillBreakdown(playerById(state.lots[state.lotIndex]))).flatMap(group => Object.values(group));
+  });
+  expect(await breakdown.locator('.skill-row-label b').allTextContents()).toEqual(expected.map(String));
+  await profile.getByRole('button', { name: 'Close profile' }).click();
+  await seedAuction(page, mode, false);
+  if (mode === 'duel') {
+    await page.locator('.duel-card').first().click();
+    await page.locator('.duel-picked button').click();
+  } else await openProfile();
+  await expect(page.getByRole('dialog').locator('.skill-breakdown')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toContainText('ratings are hidden');
+});
+
+test('AI card art uses the correct player, respects blind mode and local cutouts, and falls back safely', async ({ page }) => {
+  await seedAuction(page);
+  for (const [id, name] of [['rohit-sharma', 'Rohit Sharma'], ['ms-dhoni-ipl', 'MS Dhoni'], ['jasprit-bumrah', 'Jasprit Bumrah']]) {
+    await page.evaluate(id => { const s = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); s.lots[0] = id; s.showRatings = false; localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(s)); }, id);
+    await page.reload();
+    const card = page.getByRole('button', { name: `Open full profile for ${name}` });
+    const art = card.locator('[data-portrait-style="ai-artwork"]');
+    await expect(art).toBeVisible();
+    await expect(art).toHaveAttribute('alt', `AI-generated illustration of ${name}`);
+    await expect.poll(() => art.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect(card).toContainText('Ratings hidden');
+    await expect(card.locator('.lot-card-rating, .skill-breakdown')).toHaveCount(0);
+  }
+  const card = page.getByRole('button', { name: 'Open full profile for Jasprit Bumrah' });
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = 'red'; ctx.fillRect(16, 8, 32, 48);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const { savePlayerCutout } = await import('/src/lib/player-cutouts.ts');
+    await savePlayerCutout('jasprit-bumrah', new File([blob], 'custom.png', { type: 'image/png' }));
+  });
+  await expect(card.locator('[data-portrait-style="cutout"]')).toBeVisible();
+  await expect(card.locator('[data-portrait-style="ai-artwork"]')).toHaveCount(0);
+  await page.evaluate(async () => { const { removePlayerCutout } = await import('/src/lib/player-cutouts.ts'); await removePlayerCutout('jasprit-bumrah'); });
+  await expect(card.locator('[data-portrait-style="ai-artwork"]')).toBeVisible();
+  await page.route('**/images/player-art/jasprit-bumrah.webp', route => route.abort());
+  await page.reload();
+  await expect(card.locator('[data-portrait-style="bundled-cutout"]')).toBeVisible();
+});
+
+for (const mode of ['sealed', 'duel', 'draft']) test(`${mode} cards show full rated poster for the matching IPL player`, async ({ page }) => {
+  await seedAuction(page, mode);
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); s.lots[0] = 'rohit-sharma-ipl'; localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(s)); });
+  await page.reload();
+  const card = mode === 'sealed' ? page.locator('.lot-card') : page.locator('.duel-card').first();
+  await expect(card.locator('.rated-player-poster img')).toHaveAttribute('src', '/images/player-cards/rohit-sharma-rated.webp');
+  await expect(card.locator('.rated-player-poster img')).toHaveAttribute('alt', /Rohit Sharma illustrated card/);
+  if (mode === 'duel' || mode === 'draft') {
+    await card.click();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    if (mode === 'draft') await page.getByRole('button', { name: 'VIEW Rohit Sharma ↗' }).click();
+    else await page.locator('.duel-picked button').click();
+  } else await card.click();
+  await expect(page.getByRole('dialog', { name: 'Rohit Sharma profile' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close profile' }).click();
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); s.showRatings = false; localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(s)); });
+  await page.reload();
+  await expect(card.locator('.rated-player-poster')).toHaveCount(0);
+});
+
+test('user-provided Virat artwork works for IPL card IDs without exposing blind ratings', async ({ page }) => {
+  await seedAuction(page, 'open', false);
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); s.lots[0] = 'virat-kohli-ipl'; localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(s)); });
+  await page.reload();
+  const card = page.getByRole('button', { name: 'Open full profile for Virat Kohli' });
+  const art = card.locator('[data-portrait-style="user-artwork"]');
+  await expect(art).toBeVisible();
+  await expect(art).toHaveAttribute('src', '/images/player-art/virat-kohli.webp');
+  await expect(art).toHaveAttribute('alt', 'User-provided illustration of Virat Kohli');
+  await expect(card.locator('.lot-card-rating, .skill-breakdown, .lot-card-career')).toHaveCount(0);
+  await card.click();
+  const profile = page.getByRole('dialog', { name: 'Virat Kohli profile' });
+  await expect(profile).toContainText('ratings are hidden');
+  await expect(profile.locator('.skill-breakdown')).toHaveCount(0);
+});
+
+for (const [id, name] of [['virat-kohli', 'Virat Kohli'], ['rohit-sharma', 'Rohit Sharma'], ['ms-dhoni', 'MS Dhoni'], ['jasprit-bumrah', 'Jasprit Bumrah'], ['ravindra-jadeja', 'Ravindra Jadeja'], ['hardik-pandya', 'Hardik Pandya'], ['suryakumar-yadav', 'Suryakumar Yadav'], ['shubman-gill', 'Shubman Gill'], ['kl-rahul', 'KL Rahul'], ['rishabh-pant', 'Rishabh Pant']]) {
+  test(`full rated poster works for ${name}, profile and blind mode`, async ({ page }) => {
+    await seedAuction(page, 'open', true);
+    await page.evaluate(id => { const s = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); s.lots[0] = id; localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(s)); }, id);
+    await page.reload();
+    const card = page.getByRole('button', { name: `Open full profile for ${name}` });
+    const image = card.locator('.rated-player-poster img');
+    await expect(image).toHaveAttribute('src', `/images/player-cards/${id}-rated.webp`);
+    await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+    await noOverflowOrSmallButtons(page);
+    await card.focus(); await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: `${name} profile` })).toBeVisible();
+    await page.getByRole('button', { name: 'Close profile' }).click();
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); s.showRatings = false; localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(s)); });
+    await page.reload();
+    await expect(card.locator('.rated-player-poster')).toHaveCount(0);
+    await expect(card).toContainText('Ratings hidden');
+  });
+}
+
+test('poster honors a custom cutout and falls back when loading fails', async ({ page }) => {
+  await seedAuction(page);
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ipl-auction-arena-v1')); s.lots[0] = 'virat-kohli'; localStorage.setItem('ipl-auction-arena-v1', JSON.stringify(s)); });
+  await page.reload();
+  const card = page.getByRole('button', { name: 'Open full profile for Virat Kohli' });
+  await expect(card.locator('.rated-player-poster')).toBeVisible();
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 64;
+    canvas.getContext('2d').fillRect(12, 12, 32, 32);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const { savePlayerCutout } = await import('/src/lib/player-cutouts.ts');
+    await savePlayerCutout('virat-kohli', new File([blob], 'custom.png', { type: 'image/png' }));
+  });
+  await expect(card.locator('.rated-player-poster')).toHaveCount(0);
+  await expect(card.locator('[data-portrait-style="cutout"]')).toBeVisible();
+  await page.evaluate(async () => { const { removePlayerCutout } = await import('/src/lib/player-cutouts.ts'); await removePlayerCutout('virat-kohli'); });
+  await expect(card.locator('.rated-player-poster')).toBeVisible();
+  await page.route('**/images/player-cards/virat-kohli-rated.webp', route => route.abort());
+  await page.reload();
+  await expect(card.locator('.rated-player-poster')).toHaveCount(0);
+  await expect(card.locator('.lot-card-rating')).toBeVisible();
+});
+
+test('hologram arena theme loads on setup and auction with working controls', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ipl-auction-guide-v1', '1'); });
+  await page.reload();
+  await expect(page.locator('.setup-arena')).toBeVisible();
+  await expect(page.locator('.brand')).toBeHidden();
+  await expect(page.locator('.step-track, .setup-hero-copy, .hero-path, .hero-meta')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'CREATE' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'JOIN' })).toBeDisabled();
+  await expect(page.getByText('Player photo credits')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBeTruthy();
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toContain('arena-hologram-background.webp');
+  expect(await page.locator('.setup-arena').evaluate(el => getComputedStyle(el).backgroundImage)).toContain('arena-stadium-night.jpg');
+  const bg = await page.request.get('/images/arena-stadium-night.jpg');
+  expect(bg.ok()).toBeTruthy();
+  await page.locator('.start-name-input').fill('Captain');
+  await expect(page.getByRole('button', { name: 'CREATE' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'JOIN' })).toBeEnabled();
+  await page.getByRole('button', { name: 'JOIN' }).click();
+  await expect(page.getByLabel('Room code')).toBeVisible();
+  await page.getByRole('button', { name: 'CREATE' }).click();
+  await expect(page.getByText('Choose your team')).toBeVisible();
+  await seedAuction(page, 'open', true);
+  await expect(page.locator('.matchroom')).toBeVisible();
+  await expect(page.getByLabel('Your bid controls').locator('.simplified-primary')).toBeVisible();
+  await noOverflowOrSmallButtons(page);
+  await page.getByLabel('Your bid controls').getByRole('button', { name: 'Custom' }).click();
+  await expect(page.getByRole('dialog', { name: 'Custom bid' })).toBeVisible();
+});
+
+test('bid confirmation follows the selected team instead of the previous bidder', async ({ page }) => {
+  await seedAuction(page);
+  const bar = page.getByLabel('Your bid controls');
+  // Keep the confirmation visible while switching seats, independent of test speed.
+  await page.clock.install();
+  await bar.locator('.simplified-primary').click();
+  await expect(bar.locator('.simplified-primary')).toContainText('Bid confirmed');
+  await bar.getByLabel('Choose team for bidding').selectOption('1');
+  await expect(bar.locator('.simplified-primary')).not.toContainText('Bid confirmed');
+  await expect(bar.locator('.simplified-primary')).toContainText('Bid ₹');
+  await bar.getByLabel('Choose team for bidding').selectOption('0');
+  await expect(bar.locator('.simplified-primary')).toContainText('Bid confirmed');
+  await page.clock.fastForward(700);
+  await expect(bar.locator('.simplified-primary')).toContainText('Leading');
+});
+
+test('short landscape bidding keeps the table visible and controls usable', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await seedAuction(page);
+  const bar = page.getByLabel('Your bid controls');
+  await bar.getByRole('button', { name: 'Pass', exact: true }).click();
+  await bar.getByRole('button', { name: 'Change bid increment' }).click();
+  const box = await bar.evaluate(el => ({ top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom, viewport: innerHeight, width: document.documentElement.scrollWidth }));
+  expect(box.top).toBeGreaterThanOrEqual(box.viewport * 0.29);
+  expect(box.bottom).toBeLessThanOrEqual(box.viewport + 0.5);
+  expect(box.width).toBe(568);
+  await bar.getByRole('button', { name: '+1', exact: true }).click();
+  await bar.getByRole('button', { name: 'Undo' }).click();
+  await expect(bar.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+  await bar.locator('.simplified-primary').click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ipl-auction-arena-v1')).openBidHistory.length)).toBe(1);
+});
+
+test('price and score transitions survive unrelated renders and clean up', async ({ page }) => {
+  await page.goto('/');
+  const snapshots = await page.evaluate(async () => {
+    const { default: React } = await import('/node_modules/.vite/deps/react.js');
+    const { default: { createRoot } } = await import('/node_modules/.vite/deps/react-dom_client.js');
+    const { default: { flushSync } } = await import('/node_modules/.vite/deps/react-dom.js');
+    const { Odometer } = await import('/src/components/Odometer.tsx');
+    const container = document.createElement('div'); document.body.appendChild(container);
+    const root = createRoot(container);
+    const render = value => flushSync(() => root.render(React.createElement(Odometer, { value })));
+    render('2 cr'); render('3 cr'); render('3 cr');
+    const before = container.querySelector('.odometer-old')?.textContent;
+    const current = container.querySelector('.sr-only')?.textContent;
+    flushSync(() => container.querySelector('.odometer-old')?.dispatchEvent(new AnimationEvent('animationend', { bubbles: true })));
+    const after = container.querySelector('.odometer-old');
+    flushSync(() => root.unmount()); container.remove();
+    return { before, current, after: Boolean(after) };
+  });
+  expect(snapshots).toEqual({ before: '2 cr', current: '3 cr', after: false });
 });

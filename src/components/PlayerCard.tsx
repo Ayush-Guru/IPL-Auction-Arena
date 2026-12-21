@@ -3,24 +3,20 @@ import { cr } from '../lib/format';
 import { iplCareer } from '../lib/ratings';
 import { PlayerFace } from './PlayerFace';
 import { kitColor } from './PlayerSketch';
-
-function StatTile({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="spotlight-stat">
-      <div className="spotlight-stat-top"><span>{label}</span><strong>{value}</strong></div>
-      <div className="spotlight-stat-track"><span style={{ width: `${Math.max(4, Math.min(100, value))}%` }} /></div>
-    </div>
-  );
-}
+import { PlayerSkillBreakdown } from './PlayerSkillBreakdown';
+import { RatedPlayerPoster, useRatedPlayerPoster } from './RatedPlayerPoster';
 
 /** One responsive spotlight template for every player, including photo fallback and blind mode. */
 export function PlayerCard({ player, showRatings, lotNumber }: { player: Player; showRatings: boolean; lotNumber: number }) {
+  const poster = useRatedPlayerPoster(player, showRatings);
   const roleAccent: Record<Player['role'], string> = { Batter: '#63f5ed', Bowler: '#fb8bd9', 'All-rounder': '#b4a0ff', Wicketkeeper: '#ffd277' };
   const roleCode: Record<Player['role'], string> = { Batter: 'BAT', Bowler: 'BOWL', 'All-rounder': 'AR', Wicketkeeper: 'WK' };
   const career = iplCareer(player.name);
   const record = career && (player.role === 'Bowler' ? career.wickets > 0 : career.runs > 0)
     ? player.role === 'Bowler' ? `${career.wickets} IPL wickets` : `${career.runs.toLocaleString('en-IN')} IPL runs`
     : 'T20 player profile';
+
+  if (poster.src) return <div className="player-card spotlight-card spotlight-poster"><RatedPlayerPoster player={player} src={poster.src} onError={poster.onError} /></div>;
 
   return (
     <div className="player-card spotlight-card" style={{ ['--kit' as string]: kitColor(player.country), ['--role-accent' as string]: roleAccent[player.role] }}>
@@ -36,7 +32,7 @@ export function PlayerCard({ player, showRatings, lotNumber }: { player: Player;
       <div className="spotlight-main">
         <div className="spotlight-portrait-wrap">
           <div className="spotlight-portrait">
-            <PlayerFace player={player} size={320} />
+            <PlayerFace player={player} size={320} cardArtwork />
             <span className="portrait-light" aria-hidden="true" /><span className="portrait-reticle" aria-hidden="true" />
             <span className="portrait-code" aria-hidden="true">{roleCode[player.role]} <b>//</b> {String(lotNumber).padStart(2, '0')}</span>
           </div>
@@ -56,11 +52,7 @@ export function PlayerCard({ player, showRatings, lotNumber }: { player: Player;
       </div>
 
       {showRatings ? (
-        <div className="spotlight-stats" aria-label="Player ratings">
-          <StatTile label="BATTING" value={player.batting} />
-          <StatTile label="BOWLING" value={player.bowling} />
-          <StatTile label="FIELDING" value={player.fielding} />
-        </div>
+        <PlayerSkillBreakdown player={player} className="spotlight-stats" />
       ) : (
         <div className="spotlight-blind">◈ &nbsp; BLIND MODE <span>Player ratings are hidden</span></div>
       )}

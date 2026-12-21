@@ -1,0 +1,157 @@
+/* The arena shares the cards' midnight, cyan and ultraviolet visual language.
+   Backgrounds are decorative; all labels and game controls remain live HTML. */
+:root {
+  --navy: #030817;
+  --navy-2: #07132c;
+  --card: #08142b;
+  --card-2: #101c38;
+  --panel: #0a142b;
+  --panel-2: #111d3c;
+  --line: #63d9ff55;
+  --text: #f1fbff;
+  --muted: #a9bfd0;
+  --holo-cyan: #7aeaff;
+  --holo-violet: #b787ff;
+}
+body {
+  color: var(--text);
+  background: linear-gradient(180deg, #03071760, #040819c7 80%), url('/images/arena-hologram-background.webp') center top / cover fixed no-repeat, #030817;
+}
+body::before {
+  opacity: .25;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, #91ddff08 4px);
+  mix-blend-mode: normal;
+}
+.brand {
+  position: relative;
+  border-bottom: 1px solid #71ddff55;
+  background: linear-gradient(90deg, #061329b8, #100d2bb8 75%, transparent);
+  box-shadow: 0 12px 22px -24px #60e8ff;
+}
+.brand::after {
+  content: ''; position: absolute; left: 0; bottom: -1px; width: 35%; height: 2px;
+  background: linear-gradient(90deg, #7cfcff, #b66dff, transparent);
+  box-shadow: 0 0 12px #66dfff;
+  pointer-events: none;
+}
+.brand-mark, .app-setup .brand-mark {
+  color: #ddfaff;
+  border: 1px solid #86edffb0;
+  background: linear-gradient(140deg, #122d53, #21104b 70%, #080c20);
+  box-shadow: inset 0 0 12px #8c6dff45, 0 0 17px #28d7ff38;
+}
+.brand h1 { color: #f4fdff; text-shadow: 0 0 16px #67e6ff4a; }
+.brand .sub { color: #a3c9da; }
+.brand .btn.ghost { border-color: #69d7f44d; color: #d9f8ff; background: #07162bbb; }
+
+/* Setup keeps its real controls while the opening artwork echoes the cards. */
+.setup-arena.hero-stage {
+  border-color: #7be9ff9c;
+  background: #050b1c !important;
+  box-shadow: inset 0 0 0 1px #c37aff38, 0 16px 40px #000a, 0 0 30px #764bff24;
+}
+.setup-arena::before {
+  inset: -3%;
+  background: linear-gradient(90deg, #03091be8 0%, #050c20bd 48%, #05091e58), url('/images/arena-hologram-background.webp') center 55% / cover no-repeat;
+  animation: none;
+}
+.setup-arena::after { border-color: #9cefff48; }
+.setup-arena .gold-text {
+  color: #a1efff; background: linear-gradient(110deg, #f2ffff, #74ebff 52%, #d494ff);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 12px #72dfff77);
+}
+.setup-hero-top b, .setup-arena .hero-kicker span, .setup .eyebrow, .setup-accent { color: #9cf0ff; }
+.setup-arena .hero-meta { background: #030a1bef; border-color: #72dcff50; }
+.setup-arena .hero-meta span { border-color: #72dcff32; }
+.setup-arena .hero-meta b { color: #b3f4ff; }
+.hero-path { color: #d2eefe; }
+.setup-spotlight-one, .setup-spotlight-two { background: linear-gradient(90deg, transparent, #a683ff38, transparent); }
+.setup .onboard, .setup > .card {
+  border-color: #67dfff77;
+  background: radial-gradient(ellipse at 100% 0%, #632fbc33, transparent 47%), linear-gradient(145deg, #0a1b35f7, #070c20fa);
+  box-shadow: inset 0 1px #d0f9ff20, 0 14px 34px #0008, 0 0 20px #5f50d718;
+}
+.setup .onboard::before { background: linear-gradient(90deg, transparent, #7deaff, #b96dff, transparent); box-shadow: 0 0 12px #62dfff88; }
+.setup .name-input, .setup .join-code { border-color: #81dfff77; background: #040d20; color: #f5fdff; }
+.setup .step.current, .setup .step.on { color: #b5f4ff; border-bottom-color: #7eeaff; }
+.setup .step.on .step-num { border-color: #85e5ff; background: #4d5fde45; color: #dcfaff; }
+.setup .team-pick.on { border-color: #a8eaff; box-shadow: 0 0 0 1px #91eaff80, 0 0 24px #9871ff50; }
+.setup .option.active { border-color: #8ae6ff; background: linear-gradient(110deg, #0e4160aa, #311455a8); box-shadow: inset 0 0 0 1px #a3eaff3d, 0 0 18px #815dff28; }
+.setup .option.active::after { background: #91eaff; box-shadow: 0 0 12px #7ddfff; }
+.setup .setup-action.primary:not(:disabled), .setup .btn.primary:not(:disabled) {
+  color: #041529; border-color: #b2f6ff;
+  background: linear-gradient(105deg, #78e5ff, #9df3ff 45%, #c8a5ff);
+  box-shadow: 0 5px 20px #0008, 0 0 20px #51d6ff45;
+}
+.setup .setup-action.primary:not(:disabled) .action-copy small { color: #123b55; }
+.setup .setup-action.primary:not(:disabled)::before { background: #e6feff; box-shadow: 0 0 14px #b8f7ff; }
+.setup .setup-action.primary:not(:disabled) .action-arrow { color: #082944; border-color: #fff; background: #d7f9ff; }
+.setup .btn.gold-outline:not(:disabled) { color: #d4f6ff; border-color: #8bdfff; background: #15365c; }
+
+/* Shared panels and interactive elements on setup, squads and season screens. */
+.card, .player-sheet, .formation, .broadcast-details {
+  border-color: #70d9ff69;
+  box-shadow: inset 0 1px #e4faff16, 0 14px 34px #0008, 0 0 18px #625cff13;
+}
+.card { background: linear-gradient(145deg, #10203bf7, #080e24fa); }
+.player-sheet { background: linear-gradient(165deg, #07152ddf, #080c20f7 60%), url('/images/player-hologram-chamber.webp') center top / 100% auto no-repeat; }
+.btn.primary:not(:disabled) { color: #061529; border-color: #b9f7ff; background: linear-gradient(120deg, #83e8ff, #bcefff 55%, #c8aaff); }
+.btn.gold-outline:not(:disabled), .btn.ghost:not(:disabled) { border-color: #7ee5ff70; color: #def9ff; background-color: #0b1b36b0; }
+.section-title, .formation-head, .season-eyebrow, .duel-stage-title span, .duel-panel-head span { color: #99ecff; }
+.pill.gold { border-color: #88deff80; color: #b8f3ff; background: #63dfff15; }
+.formation { background: linear-gradient(150deg, #102544, #0b1029); }
+.formation-pitch { background: repeating-linear-gradient(0deg, #12355a 0 32px, #163e65 32px 64px); }
+.formation-progress span { background: linear-gradient(90deg, #70eaff, #bf8bff); }
+.season-hero { border-color: #77e4ff80; background: linear-gradient(90deg, #040b1cf5, #08122cc7 70%, #0d113a70), url('/images/arena-hologram-background.webp') center 55% / cover; }
+.season-hero h2 em { color: #9befff; }
+.broadcast-match { border-color: #7ce5ff72; }
+.broadcast-top { border-color: #76ddff35; background: #050d20eb; }
+.broadcast-action { border-color: #77dfff55; background: linear-gradient(135deg, #102d49f0, #0b152bf4 55%, #21123df2); }
+
+/* Auction desk uses the same frame, without affecting the full card images. */
+.matchroom { border-color: #70dfff8a; background: #080e20; color: #effbff; box-shadow: 0 20px 55px #000a, 0 0 30px #596bff2b; }
+.matchroom-top { border-color: #6cdcff30; background: #060d20; }
+.matchroom-live, .matchroom-live span { color: #a9ebff; }
+.matchroom-live i { background: #82efff; box-shadow: 0 0 12px #67e8ff; }
+.matchroom-top-actions, .matchroom-bottom, .matchroom-footer { color: #a6bfce; }
+.matchroom-arena { background: radial-gradient(ellipse at 50% 0%, #4a248d52, transparent 65%), linear-gradient(135deg, #0b1a35, #090c20); }
+.matchroom-bid-display { border-color: #75dfff55; background: linear-gradient(135deg, #071328eb, #140d2bea); }
+.matchroom-timer:not(.urgent) { background: conic-gradient(#83eaff var(--timer-progress), #ffffff20 0); }
+.matchroom-timer::before { background: #071126; }
+.matchroom-timer > span, .matchroom-price > span { color: #a4d8e8; }
+.matchroom-price > strong, .matchroom-timer > strong { color: #f5fdff; }
+.matchroom-price > div, .matchroom-team-bottom { color: #b3cbd7; }
+.matchroom-price > div b, .matchroom-budget b { color: #c6f6ff; }
+.matchroom-controls, .simplified-bid-controls { border-color: #78dfff55; background: #081328f7; }
+.matchroom-control-title > div:first-child > span, .matchroom-budget span { color: #aecdda; }
+.matchroom-control-title strong, .matchroom-control-title select { color: #f4fdff; }
+.matchroom-control-title select { border-color: #7ddfff66; background: #0c1b34; }
+.matchroom-team { border-color: #70cfff3f; background: #101831; color: #f2faff; }
+.matchroom-team.leading { border-color: #9af1ff; background: #102e47; }
+.matchroom-team-bottom strong, .matchroom-team-top em { color: #b8efff; }
+.matchroom-footer button { color: #a7edff; }
+.simplified-increments button { border-color: #7ad9ff82; background: #102540; color: #e4faff; }
+.simplified-increments button.selected { background: #8feaff; color: #061726; }
+.duel-panel, .duel-team, .draft-instructions { border-color: #77dfff55; background: linear-gradient(145deg, #101b39f2, #0a0d24f5); }
+.duel-heading h2 em { color: #a8eaff; }
+
+/* Keep focus and keyboard users visible on the dark, busy art. */
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline-color: #dcfaff !important; }
+@media (max-width: 700px) {
+  body { background-position: center top; }
+  .setup-arena::before { background-position: 55% center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setup-arena::before { animation: none; }
+}
+.app-auction .brand-mark { color: #ddfaff; border: 1px solid #86edffb0; background: linear-gradient(140deg, #122d53, #21104b 70%, #080c20); box-shadow: inset 0 0 12px #8c6dff45, 0 0 17px #28d7ff38; }
+.matchroom-squad { border-color: #75dfff30; background: #080f23; }
+.live-squad-title > b, .live-squad-summary button, .live-purchase strong { color: #b7f0ff; }
+.live-squad-field { border-color: #6ddcff55; background: repeating-linear-gradient(0deg, #0c2343 0 29px, #112c50 30px 59px); }
+.live-squad-field-title { color: #d8f8ff; }.live-squad-field-title span { color: #9cbecf; }
+.live-role-group { border-color: #75dfff32; background: #07172dc9; }
+.live-role-heading { color: #a8eaff; }.live-role-heading small, .live-role-empty { color: #afc8d5; }
+.duel-kicker, .duel-heading h2 span, .duel-round b, .draft-instructions > span, .duel-panel-head > b { color: #9deaff; }
+.duel-kicker i { background: #83eaff; box-shadow: 0 0 12px #6fe9ff; }
+.duel-submit:not(:disabled) { color: #071726; border: 1px solid #b7f4ff; background: linear-gradient(105deg, #87e9ff, #c2e7ff, #c9a5ff); }

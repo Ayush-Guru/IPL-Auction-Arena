@@ -4,3 +4,9 @@
 @import "./styles/matchroom.css";
 @import "./styles/phase0.css";
 @import "./styles/night-stadium.css";
+
+@import "./styles/hologram-cards.css";
+@import "./styles/hologram-arena.css";
+@import "./styles/start-screen.css";
+@import "./styles/team-select.css";
+@import "./styles/game-card-polish.css";

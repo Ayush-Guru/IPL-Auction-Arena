@@ -28,6 +28,100 @@ test("IPL ratings curate Virat at 100 and retain his career sample", () => {
   assert.ok(ratings.iplCareer("Virat Kohli").batBalls > 1000);
 });
 
+test("skill-led OVR overrides are applied to the next 35 player cards", () => {
+  const expected = {
+    'Virender Sehwag': 94, 'Rahul Dravid': 90, 'Sourav Ganguly': 90, 'Ishan Kishan': 88, 'Dinesh Karthik': 91,
+    'Faf du Plessis': 92, 'Kane Williamson': 92, 'Steve Smith': 92, 'Adam Gilchrist': 96, 'Shikhar Dhawan': 92,
+    'Vaibhav Suryavanshi': 90, 'Prithvi Shaw': 84, 'Mayank Agarwal': 82, 'Ajinkya Rahane': 82, 'Devdutt Padikkal': 82,
+    'Tilak Varma': 87, 'Riyan Parag': 86, 'Shivam Dube': 87, 'Washington Sundar': 89, 'Krunal Pandya': 84,
+    'Bhuvneshwar Kumar': 97, 'Yuzvendra Chahal': 97, 'Kuldeep Yadav': 94, 'Harbhajan Singh': 95, 'Zaheer Khan': 94,
+    'Irfan Pathan': 90, 'Deepak Chahar': 92, 'Arshdeep Singh': 94, 'Sandeep Sharma': 91, 'Varun Chakravarthy': 95,
+    'Pat Cummins': 97, 'Mitchell Starc': 96, 'Josh Hazlewood': 94, 'Kagiso Rabada': 95, 'Dale Steyn': 96,
+  };
+  for (const [name, ovr] of Object.entries(expected)) {
+    assert.equal(players.PLAYERS.find((p) => p.name === name)?.t20, ovr, `${name} OVR`);
+  }
+});
+
+test("Rinku editorial balance is consistent wherever his player ID is used", async () => {
+  const { skillBreakdown } = await vite.ssrLoadModule('/src/lib/skill-breakdown.ts');
+  const p = players.playerById('rinku-singh');
+  assert.deepEqual([p.t20, p.batting, p.bowling, p.fielding], [85, 84, 10, 78]);
+  assert.deepEqual(skillBreakdown(p), {
+    batting: { technique: 84, power: 85, consistency: 85 },
+    bowling: { pace: 3, spin: 10, variation: 10 },
+    fielding: { catching: 78, throwing: 78, agility: 78 },
+  });
+  for (const pool of ['mixed', 'current', 'legends']) {
+    const match = players.playersForPool(pool).find(player => player.id === p.id);
+    if (match) assert.equal(match.t20, 85, pool);
+  }
+});
+
+test("player skills are bounded career adjustments, with editorial fielding and stable IDs", async () => {
+  const raw = (await import("../src/data/players.json", { with: { type: "json" } })).default;
+  for (const source of raw) {
+    const p = players.PLAYERS.find(player => player.name === source.name);
+    assert.ok(p, source.name);
+    assert.ok(Math.abs(p.batting - source.batting) <= 6, `${source.name} batting adjustment`);
+    assert.ok(Math.abs(p.bowling - source.bowling) <= 6, `${source.name} bowling adjustment`);
+    assert.equal(p.fielding, source.fielding, `${source.name} fielding is editorial`);
+    for (const skill of [p.batting, p.bowling, p.fielding, p.t20]) assert.ok(Number.isInteger(skill) && skill >= 1 && skill <= 100, source.name);
+    const ipl = players.GOATED_IPL_PLAYERS.find(player => player.name === source.name);
+    if (ipl) {
+      assert.deepEqual([ipl.batting, ipl.bowling, ipl.fielding, ipl.t20], [p.batting, p.bowling, p.fielding, p.t20], `${source.name} variants`);
+      assert.equal(players.playerById(ipl.id), ipl);
+    }
+    if (!ratings.iplCareer(source.name)) assert.equal(p.batting, source.batting, `${source.name} has no career sample`);
+  }
+  const virat = players.PLAYERS.find(p => p.name === "Virat Kohli");
+  assert.deepEqual([virat.t20, virat.batting, virat.bowling, virat.fielding], [100, 90, 37, 85]);
+});
+
+test("ten rated posters match live values and are never available in blind mode", async () => {
+  const { ratedCardPoster } = await vite.ssrLoadModule('/src/lib/rated-card-poster.ts');
+  const names = ['virat-kohli', 'rohit-sharma', 'ms-dhoni', 'jasprit-bumrah', 'ravindra-jadeja', 'hardik-pandya', 'suryakumar-yadav', 'shubman-gill', 'kl-rahul', 'rishabh-pant'];
+  for (const id of names) {
+    const player = players.playerById(id);
+    const url = `/images/player-cards/${id}-rated.webp`;
+    assert.equal(ratedCardPoster(player, true), url, id);
+    assert.equal(ratedCardPoster(player, false), undefined, id);
+    assert.equal(ratedCardPoster({ ...player, basePrice: 3 }, true), undefined, id);
+    assert.equal(ratedCardPoster({ ...player, batting: player.batting + 1 }, true), undefined, id);
+    const variant = players.GOATED_IPL_PLAYERS.find(p => p.id === `${id}-ipl`);
+    if (variant) assert.equal(ratedCardPoster(variant, true), url, variant.id);
+  }
+});
+
+test("every player has deterministic, bounded display-only skill estimates", async () => {
+  const { skillBreakdown } = await vite.ssrLoadModule('/src/lib/skill-breakdown.ts');
+  for (const p of players.PLAYERS) {
+    const before = structuredClone(p);
+    const a = skillBreakdown(p);
+    assert.deepEqual(a, skillBreakdown(p), `${p.name} is deterministic`);
+    assert.deepEqual(p, before, `${p.name} is not mutated`);
+    for (const group of Object.values(a)) for (const value of Object.values(group)) {
+      assert.ok(Number.isInteger(value) && value >= 0 && value <= 100, `${p.name}: ${value}`);
+    }
+    assert.deepEqual(Object.values(a.fielding), [p.fielding, p.fielding, p.fielding]);
+    const variant = players.GOATED_IPL_PLAYERS.find(q => q.name === p.name);
+    if (variant) assert.deepEqual(skillBreakdown(variant), a, `${p.name} card variants`);
+  }
+  const kohli = skillBreakdown(players.PLAYERS.find(p => p.name === 'Virat Kohli'));
+  assert.equal(kohli.batting.technique, 90);
+  assert.equal(kohli.bowling.pace, 37);
+  assert.equal(kohli.bowling.spin, 9);
+  assert.deepEqual(kohli.fielding, { catching: 85, throwing: 85, agility: 85 });
+  const bumrah = skillBreakdown(players.PLAYERS.find(p => p.name === 'Jasprit Bumrah'));
+  assert.ok(bumrah.bowling.pace > bumrah.bowling.spin);
+  const jadeja = skillBreakdown(players.PLAYERS.find(p => p.name === 'Ravindra Jadeja'));
+  assert.ok(jadeja.bowling.spin > jadeja.bowling.pace);
+  const noSample = players.PLAYERS.find(p => !ratings.iplCareer(p.name));
+  const fallback = skillBreakdown(noSample);
+  assert.equal(fallback.batting.power, noSample.batting);
+  assert.equal(fallback.batting.consistency, noSample.batting);
+});
+
 test("skipped auction fills a valid XI and impact for each team", () => {
   let state = auction.createGame({
     teams: [teams.emptyTeam(0), teams.emptyTeam(1)],
@@ -3982,4 +4076,16 @@ test('established guests wait for the transport before retrying an outage', asyn
   peer.emit('status', 'connected'); t.mock.timers.tick(1);
   assert.equal(links.length, 2); links[1].emit('open');
   assert.equal(statuses.at(-1), 'connected'); room.leave();
+});
+
+test('Drive player-card artwork is bundled for every available player card and added players stay unique', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const map = JSON.parse(fs.readFileSync('src/data/uploaded-player-card-art.json', 'utf8'));
+  const assets = Object.values(map);
+  assert.equal(assets.length, 257);
+  assert.equal(new Set(assets).size, assets.length);
+  for (const asset of assets) assert.ok(fs.existsSync(path.join('public', asset.slice(1))), `Missing uploaded card ${asset}`);
+  const added = JSON.parse(fs.readFileSync('src/data/player-card-additions.json', 'utf8'));
+  assert.deepEqual(added.map(({ name }) => name), ['Harshit Rana', 'Sai Kishore', 'Shashank Singh', 'Mohit Sharma', 'Ashutosh Sharma', 'Yash Thakur']);
 });

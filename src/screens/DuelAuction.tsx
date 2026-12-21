@@ -9,6 +9,7 @@ import { cr } from '../lib/format';
 import { botValue } from '../lib/bot';
 import { hashSeed, mulberry32 } from '../lib/rng';
 import { PlayerFace } from '../components/PlayerFace';
+import { PosterOrDynamic } from '../components/RatedPlayerPoster';
 import { WarRoom } from '../components/WarRoom';
 import { Crest } from '../components/Crest';
 import { BidImpact } from '../components/BidImpact';
@@ -130,11 +131,12 @@ export function DuelAuction({ state, update, net, actionBusy = false, syncMessag
       <div className={`duel-cards duel-cards-${cards.length}`} key={state.lotIndex}>
         {cards.map((id, index) => { const player = playerById(id); const result = state.duelResults?.find(r => r.playerId === id); return (
           <button type="button" key={id} className={`duel-card ${pick === id && !state.duelResults ? 'selected' : ''} ${result ? 'revealed' : ''}`} onClick={() => { if (!state.duelResults && controls(seat)) { setPick(id); setMessage(''); } }} disabled={actionBusy || !!state.duelResults || !controls(seat)} aria-pressed={pick === id} aria-label={`Select ${player.name}`} style={{ ['--card-index' as string]: index }}>
-            <span className="duel-card-edge"/><span className="duel-card-shine" aria-hidden="true"/><span className="duel-card-number">{String(index + 1).padStart(2,'0')} <i> / </i> {player.role.toUpperCase()}</span>
-            <span className="duel-card-rating">{state.showRatings ? <><b>{player.t20}</b><small>OVR</small></> : <b>★</b>}</span>
+            <PosterOrDynamic player={player} showRatings={state.showRatings} note={result ? `${state.teams[result.teamId].name} · ${cr(result.amount)}` : pick === id ? 'TARGET SELECTED' : 'TAP TO SELECT'}><span className="duel-card-edge"/><span className="duel-card-shine" aria-hidden="true"/><span className="duel-card-number">{String(index + 1).padStart(2,'0')} <i> / </i> {player.role.toUpperCase()}</span>
+            <span className="duel-card-rating">{state.showRatings ? <><b>{player.t20}</b><small>GAME OVR</small></> : <b>★</b>}</span>
             <span className="duel-card-bg" aria-hidden="true">{player.role === 'Bowler' ? 'BOWL' : player.role === 'Wicketkeeper' ? 'KEEP' : player.role === 'All-rounder' ? 'ALL' : 'BAT'}</span>
-            <span className="duel-portrait-halo" aria-hidden="true"/><span className="duel-portrait"><PlayerFace player={player} size={300}/></span>
-            <span className="duel-card-bottom"><span className="duel-serial">ARENA SERIES <b>✦</b> {String(round).padStart(2,'0')}.{String(index + 1).padStart(2,'0')}</span><span className="duel-country">{player.country} <i>◆</i> {player.role}</span><strong>{player.name}</strong><span className="duel-card-stats">{state.showRatings ? <><span><small>BAT</small><b>{player.batting}</b></span><span><small>BOWL</small><b>{player.bowling}</b></span><span><small>FIELD</small><b>{player.fielding}</b></span></> : 'PLAYER RATINGS HIDDEN'}</span><span className="duel-card-cta">{result ? `${state.teams[result.teamId].name} · ${cr(result.amount)}${result.auto ? ' · AUTO' : result.fallback ? ' · FALLBACK' : ''}` : pick === id ? '✓ TARGET SELECTED' : 'SELECT PLAYER  ↗'}</span></span>
+            <span className="duel-portrait-halo" aria-hidden="true"/><span className="duel-portrait"><PlayerFace player={player} size={300} cardArtwork/></span>
+            <span className="duel-card-bottom"><span className="duel-serial">ARENA SERIES <b>✦</b> {String(round).padStart(2,'0')}.{String(index + 1).padStart(2,'0')}</span><span className="duel-country">{player.country} <i>◆</i> {player.role}</span><strong>{player.name}</strong><span className="duel-card-stats" aria-label={state.showRatings ? "Game rating estimates" : "Ratings hidden"}>{state.showRatings ? <><span><small>BAT</small><b>{player.batting}</b></span><span><small>BOWL</small><b>{player.bowling}</b></span><span><small>FIELD</small><b>{player.fielding}</b></span></> : 'PLAYER RATINGS HIDDEN'}</span><span className="duel-card-cta">{result ? `${state.teams[result.teamId].name} · ${cr(result.amount)}${result.auto ? ' · AUTO' : result.fallback ? ' · FALLBACK' : ''}` : pick === id ? '✓ TARGET SELECTED' : 'SELECT PLAYER  ↗'}</span></span>
+            </PosterOrDynamic>
           </button>
         ); })}
       </div>

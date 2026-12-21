@@ -104,7 +104,7 @@ export function Auction({
   const [sealedMax, setSealedMax] = useState<number | null>(null);
   const [customTeam, setCustomTeam] = useState<number | null>(null);
   const [undoNow, setUndoNow] = useState(Date.now());
-  const [localSuccess, setLocalSuccess] = useState(false);
+  const [localSuccess, setLocalSuccess] = useState<{ lot: number; team: number; bid: number | null } | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const bidBarRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -121,7 +121,7 @@ export function Auction({
     return () => { observer.disconnect(); window.removeEventListener('resize', measure); stage.style.removeProperty('--bid-bar-height'); };
   }, [state.mode]);
   const lastActionAt = useRef(0);
-  const pendingBid = useRef(false);
+  const pendingBid = useRef<{ lot: number; team: number; bid: number | null } | null>(null);
   const previousPrice = useRef(state.bid);
   const [burst, setBurst] = useState(0);
   useEffect(() => {
@@ -179,12 +179,12 @@ export function Auction({
     return () => window.clearInterval(timer);
   }, [state.passUndoUntil]);
   useEffect(() => {
-    if (actionFeedback?.status === 'confirmed' && pendingBid.current) setLocalSuccess(true);
-    if (actionFeedback?.status === 'confirmed' || actionFeedback?.status === 'rejected') pendingBid.current = false;
+    if (actionFeedback?.status === 'confirmed' && pendingBid.current) setLocalSuccess(pendingBid.current);
+    if (actionFeedback?.status === 'confirmed' || actionFeedback?.status === 'rejected') pendingBid.current = null;
   }, [actionFeedback]);
   useEffect(() => {
     if (!localSuccess) return;
-    const timer = window.setTimeout(() => setLocalSuccess(false), 300);
+    const timer = window.setTimeout(() => setLocalSuccess(null), 650);
     return () => window.clearTimeout(timer);
   }, [localSuccess]);
 
@@ -487,9 +487,9 @@ export function Auction({
     if (actionBusy) return;
     const next = placeBid(state, teamId, raise);
     if (next === state || !acceptTap()) return;
-    pendingBid.current = net?.role === 'guest';
+    pendingBid.current = net?.role === 'guest' ? { lot: state.lotIndex, team: teamId, bid: next.bid } : null;
     update(next);
-    if (net?.role !== 'guest') { setLocalSuccess(true); speak(`${next.bid} crore to ${state.teams[teamId].name}`, 'bid'); playBid(); }
+    if (net?.role !== 'guest') { setLocalSuccess({ lot: state.lotIndex, team: teamId, bid: next.bid }); speak(`${next.bid} crore to ${state.teams[teamId].name}`, 'bid'); playBid(); }
   };
 
   const doCustomBid = (teamId: number) => {
@@ -498,10 +498,10 @@ export function Auction({
     if (!text) return;
     const next = placeOpenTotal(state, teamId, Number(text));
     if (next === state || !acceptTap()) return;
-    pendingBid.current = net?.role === 'guest';
+    pendingBid.current = net?.role === 'guest' ? { lot: state.lotIndex, team: teamId, bid: next.bid } : null;
     update(next);
     setCustomTeam(null);
-    if (net?.role !== 'guest') { setLocalSuccess(true); setOpenDrafts((d) => ({ ...d, [teamId]: '' })); }
+    if (net?.role !== 'guest') { setLocalSuccess({ lot: state.lotIndex, team: teamId, bid: next.bid }); setOpenDrafts((d) => ({ ...d, [teamId]: '' })); }
     if (net?.role !== 'guest') speak(`${next.bid} crore to ${state.teams[teamId].name}`, 'bid');
     if (net?.role !== 'guest') playBid();
   };
@@ -510,10 +510,10 @@ export function Auction({
     if (actionBusy) return;
     const next = placeMaxBid(state, teamId);
     if (next === state || !acceptTap()) return;
-    pendingBid.current = net?.role === 'guest';
+    pendingBid.current = net?.role === 'guest' ? { lot: state.lotIndex, team: teamId, bid: next.bid } : null;
     setMaxConfirm(null);
     update(next);
-    if (net?.role !== 'guest') setLocalSuccess(true);
+    if (net?.role !== 'guest') setLocalSuccess({ lot: state.lotIndex, team: teamId, bid: next.bid });
     if (net?.role !== 'guest') speak(`${next.bid} crore to ${state.teams[teamId].name}.`, 'bid');
     if (net?.role !== 'guest') playBid();
   };
@@ -573,6 +573,7 @@ export function Auction({
         const owned = state.teams.map((_, i) => i).filter(seatOf);
         const mine = quickTeam !== null && owned.includes(quickTeam) ? quickTeam : owned[0];
         const minimum = state.bid === null ? lot.basePrice : round2(state.bid + 0.01);
+        const bidConfirmed = localSuccess !== null && localSuccess.lot === state.lotIndex && localSuccess.team === mine && localSuccess.team === state.bidder && localSuccess.bid === state.bid;
         const myReason = mine === undefined ? 'Waiting for your team' : openBidBlockReason(state, mine, 0.01);
         const seats = (side: number) => <div className={`arena-seats side-${side}`} aria-label={side ? 'More teams' : 'Auction teams'}>{state.teams.map((team, i) => {
           if (i % 2 !== side) return null;
@@ -595,7 +596,7 @@ export function Auction({
               {outbid && state.bidder !== mine && (state.bidParticipants ?? []).includes(mine) && <div className="simplified-outbid" role="status"><span>Outbid by {outbid.team} · {cr(outbid.price)}</span><button type="button" className="btn ghost" disabled={actionBusy || Boolean(openBidBlockReason(state, mine, increment))} onClick={() => doBid(mine)}>Bid back {cr(nextOpenBid(state, increment))}</button></div>}
               {quickRaiseOpen && <div className="simplified-increments" role="group" aria-label="Bid increment">{[0.5, 1, 2, 5].map((inc) => <button type="button" key={inc} aria-pressed={increment === inc} className={increment === inc ? 'selected' : ''} onClick={() => { setIncrement(inc); setQuickRaiseOpen(false); }}>+{inc}</button>)}</div>}
               <div className="simplified-bid-row">
-                <button className={`btn primary simplified-primary ${localSuccess ? 'success' : ''}`} type="button" disabled={actionBusy || Boolean(openBidBlockReason(state, mine, increment))} onClick={() => doBid(mine)}>{actionBusy && actionFeedback?.status === 'sending' ? 'Sending…' : localSuccess ? '✓ Bid confirmed' : state.bidder === mine ? 'Leading' : `Bid ₹${cr(nextOpenBid(state, increment))}`}<small>+{increment} cr</small></button>
+                <button className={`btn primary simplified-primary ${bidConfirmed ? 'success' : ''}`} type="button" disabled={actionBusy || Boolean(openBidBlockReason(state, mine, increment))} onClick={() => doBid(mine)}>{actionBusy && actionFeedback?.status === 'sending' ? 'Sending…' : bidConfirmed ? '✓ Bid confirmed' : state.bidder === mine ? 'Leading' : `Bid ₹${cr(nextOpenBid(state, increment))}`}<small>+{increment} cr</small></button>
                 <button type="button" className="btn gold-outline simplified-increment" aria-label="Change bid increment" aria-expanded={quickRaiseOpen} onClick={() => setQuickRaiseOpen(!quickRaiseOpen)}>+{increment} ▾</button>
                 <button type="button" className="btn gold-outline" disabled={actionBusy || Boolean(myReason)} onClick={() => setCustomTeam(mine)}>Custom</button>
                 <button type="button" className="btn gold-outline" disabled={actionBusy || !canOpenBid(state, mine, 0.01)} onClick={() => setMaxConfirm(mine)}>Max</button>

@@ -113,7 +113,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      if (!hashCode() && !localStorage.getItem(GUIDE_KEY)) setGuide(true);
+      if (state && !hashCode() && !localStorage.getItem(GUIDE_KEY)) setGuide(true);
     } catch {
       /* storage blocked */
     }
