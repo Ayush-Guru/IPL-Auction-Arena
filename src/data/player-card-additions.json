@@ -121,7 +121,7 @@
     "batting": 80,
     "bowling": 25,
     "fielding": 80,
-    "t20": 79,
+    "t20": 85,
     "odi": 79,
     "test": 79
   },
@@ -149,7 +149,7 @@
     "batting": 83,
     "bowling": 38,
     "fielding": 80,
-    "t20": 84,
+    "t20": 89,
     "odi": 84,
     "test": 84
   },
@@ -191,7 +191,7 @@
     "batting": 77,
     "bowling": 20,
     "fielding": 79,
-    "t20": 78,
+    "t20": 83,
     "odi": 78,
     "test": 78
   },
@@ -205,7 +205,7 @@
     "batting": 18,
     "bowling": 83,
     "fielding": 77,
-    "t20": 82,
+    "t20": 85,
     "odi": 82,
     "test": 82
   },
@@ -219,7 +219,7 @@
     "batting": 90,
     "bowling": 20,
     "fielding": 82,
-    "t20": 88,
+    "t20": 89,
     "odi": 88,
     "test": 88
   },
@@ -233,7 +233,7 @@
     "batting": 35,
     "bowling": 76,
     "fielding": 78,
-    "t20": 77,
+    "t20": 80,
     "odi": 77,
     "test": 77
   },
@@ -247,7 +247,7 @@
     "batting": 73,
     "bowling": 27,
     "fielding": 75,
-    "t20": 75,
+    "t20": 78,
     "odi": 75,
     "test": 75
   },
@@ -261,7 +261,7 @@
     "batting": 79,
     "bowling": 63,
     "fielding": 83,
-    "t20": 81,
+    "t20": 84,
     "odi": 81,
     "test": 81
   },
@@ -289,7 +289,7 @@
     "batting": 76,
     "bowling": 35,
     "fielding": 76,
-    "t20": 77,
+    "t20": 80,
     "odi": 77,
     "test": 77
   },
@@ -303,7 +303,7 @@
     "batting": 22,
     "bowling": 80,
     "fielding": 76,
-    "t20": 79,
+    "t20": 82,
     "odi": 79,
     "test": 79
   },
@@ -331,7 +331,7 @@
     "batting": 49,
     "bowling": 73,
     "fielding": 77,
-    "t20": 78,
+    "t20": 81,
     "odi": 78,
     "test": 78
   },
@@ -345,7 +345,7 @@
     "batting": 25,
     "bowling": 78,
     "fielding": 77,
-    "t20": 79,
+    "t20": 82,
     "odi": 79,
     "test": 79
   },
@@ -359,7 +359,7 @@
     "batting": 72,
     "bowling": 15,
     "fielding": 73,
-    "t20": 76,
+    "t20": 81,
     "odi": 76,
     "test": 76
   },
@@ -373,7 +373,7 @@
     "batting": 25,
     "bowling": 79,
     "fielding": 75,
-    "t20": 79,
+    "t20": 82,
     "odi": 79,
     "test": 79
   },
@@ -401,7 +401,7 @@
     "batting": 76,
     "bowling": 20,
     "fielding": 76,
-    "t20": 77,
+    "t20": 80,
     "odi": 77,
     "test": 77
   },
