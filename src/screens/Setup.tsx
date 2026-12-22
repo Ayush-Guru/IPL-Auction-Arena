@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AuctionMode, BotLevel, PlayerPool, Team, TournamentFormat } from '../types';
 import type { GameOptions } from '../lib/auction';
 import { cr } from '../lib/format';
-import { PLAYERS, POOL_NAMES, playersForPool } from '../lib/players';
+import { POOL_NAMES, playersForPool } from '../lib/players';
 import { TEAM_PRESETS, teamPreset } from '../data/teams';
+import { ARENA_ASSETS } from '../data/arena-assets';
+import { TeamJersey } from '../components/TeamJersey';
 import { Crest } from '../components/Crest';
-import { CountUp } from '../components/CountUp';
 import { pinTeam, toggleTeam } from '../lib/team-selection';
 import {
   BID_TIMERS,
@@ -62,6 +63,8 @@ export function Setup({
   busy,
   initialName,
   initialCode,
+  onNameChange,
+  onGuide,
 }: {
   onStart: (opts: GameOptions) => void;
   onHost: (opts: GameOptions, hostTeam: number) => void;
@@ -70,11 +73,19 @@ export function Setup({
   busy: boolean;
   initialName: string;
   initialCode: string;
+  onNameChange: (name: string) => void;
+  onGuide: () => void;
 }) {
   const [step, setStep] = useState<'name' | 'team' | 'rules'>('name');
   const [name, setName] = useState(() => initialName || readName());
   const [joinCode, setJoinCode] = useState(initialCode);
-  const [teamIdx, setTeamIdx] = useState<number | null>(null);
+  const [joinOpen, setJoinOpen] = useState(Boolean(initialCode));
+  const [codeInvalid, setCodeInvalid] = useState(false);
+  const [menuMuted, setMenuMuted] = useState(() => { try { return localStorage.getItem('ipl-menu-muted') === '1'; } catch { return false; } });
+  const menuAudio = useRef<AudioContext | null>(null);
+  const [teamIdx, setTeamIdx] = useState<number | null>(1);
+  const [locking, setLocking] = useState(false);
+  const [kit, setKit] = useState<'home' | 'away' | 'retro'>('home');
   const [count, setCount] = useState(10);
   const [teams, setTeams] = useState<Team[]>(makeTeams);
   const [rosterOrder, setRosterOrder] = useState<number[]>(() => TEAM_PRESETS.map((_, i) => i));
@@ -92,7 +103,68 @@ export function Setup({
 
   const cleanName = name.trim();
   const named = cleanName.length >= 2;
-  const codeReady = joinCode.trim().length === 4;
+  const codeReady = /^(?:\d{8}|\d{6}|[A-Z0-9]{4})$/i.test(joinCode.trim());
+
+  useEffect(() => {
+    document.body.classList.toggle('start-screen-active', step === 'name');
+    return () => document.body.classList.remove('start-screen-active');
+  }, [step]);
+
+  useEffect(() => {
+    if (joinError) setCodeInvalid(true);
+  }, [joinError]);
+
+  const playMenuClick = () => {
+    if (menuMuted) return;
+    try {
+      const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return;
+      const ctx = menuAudio.current ?? new AudioCtor();
+      menuAudio.current = ctx;
+      if (ctx.state === 'suspended') void ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(720, now);
+      osc.frequency.exponentialRampToValueAtTime(430, now + 0.075);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.055, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } catch { /* Audio is optional; menu works when unavailable. */ }
+  };
+
+  const toggleMenuMute = () => {
+    if (!menuMuted) playMenuClick();
+    setMenuMuted((muted) => {
+      const next = !muted;
+      try { localStorage.setItem('ipl-menu-muted', next ? '1' : '0'); } catch { /* storage blocked */ }
+      return next;
+    });
+  };
+
+  const playStartImpact = () => {
+    if (menuMuted) return;
+    try {
+      const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return;
+      const ctx = menuAudio.current ?? new AudioCtor(); menuAudio.current = ctx;
+      if (ctx.state === 'suspended') void ctx.resume();
+      const osc = ctx.createOscillator(); const hit = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(125, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(42, ctx.currentTime + .16);
+      hit.gain.setValueAtTime(.0001, ctx.currentTime); hit.gain.exponentialRampToValueAtTime(.28, ctx.currentTime + .008); hit.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .22);
+      osc.connect(hit).connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + .24);
+      const duration = 1.1, buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate), data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
+      const crowd = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), ambience = ctx.createGain();
+      crowd.buffer = buffer; crowd.loop = true; filter.type = 'lowpass'; filter.frequency.value = 680; ambience.gain.value = .025;
+      crowd.connect(filter).connect(ambience).connect(ctx.destination); crowd.start();
+      window.setTimeout(() => { try { ambience.gain.setTargetAtTime(0, ctx.currentTime, .35); crowd.stop(ctx.currentTime + 1.2); } catch { /* already stopped */ } }, 1450);
+    } catch { /* Optional audio. */ }
+  };
 
   const poolPlayers = playersForPool(pool);
   const poolCount = poolPlayers.length;
@@ -143,14 +215,32 @@ export function Setup({
   const goTeam = () => {
     if (!named) return;
     keepName(cleanName);
+    setTeams((prev) => prev.map((team, index) => index === teamIdx ? { ...team, bot: false, owner: cleanName } : team));
     setError('');
     setStep('team');
   };
 
   const goRules = () => {
-    if (teamIdx === null) return;
+    if (teamIdx === null || locking) return;
     setError('');
-    setStep('rules');
+    setLocking(true);
+    if (!menuMuted) {
+      try {
+        const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtor) {
+          const ctx = menuAudio.current ?? new AudioCtor(); menuAudio.current = ctx;
+          if (ctx.state === 'suspended') void ctx.resume();
+          [180, 240, 320].forEach((frequency, index) => {
+            const osc = ctx.createOscillator(); const gain = ctx.createGain(); const now = ctx.currentTime + index * 0.11;
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(frequency, now); osc.frequency.exponentialRampToValueAtTime(frequency * 1.7, now + 0.2);
+            gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(0.05, now + 0.025); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+            osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.3);
+          });
+        }
+      } catch { /* Sound is optional. */ }
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.setTimeout(() => { setStep('rules'); setLocking(false); }, reduced ? 0 : 620);
   };
 
   const build = (allowOpenSeats = false): GameOptions | null => {
@@ -212,6 +302,13 @@ export function Setup({
     onHost(opts, myActiveIndex);
   };
 
+  const quickPlay = () => {
+    if (!named) return;
+    const quickTeams = [0, 1].map((index) => ({ ...makeTeams()[index], bot: index === 1, owner: index === 0 ? cleanName : '' }));
+    keepName(cleanName);
+    onStart({ teams: quickTeams, purse: 120, maxSquad: 15, mode: 'open', showRatings: true, pool: 'mixed', bidTimer: DEFAULT_BID_TIMER, duelSeconds: 30, botLevel: 'hard', tournamentFormat: 'quick' });
+  };
+
   const join = () => {
     if (!named || !codeReady || busy) return;
     keepName(cleanName);
@@ -221,141 +318,75 @@ export function Setup({
   const chosen = teamIdx === null ? null : TEAM_PRESETS[teamIdx];
 
   return (
-    <div className="setup">
+    <div className={`setup setup-v2 ${step === 'name' ? 'setup-start-only' : ''}`}>
       {step === 'name' ? (
-        <div className="hero hero-stage setup-arena">
-          <div className="setup-scanlines" aria-hidden="true" />
-          <div className="setup-spotlight setup-spotlight-one" aria-hidden="true" />
-          <div className="setup-spotlight setup-spotlight-two" aria-hidden="true" />
-          <div className="setup-sparks" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
-          <div className="setup-hero-top"><span><i /> THE ARENA AWAITS</span><span>SEASON 2026 <b> / </b> PLAYER AUCTION</span></div>
-          <div className="setup-hero-copy">
-            <div className="hero-kicker"><span>//</span> YOUR TEAM. YOUR LEGACY.</div>
-            <h2>RUN YOUR OWN <span className="gold-text">IPL AUCTION.</span></h2>
-            <p>Build your squad. Own the bidding war. Take your team all the way.</p>
-          </div>
-          <div className="hero-path" aria-label="Auction, squad, season"><span>✦ Auction</span><span>◉ Squad</span><span>◆ Season</span></div>
-          <div className="hero-meta">
-            <span><b><CountUp value={PLAYERS.length} /></b><small>REAL PLAYERS</small></span>
-            <span><b><CountUp value={6} pad={2} /></b><small>AUCTION SETS</small></span>
-            <span><b><CountUp value={10} pad={2} /></b><small>HOME GROUNDS</small></span>
-          </div>
-        </div>
-      ) : (
-        <div className="setup-bar">
-          <button className="back-link" onClick={() => setStep(step === 'rules' ? 'team' : 'name')}>
-            ← Back
+        <section className="start-menu setup-arena" aria-label="IPL Auction Arena main menu">
+          <div className="start-gold-particles" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>
+          <div className="start-guru-mark" aria-label="Guru crown"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M5 7 19 19 32 2l13 17L59 7l-6 27H11L5 7Z" fill="currentColor"/><path d="M11 29h42" stroke="#fff1b6" strokeWidth="2"/><circle cx="5" cy="6" r="3.5" fill="#fff4c5"/><circle cx="32" cy="2" r="3.5" fill="#fff4c5"/><circle cx="59" cy="6" r="3.5" fill="#fff4c5"/></svg><strong>GURU</strong></div>
+          <button className="start-settings" type="button" onClick={onGuide} aria-label="Settings and how to play" title="Settings and how to play">⚙</button>
+          <button className="start-mute" type="button" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'} title={menuMuted ? 'Sound on' : 'Mute sound'}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d={menuMuted ? "M4 9v6h4l5 4V5L8 9H4zm12.5 3 4 4m0-4-4 4" : "M4 9v6h4l5 4V5L8 9H4zm12-3a9 9 0 0 1 0 12m-3-9a5 5 0 0 1 0 6"} /></svg>
           </button>
-          <div className="setup-by">
-            {cleanName}
-            {chosen && (
-              <>
-                <span className="dot-sep" /> {chosen.city}
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className="step-track" role="group" aria-label="Setup progress">
-        {(['name', 'team', 'rules'] as const).map((id, i) => {
-          const order = ['name', 'team', 'rules'].indexOf(step);
-          return (
-            <div className={`step ${i <= order ? 'on' : ''} ${i === order ? 'current' : ''}`} aria-current={i === order ? 'step' : undefined} key={id}>
-              <span className="step-num">{i + 1}</span>
-              <span className="step-label">{id === 'name' ? 'You' : id === 'team' ? 'Team' : 'Rules'}</span>
+          <div className="start-menu-content onboard-v2">
+            <div className="entry-panel">
+              <div className="entry-panel-heading"><span>ENTER AUCTION ARENA</span><small>{poolCount} STARS &amp; LEGENDS <b>•</b> 10 FRANCHISES</small></div>
+              <div className="manager-input-row">
+                <span className="manager-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+                <label className="manager-input-copy" htmlFor="start-username"><small>ENTER YOUR NAME</small><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={18} autoComplete="name" placeholder="Your name" aria-label="Your name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /></label>
+                <span className="manager-medal" aria-hidden="true">✦</span>
+              </div>
+              <div className="start-actions">
+                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}>⊕ CREATE ROOM</button>
+                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { playStartImpact(); setJoinOpen(true); setCodeInvalid(false); document.getElementById('start-room-code')?.focus(); }}>▱ JOIN ROOM</button>
+              </div>
+              <div className="room-code-divider"><span>QUICK CODE FOR PLAYER LOBBIES</span></div>
+              <form className={`start-room-form ${codeInvalid ? 'is-invalid' : ''}`} onSubmit={(event) => { event.preventDefault(); setCodeInvalid(false); playStartImpact(); join(); }}>
+                <label className="sr-only" htmlFor="start-room-code">Room code</label>
+                <input id="start-room-code" className="start-room-code join-code" type="text" inputMode="numeric" value={joinCode} maxLength={8} autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="ENTER 8-DIGIT ROOM CODE" aria-label="Room code (8 digits)" aria-invalid={codeInvalid} onChange={(e) => { setJoinCode(e.target.value.toUpperCase()); setCodeInvalid(false); }} />
+                <button className="start-go" type="submit" disabled={!named || !codeReady || busy}>{busy ? '…' : 'JOIN ↗'}</button>
+                {joinError && <p className="start-room-error" role="alert">{joinError}</p>}
+              </form>
+              <button className="quick-play-action" type="button" disabled={!named} onClick={() => { playStartImpact(); quickPlay(); }}>⚡ QUICK PLAY <span>(VS BOTS)</span></button>
             </div>
-          );
-        })}
-      </div>
-
-      {step === 'name' && (
-        <div className="card onboard">
-          <div className="onboard-kicker"><span className="eyebrow">Step 1 of 3</span><span className="entry-tag">YOUR AUCTION JOURNEY STARTS HERE</span></div>
-          <h2 className="onboard-title">{initialCode ? 'Join your friend’s room' : 'Who is bidding'}<span className="setup-accent">{initialCode ? '' : '?'}</span></h2>
-          <p className="small muted">{initialCode ? `Room ${initialCode} · Enter your name, join, then pick a free team.` : 'Your name shows in the auction room and on the team sheet.'}</p>
-          <input
-            className="name-input"
-            type="text"
-            value={name}
-            maxLength={18}
-            autoComplete="name"
-            placeholder="Your name"
-            aria-label="Your name"
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && named) goTeam();
-            }}
-          />
-          <button className="btn primary wide setup-action" disabled={!named || (Boolean(initialCode) && (busy || !codeReady))} onClick={initialCode ? join : goTeam}>
-            <span className="action-copy"><strong>{initialCode ? (busy ? 'Joining…' : 'Join room') : 'Continue'}</strong><small aria-hidden="true">NEXT UP · CHOOSE YOUR TEAM</small></span><ActionArrow />
-          </button>
-
-          <div className="divider">
-            <span>{initialCode ? 'Room code' : "or join a friend's room"}</span>
           </div>
-
-          <div className="join-row">
-            <input
-              className="join-code"
-              type="text"
-              value={joinCode}
-              maxLength={4}
-              autoCapitalize="characters"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder="CODE"
-              aria-label="Room code"
-              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-            />
-            <button className="btn gold-outline join-action" disabled={busy || !named || !codeReady} onClick={join}>
-              <span>{busy ? 'Joining…' : 'Join'}</span><ActionArrow />
-            </button>
-          </div>
-          {!named && <p className="tiny muted" style={{ marginTop: 8 }}>Enter your name first, then join to pick a free team.</p>}
-          {joinError && (
-            <div className="error" style={{ marginTop: 10 }}>
-              {joinError}
-            </div>
-          )}
-        </div>
-      )}
+        </section>
+      ) : null}
 
       {step === 'team' && (
-        <>
-          <div className="setup-head">
-            <span className="eyebrow">Step 2 of 3</span>
-            <h2 className="onboard-title">Choose your team</h2>
-            <p className="small muted">
-              You play this team. In an online room the other players pick their own teams after they join with your code.
-            </p>
+        <section className={`fighter-select ${chosen ? 'has-team' : ''} ${locking ? 'locking' : ''}`} style={{ ['--team' as string]: chosen?.color ?? '#62d8ff' }} aria-label="Choose your IPL team">
+          <button type="button" className="fighter-back" aria-label="Back" onClick={() => setStep('name')}>←</button>
+          <button type="button" className="fighter-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}>{menuMuted ? '♫×' : '♫'}</button>
+          <div className="fighter-topbar" aria-label="IPL Auction Arena"><span className="fighter-topbar-crown">♛</span><span><b>IPL AUCTION ARENA</b><small>FRANCHISE SELECTION · 2026</small></span><i>10 TEAMS</i></div>
+          <div className="fighter-stage team-picker-layout">
+            <div className="jersey-showcase team-showcase" key={teamIdx ?? 'none'}>
+              {chosen && <span className="team-showcase-badge">YOUR TEAM · {teamIdx === null ? '' : ARENA_ASSETS.teams[teamIdx].code}</span>}
+              <div className={`jersey-shape kit-${kit}`}>
+                {chosen ? <TeamJersey name={chosen.name} manager={cleanName || 'PLAYER'} className="fighter-jersey-art" /> : <div className="jersey-empty">SELECT A FRANCHISE</div>}
+              </div>
+              {chosen ? <>
+                <div className="kit-switcher kit-toggle" role="group" aria-label="Select team kit">{(['home', 'away', 'retro'] as const).map((type) => <button type="button" key={type} className={`kit-tab ${kit === type ? 'active' : ''}`} aria-pressed={kit === type} onClick={() => setKit(type)}>{type.toUpperCase()}</button>)}</div>
+                <div className="team-showcase-crest"><Crest name={chosen.name} color={chosen.color} size={70}/></div>
+                <div className="fighter-team-name team-showcase-name">{chosen.name}</div>
+                <div className="fighter-pitch team-showcase-venue"><span>HOME VENUE</span><b>{chosen.venue} · {chosen.pitch.toUpperCase()} {chosen.pitch.toLowerCase().includes('turn') ? '(SPIN BOOST)' : '(HOME ADVANTAGE)'}</b></div>
+                <div className="fighter-nameplate team-showcase-owner"><span>MANAGER</span><b>{cleanName || 'PLAYER'}</b><em>YOU</em></div>
+              </> : null}
+            </div>
+            <div className="team-selector-panel">
+              <header><span>Choose your team</span><small>10 IPL TEAMS · ONE HOME</small></header>
+              <div className="fighter-badges team-grid-v2" role="group" aria-label="IPL teams">
+                {TEAM_PRESETS.map((preset, i) => {
+                  const asset = ARENA_ASSETS.teams[i];
+                  const badge = teamIdx === i ? 'YOUR TEAM' : teams[i].owner ? 'FRIEND' : teams[i].bot ? 'BOT' : 'OPEN';
+                  return <button key={preset.name} type="button" className={`fighter-badge team-pick ${teamIdx === i ? 'selected on' : ''}`} style={{ ['--team' as string]: preset.color }} onClick={() => { chooseTeam(i); playMenuClick(); }} aria-label={`${preset.name}, ${badge}`} aria-pressed={teamIdx === i}>
+                    <img src={asset.crest} alt="" /><span>{asset.code}</span><small>{badge}</small>
+                  </button>;
+                })}
+              </div>
+            </div>
           </div>
-
-          <div className="team-grid">
-            {TEAM_PRESETS.map((preset, i) => (
-              <button
-                key={preset.name}
-                className={`team-pick ${teamIdx === i ? 'on' : ''}`}
-                style={{ ['--team' as string]: preset.color, ['--i' as string]: i }}
-                onClick={() => chooseTeam(i)}
-                aria-pressed={teamIdx === i}
-              >
-                <span className="tp-glow" />
-                <span className="tp-top">
-                  <Crest name={preset.name} color={preset.color} size={34} />
-                  {teamIdx === i && <span className="tp-tick">✓</span>}
-                </span>
-                <span className="tp-name">{preset.name}</span>
-                <span className="tp-city">{preset.city}</span>
-                <span className="tp-pitch">{preset.pitch}</span>
-              </button>
-            ))}
-          </div>
-
-          <button className="btn primary wide start-btn setup-action" disabled={teamIdx === null} onClick={goRules}>
-            <span className="action-copy"><strong>{teamIdx === null ? 'Pick a team to continue' : `Continue with ${chosen?.name}`}</strong><small aria-hidden="true">NEXT UP · AUCTION RULES</small></span><ActionArrow />
-          </button>
-        </>
+          <button type="button" className="lock-in" disabled={teamIdx === null || locking} onClick={goRules}><span>{locking ? 'CONFIRMED' : 'CONFIRM TEAM & PROCEED'}</span></button>
+          {locking && <span className="lock-stamp" aria-hidden="true">LOCKED</span>}
+        </section>
       )}
 
       {step === 'rules' && chosen && teamIdx !== null && (
@@ -369,17 +400,25 @@ export function Setup({
                 {chosen.city} · {chosen.venue} · {chosen.pitch}
               </div>
             </div>
+            <button type="button" className="setup-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}>{menuMuted ? '♫×' : '♫'}</button>
             <button className="btn small ghost" onClick={() => setStep('team')}>
               Change
             </button>
           </div>
+
+          <section className="quick-start-presets" aria-label="Quick start presets">
+            <div><strong>Quick Start</strong><small>Pick a ready-to-play setup</small></div>
+            <button type="button" onClick={() => { setMode('open'); setPool('goated'); setTournamentFormat('quick'); setCount(2); setVacancies(0); setMaxSquad(12); setPurse(120); if (teamIdx !== null) { setRosterOrder((order) => pinTeam(order, teamIdx)); setTeams((list) => list.map((team, i) => ({ ...team, bot: i !== teamIdx }))); } }}>2-team Quick Cup</button>
+            <button type="button" onClick={() => { setMode('duel'); setPool('goated'); setTournamentFormat('quick'); setCount(2); setVacancies(0); setMaxSquad(12); setPurse(120); if (teamIdx !== null) { setRosterOrder((order) => pinTeam(order, teamIdx)); setTeams((list) => list.map((team, i) => ({ ...team, bot: i !== teamIdx }))); } }}>Duel · straight to final</button>
+            <button type="button" onClick={() => { setMode('draft'); setPool('goated'); setTournamentFormat('final-only'); setCount(2); setVacancies(0); setMaxSquad(12); setPurse(120); if (teamIdx !== null) { setRosterOrder((order) => pinTeam(order, teamIdx)); setTeams((list) => list.map((team, i) => ({ ...team, bot: i !== teamIdx }))); } }}>Keep or Give</button>
+          </section>
 
           <section className="franchise-picker" aria-label="Choose participating teams">
             <div className="franchise-heading">
               <div><span>YOUR AUCTION · YOUR TEAMS</span><h3>Choose the franchises</h3><p>All 10 teams are available. Tap a selected team to remove it, then pick any other franchise.</p></div>
               <div className="franchise-count"><small>TEAMS</small><div className="stepper"><button type="button" onClick={() => changeCount(count - 1)} disabled={count <= 2} aria-label="Fewer teams">−</button><div className="value">{count}</div><button type="button" onClick={() => changeCount(count + 1)} disabled={count >= (mode === 'draft' ? 2 : mode === 'duel' ? 2 : pool === 'goated' ? 5 : 10)} aria-label="More teams">+</button></div></div>
             </div>
-            <div className="franchise-progress" aria-live="polite"><strong>{activeIndices.length} / {count} selected</strong><span>{vacancies ? `Choose ${vacancies} more or leave open online` : 'Tap a selected team to swap it'}</span></div>
+            <div className="franchise-progress" aria-live="polite"><strong>{activeIndices.length} / {count} TEAMS SELECTED</strong><span>{vacancies ? `Choose ${vacancies} more or leave open online` : 'Tap a selected team to swap it'}</span></div>
             {error && (vacancies > 0 || error.startsWith('Remove a selected team')) && <p className="franchise-selection-error" role="status">{error}</p>}
             <div className="franchise-slots">{TEAM_PRESETS.map((preset, id) => {
               const selected = activeIndices.includes(id);
@@ -388,13 +427,15 @@ export function Setup({
                 <button type="button" className="franchise-select" aria-pressed={selected} aria-label={`${teams[id].name}, ${mine ? 'your team' : selected ? 'selected, tap to remove' : 'not selected, tap to add'}`} disabled={mine} onClick={() => toggleFranchise(id)}>
                   <Crest name={teams[id].name} color={teams[id].color} size={28} /><span className="franchise-name"><strong>{teams[id].name}</strong><small>{mine ? 'YOUR TEAM' : selected ? 'SELECTED · TAP TO REMOVE' : 'TAP TO ADD'}</small></span><span className="franchise-check" aria-hidden="true">{selected ? '✓' : '+'}</span>
                 </button>
-                {selected && !mine && <button type="button" className={`franchise-bot ${teams[id].bot ? 'on' : ''}`} aria-label={`${teams[id].name}: ${teams[id].bot ? 'bot' : 'human'}, tap to switch`} aria-pressed={teams[id].bot} onClick={() => update(id, { bot: !teams[id].bot })}>{teams[id].bot ? 'BOT' : 'HUMAN'}</button>}
+                {selected && !mine && <button type="button" className={`franchise-bot ${teams[id].bot ? 'on' : ''}`} aria-label={`${teams[id].name}: ${teams[id].bot ? 'bot' : 'friend-controlled'}, tap to switch`} aria-pressed={teams[id].bot} onClick={() => update(id, { bot: !teams[id].bot })}>{teams[id].bot ? 'BOT' : 'FRIEND'}</button>}
               </div>;
             })}</div>
             <p className="franchise-note">For online rooms you can leave slots open: friends choose any untaken IPL team. Default teams fill slots that nobody claims. BOT / HUMAN applies to this phone.</p>
           </section>
 
-          <div className="card auction-rules-card">
+          <details className="card auction-rules-card">
+            <summary>Advanced settings · {POOL_NAMES[pool]} · {mode === 'open' ? 'Open bidding' : mode === 'sealed' ? 'Sealed bids' : mode === 'duel' ? 'Duel' : 'Keep or Give'}</summary>
+            <div className="auction-rules-content">
             <div className="section-title">Auction rules</div>
             <div className="field">
               <label htmlFor="player-pool">Player pool</label>
@@ -453,7 +494,7 @@ export function Setup({
                 <div className="field rules-setting">
                   <label htmlFor="tournament-format">Tournament</label>
                   <select id="tournament-format" disabled={mode === 'duel'} value={mode === 'duel' ? 'final-only' : tournamentFormat} onChange={(e) => setTournamentFormat(e.target.value as TournamentFormat)}>
-                    <option value="final-only" disabled>1v1 · straight to final</option>
+                    <option value="final-only">1v1 · straight to final</option>
                     <option value="classic">Classic · home &amp; away + final</option>
                     <option value="quick">Quick cup · single round + final</option>
                     <option value="playoffs" disabled={mode === 'duel' || mode === 'draft'}>IPL playoffs · top four</option>
@@ -474,12 +515,12 @@ export function Setup({
                     {BOT_LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                   </select>
                 </div>
-                {mode !== 'draft' && <div className="field rules-setting">
+                {(mode === 'open' || mode === 'duel') && <div className="field rules-setting">
                   <label htmlFor="auction-timer">{mode === 'duel' ? 'Duel timer' : 'Time after each bid'}</label>
                   {mode === 'duel' ? <select id="auction-timer" value={duelSeconds} onChange={(e) => setDuelSeconds(Number(e.target.value) as 10 | 20 | 30)}>{[10, 20, 30].map(n => <option key={n} value={n}>{n} seconds</option>)}</select> : <select id="auction-timer" value={bidTimer} onChange={(e) => setBidTimer(Number(e.target.value))}>{BID_TIMERS.map(n => <option key={n} value={n}>{n} seconds</option>)}</select>}
                 </div>}
               </div>
-              <div className="rules-tip">{mode === 'draft' ? 'No clock · pick on your turn' : mode === 'duel' ? 'Missed bid: ₹0.5cr · auto-next in 6 seconds' : `${BOT_LEVELS.find((l) => l.id === botLevel)?.note} Clock resets after each bid.`}</div>
+              <div className="rules-tip">{mode === 'draft' ? 'No clock · pick on your turn' : mode === 'duel' ? 'Missed bid: ₹0.5cr · results stay visible for 12 seconds' : `${BOT_LEVELS.find((l) => l.id === botLevel)?.note} Clock resets after each bid.`}</div>
             </div>
 
             <div className="switch-row" style={{ marginTop: 12 }}>
@@ -495,7 +536,8 @@ export function Setup({
                 aria-label="Show player ratings"
               />
             </div>
-          </div>
+            </div>
+          </details>
 
           <details className="card sheet">
             <summary>Teams · {count} in this auction</summary>
@@ -603,12 +645,12 @@ export function Setup({
             </div>
           )}
 
-          <div className="start-actions">
+          <div className="start-actions sticky-cta-bar">
             <button className="btn primary wide setup-action" onClick={start}>
-              <span className="action-copy"><strong>Start auction on this phone</strong><small aria-hidden="true">SOLO / LOCAL MULTIPLAYER</small></span><ActionArrow />
+              <span className="action-copy"><strong>START AUCTION</strong><small aria-hidden="true">SOLO / VS BOTS</small></span><ActionArrow />
             </button>
             <button className="btn gold-outline wide setup-action secondary-action" onClick={host} disabled={busy}>
-              <span className="action-copy"><strong>{busy ? 'Opening the room…' : 'Host a room with friends'}</strong><small aria-hidden="true">ONLINE MULTIPLAYER</small></span><ActionArrow />
+              <span className="action-copy"><strong>{busy ? 'Opening the room…' : 'HOST ROOM WITH FRIENDS'}</strong><small aria-hidden="true">ONLINE MULTIPLAYER</small></span><ActionArrow />
             </button>
             <div className="footer-note">
               {named ? `Playing as ${cleanName}. ` : ''}The starting order is drawn at random.

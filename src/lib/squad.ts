@@ -167,6 +167,7 @@ export function squadNeed(ids: string[]): 'keeper' | 'bowling' | 'size' | null {
 
 export function canAddToSquad(ids: string[], p: Player, maxSquad = MAX_SQUAD): boolean {
   const st = squadStats(ids);
+  if (st.size >= maxSquad) return false;
   if (isOverseas(p) && st.overseas >= maxOverseasFor(maxSquad)) return false;
   if (isOverseas(p) && st.indian < MIN_INDIAN_SQUAD) {
     const roomAfter = maxSquad - (st.size + 1);

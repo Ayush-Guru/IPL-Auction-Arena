@@ -8,18 +8,7 @@ import { PlayerFace } from './PlayerFace';
 import { useModalFocus } from './useModalFocus';
 import { kitColor } from './PlayerSketch';
 import { iplCareer } from '../lib/ratings';
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="ps-stat">
-      <span>{label}</span>
-      <div className="ps-track">
-        <span style={{ width: `${Math.max(4, Math.min(100, value))}%` }} />
-      </div>
-      <b>{value}</b>
-    </div>
-  );
-}
+import { PlayerSkillBreakdown } from './PlayerSkillBreakdown';
 
 /** Full player profile. Opens from a lot card so the small card stays tidy. */
 export function PlayerSheet({ player, onClose, showRatings = true }: { player: Player; onClose: () => void; showRatings?: boolean }) {
@@ -53,11 +42,8 @@ export function PlayerSheet({ player, onClose, showRatings = true }: { player: P
         </div>
 
         {showRatings ? <>
-          <div className="ps-stats">
-            <Stat label="Batting" value={player.batting} />
-            <Stat label="Bowling" value={player.bowling} />
-            <Stat label="Fielding" value={player.fielding} />
-          </div>
+          <PlayerSkillBreakdown player={player} className="ps-stats" />
+          <p className="skill-explanation">Sub-skills are derived game proxies, not measured abilities. Fielding sub-skills reuse the same baseline; pace and spin reflect bowling style, not speed or turn.</p>
           <div className="rating-evidence">
             <div><span>IPL GAME RATING</span><strong>{player.t20}</strong></div>
             <p>{career ? `IPL career: ${career.runs} runs off ${career.batBalls} balls · ${career.wickets} wickets in ${Math.floor(career.bowlBalls / 6)}.${career.bowlBalls % 6} overs (2008–2026).` : 'No confidently matched IPL record available.'}</p>

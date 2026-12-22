@@ -1,5 +1,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { createServer } from "vite";
 
 let vite, auction, players, ratings, squad, teams, sim;
@@ -22,10 +25,123 @@ before(async () => {
 });
 after(async () => vite?.close());
 
+test("TEAM_ASSETS resolves all ten exported PNG crests with no missing files", async () => {
+  const manifest = await vite.ssrLoadModule("/src/data/arena-assets.ts");
+  const crestModule = await vite.ssrLoadModule("/src/components/Crest.tsx");
+  const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public");
+  assert.equal(Object.keys(manifest.TEAM_ASSETS).length, 10);
+  for (const assetPath of Object.values(manifest.TEAM_ASSETS)) {
+    const file = path.join(publicDir, assetPath.slice(1));
+    assert.equal(existsSync(file), true, `${assetPath} exists`);
+    assert.equal(readFileSync(file).subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  }
+  assert.equal(crestModule.teamLogoUrl("Sunrisers Hyderabad"), "/assets/teams/sh.png");
+  assert.equal(crestModule.teamLogoUrl("SRH"), "/assets/teams/sh.png");
+  for (const code of ["mi", "csk", "rcb", "kkr", "dc", "rr", "sh", "pk", "gt", "lsg"]) {
+    const jersey = path.join(publicDir, "assets", "teams", `${code}-jersey.png`);
+    assert.equal(existsSync(jersey), true, `${code} jersey artwork exists`);
+    assert.equal(readFileSync(jersey).subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  }
+});
+
 test("IPL ratings curate Virat at 100 and retain his career sample", () => {
   const player = players.PLAYERS.find((p) => p.name === "Virat Kohli");
   assert.equal(player.t20, 100);
   assert.ok(ratings.iplCareer("Virat Kohli").batBalls > 1000);
+});
+
+test("skill-led OVR overrides are applied to the next 35 player cards", () => {
+  const expected = {
+    'Virender Sehwag': 94, 'Rahul Dravid': 90, 'Sourav Ganguly': 90, 'Ishan Kishan': 88, 'Dinesh Karthik': 91,
+    'Faf du Plessis': 92, 'Kane Williamson': 92, 'Steve Smith': 92, 'Adam Gilchrist': 96, 'Shikhar Dhawan': 92,
+    'Vaibhav Suryavanshi': 90, 'Prithvi Shaw': 84, 'Mayank Agarwal': 82, 'Ajinkya Rahane': 82, 'Devdutt Padikkal': 82,
+    'Tilak Varma': 87, 'Riyan Parag': 86, 'Shivam Dube': 87, 'Washington Sundar': 89, 'Krunal Pandya': 84,
+    'Bhuvneshwar Kumar': 97, 'Yuzvendra Chahal': 97, 'Kuldeep Yadav': 94, 'Harbhajan Singh': 95, 'Zaheer Khan': 94,
+    'Irfan Pathan': 90, 'Deepak Chahar': 92, 'Arshdeep Singh': 94, 'Sandeep Sharma': 91, 'Varun Chakravarthy': 95,
+    'Pat Cummins': 97, 'Mitchell Starc': 96, 'Josh Hazlewood': 94, 'Kagiso Rabada': 95, 'Dale Steyn': 96,
+  };
+  for (const [name, ovr] of Object.entries(expected)) {
+    assert.equal(players.PLAYERS.find((p) => p.name === name)?.t20, ovr, `${name} OVR`);
+  }
+});
+
+test("Rinku editorial balance is consistent wherever his player ID is used", async () => {
+  const { skillBreakdown } = await vite.ssrLoadModule('/src/lib/skill-breakdown.ts');
+  const p = players.playerById('rinku-singh');
+  assert.deepEqual([p.t20, p.batting, p.bowling, p.fielding], [85, 84, 10, 78]);
+  assert.deepEqual(skillBreakdown(p), {
+    batting: { technique: 84, power: 85, consistency: 85 },
+    bowling: { pace: 3, spin: 10, variation: 10 },
+    fielding: { catching: 78, throwing: 78, agility: 78 },
+  });
+  for (const pool of ['mixed', 'current', 'legends']) {
+    const match = players.playersForPool(pool).find(player => player.id === p.id);
+    if (match) assert.equal(match.t20, 85, pool);
+  }
+});
+
+test("player skills are bounded career adjustments, with editorial fielding and stable IDs", async () => {
+  const raw = (await import("../src/data/players.json", { with: { type: "json" } })).default;
+  for (const source of raw) {
+    const p = players.PLAYERS.find(player => player.name === source.name);
+    assert.ok(p, source.name);
+    assert.ok(Math.abs(p.batting - source.batting) <= 6, `${source.name} batting adjustment`);
+    assert.ok(Math.abs(p.bowling - source.bowling) <= 6, `${source.name} bowling adjustment`);
+    assert.equal(p.fielding, source.fielding, `${source.name} fielding is editorial`);
+    for (const skill of [p.batting, p.bowling, p.fielding, p.t20]) assert.ok(Number.isInteger(skill) && skill >= 1 && skill <= 100, source.name);
+    const ipl = players.GOATED_IPL_PLAYERS.find(player => player.name === source.name);
+    if (ipl) {
+      assert.deepEqual([ipl.batting, ipl.bowling, ipl.fielding, ipl.t20], [p.batting, p.bowling, p.fielding, p.t20], `${source.name} variants`);
+      assert.equal(players.playerById(ipl.id), ipl);
+    }
+    if (!ratings.iplCareer(source.name)) assert.equal(p.batting, source.batting, `${source.name} has no career sample`);
+  }
+  const virat = players.PLAYERS.find(p => p.name === "Virat Kohli");
+  assert.deepEqual([virat.t20, virat.batting, virat.bowling, virat.fielding], [100, 90, 37, 85]);
+});
+
+test("ten rated posters match live values and are never available in blind mode", async () => {
+  const { ratedCardPoster } = await vite.ssrLoadModule('/src/lib/rated-card-poster.ts');
+  const names = ['virat-kohli', 'rohit-sharma', 'ms-dhoni', 'jasprit-bumrah', 'ravindra-jadeja', 'hardik-pandya', 'suryakumar-yadav', 'shubman-gill', 'kl-rahul', 'rishabh-pant'];
+  for (const id of names) {
+    const player = players.playerById(id);
+    const url = `/images/player-cards/${id}-rated.webp`;
+    assert.equal(ratedCardPoster(player, true), url, id);
+    assert.equal(ratedCardPoster(player, false), undefined, id);
+    assert.equal(ratedCardPoster({ ...player, basePrice: 3 }, true), undefined, id);
+    assert.equal(ratedCardPoster({ ...player, batting: player.batting + 1 }, true), undefined, id);
+    const variant = players.GOATED_IPL_PLAYERS.find(p => p.id === `${id}-ipl`);
+    if (variant) assert.equal(ratedCardPoster(variant, true), url, variant.id);
+  }
+});
+
+test("every player has deterministic, bounded display-only skill estimates", async () => {
+  const { skillBreakdown } = await vite.ssrLoadModule('/src/lib/skill-breakdown.ts');
+  for (const p of players.PLAYERS) {
+    const before = structuredClone(p);
+    const a = skillBreakdown(p);
+    assert.deepEqual(a, skillBreakdown(p), `${p.name} is deterministic`);
+    assert.deepEqual(p, before, `${p.name} is not mutated`);
+    for (const group of Object.values(a)) for (const value of Object.values(group)) {
+      assert.ok(Number.isInteger(value) && value >= 0 && value <= 100, `${p.name}: ${value}`);
+    }
+    assert.deepEqual(Object.values(a.fielding), [p.fielding, p.fielding, p.fielding]);
+    const variant = players.GOATED_IPL_PLAYERS.find(q => q.name === p.name);
+    if (variant) assert.deepEqual(skillBreakdown(variant), a, `${p.name} card variants`);
+  }
+  const kohli = skillBreakdown(players.PLAYERS.find(p => p.name === 'Virat Kohli'));
+  assert.equal(kohli.batting.technique, 90);
+  assert.equal(kohli.bowling.pace, 37);
+  assert.equal(kohli.bowling.spin, 9);
+  assert.deepEqual(kohli.fielding, { catching: 85, throwing: 85, agility: 85 });
+  const bumrah = skillBreakdown(players.PLAYERS.find(p => p.name === 'Jasprit Bumrah'));
+  assert.ok(bumrah.bowling.pace > bumrah.bowling.spin);
+  const jadeja = skillBreakdown(players.PLAYERS.find(p => p.name === 'Ravindra Jadeja'));
+  assert.ok(jadeja.bowling.spin > jadeja.bowling.pace);
+  const noSample = players.PLAYERS.find(p => !ratings.iplCareer(p.name));
+  const fallback = skillBreakdown(noSample);
+  assert.equal(fallback.batting.power, noSample.batting);
+  assert.equal(fallback.batting.consistency, noSample.batting);
 });
 
 test("skipped auction fills a valid XI and impact for each team", () => {
@@ -1060,7 +1176,7 @@ test("live delivery totals, wides and chase accounting agree with scorecards", a
   assert.ok(wides > 0);
 });
 
-test("duel season starts at a direct final and keeps 60-second preparation", async () => {
+test("duel season starts at a direct final with shorter final preparation", async () => {
   const { createSeason, nextFixture, recordMatch } =
     await vite.ssrLoadModule("/src/lib/season.ts");
   const prep = await vite.ssrLoadModule("/src/lib/final-prep.ts");
@@ -1076,9 +1192,12 @@ test("duel season starts at a direct final and keeps 60-second preparation", asy
   assert.equal(season.format, "final-only");
   assert.equal(season.fixtures.length, 1);
   assert.equal(nextFixture(season).stage, "final");
+  const chosenFinalOnly = createSeason(sides, "chosen-final", "final-only", false);
+  assert.equal(chosenFinalOnly.format, "final-only");
+  assert.equal(chosenFinalOnly.fixtures.length, 1);
   season = prep.startFinalPrep(season, 1000);
-  assert.equal(prep.finalCanStart(season, 60999), false);
-  assert.equal(prep.finalCanStart(season, 61000), true);
+  assert.equal(prep.finalCanStart(season, 20999), false);
+  assert.equal(prep.finalCanStart(season, 21000), true);
   const inn = (id) => ({
     teamId: id,
     runs: 120,
@@ -1172,6 +1291,11 @@ test("host sessions expire after a week and are cleared after results", async ()
     };
     storage.saveRoomSession(session);
     assert.ok(storage.loadRoomSession());
+    storage.saveRoomSession({ ...session, code: "123456" });
+    assert.equal(storage.loadRoomSession()?.code, "123456");
+    storage.saveRoomSession({ ...session, code: "12345678" });
+    assert.equal(storage.loadRoomSession()?.code, "12345678");
+    storage.saveRoomSession(session);
     const data = JSON.parse(store.get("ipl-auction-room-v1"));
     data.savedAt = Date.now() - 8 * 24 * 60 * 60 * 1000;
     store.set("ipl-auction-room-v1", JSON.stringify(data));
@@ -1528,6 +1652,11 @@ test("open clock pauses, resets on action and translates the host deadline for g
   assert.equal(clock.openClockRemaining(paused, 100000), 25000);
   const resumed = clock.setOpenClockPaused(paused, false, 100000);
   assert.equal(resumed.openClock.deadlineMs, 125000);
+  let sealedState = auction.createGame({ teams: [teams.emptyTeam(0), teams.emptyTeam(1)], purse: 120, maxSquad: 15, mode: "sealed", showRatings: true, pool: "mixed", bidTimer: 30 });
+  sealedState.sealedClock = { lotIndex: sealedState.lotIndex, deadlineMs: 31000 };
+  const sealedPaused = clock.setSealedClockPaused(sealedState, true, 11000);
+  assert.deepEqual(sealedPaused.sealedClock, { lotIndex: sealedState.lotIndex, deadlineMs: null, remainingMs: 20000 });
+  assert.equal(clock.setSealedClockPaused(sealedPaused, false, 90000).sealedClock.deadlineMs, 110000);
   const guest = clock.guestClockSnapshot(resumed, 100000, 500000);
   assert.equal(clock.openClockRemaining(guest, 500000), 25000);
   const sealed = clock.guestClockSnapshot(
@@ -1707,6 +1836,21 @@ test("GOATED 60 contains exactly 60 unique players and builds five playable squa
   }
 });
 
+test("sealed GOATED skip auto-fill never exceeds 12 players or double-counts pool history", () => {
+  let state = auction.createGame({
+    teams: [teams.emptyTeam(0), teams.emptyTeam(1)], purse: 120, maxSquad: 15,
+    mode: "sealed", showRatings: true, pool: "goated", bidTimer: 10,
+    tournamentFormat: "quick",
+  });
+  while (state.phase === "auction") state = auction.skipSet(state);
+  assert.deepEqual(state.squads.map((ids) => ids.length), [12, 12]);
+  assert.ok(state.squads.every((ids) => ids.length <= state.maxSquad));
+  assert.equal(state.history.length, 60);
+  assert.equal(new Set(state.history.map((entry) => entry.playerId)).size, 60);
+  assert.equal(state.history.filter((entry) => entry.auto).length, 24);
+  assert.ok(state.purses.every((purse) => purse >= 0));
+});
+
 test("auction roster groups every player once by role and bowling style", async () => {
   const { squadGroup, SQUAD_GROUPS } = await vite.ssrLoadModule(
     "/src/lib/squad-groups.ts",
@@ -1801,7 +1945,7 @@ test("automatic batting order puts batters and keepers above all-rounders and bo
   );
 });
 
-test("final preparation starts once, locks the final for 60 seconds and validates order changes", async () => {
+test("final preparation starts once, locks the final for 20 seconds and validates order changes", async () => {
   const prep = await vite.ssrLoadModule("/src/lib/final-prep.ts");
   const seasonLib = await vite.ssrLoadModule("/src/lib/season.ts");
   const clocks = await vite.ssrLoadModule("/src/lib/auction-clock.ts");
@@ -1837,10 +1981,10 @@ test("final preparation starts once, locks the final for 60 seconds and validate
   assert.equal(final.stage, "final");
   assert.equal(prep.finalCanStart(season, 1000), false);
   season = prep.startFinalPrep(season, 1000);
-  assert.equal(season.finalPrep.deadlineMs, 61000);
+  assert.equal(season.finalPrep.deadlineMs, 21000);
   assert.equal(prep.startFinalPrep(season, 2000), season);
-  assert.equal(prep.finalCanStart(season, 60999), false);
-  assert.equal(prep.finalCanStart(season, 61000), true);
+  assert.equal(prep.finalCanStart(season, 20999), false);
+  assert.equal(prep.finalCanStart(season, 21000), true);
   state = { ...state, phase: "season", season };
   const team = final.home,
     original = season.teams[team].xi,
@@ -1853,7 +1997,7 @@ test("final preparation starts once, locks the final for 60 seconds and validate
     prep.applyFinalOrder(state, team, [...order.slice(0, 10), order[0]], 3000),
     state,
   );
-  assert.equal(prep.applyFinalOrder(state, team, order, 61000), state);
+  assert.equal(prep.applyFinalOrder(state, team, order, 21000), state);
   const pausedFinal = { ...state, roomPausedAt: 2000 };
   assert.equal(
     prep.applyFinalOrder(pausedFinal, team, order, 3000),
@@ -1872,7 +2016,7 @@ test("final preparation starts once, locks the final for 60 seconds and validate
     state,
   );
   const translated = clocks.guestClockSnapshot(state, 1000, 9000);
-  assert.equal(translated.season.finalPrep.deadlineMs, 69000);
+  assert.equal(translated.season.finalPrep.deadlineMs, 29000);
 });
 
 test("cinema shows every recorded wicket and boundary with varied deterministic paths", async () => {
@@ -2279,10 +2423,10 @@ test("duel timer rejects late bids, allocates missing seats last at reserve and 
       [c[2], 0.5, true],
     ],
   );
-  assert.equal(s.duelNextMs, 27000);
-  assert.equal(clock.guestClockSnapshot(s, 1000, 5000).duelNextMs, 31000);
-  s = d.nextDuel(s, 27000);
-  assert.equal(s.duelDeadlineMs, 47000);
+  assert.equal(s.duelNextMs, 33000);
+  assert.equal(clock.guestClockSnapshot(s, 1000, 5000).duelNextMs, 37000);
+  s = d.nextDuel(s, 33000);
+  assert.equal(s.duelDeadlineMs, 53000);
   assert.equal(s.duelNextMs, undefined);
   assert.equal(s.lotIndex, 3);
 });
@@ -2764,6 +2908,7 @@ test("host approval gates team choice, state and same-name reconnects", async ()
   const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
   let hostLobby, lobby;
   const states = [];
+  const hostStates = [];
   const host = await createHost(
     [0, 1].map((i) => ({ name: `T${i}`, color: "#111" })),
     {
@@ -2771,7 +2916,7 @@ test("host approval gates team choice, state and same-name reconnects", async ()
       hostName: "Host",
       requireApproval: true,
       onLobby: (l) => (hostLobby = l),
-      onState: () => {},
+      onState: (s) => hostStates.push(s),
       onError: (e) => assert.fail(e),
     },
     undefined,
@@ -2811,6 +2956,7 @@ test("host approval gates team choice, state and same-name reconnects", async ()
   assert.equal(states.length, 1);
   guest.leave();
   await tick();
+  assert.equal(hostStates.at(-1).roomPausedAt !== undefined, true, "a dropped guest pauses the host game");
   const rejoined = joinRoom(host.code, "Friend", handlers, () => new Peer());
   await tick();
   assert.equal(lobby.awaitingApproval, true);
@@ -2819,6 +2965,7 @@ test("host approval gates team choice, state and same-name reconnects", async ()
   await tick();
   assert.equal(lobby.me, 1);
   assert.equal(states.length, 2);
+  assert.equal(hostStates.at(-1).roomPausedAt, undefined, "approved same-name reconnect restores the saved seat and resumes");
   rejoined.leave();
   host.close();
 });
@@ -3798,6 +3945,7 @@ test("encrypted server relay supports simultaneous friends without revealing pri
     undefined,
     (id) => new RelayPeer(id, true, client()),
   );
+  assert.match(host.code, /^\d{8}$/);
   const guests = Array.from({ length: 4 }, (_, i) => {
     let state = { lobby: null, received: [] };
     let room = joinRoom(
@@ -3982,4 +4130,16 @@ test('established guests wait for the transport before retrying an outage', asyn
   peer.emit('status', 'connected'); t.mock.timers.tick(1);
   assert.equal(links.length, 2); links[1].emit('open');
   assert.equal(statuses.at(-1), 'connected'); room.leave();
+});
+
+test('Drive player-card artwork is bundled for every available player card and added players stay unique', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const map = JSON.parse(fs.readFileSync('src/data/uploaded-player-card-art.json', 'utf8'));
+  const assets = Object.values(map);
+  assert.equal(assets.length, 257);
+  assert.equal(new Set(assets).size, assets.length);
+  for (const asset of assets) assert.ok(fs.existsSync(path.join('public', asset.slice(1))), `Missing uploaded card ${asset}`);
+  const added = JSON.parse(fs.readFileSync('src/data/player-card-additions.json', 'utf8'));
+  assert.deepEqual(added.map(({ name }) => name), ['Harshit Rana', 'Sai Kishore', 'Shashank Singh', 'Mohit Sharma', 'Ashutosh Sharma', 'Yash Thakur']);
 });

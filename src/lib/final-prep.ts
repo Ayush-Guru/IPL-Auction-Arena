@@ -4,7 +4,7 @@ import { playerById } from './players';
 import { isOverseas, squadStats } from './squad';
 import { MAX_OVERSEAS_XI } from './constants';
 
-export const FINAL_PREP_MS = 60_000;
+export const FINAL_PREP_MS = 20_000;
 
 /** Start only once and only when the final is the next scheduled match. */
 export function startFinalPrep(season: Season, now = Date.now()): Season {

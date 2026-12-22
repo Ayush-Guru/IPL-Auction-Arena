@@ -55,17 +55,17 @@ function savedName(): string {
 }
 
 function hashCode(): string {
-  const m = window.location.hash.match(/room=([a-z0-9]{4})/i);
+  const m = window.location.hash.match(/room=((?:\d{8}|\d{6}|[a-z0-9]{4}))/i);
   return m ? m[1].toUpperCase() : '';
 }
 
 export default function App() {
   const [state, setState] = useState<GameState | null>(() =>
-    /room=[a-z0-9]{4}/i.test(window.location.hash) ? null : loadGame(),
+    /room=(?:[a-z0-9]{4}|\d{6}|\d{8})/i.test(window.location.hash) ? null : loadGame(),
   );
   const [net, setNet] = useState<Net | null>(null);
   const [lobby, setLobby] = useState<Lobby | null>(null);
-  const [myName] = useState(savedName);
+  const [myName, setMyName] = useState(savedName);
   const [pendingOpts, setPendingOpts] = useState<GameOptions | null>(null);
   const [hostTeam, setHostTeam] = useState(0);
   const [roomMsg, setRoomMsg] = useState('');
@@ -110,14 +110,6 @@ export default function App() {
     setSpeechEnabled(!(state?.muted ?? false));
     setSoundEnabled(!(state?.muted ?? false));
   }, [state?.muted]);
-
-  useEffect(() => {
-    try {
-      if (!hashCode() && !localStorage.getItem(GUIDE_KEY)) setGuide(true);
-    } catch {
-      /* storage blocked */
-    }
-  }, []);
 
   const closeGuide = () => {
     setGuide(false);
@@ -327,9 +319,9 @@ export default function App() {
 
   const joinGame = async (code: string, name: string) => {
     if (busy) return;
-    const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-    if (clean.length !== 4) {
-      setRoomMsg('A room code has 4 letters or digits.');
+    const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!/^(?:\d{8}|\d{6}|[A-Z0-9]{4})$/.test(clean)) {
+      setRoomMsg('Enter the 8-digit room code (or a legacy 4- or 6-character code).');
       return;
     }
     guestRef.current?.leave();
@@ -523,7 +515,7 @@ export default function App() {
         pitch: team.pitch,
       };
     });
-    const season = createSeason(teams, seed, state.tournamentFormat, state.mode === 'duel' && teams.length === 2);
+    const season = createSeason(teams, seed, state.tournamentFormat, (state.mode === 'duel' || state.tournamentFormat === 'final-only') && teams.length === 2);
     update({ ...state, phase: 'season', season, seed, playedCount: 0, matchPlayback: { ...readMatchPreferences(), matchId: '', step: 0, auto: true, unit: 'delivery' } });
   };
 
@@ -616,28 +608,28 @@ export default function App() {
   const actionBusy = Boolean(net && (reconnecting || waitingApproval || (net.role === 'guest' && actionStatus?.status === 'sending')));
   const syncMessage = waitingApproval ? 'Waiting for host approval…' : reconnecting ? 'Reconnecting to the room…' : actionBusy ? actionStatus?.message ?? 'Sending to host…' : '';
   const myTeamId = net ? net.me : Math.max(0, state?.teams.findIndex((t) => !t.bot) ?? 0);
-  const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || '';
+  const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || myName;
   const waitingCount = lobby ? lobby.teams.filter((t) => t.player).length : 0;
   const pendingPlayers = lobby?.pending ?? 0;
 
   return (
     <div className={`app ${state?.phase === 'auction' ? 'app-auction' : !state && !net ? 'app-setup' : ''}`}>
       <header className="brand">
-        <div className="brand-mark">IPL</div>
+        <div className="brand-mark" aria-label="IPL crest"><svg viewBox="0 0 64 48" aria-hidden="true"><path d="M5 8 19 21 32 3l13 18L59 8l-7 32H12L5 8Z"/><path d="M12 35h40"/></svg></div>
         <div className="grow">
-          <h1>IPL Auction Arena</h1>
+          <h1>IPL AUCTION ARENA</h1>
           <div className="sub">
-            {net ? `Room ${net.code} · ${net.role === 'host' ? 'host' : reconnecting ? 'reconnecting…' : 'player'}` : 'Auction room · 2026'}
+            {net ? `Room ${net.code} · ${net.role === 'host' ? 'AUCTION ROOM • 2026' : reconnecting ? 'RECONNECTING…' : 'PLAYER • 2026'}` : 'AUCTION ROOM • 2026'}
           </div>
         </div>
-        {headerName && <span className="me-badge">{headerName}</span>}
+        {headerName && <span className="me-badge">{headerName}{net?.role === 'host' ? ' (HOST)' : ''}</span>}
         <button
           className="btn small ghost"
           onClick={() => setGuide(true)}
-          aria-label="How to play"
-          title="How to play"
+          aria-label="Settings and how to play"
+          title="Settings and how to play"
         >
-          <Icon name="help" size={18} />
+          <Icon name="settings" size={18} />
         </button>
         {state && (
           <button
@@ -720,7 +712,7 @@ export default function App() {
                     <Crest name={t.name} color={t.color} size={20} />
                     <span className="rt-name">{t.name}</span>
                     <span className={`rt-state ${t.player ? 'ok' : ''}`}>
-                      {t.id === hostTeam ? 'Your team' : t.player ?? (botSeat ? 'Open · bot if empty' : 'Open · host if empty')}
+                      {t.id === hostTeam ? 'Your team' : t.player ? `${t.player} · PICKED (can change)` : botSeat ? 'Open · bot if empty' : 'Open · host if empty'}
                     </span>
                   </div>
                 );
@@ -808,7 +800,7 @@ export default function App() {
               <p className="small muted">
                 {net.name}, pick any IPL team not already taken by a player. A new franchise replaces one open team slot; the total number of teams stays the same.
               </p>
-              <div className="guest-choice-heading"><strong>Choose your franchise</strong><span>{lobby.teams.filter((t) => !t.player).length} open slots</span></div>
+              <div className="guest-choice-heading"><strong>Choose your franchise</strong><span>{lobby.teams.filter((t) => !t.player).length} open {lobby.teams.filter((t) => !t.player).length === 1 ? 'slot' : 'slots'}</span></div>
               {lobby.teams.some((team) => typeof team.preset === 'number' && team.preset >= 0) ? <div className="room-teams pick guest-available">{TEAM_PRESETS.map((preset, id) => {
                 const seat = lobby.teams.find((team) => team.preset === id);
                 const mine = seat?.id === lobby.me;
@@ -880,6 +872,8 @@ export default function App() {
 
       {!state && !net && (
         <Setup
+          onNameChange={setMyName}
+          onGuide={() => setGuide(true)}
           onStart={start}
           onHost={hostGame}
           onJoin={joinGame}
@@ -892,7 +886,7 @@ export default function App() {
 
       {net?.role === 'guest' && (state?.phase === 'auction' || state?.phase === 'squads' || state?.phase === 'season') && actionStatus && !reconnecting && <div className={`bid-feedback ${actionStatus.status}`} role={actionStatus.status === 'rejected' ? 'alert' : 'status'}>{actionStatus.message}</div>}
       {waitingApproval && state && <div className="room-reconnect" role="status">Waiting for the host to approve your rejoin. Actions are paused.</div>}
-      {net && reconnecting && <div className="room-reconnect" role="status">{net.role === 'host' ? 'Room connection interrupted. The host game is paused until the room reconnects.' : <>Connection interrupted · reconnecting to the host. Actions are not sent while offline. <button type="button" onClick={restart}>Leave room</button></>}</div>}
+      {net && reconnecting && <div className="room-reconnect" role="status">{net.role === 'host' ? 'A room connection dropped. The game is paused until the player reconnects.' : <>Connection interrupted · reconnecting to the host. Actions are not sent while offline. <button type="button" onClick={restart}>Leave room</button></>}</div>}
       <div className="stage" key={state?.phase ?? 'setup'}>
         <Suspense fallback={<div className="card skeleton-card" role="status" aria-label="Loading the arena"><span className="sr-only">Loading the arena…</span><i /><i /><i /></div>}>
         {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} />)}

@@ -100,7 +100,7 @@ export interface Innings {
 }
 
 export type Stage = 'league' | 'playoff' | 'final';
-export type TournamentFormat = 'classic' | 'quick' | 'playoffs';
+export type TournamentFormat = 'classic' | 'quick' | 'playoffs' | 'final-only';
 
 /** One team's XI and ground for the season. */
 export interface SeasonTeam {
@@ -240,7 +240,7 @@ export interface GameState {
   /** Guest intent only; the host validates it and never copies it into room state. */
   undoPassRequest?: { teamId: number; lotIndex: number; generation: number };
   sealedBids: Record<number, number>;
-  sealedClock?: { lotIndex: number; deadlineMs: number };
+  sealedClock?: { lotIndex: number; deadlineMs: number | null; remainingMs?: number };
   /** Duel bids are host-authoritative and masked for other seats until reveal. */
   duelBids?: Record<number, { playerId: string; amount: number; auto?: boolean } | null>;
   duelResults?: { teamId: number; playerId: string; selectedId: string; amount: number; fallback: boolean; auto?: boolean }[];

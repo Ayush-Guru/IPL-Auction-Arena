@@ -108,7 +108,7 @@ export function Season({
   const nextIsMine = next ? next.home === myTeam || next.away === myTeam : false;
   const nextIsFinal = next?.stage === 'final';
   const prep = nextIsFinal && season.finalPrep?.fixtureId === next?.id ? season.finalPrep : null;
-  const secondsLeft = prep ? Math.max(0, Math.min(60, Math.ceil((prep.deadlineMs - (state.roomPausedAt ?? now)) / 1000))) : 60;
+  const secondsLeft = prep ? Math.max(0, Math.min(20, Math.ceil((prep.deadlineMs - (state.roomPausedAt ?? now)) / 1000))) : 20;
   const finalWaiting = Boolean(nextIsFinal && (!prep || secondsLeft > 0));
   const controlled = (id: number) => roomPaused ? false : !net ? !state.teams[id]?.bot : net.role === 'guest' ? net.me === id : (state.controllers?.[id] ?? (id === net.me ? 'host' : 'bot')) === 'host';
   const finalists = nextIsFinal && next ? [next.home, next.away] : [];
@@ -246,8 +246,8 @@ export function Season({
       {(!done || revealing) && <div className="match-preferences" aria-label="Broadcast preferences"><div role="group" aria-label="Playback rate">{([1, 2, 4] as const).map(value => <button type="button" key={value} aria-pressed={rate === value} disabled={!authority || roomPaused} onClick={() => setRate(value)}>{value}×</button>)}</div><button type="button" aria-pressed={lite} disabled={!authority || roomPaused} onClick={() => setLite(!lite)}>{lite ? 'Lite' : 'Broadcast'}</button><button type="button" aria-pressed={night} disabled={!authority || roomPaused} onClick={() => setNight(!night)}>{night ? 'Night' : 'Day'}</button><button type="button" aria-pressed={matchSound} onClick={() => setMatchSound(!matchSound)}>{matchSound ? 'Match sound on' : 'Match sound off'}</button></div>}
 
       {next && nextIsFinal && finalWaiting && (prep || !revealing) && <section ref={prepRef} className="final-prep" aria-label="Final preparation">
-        <div className="final-prep-top"><div><span>✦ &nbsp; THE FINAL IS NEXT</span><h3>60-second team talk</h3><p>{names[next.home]} vs {names[next.away]} · With auto simulation on, the match starts after the countdown.</p></div><div className="final-prep-clock" role="timer" aria-label={`${secondsLeft} seconds before the final`}><b>{String(secondsLeft).padStart(2, '0')}</b><small>SECONDS</small></div></div>
-        <div className="final-prep-track"><i style={{ width: `${secondsLeft / 60 * 100}%` }} /></div>
+        <div className="final-prep-top"><div><span>✦ &nbsp; THE FINAL IS NEXT</span><h3>20-second final prep</h3><p>{names[next.home]} vs {names[next.away]} · With auto simulation on, the match starts after the countdown.</p></div><div className="final-prep-clock" role="timer" aria-label={`${secondsLeft} seconds before the final`}><b>{String(secondsLeft).padStart(2, '0')}</b><small>SECONDS</small></div></div>
+        <div className="final-prep-track"><i style={{ width: `${secondsLeft / 20 * 100}%` }} /></div>
         {authority && <button disabled={roomPaused} className="final-start-now" onClick={onStartFinalNow}>▶ START FINAL NOW <span>Skip the team-talk countdown</span></button>}
         {editableFinalists.length && finalXI ? <>
           {editableFinalists.length > 1 && <label className="final-team-select">YOUR FINALIST <select aria-label="Choose finalist team" value={selectedFinalTeam} onChange={(event) => setFinalTeam(Number(event.target.value))}>{editableFinalists.map((id) => <option value={id} key={id}>{names[id]}</option>)}</select></label>}
@@ -443,7 +443,7 @@ export function Season({
         </div>
       )}
 
-      {authority &&
+      {authority && !nextIsFinal &&
         (done ? (
           <button className="btn primary wide" style={{ marginTop: 14 }} onClick={onFinish}>
             See the full results

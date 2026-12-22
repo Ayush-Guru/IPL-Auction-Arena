@@ -16,7 +16,7 @@ export function resumeRoomAfterOutage(state: GameState, now = Date.now()): GameS
     ...rest,
     passUndoUntil: state.passUndoUntil ? Object.fromEntries(Object.entries(state.passUndoUntil).map(([id, deadline]) => [id, deadline + elapsed])) : undefined,
     openClock: clock && clock.deadlineMs !== null ? { ...clock, deadlineMs: clock.deadlineMs + elapsed } : clock,
-    sealedClock: state.sealedClock ? { ...state.sealedClock, deadlineMs: state.sealedClock.deadlineMs + elapsed } : undefined,
+    sealedClock: state.sealedClock && state.sealedClock.deadlineMs !== null ? { ...state.sealedClock, deadlineMs: state.sealedClock.deadlineMs + elapsed } : state.sealedClock,
     duelDeadlineMs: state.duelDeadlineMs === undefined ? undefined : state.duelDeadlineMs + elapsed,
     duelNextMs: state.duelNextMs === undefined ? undefined : state.duelNextMs + elapsed,
     season: prep && state.season ? { ...state.season, finalPrep: { ...prep, deadlineMs: prep.deadlineMs + elapsed } } : state.season,

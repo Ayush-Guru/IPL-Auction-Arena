@@ -1,0 +1,248 @@
+Player,Country,Role,OVR (game),Batting (game),Technique (proxy),Power (proxy),Consistency (proxy),Bowling (game),Pace (style proxy),Spin (style proxy),Variation (proxy),Fielding (game),Catching (baseline),Throwing (baseline),Agility (baseline)
+Rohit Sharma,India,Batter,95,86,86,86,86,36,9,36,36,78,78,78,78
+Virat Kohli,India,Batter,100,90,90,90,93,37,37,9,37,85,85,85,85
+Shubman Gill,India,Batter,94,83,83,84,86,20,5,20,20,80,80,80,80
+Vaibhav Suryavanshi,India,Batter,90,83,83,83,83,10,10,10,10,72,72,72,72
+Yashasvi Jaiswal,India,Batter,92,82,82,84,83,20,5,20,20,78,78,78,78
+KL Rahul,India,Wicketkeeper,94,84,84,85,89,15,15,4,15,84,84,84,84
+Rishabh Pant,India,Wicketkeeper,91,82,82,83,83,15,15,4,15,82,82,82,82
+MS Dhoni,India,Wicketkeeper,99,80,80,80,83,15,15,4,15,92,92,92,92
+Suresh Raina,India,All-rounder,98,79,79,79,80,51,13,51,51,88,88,88,88
+Shreyas Iyer,India,Batter,91,79,79,79,81,15,4,15,15,78,78,78,78
+Prithvi Shaw,India,Batter,84,76,76,78,74,10,3,10,10,70,70,70,70
+Mayank Agarwal,India,Batter,82,74,74,74,72,10,3,10,10,72,72,72,72
+Ajinkya Rahane,India,Batter,82,74,74,73,74,15,15,4,15,78,78,78,78
+Suryakumar Yadav,India,Batter,96,84,84,86,85,15,4,15,15,80,80,80,80
+Ishan Kishan,India,Wicketkeeper,88,78,78,79,78,10,10,10,10,76,76,76,76
+Sanju Samson,India,Wicketkeeper,92,79,79,80,80,10,10,10,10,80,80,80,80
+Ruturaj Gaikwad,India,Batter,87,80,80,80,83,15,4,15,15,78,78,78,78
+Devdutt Padikkal,India,Batter,82,74,74,74,73,10,3,10,10,72,72,72,72
+Abhishek Sharma,India,All-rounder,91,80,80,85,80,49,12,49,49,74,74,74,74
+Yuvraj Singh,India,All-rounder,89,79,79,78,77,51,13,51,51,80,80,80,80
+Virender Sehwag,India,Batter,94,81,81,84,80,28,7,28,28,70,70,70,70
+Gautam Gambhir,India,Batter,95,75,75,74,75,10,3,10,10,74,74,74,74
+Sachin Tendulkar,India,Batter,94,84,84,82,86,40,10,40,40,84,84,84,84
+Rahul Dravid,India,Batter,90,76,76,74,75,10,3,10,10,84,84,84,84
+Sourav Ganguly,India,Batter,90,72,72,68,70,44,44,11,44,74,74,74,74
+Wriddhiman Saha,India,Wicketkeeper,80,70,70,69,68,10,10,10,10,80,80,80,80
+Dinesh Karthik,India,Wicketkeeper,91,74,74,74,73,10,10,10,10,76,76,76,76
+Robin Uthappa,India,Wicketkeeper,84,73,73,72,72,10,10,3,10,68,68,68,68
+Ambati Rayudu,India,Batter,82,73,73,72,72,15,4,15,15,72,72,72,72
+Manish Pandey,India,Batter,80,71,71,69,71,10,3,10,10,72,72,72,72
+Nitish Rana,India,Batter,83,74,74,74,73,39,10,39,39,70,70,70,70
+Rinku Singh,India,Batter,85,84,84,85,85,10,3,10,10,78,78,78,78
+Tilak Varma,India,Batter,87,78,78,79,80,15,4,15,15,74,74,74,74
+Riyan Parag,India,All-rounder,86,74,74,75,72,43,11,43,43,72,72,72,72
+Shivam Dube,India,All-rounder,87,76,76,77,76,46,46,12,46,70,70,70,70
+Washington Sundar,India,All-rounder,89,70,70,70,68,72,18,72,72,76,76,76,76
+Axar Patel,India,All-rounder,92,68,68,68,68,78,20,78,78,82,82,82,82
+Ravindra Jadeja,India,All-rounder,96,68,68,67,68,81,20,81,81,94,94,94,94
+Krunal Pandya,India,All-rounder,84,68,68,68,66,75,19,75,75,74,74,74,74
+Hardik Pandya,India,All-rounder,95,77,77,78,76,75,75,19,75,84,84,84,84
+Venkatesh Iyer,India,All-rounder,85,75,75,76,76,40,40,10,40,72,72,72,72
+Vijay Shankar,India,All-rounder,78,70,70,69,69,48,48,12,48,68,68,68,68
+Jasprit Bumrah,India,Bowler,99,31,31,31,31,91,91,23,91,82,82,82,82
+Mohammed Shami,India,Bowler,93,26,26,26,26,86,86,22,86,70,70,70,70
+Mohammed Siraj,India,Bowler,91,22,22,21,21,82,82,21,82,72,72,72,72
+Bhuvneshwar Kumar,India,Bowler,97,34,34,32,32,83,83,21,83,76,76,76,76
+Yuzvendra Chahal,India,Bowler,97,16,16,16,16,85,21,85,85,70,70,70,70
+Kuldeep Yadav,India,Bowler,94,24,24,23,23,82,21,82,82,74,74,74,74
+Ravichandran Ashwin,India,Bowler,95,50,50,49,47,82,21,82,82,80,80,80,80
+Amit Mishra,India,Bowler,83,15,15,15,15,78,20,78,78,68,68,68,68
+Harbhajan Singh,India,Bowler,95,36,36,36,34,80,20,80,80,76,76,76,76
+Zaheer Khan,India,Bowler,94,22,22,21,21,82,82,21,82,74,74,74,74
+Irfan Pathan,India,All-rounder,90,59,59,58,57,76,76,19,76,72,72,72,72
+Ashish Nehra,India,Bowler,91,16,16,16,16,82,82,21,82,70,70,70,70
+Ishant Sharma,India,Bowler,80,16,16,16,16,78,78,20,78,72,72,72,72
+Umesh Yadav,India,Bowler,84,23,23,22,22,80,80,20,80,70,70,70,70
+Deepak Chahar,India,Bowler,92,27,27,27,27,80,80,20,80,74,74,74,74
+T Natarajan,India,Bowler,85,15,15,15,15,78,78,20,78,70,70,70,70
+Arshdeep Singh,India,Bowler,94,15,15,15,15,82,82,21,82,74,74,74,74
+Prasidh Krishna,India,Bowler,84,15,15,15,15,80,80,20,80,70,70,70,70
+Avesh Khan,India,Bowler,82,15,15,15,15,78,78,20,78,68,68,68,68
+Harshal Patel,India,Bowler,85,24,24,24,23,80,80,20,80,68,68,68,68
+Rahul Chahar,India,Bowler,83,17,17,17,16,78,20,78,78,70,70,70,70
+Ravi Bishnoi,India,Bowler,86,16,16,16,16,80,20,80,80,74,74,74,74
+Varun Chakravarthy,India,Bowler,95,10,10,10,10,86,22,86,86,70,70,70,70
+Piyush Chawla,India,Bowler,82,26,26,25,24,77,19,77,77,66,66,66,66
+AB de Villiers,South Africa,Batter,99,88,88,90,91,25,25,6,25,92,92,92,92
+Chris Gayle,West Indies,Batter,99,85,85,87,88,41,10,41,41,76,76,76,76
+David Warner,Australia,Batter,99,84,84,85,87,10,3,10,10,82,82,82,82
+Faf du Plessis,South Africa,Batter,92,87,87,87,87,10,10,3,10,82,82,82,82
+Kane Williamson,New Zealand,Batter,92,88,88,88,88,20,5,20,20,82,82,82,82
+Steve Smith,Australia,Batter,92,81,81,80,83,25,6,25,25,84,84,84,84
+Joe Root,England,Batter,91,85,85,85,85,30,8,30,30,82,82,82,82
+Babar Azam,Pakistan,Batter,91,88,88,88,88,10,3,10,10,80,80,80,80
+Brian Lara,West Indies,Batter,93,90,90,90,90,10,3,10,10,76,76,76,76
+Kumar Sangakkara,Sri Lanka,Wicketkeeper,92,79,79,77,78,10,10,10,10,84,84,84,84
+Mahela Jayawardene,Sri Lanka,Batter,89,76,76,75,75,10,10,3,10,80,80,80,80
+Adam Gilchrist,Australia,Wicketkeeper,96,84,84,84,84,10,10,10,10,86,86,86,86
+Ricky Ponting,Australia,Batter,92,84,84,83,83,15,15,4,15,88,88,88,88
+Jacques Kallis,South Africa,All-rounder,92,80,80,77,80,77,77,19,77,82,82,82,82
+Martin Guptill,New Zealand,Batter,86,79,79,79,79,10,3,10,10,76,76,76,76
+Brendon McCullum,New Zealand,Wicketkeeper,90,79,79,79,78,10,10,3,10,80,80,80,80
+Hashim Amla,South Africa,Batter,87,81,81,81,83,10,10,3,10,78,78,78,78
+Quinton de Kock,South Africa,Wicketkeeper,92,87,87,87,87,10,10,10,10,84,84,84,84
+Aiden Markram,South Africa,Batter,85,77,77,77,77,24,6,24,24,76,76,76,76
+Ben Stokes,England,All-rounder,91,84,84,84,84,80,80,20,80,86,86,86,86
+Jos Buttler,England,Wicketkeeper,97,89,89,89,89,10,10,10,10,84,84,84,84
+Eoin Morgan,England,Batter,86,80,80,80,80,10,10,3,10,80,80,80,80
+Jonny Bairstow,England,Wicketkeeper,86,79,79,80,81,10,10,10,10,78,78,78,78
+Alex Hales,England,Batter,84,78,78,78,78,10,10,3,10,72,72,72,72
+Liam Livingstone,England,All-rounder,90,84,84,84,84,50,13,50,50,78,78,78,78
+Sam Curran,England,All-rounder,86,74,74,74,74,76,76,19,76,78,78,78,78
+Moeen Ali,England,All-rounder,86,74,74,74,72,71,18,71,71,74,74,74,74
+Jason Roy,England,Batter,83,77,77,77,77,10,3,10,10,72,72,72,72
+Glenn Maxwell,Australia,All-rounder,87,81,81,84,79,61,15,61,61,84,84,84,84
+Mitchell Marsh,Australia,All-rounder,88,78,78,80,78,65,65,16,65,78,78,78,78
+Marcus Stoinis,Australia,All-rounder,88,78,78,80,78,61,61,15,61,74,74,74,74
+Travis Head,Australia,Batter,94,84,84,87,85,20,5,20,20,76,76,76,76
+David Miller,South Africa,Batter,86,78,78,79,80,10,10,3,10,80,80,80,80
+Heinrich Klaasen,South Africa,Wicketkeeper,91,84,84,88,88,10,10,10,10,74,74,74,74
+Tim David,Australia,Batter,88,82,82,82,82,15,4,15,15,74,74,74,74
+Nicholas Pooran,West Indies,Wicketkeeper,96,81,81,85,81,10,10,10,10,78,78,78,78
+Kieron Pollard,West Indies,All-rounder,97,78,78,80,77,61,61,15,61,82,82,82,82
+Dwayne Bravo,West Indies,All-rounder,98,71,71,70,69,79,79,20,79,80,80,80,80
+Andre Russell,West Indies,All-rounder,98,82,82,87,81,75,75,19,75,76,76,76,76
+Sunil Narine,West Indies,All-rounder,99,71,71,74,67,85,21,85,85,78,78,78,78
+Shimron Hetmyer,West Indies,Batter,84,76,76,78,75,10,10,10,10,72,72,72,72
+Shai Hope,West Indies,Wicketkeeper,86,78,78,78,78,10,10,10,10,76,76,76,76
+Jason Holder,West Indies,All-rounder,87,69,69,69,68,80,80,20,80,78,78,78,78
+Rovman Powell,West Indies,Batter,84,75,75,75,74,15,15,4,15,72,72,72,72
+Evin Lewis,West Indies,Batter,83,76,76,76,76,10,10,10,10,70,70,70,70
+Imran Tahir,South Africa,Bowler,95,10,10,10,10,84,21,84,84,72,72,72,72
+Wasim Akram,Pakistan,Bowler,96,35,35,35,35,92,92,23,92,72,72,72,72
+Waqar Younis,Pakistan,Bowler,93,20,20,20,20,90,90,23,90,70,70,70,70
+Shoaib Akhtar,Pakistan,Bowler,94,15,15,15,15,90,90,23,90,68,68,68,68
+Shahid Afridi,Pakistan,All-rounder,90,82,82,82,82,73,18,73,73,74,74,74,74
+Mohammad Rizwan,Pakistan,Wicketkeeper,90,82,82,82,82,10,10,10,10,80,80,80,80
+Shaheen Afridi,Pakistan,Bowler,94,15,15,15,15,92,92,23,92,72,72,72,72
+Mohammad Amir,Pakistan,Bowler,88,15,15,15,15,84,84,21,84,68,68,68,68
+Rashid Khan,Afghanistan,All-rounder,97,58,58,59,56,88,22,88,88,84,84,84,84
+Mohammad Nabi,Afghanistan,All-rounder,85,72,72,72,71,71,18,71,71,74,74,74,74
+Mujeeb Ur Rahman,Afghanistan,Bowler,89,15,15,15,15,83,21,83,83,68,68,68,68
+Lasith Malinga,Sri Lanka,Bowler,99,17,17,17,17,89,89,22,89,74,74,74,74
+Angelo Mathews,Sri Lanka,All-rounder,86,74,74,73,73,64,64,16,64,72,72,72,72
+Thisara Perera,Sri Lanka,All-rounder,84,68,68,68,67,70,70,18,70,70,70,70,70
+Maheesh Theekshana,Sri Lanka,Bowler,87,12,12,12,12,80,20,80,80,68,68,68,68
+Wanindu Hasaranga,Sri Lanka,All-rounder,91,60,60,60,60,86,22,86,86,76,76,76,76
+Sanath Jayasuriya,Sri Lanka,All-rounder,92,83,83,84,83,69,17,69,69,70,70,70,70
+Jofra Archer,England,Bowler,91,38,38,38,37,85,85,21,85,76,76,76,76
+Kevin Pietersen,England,Batter,89,83,83,83,84,20,5,20,20,80,80,80,80
+Shakib Al Hasan,Bangladesh,All-rounder,90,70,70,69,68,81,20,81,81,76,76,76,76
+Mustafizur Rahman,Bangladesh,Bowler,89,12,12,12,12,82,82,21,82,68,68,68,68
+Trent Boult,New Zealand,Bowler,95,17,17,17,17,84,84,21,84,72,72,72,72
+Tim Southee,New Zealand,Bowler,90,25,25,25,25,86,86,22,86,70,70,70,70
+Lockie Ferguson,New Zealand,Bowler,89,15,15,15,15,83,83,21,83,70,70,70,70
+Mitchell Santner,New Zealand,All-rounder,83,62,62,62,62,77,19,77,77,74,74,74,74
+Devon Conway,New Zealand,Batter,86,81,81,81,84,10,10,3,10,74,74,74,74
+Daryl Mitchell,New Zealand,All-rounder,85,79,79,79,79,55,55,14,55,76,76,76,76
+Ross Taylor,New Zealand,Batter,83,76,76,75,75,15,4,15,15,74,74,74,74
+Daniel Vettori,New Zealand,All-rounder,84,51,51,51,51,82,21,82,82,74,74,74,74
+Pat Cummins,Australia,Bowler,97,30,30,30,30,95,95,24,95,78,78,78,78
+Mitchell Starc,Australia,Bowler,96,27,27,26,26,86,86,22,86,72,72,72,72
+Josh Hazlewood,Australia,Bowler,94,15,15,15,15,91,91,23,91,70,70,70,70
+Adam Zampa,Australia,Bowler,89,15,15,15,15,86,22,86,86,68,68,68,68
+Shane Warne,Australia,Bowler,97,28,28,27,27,87,22,87,87,76,76,76,76
+Glenn McGrath,Australia,Bowler,91,10,10,10,10,90,90,23,90,70,70,70,70
+Andrew Symonds,Australia,All-rounder,89,79,79,79,80,60,60,15,60,84,84,84,84
+Michael Hussey,Australia,Batter,85,77,77,75,80,15,15,4,15,82,82,82,82
+Matthew Hayden,Australia,Batter,84,81,81,81,82,10,10,3,10,72,72,72,72
+Kagiso Rabada,South Africa,Bowler,95,24,24,23,23,86,86,22,86,74,74,74,74
+Dale Steyn,South Africa,Bowler,96,25,25,25,25,94,94,24,94,74,74,74,74
+Shikhar Dhawan,India,Batter,92,78,78,77,80,10,3,10,10,72,72,72,72
+Shardul Thakur,India,All-rounder,82,53,53,53,52,76,76,19,76,70,70,70,70
+Mayank Yadav,India,Bowler,87,10,10,10,10,81,81,20,81,66,66,66,66
+Mukesh Kumar,India,Bowler,80,15,15,15,15,76,76,19,76,68,68,68,68
+Yash Dayal,India,Bowler,81,10,10,10,10,75,75,19,75,66,66,66,66
+Dhruv Jurel,India,Wicketkeeper,84,75,75,77,75,10,10,10,10,80,80,80,80
+Sai Sudharsan,India,Batter,88,83,83,85,88,10,3,10,10,74,74,74,74
+Rajat Patidar,India,Batter,86,81,81,84,82,10,3,10,10,72,72,72,72
+Karun Nair,India,Batter,79,72,72,72,70,10,3,10,10,70,70,70,70
+Abhishek Porel,India,Wicketkeeper,83,74,74,74,74,10,10,10,10,72,72,72,72
+Nehal Wadhera,India,Batter,82,75,75,75,74,10,3,10,10,70,70,70,70
+Angkrish Raghuvanshi,India,Batter,82,74,74,75,75,10,3,10,10,68,68,68,68
+Ramandeep Singh,India,All-rounder,81,66,66,66,65,55,55,14,55,74,74,74,74
+Shahbaz Ahmed,India,All-rounder,80,63,63,62,62,69,17,69,69,74,74,74,74
+Anukul Roy,India,All-rounder,76,50,50,50,50,66,17,66,66,70,70,70,70
+Kumar Kartikeya,India,Bowler,81,15,15,15,15,74,19,74,74,70,70,70,70
+Akash Deep,India,Bowler,82,20,20,20,20,78,78,20,78,68,68,68,68
+Khaleel Ahmed,India,Bowler,85,15,15,15,15,79,79,20,79,70,70,70,70
+Shivam Mavi,India,Bowler,82,20,20,20,20,76,76,19,76,68,68,68,68
+Navdeep Saini,India,Bowler,81,15,15,15,15,75,75,19,75,70,70,70,70
+Chetan Sakariya,India,Bowler,80,15,15,15,15,74,74,19,74,68,68,68,68
+Jaydev Unadkat,India,Bowler,82,23,23,23,22,77,77,19,77,68,68,68,68
+Sandeep Sharma,India,Bowler,91,16,16,16,16,79,79,20,79,70,70,70,70
+Murugan Ashwin,India,Bowler,80,15,15,15,15,75,19,75,75,68,68,68,68
+Siddarth Kaul,India,Bowler,81,15,15,15,15,76,76,19,76,68,68,68,68
+Anil Kumble,India,Bowler,97,25,25,25,25,94,24,94,94,76,76,76,76
+Javagal Srinath,India,Bowler,90,20,20,20,20,90,90,23,90,72,72,72,72
+VVS Laxman,India,Batter,83,80,80,79,79,10,3,10,10,76,76,76,76
+Mohammad Kaif,India,Batter,81,73,73,72,72,15,4,15,15,86,86,86,86
+Pravin Tambe,India,Bowler,79,10,10,10,10,75,19,75,75,70,70,70,70
+RP Singh,India,Bowler,82,16,16,16,16,79,79,20,79,70,70,70,70
+Munaf Patel,India,Bowler,83,15,15,15,15,81,81,20,81,70,70,70,70
+Pragyan Ojha,India,Bowler,82,15,15,15,15,79,20,79,79,70,70,70,70
+Murali Vijay,India,Batter,78,72,72,70,71,10,3,10,10,72,72,72,72
+Ajit Agarkar,India,Bowler,82,35,35,35,35,80,80,20,80,70,70,70,70
+Murali Kartik,India,Bowler,80,22,22,22,22,75,19,75,75,68,68,68,68
+Lakshmipathy Balaji,India,Bowler,84,20,20,20,20,79,79,20,79,70,70,70,70
+Vinay Kumar,India,Bowler,82,25,25,24,24,78,78,20,78,70,70,70,70
+Ashok Dinda,India,Bowler,80,15,15,15,15,77,77,19,77,66,66,66,66
+Manoj Tiwary,India,Batter,77,71,71,69,71,20,5,20,20,72,72,72,72
+S Badrinath,India,Batter,77,71,71,69,71,10,3,10,10,76,76,76,76
+Dinesh Mongia,India,All-rounder,78,70,70,70,70,55,14,55,55,70,70,70,70
+Joginder Sharma,India,All-rounder,77,55,55,55,55,67,67,17,67,68,68,68,68
+Abhishek Nayar,India,All-rounder,80,67,67,66,65,52,52,13,52,72,72,72,72
+Swapnil Asnodkar,India,Batter,78,71,71,71,70,10,3,10,10,70,70,70,70
+Tirumalasetti Suman,India,Batter,77,69,69,68,68,28,7,28,28,70,70,70,70
+Sarfaraz Khan,India,Batter,82,78,78,78,77,10,3,10,10,72,72,72,72
+Kumar Kushagra,India,Wicketkeeper,78,68,68,68,68,10,10,10,10,74,74,74,74
+Vaibhav Arora,India,Bowler,82,15,15,15,15,75,75,19,75,66,66,66,66
+Sameer Rizvi,India,All-rounder,80,69,69,69,69,45,11,45,45,72,72,72,72
+Rachin Ravindra,New Zealand,All-rounder,88,81,81,81,81,55,14,55,55,78,78,78,78
+Glenn Phillips,New Zealand,Wicketkeeper,88,79,79,79,79,35,9,35,35,88,88,88,88
+Kyle Jamieson,New Zealand,All-rounder,83,55,55,55,55,80,80,20,80,74,74,74,74
+Matt Henry,New Zealand,Bowler,88,25,25,25,25,86,86,22,86,70,70,70,70
+Will O'Rourke,New Zealand,Bowler,80,10,10,10,10,78,78,20,78,66,66,66,66
+Marco Jansen,South Africa,All-rounder,87,58,58,58,57,79,79,20,79,74,74,74,74
+Anrich Nortje,South Africa,Bowler,88,15,15,15,15,82,82,21,82,68,68,68,68
+Lungi Ngidi,South Africa,Bowler,85,15,15,15,15,82,82,21,82,68,68,68,68
+Keshav Maharaj,South Africa,Bowler,84,25,25,25,25,82,21,82,82,72,72,72,72
+Tabraiz Shamsi,South Africa,Bowler,87,10,10,10,10,81,20,81,81,66,66,66,66
+Tristan Stubbs,South Africa,Batter,87,78,78,79,80,10,3,10,10,74,74,74,74
+Harry Brook,England,Batter,91,87,87,87,87,10,10,3,10,78,78,78,78
+Phil Salt,England,Wicketkeeper,89,82,82,82,82,10,10,10,10,74,74,74,74
+Mark Wood,England,Bowler,88,15,15,15,15,86,86,22,86,68,68,68,68
+Adil Rashid,England,Bowler,87,20,20,20,20,84,21,84,84,68,68,68,68
+Ben Duckett,England,Batter,84,80,80,80,80,10,3,10,10,72,72,72,72
+Josh Inglis,Australia,Wicketkeeper,87,80,80,80,80,10,10,10,10,78,78,78,78
+Cameron Green,Australia,All-rounder,88,75,75,76,77,75,75,19,75,78,78,78,78
+Nathan Ellis,Australia,Bowler,86,15,15,15,15,80,80,20,80,70,70,70,70
+Spencer Johnson,Australia,Bowler,84,10,10,10,10,77,77,19,77,66,66,66,66
+Matheesha Pathirana,Sri Lanka,Bowler,90,10,10,10,10,83,83,21,83,66,66,66,66
+Kusal Mendis,Sri Lanka,Wicketkeeper,85,80,80,80,80,10,10,10,10,72,72,72,72
+Dasun Shanaka,Sri Lanka,All-rounder,82,72,72,72,72,58,58,15,58,70,70,70,70
+Rahmanullah Gurbaz,Afghanistan,Wicketkeeper,86,79,79,79,78,10,10,10,10,70,70,70,70
+Noor Ahmad,Afghanistan,Bowler,88,10,10,10,10,81,20,81,81,68,68,68,68
+Fazalhaq Farooqi,Afghanistan,Bowler,84,10,10,10,10,79,79,20,79,66,66,66,66
+Azmatullah Omarzai,Afghanistan,All-rounder,82,68,68,68,68,74,74,19,74,70,70,70,70
+Haris Rauf,Pakistan,Bowler,89,10,10,10,10,84,84,21,84,66,66,66,66
+Naseem Shah,Pakistan,Bowler,86,20,20,20,20,84,84,21,84,68,68,68,68
+Saim Ayub,Pakistan,Batter,85,78,78,78,78,25,6,25,25,72,72,72,72
+Taskin Ahmed,Bangladesh,Bowler,85,15,15,15,15,80,80,20,80,66,66,66,66
+Litton Das,Bangladesh,Wicketkeeper,82,74,74,74,74,10,10,10,10,70,70,70,70
+Alzarri Joseph,West Indies,Bowler,83,20,20,20,20,79,79,20,79,68,68,68,68
+Akeal Hosein,West Indies,Bowler,86,25,25,25,25,80,20,80,80,72,72,72,72
+Romario Shepherd,West Indies,All-rounder,82,63,63,64,63,71,71,18,71,68,68,68,68
+Sherfane Rutherford,West Indies,Batter,84,75,75,75,74,20,20,5,20,70,70,70,70
+Paul Stirling,Ireland,Batter,83,76,76,76,76,30,8,30,30,70,70,70,70
+Mark Adair,Ireland,Bowler,81,40,40,40,40,74,74,19,74,70,70,70,70
+Sikandar Raza,Zimbabwe,All-rounder,85,74,74,74,74,62,16,62,62,72,72,72,72
+Blessing Muzarabani,Zimbabwe,Bowler,80,10,10,10,10,76,76,19,76,66,66,66,66
+Sandeep Lamichhane,Nepal,Bowler,80,15,15,15,15,76,19,76,76,66,66,66,66
+Dipendra Singh Airee,Nepal,All-rounder,77,64,64,64,64,54,14,54,54,70,70,70,70
+Scott Edwards,Netherlands,Wicketkeeper,75,66,66,66,66,10,10,10,10,74,74,74,74
+Bas de Leede,Netherlands,All-rounder,77,60,60,60,60,62,62,16,62,70,70,70,70
+David Wiese,Namibia,All-rounder,80,66,66,66,66,64,64,16,64,70,70,70,70
+Gerhard Erasmus,Namibia,All-rounder,77,68,68,68,68,52,13,52,52,72,72,72,72

@@ -17,10 +17,18 @@ export function iplCareer(name: string): IplCareer | undefined {
   return stats[name];
 }
 
+// A career aggregate is useful context, but it cannot measure peak ability,
+// opposition or batting position. Keep editorial skill baselines meaningful.
+const careerAdjustment = (score: number, baseline: number, balls: number) => {
+  const confidence = Math.min(0.5, balls / 1200 * 0.5);
+  return clamp(Math.round((score - baseline) * confidence), -6, 6);
+};
+
 /**
- * Game estimates, not official ratings: blend the existing T20 game baseline
- * with IPL career strike rate/average or economy/strike rate. Sample weighting
- * keeps a handful of deliveries from overruling an established estimate.
+ * IPL game estimates, not official rankings. Career performance nudges the
+ * editorial T20 skills by at most six points, with low samples weighted less.
+ * Fielding remains the editorial baseline: the career file has no fielding data.
+ * Curated IPL OVRs are applied separately in players.ts for both player IDs.
  */
 export function t20Ratings(player: PlayerBase): PlayerBase {
   const s = iplCareer(player.name);
@@ -31,15 +39,13 @@ export function t20Ratings(player: PlayerBase): PlayerBase {
     const strikeRate = s.runs * 100 / s.batBalls;
     const average = s.runs / Math.max(1, s.outs);
     const iplScore = clamp(65 + (strikeRate - 115) * 0.20 + (average - 22) * 0.35, 30, 98);
-    const weight = Math.min(0.7, s.batBalls / 1200 * 0.7);
-    batting = Math.round(player.batting * (1 - weight) + iplScore * weight);
+    batting = Math.round(clamp(player.batting + careerAdjustment(iplScore, player.batting, s.batBalls), 1, 99));
   }
   if (s.bowlBalls >= 120) {
     const economy = s.conceded * 6 / s.bowlBalls;
     const strikeRate = s.bowlBalls / Math.max(1, s.wickets);
     const iplScore = clamp(77 + (8.5 - economy) * 3 + (22 - strikeRate) * 0.65, 25, 98);
-    const weight = Math.min(0.7, s.bowlBalls / 1200 * 0.7);
-    bowling = Math.round(player.bowling * (1 - weight) + iplScore * weight);
+    bowling = Math.round(clamp(player.bowling + careerAdjustment(iplScore, player.bowling, s.bowlBalls), 1, 99));
   }
   const batWeight = player.role === 'Bowler' ? 0.15 : player.role === 'All-rounder' ? 0.55 : 0.9;
   const change = (batting - player.batting) * batWeight + (bowling - player.bowling) * (1 - batWeight);

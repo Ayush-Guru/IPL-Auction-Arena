@@ -12,7 +12,7 @@ import { pauseRoomForOutage, resumeRoomAfterOutage } from './room-pause';
 import { TEAM_PRESETS } from '../data/teams';
 
 const PREFIX = 'iplarena26-';
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_CHARS = '0123456789';
 
 export interface Net {
   role: 'host' | 'guest';
@@ -64,7 +64,7 @@ export interface GuestRoom {
 
 function makeCode(): string {
   let code = '';
-  for (let i = 0; i < 4; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  for (let i = 0; i < 8; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
   return code;
 }
 
@@ -182,7 +182,7 @@ export function createHost(
 ): Promise<HostRoom> {
   return new Promise((resolve, reject) => {
     let attempt = 0;
-    const wanted = session?.code && /^[A-Z0-9]{4}$/i.test(session.code) ? session.code.toUpperCase() : '';
+    const wanted = session?.code && /^(?:\d{8}|\d{6}|[A-Z0-9]{4})$/i.test(session.code) ? session.code.toUpperCase() : '';
 
     const attemptCreate = () => {
       // A host reload keeps the room code. If the old peer still holds it, wait and retry.
@@ -264,9 +264,21 @@ export function createHost(
       const finishHello = (conn: RelayLink) => {
         const who = names.get(conn.peer);
         if (!who || !mayEnter(conn.peer)) return;
+        let reclaimedSeat = false;
         if (!claims.has(conn.peer)) {
           const back = lastSeat.get(who);
-          if (back !== undefined && back < teams.length && !takenTeams().has(back)) claims.set(conn.peer, { team: back, name: who });
+          if (back !== undefined && back < teams.length && !takenTeams().has(back)) {
+            claims.set(conn.peer, { team: back, name: who });
+            reclaimedSeat = true;
+          }
+        }
+        let sentResumedState = false;
+        if (current?.roomPausedAt !== undefined && reclaimedSeat) {
+          const resumed = resumeRoomAfterOutage(current);
+          broadcast(resumed);
+          handlers.onState(resumed);
+          handlers.onStatus?.('connected');
+          sentResumedState = true;
         }
         conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
         if (current && !claims.has(conn.peer)) {
@@ -274,7 +286,7 @@ export function createHost(
         } else if (!current && freeTeam() < 0 && !claims.has(conn.peer)) {
           conn.send(JSON.stringify({ t: 'deny', reason: 'Every team is taken. Ask the host to make room for you.', lobby: lobbyFor(conn.peer) }));
         }
-        sendState(conn);
+        if (!sentResumedState) sendState(conn);
         pushLobby();
       };
 
@@ -471,6 +483,11 @@ export function createHost(
               claims.set(id, old);
               const replacement = conns.get(id);
               if (replacement) sendState(replacement);
+            } else if (current && current.roomPausedAt === undefined) {
+              const paused = { ...pauseRoomForOutage(current), notices: [...current.notices, `${old.name} disconnected. The game is paused until they reconnect.`] };
+              broadcast(paused);
+              handlers.onState(paused);
+              handlers.onStatus?.('reconnecting');
             }
           }
           pushLobby();
@@ -523,7 +540,7 @@ export function joinRoom(
     onStatus?: (status: 'connected' | 'reconnecting') => void;
     onActionStatus?: (status: 'sending' | 'confirmed' | 'rejected', message: string) => void;
   },
-  makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), false),
+  makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), false),
 ): GuestRoom {
   const peer = makePeer();
   let conn: RelayLink | null = null;
@@ -538,7 +555,7 @@ export function joinRoom(
   let actionTimer: ReturnType<typeof setTimeout> | null = null;
   let actionId = 0;
   let acceptedVersion: number | null = null;
-  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 
   const room: GuestRoom = {
     role: 'guest',

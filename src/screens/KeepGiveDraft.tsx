@@ -5,6 +5,7 @@ import { draftCards, draftChoose, draftTurn } from '../lib/draft';
 import { playerById } from '../lib/players';
 import { hashSeed, mulberry32 } from '../lib/rng';
 import { PlayerFace } from '../components/PlayerFace';
+import { PosterOrDynamic } from '../components/RatedPlayerPoster';
 import { WarRoom } from '../components/WarRoom';
 import { Crest } from '../components/Crest';
 import { PlayerSheet } from '../components/PlayerSheet';
@@ -31,11 +32,14 @@ export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMess
       const rng = mulberry32(hashSeed(`${current.seed}:keep-give:${index}:${turn}`));
       const chosen = current.botLevel === 'easy' && rng() < .4 ? options[Math.floor(rng() * options.length)] : options.reduce((a, b) => a.t20 >= b.t20 ? a : b);
       update(draftChoose(current, turn, chosen.id));
-    }, 1200);
+    }, 1800);
     return () => window.clearTimeout(timer);
   }, [authority, state.lotIndex, state.phase, turn, roomPaused]);
   const submit = () => {
     if (!selected || !canChoose || actionBusy) return;
+    const chosenPlayer = playerById(selected);
+    const givenPlayer = cards.find((player) => player.id !== selected);
+    if (!window.confirm(`Confirm: ${state.teams[turn].name} keeps ${chosenPlayer.name}${givenPlayer ? ` and gives ${givenPlayer.name} to ${state.teams[other].name}` : ''}? This pick cannot be changed after confirming.`)) return;
     if (net?.role === 'guest') { update({ ...state, draftChoice: { teamId: turn, playerId: selected, lotIndex: state.lotIndex } }); }
     else update(draftChoose(state, turn, selected));
   };
@@ -47,7 +51,8 @@ export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMess
     <section className="draft-instructions"><span>PAIR {String(round).padStart(2,'0')} · MATCHED {cards[0]?.role.toUpperCase()}</span><h3>{state.teams[turn].name} chooses</h3><p>{canChoose ? `Keep one player. The other joins ${state.teams[other].name}.` : state.teams[turn].bot ? 'The bot is choosing one player…' : `Waiting for ${state.teams[turn].name} to choose.`}</p></section>
     <div className="duel-cards duel-cards-2 draft-cards" key={state.lotIndex}>
       {cards.map((p,index) => <button type="button" key={p.id} className={`duel-card draft-card ${selected === p.id ? 'selected' : ''}`} style={{ ['--card-index' as string]: index }} onClick={() => setSelected(p.id)} disabled={!canChoose || actionBusy} aria-pressed={selected === p.id} aria-label={`Select ${p.name} to keep`}>
-        <span className="duel-card-edge"/><span className="duel-card-shine"/>{selected && <span className={`draft-card-status ${selected === p.id ? 'keep' : 'give'}`}>{selected === p.id ? '✓ KEEP' : '↗ GIVE'}</span>}<span className="duel-card-number">{String(index+1).padStart(2,'0')} / {p.role.toUpperCase()}</span><span className="duel-card-rating">{state.showRatings ? <><b>{p.t20}</b><small>IPL OVR</small></> : <b>★</b>}</span><span className="duel-card-bg" aria-hidden="true">{p.role === 'Bowler' ? 'BOWL' : p.role === 'Wicketkeeper' ? 'KEEP' : p.role === 'All-rounder' ? 'ALL' : 'BAT'}</span><span className="duel-portrait-halo"/><span className="duel-portrait"><PlayerFace player={p} size={300}/></span><span className="duel-card-bottom"><span className="duel-serial">GOATED IPL <b>✦</b> {String(round).padStart(2,'0')}.{String(index+1).padStart(2,'0')}</span><span className="duel-country">{p.country} ◆ {p.role}</span><strong>{p.name}</strong><span className="duel-card-stats">{state.showRatings ? <><span><small>BAT</small><b>{p.batting}</b></span><span><small>BOWL</small><b>{p.bowling}</b></span><span><small>FIELD</small><b>{p.fielding}</b></span></> : 'RATINGS HIDDEN'}</span><span className="duel-card-cta">{selected === p.id ? '✓ YOU KEEP THIS PLAYER' : selected ? `GIVE TO ${state.teams[other].name.toUpperCase()}` : 'TAP TO KEEP ↗'}</span></span>
+        <PosterOrDynamic player={p} showRatings={state.showRatings} note={selected === p.id ? 'YOU KEEP THIS PLAYER' : selected ? `GIVE TO ${state.teams[other].name.toUpperCase()}` : 'TAP TO KEEP'}><span className="duel-card-edge"/><span className="duel-card-shine"/>{selected && <span className={`draft-card-status ${selected === p.id ? 'keep' : 'give'}`}>{selected === p.id ? '✓ KEEP' : '↗ GIVE'}</span>}<span className="duel-card-number">{String(index+1).padStart(2,'0')} / {p.role.toUpperCase()}</span><span className="duel-card-rating">{state.showRatings ? <><b>{p.t20}</b><small>GAME OVR</small></> : <b>★</b>}</span><span className="duel-card-bg" aria-hidden="true">{p.role === 'Bowler' ? 'BOWL' : p.role === 'Wicketkeeper' ? 'KEEP' : p.role === 'All-rounder' ? 'ALL' : 'BAT'}</span><span className="duel-portrait-halo"/><span className="duel-portrait"><PlayerFace player={p} size={300} cardArtwork/></span><span className="duel-card-bottom"><span className="duel-serial">GOATED IPL <b>✦</b> {String(round).padStart(2,'0')}.{String(index+1).padStart(2,'0')}</span><span className="duel-country">{p.country} ◆ {p.role}</span><strong>{p.name}</strong><span className="duel-card-stats" aria-label={state.showRatings ? "Game rating estimates" : "Ratings hidden"}>{state.showRatings ? <><span><small>BAT</small><b>{p.batting}</b></span><span><small>BOWL</small><b>{p.bowling}</b></span><span><small>FIELD</small><b>{p.fielding}</b></span></> : 'RATINGS HIDDEN'}</span><span className="duel-card-cta">{selected === p.id ? '✓ YOU KEEP THIS PLAYER' : selected ? `GIVE TO ${state.teams[other].name.toUpperCase()}` : 'TAP TO KEEP ↗'}</span></span>
+        </PosterOrDynamic>
       </button>)}
     </div>
     <div className="draft-profile-links" role="group" aria-label="Compare player profiles">{cards.map(player => <button type="button" key={player.id} onClick={() => setProfile(player.id)}>VIEW {player.name} ↗</button>)}</div>

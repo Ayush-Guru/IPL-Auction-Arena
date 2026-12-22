@@ -98,7 +98,7 @@ export function loadRoomSession(): RoomSession | null {
     if (!raw) return null;
     const s = JSON.parse(raw) as RoomSession;
     if (!s || typeof s.savedAt !== 'number' || !Number.isFinite(s.savedAt) || s.savedAt > Date.now() + 60_000 || Date.now() - s.savedAt > ROOM_TTL_MS || s.state?.phase === 'results') { localStorage.removeItem(ROOM_KEY); return null; }
-    if (!s || typeof s.code !== 'string' || s.code.length !== 4 || typeof s.team !== 'number') return null;
+    if (!s || typeof s.code !== 'string' || !(/^(?:\d{8}|\d{6}|[A-Z0-9]{4})$/i.test(s.code)) || typeof s.team !== 'number') return null;
     if (!s.opts || !Array.isArray(s.opts.teams)) return null;
     return s;
   } catch {

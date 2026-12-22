@@ -1,0 +1,75 @@
+/* One holographic visual language for the auction lot, spotlight and draft cards.
+   Player portraits and all labels remain live data, not part of the artwork. */
+.matchroom .lot-card, .auction-stage .spotlight-card, .duel-card, .duel-card:nth-child(2), .duel-card:nth-child(3) {
+  color: #eefcff;
+  border: 1px solid #5fe7ff91;
+  background: #030918 url('/images/player-hologram-chamber.webp') center 24% / cover no-repeat;
+  box-shadow: inset 0 0 0 2px #b970ff35, 0 12px 28px #0009, 0 0 18px #31d8ff25;
+}
+.matchroom .lot-card:hover, .duel-card:not(:disabled):hover { border-color: #adfaff; box-shadow: inset 0 0 0 2px #ba7cff55, 0 12px 32px #0009, 0 0 24px #39dbff55; }
+.lot-card-header, .lot-card-foot { color: #a7dded; border-color: #54e4ff40; background: #020718dd; }
+.lot-card-header > span:first-child, .lot-card-header b, .lot-card-kicker, .lot-card-profile { color: #73f2ff; }
+.lot-card-header i { background: #6af7ff; box-shadow: 0 0 10px #4ee9ff; }
+.lot-card-main { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 10px 0; }
+.matchroom .lot-card-portrait { width: 100%; height: clamp(190px, 22vw, 270px); aspect-ratio: auto; border: 0; background: transparent; box-shadow: none; overflow: hidden; }
+.lot-card-halo { inset: 9% 16%; border-color: #70e7ff77; box-shadow: 0 0 22px #47cfff65, inset 0 0 28px #a060ff30; }
+.lot-card-portrait .face { inset: auto 10% 0; width: 80% !important; height: 100% !important; }
+.lot-card-portrait .face .sketch, .lot-card-portrait .face-photo { border-radius: 0; }
+.lot-card-portrait::after { background: linear-gradient(transparent, #031020a8); }
+.lot-card-role { background: #52e5ef; color: #031522; }
+.matchroom .lot-card-rating { border-color: #79edff9c; background: #020a1bec; color: #8bf8ff; }
+.matchroom .lot-card-rating b { color: #fff; }
+.lot-card-details { position: relative; gap: 5px; padding: 12px 5px; background: linear-gradient(180deg, #020819c9, #020819f5); }
+.lot-card-name { color: #fff; text-transform: uppercase; text-shadow: 0 0 18px #31d5ffa0; }
+.lot-card-meta { color: #b5e8f4; }
+.lot-card-meta i { background: #d874ff; }
+.lot-card-divider { background: linear-gradient(90deg, #69f4ff, #b15aff, transparent); }
+.lot-card-base b { color: #8af5ff; }
+.lot-card-traits > span, .lot-card-stat { color: #cff8ff; border-color: #5cddff42; background: #07152ae8; }
+.lot-card-stat b { color: white; }
+.lot-card-stat > i > i { background: linear-gradient(90deg, #26d8ec, #c271ff); }
+.lot-card-hidden, .lot-card-career { color: #c6f7ff; border-color: #63d9ff55; background: #061125ed; }
+.lot-card-career > span, .lot-card-career > b { color: #d6faff; }
+
+/* The alternate auction screen retains its own larger layout. */
+.auction-stage .spotlight-card { overflow: hidden; }
+.auction-stage .spotlight-portrait { background: transparent; border-color: #78ebff88; }
+.auction-stage .spotlight-glow { opacity: .35; }
+.auction-stage .spotlight-role, .auction-stage .spotlight-price b, .auction-stage .spotlight-rating { color: #8ff8ff; }
+
+.duel-card-edge { border-color: #71e7ff88; box-shadow: inset 0 0 12px #a765ff3b; }
+.duel-portrait-halo { border-color: #70edff88; box-shadow: 0 0 20px #65dfff80, inset 0 0 35px #a160ff40; }
+.duel-card-number { color: #c4f9ff; border-color: #72eaff55; background: #02091cdd; }
+.duel-card-number i, .duel-card-rating small, .duel-card-cta { color: #86f6ff; }
+.duel-card-rating b { color: #fff; text-shadow: 0 0 15px #64dfff; }
+.duel-card-bottom { background: linear-gradient(transparent, #03091df2 25%, #03091d 100%); }
+.duel-card-stats { color: #e9faff; }
+.duel-card.selected { border-color: #c9ff93; box-shadow: 0 0 0 3px #adff6f66, 0 0 28px #6cfcff55; }
+.duel-card:focus-visible, .matchroom .lot-card:focus-visible { outline: 3px solid #fff4b2; outline-offset: 3px; }
+@media (max-width: 700px) { .matchroom .lot-card-portrait { height: 215px; } }
+@media (max-width: 380px) { .matchroom .lot-card-portrait { height: 185px; } }
+@media (prefers-reduced-motion: reduce) { .matchroom .lot-card:hover, .duel-card:not(:disabled):hover { transform: none; } }
+
+/* Detailed skill panels are the same data-driven component in cards and profiles. */
+.skill-breakdown, .lot-card-stats.skill-breakdown, .spotlight-stats.skill-breakdown, .ps-stats.skill-breakdown {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; padding: 0 10px 10px; box-sizing: border-box; text-align: left;
+}
+.skill-panel { --skill-color: #65e6ff; display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 7px 6px; border: 1px solid color-mix(in srgb, var(--skill-color) 60%, transparent); border-radius: 5px; background: #030d1cf2; box-shadow: inset 0 0 14px color-mix(in srgb, var(--skill-color) 10%, transparent); }
+.skill-bowling { --skill-color: #ec87ff; }.skill-fielding { --skill-color: #77ffca; }
+.skill-panel-heading { display: flex; flex-direction: column; gap: 2px; padding-bottom: 5px; border-bottom: 1px solid #ffffff26; color: #d9f5ff; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+.skill-panel-heading > b { color: var(--skill-color); font-size: 20px; line-height: 1; }.skill-panel-heading small { color: #d5e6ee; font-size: 8px; }
+.skill-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }.skill-row-label { display: flex; justify-content: space-between; gap: 2px; color: #d6e9f5; font-size: 8px; line-height: 1.2; text-transform: uppercase; }.skill-row-label > span { min-width: 0; overflow-wrap: anywhere; }.skill-row-label b { flex: none; color: var(--skill-color); font-variant-numeric: tabular-nums; }
+.skill-track { display: block; height: 3px; background: #ffffff22; }.skill-track i { display: block; height: 100%; background: var(--skill-color); }
+.skill-disclaimer { grid-column: 1 / -1; color: #b7dce8; font-size: 8px; font-weight: 800; letter-spacing: .04em; }
+.ps-stats.skill-breakdown { margin-top: 15px; padding-inline: 0; }.skill-explanation { margin: 2px 0 12px; color: #b8d0db; font-size: 11px; line-height: 1.45; }
+@media (max-width: 380px) { .skill-breakdown, .lot-card-stats.skill-breakdown, .spotlight-stats.skill-breakdown, .ps-stats.skill-breakdown { gap: 4px; padding-inline: 7px; }.ps-stats.skill-breakdown { padding-inline: 0; }.skill-panel { padding: 6px 4px; }.skill-row-label { font-size: 8px; }.skill-panel-heading > b { font-size: 17px; } }
+.face-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.face-art-badge { position: absolute; z-index: 2; right: 5px; bottom: 5px; padding: 2px 4px; border: 1px solid #9cf5ff88; border-radius: 3px; color: white; background: #020819dc; font-size: 7px; line-height: 1; font-weight: 900; letter-spacing: .04em; }
+/* User-provided rated card is shown whole; the button itself opens the profile. */
+.matchroom .lot-card-poster, .auction-stage .spotlight-poster { padding: 0; overflow: hidden; background: #030914; }
+.rated-player-poster { display: block; width: 100%; }
+.rated-player-poster img { display: block; width: 100%; height: auto; }
+.rated-poster-note { display: block; padding: 7px 10px; color: #aeeefb; background: #030914; font-size: 9px; font-weight: 850; letter-spacing: .06em; text-align: center; }
+/* Whole posters remain inside the existing selection button in duel/draft. */
+.duel-card:has(> .rated-player-poster) { height: auto; min-height: 0; padding: 0; overflow: hidden; }
+.duel-card > .rated-player-poster { position: relative; display: block; width: 100%; }

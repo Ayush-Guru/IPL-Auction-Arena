@@ -1,0 +1,13 @@
+# Player ratings
+
+OVR, batting, bowling and fielding are **game estimates, not official player ratings**. All normal and IPL card variants use the same skills and the same curated IPL OVR for a player. Ratings are looked up from player IDs at runtime, so a balance change also affects players in existing saves and later simulated deliveries; completed results are not recalculated.
+
+The roster starts from the editorial ratings in `src/data/players.json`. Where `ipl-career.json` has sufficient deliveries, career batting strike rate/average and bowling economy/strike rate provide a sample-weighted adjustment. To avoid letting one career-average formula wipe out the editorial skill baseline, each skill moves at most six points. Low samples have a smaller influence. The OVR for non-curated players receives a role-weighted skill adjustment; the named IPL OVRs in `src/data/goated.ts` remain separately curated, rather than being presented as a mathematical average of the three skills.
+
+Fielding is the existing editorial estimate: the career file does not contain fielding statistics. A player without a usable career sample keeps the corresponding editorial estimate. Career totals and ratings are not live feeds, and raw career figures do not account for era, opposition, position, match context or peak form. Better fielding assessments and a player-by-player editorial review require additional reliable sources; this system must not invent fielding stats or claim these estimates are independently verified.
+
+## Display-only sub-skills
+
+The card's nine sub-skills are fantasy proxies, not new measured player data or simulation inputs. Technique uses batting. Power and consistency start at batting and can be nudged by up to five points using career strike rate or batting average with a sample-size weight; these career aggregates do **not** directly measure power or consistency. Pace/spin are bowling-skill proxies using recorded bowling style, not ball speed or turn, and variation is the bowling baseline. When the style is unknown both pace and spin use that baseline. Catching, throwing and agility all use the same editorial fielding baseline because there is no fielding breakdown in the source data. These formulas are deterministic, bounded, shared by all card variants, and never displayed when ratings are hidden.
+
+Rinku Singh has a user-requested editorial OVR override of **85**, independent of pool membership. His batting and fielding baselines were also rebalanced; the same bounded career adjustment and display-only proxy formulas continue to apply. This is a game-balance decision, not an official rating.

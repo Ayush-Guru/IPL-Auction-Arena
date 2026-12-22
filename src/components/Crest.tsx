@@ -1,51 +1,74 @@
-/** A small team crest drawn from the team name, in the franchise colour. */
-export function Crest({ name, color, size = 26 }: { name: string; color: string; size?: number }) {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const initials = (
-    words.length >= 3
-      ? words.map((w) => w[0]).join('').slice(0, 3)
-      : words.length === 2
-        ? words[0][0] + words[1][0]
-        : (words[0] ?? 'IPL').slice(0, 2)
-  ).toUpperCase();
-  const id = `crest-${color.replace('#', '')}-${words.join('').length}`;
+import { useEffect, useState } from 'react';
+import { TEAM_ASSETS } from '../data/arena-assets';
 
-  return (
-    <svg
+const TEAM_ALIASES: Array<[RegExp, string]> = [
+  [/mumbai|\bmi\b/i, 'Mumbai Indians'],
+  [/chennai|\bcsk\b/i, 'Chennai Super Kings'],
+  [/bengaluru|bangalore|\brcb\b/i, 'Royal Challengers Bengaluru'],
+  [/kolkata|\bkkr\b/i, 'Kolkata Knight Riders'],
+  [/delhi|\bdc\b/i, 'Delhi Capitals'],
+  [/rajasthan|\brr\b/i, 'Rajasthan Royals'],
+  [/hyderabad|\bsrh\b|\bsh\b/i, 'Sunrisers Hyderabad'],
+  [/punjab|\bpk\b/i, 'Punjab Kings'],
+  [/gujarat|\bgt\b/i, 'Gujarat Titans'],
+  [/lucknow|\blsg\b/i, 'Lucknow Super Giants'],
+];
+
+export function teamLogoUrl(name: string): string | undefined {
+  const teamName = TEAM_ALIASES.find(([pattern]) => pattern.test(name))?.[1] ?? name;
+  return TEAM_ASSETS[teamName];
+}
+
+function initialsFor(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return (words.length >= 3
+    ? words.map((word) => word[0]).join('').slice(0, 3)
+    : words.length === 2
+      ? words[0][0] + words[1][0]
+      : (words[0] ?? 'IPL').slice(0, 2)
+  ).toUpperCase();
+}
+
+/** Team PNGs come from TEAM_ASSETS; broken/missing artwork falls back to a colored monogram crest. */
+export function Crest({ name, color, size = 26 }: { name: string; color: string; size?: number }) {
+  const src = teamLogoUrl(name);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => setFailed(false), [src]);
+
+  if (src && !failed) {
+    return <img
+      src={src}
+      alt={`${name} logo`}
+      className="crest crest-image"
       width={size}
-      height={size * 1.1}
-      viewBox="0 0 40 44"
-      aria-hidden="true"
-      className="crest"
-      style={{ flex: '0 0 auto' }}
-    >
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} />
-          <stop offset="100%" stopColor="#070c1f" />
-        </linearGradient>
-      </defs>
-      <path d="M20 1.5 38.5 7v17.5c0 8.6-8.2 15-18.5 18.5C9.7 39.5 1.5 33.1 1.5 24.5V7Z" fill={`url(#${id})`} />
-      <path
-        d="M20 1.5 38.5 7v17.5c0 8.6-8.2 15-18.5 18.5C9.7 39.5 1.5 33.1 1.5 24.5V7Z"
-        fill="none"
-        stroke="#f2c14e"
-        strokeOpacity="0.55"
-        strokeWidth="1.4"
-      />
-      <path d="M20 4.5 35.5 9v15c0 7.2-7 12.6-15.5 15.6C11.5 36.6 4.5 31.2 4.5 24V9Z" fill="#050a1c" opacity="0.28" />
-      <text
-        x="20"
-        y="26"
-        textAnchor="middle"
-        fontFamily="Georgia, 'Times New Roman', serif"
-        fontWeight="700"
-        fontSize={initials.length > 2 ? 9.5 : 12}
-        fill="#fffdf6"
-        letterSpacing="0.5"
-      >
-        {initials}
-      </text>
-    </svg>
-  );
+      height={size}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      style={{ width: size, height: size, flex: '0 0 auto', objectFit: 'contain' }}
+    />;
+  }
+
+  return <span
+    className="crest-fallback"
+    role="img"
+    aria-label={`${name} crest`}
+    style={{
+      width: size,
+      height: size,
+      flex: '0 0 auto',
+      display: 'inline-grid',
+      placeItems: 'center',
+      overflow: 'hidden',
+      border: '1px solid #f5c45199',
+      borderRadius: '50%',
+      background: `radial-gradient(circle at 30% 20%, #ffffff55, transparent 55%), ${color}`,
+      boxShadow: `0 0 12px ${color}66`,
+      color: '#fff',
+      fontSize: Math.max(9, size * 0.32),
+      fontWeight: 900,
+      lineHeight: 1,
+      textShadow: '0 1px 3px #000',
+    }}
+  >{initialsFor(name)}</span>;
 }
