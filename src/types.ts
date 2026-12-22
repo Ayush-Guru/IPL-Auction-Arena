@@ -1,5 +1,5 @@
 export type Role = 'Batter' | 'Bowler' | 'All-rounder' | 'Wicketkeeper';
-export type AuctionMode = 'open' | 'sealed' | 'duel' | 'draft';
+export type AuctionMode = 'open' | 'sealed' | 'duel' | 'draft' | 'roulette';
 export type PlayerPool = 'mixed' | 'current' | 'legends' | 'goated';
 export type Phase = 'setup' | 'auction' | 'squads' | 'season' | 'results';
 export type BotLevel = 'easy' | 'normal' | 'hard';

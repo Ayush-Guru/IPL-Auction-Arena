@@ -111,6 +111,7 @@ export function Setup({
   const [purse, setPurse] = useState(120);
   const [maxSquad, setMaxSquad] = useState(15);
   const [mode, setMode] = useState<AuctionMode>('open');
+  const [modeDetailsOpen, setModeDetailsOpen] = useState(false);
   const [pool, setPool] = useState<PlayerPool>('mixed');
   const [tournamentFormat, setTournamentFormat] = useState<TournamentFormat>('classic');
   const [duelSeconds, setDuelSeconds] = useState<10 | 20 | 30>(30);
@@ -461,32 +462,52 @@ export function Setup({
             </div>
           </header>
 
-          <main className="lobby-main">
-            <div className="lobby-mode-row" role="group" aria-label="Auction mode">
-              {([
-                { id: 'open', title: 'OPEN BID', icon: '⚖' },
-                { id: 'sealed', title: 'SEALED', icon: '▤' },
-                { id: 'duel', title: 'DUEL DRAFT', icon: '⚡', fresh: true },
-                { id: 'draft', title: 'KEEP OR GIVE', icon: '✦', fresh: true },
-              ] as const).map((item) => (
-                <button key={item.id} type="button" className={`lobby-mode-card ${mode === item.id ? 'selected' : ''}`} aria-pressed={mode === item.id} onClick={() => {
-                  const next = item.id as AuctionMode;
-                  setMode(next);
-                  if (next === 'duel') { setCount(2); setVacancies(0); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }
-                  if (next === 'draft') { setPool('goated'); setCount(2); setVacancies(0); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }
-                }}>
-                  <span className="lobby-mode-icon" aria-hidden="true">{item.icon}</span>
-                  <span className="lobby-mode-title">{item.title}</span>
-                  {'fresh' in item && item.fresh && <span className="lobby-new-tag">NEW</span>}
-                </button>
-              ))}
-            </div>
-            <p className="lobby-mode-tagline" aria-live="polite">{mode === 'open' ? 'Raise bids and build your squad.' : mode === 'sealed' ? 'Secret bids, biggest bid wins.' : mode === 'duel' ? 'One secret bid. One player guaranteed.' : 'Pick one. Give one to rivals.'}</p>
-            {(error || joinError) && <div className="lobby-error" role="alert">{error || joinError}</div>}
-            <div className="lobby-launch-row">
-              <button type="button" className="lobby-launch-button" disabled={busy || countdown !== null} onClick={start}>{busy ? 'STARTING…' : 'PLAY VS BOTS'}</button>
-              <button type="button" className="lobby-launch-button" disabled={busy || countdown !== null} onClick={host}>{busy ? 'OPENING…' : 'HOST WITH FRIENDS'}</button>
-            </div>
+          <main className={`lobby-main ${modeDetailsOpen ? 'mode-detail-active' : ''}`}>
+            {modeDetailsOpen ? (() => {
+              const info = {
+                open: { title: 'OPEN BID', art: '/images/auction-arena.jpg', kicker: 'LIVE AUCTION', copy: 'Player is revealed to every team. Raise your bid openly until one team wins the player.', beats: ['See every bid as it happens', 'Raise or pass on each player', 'Build your squad within your purse'] },
+                sealed: { title: 'BLIND BID', art: '/images/player-card-vortex.jpg', kicker: 'HIDDEN AUCTION', copy: 'Choose your bid privately. When bids reveal, the highest valid offer wins the player.', beats: ['Your bid stays hidden', 'Submit or revise before reveal', 'Highest bid takes the player'] },
+                duel: { title: 'FACE OFF', art: '/images/neon-auction-arena.jpg', kicker: 'HEAD-TO-HEAD', copy: 'Two teams secretly bid for the round’s player. Win the face-off and add that player to your squad.', beats: ['Two teams go head-to-head', 'Place one secret bid each round', 'A player is awarded every round'] },
+                draft: { title: 'KEEP OR GIVE', art: '/images/player-hologram-chamber.webp', kicker: 'PICK YOUR SIDE', copy: 'Choose one player from a pair to keep. The other player goes to your rival.', beats: ['Pick one from each pair', 'Your rival receives the other', 'No purse and no bidding'] },
+                roulette: { title: 'ROULETTE', art: '/images/arena-hologram-background.webp', kicker: 'SPIN. PICK. BUILD YOUR XI.', copy: 'Spin to land on an IPL team, then choose an available player for the role of the round.', beats: ['11 role-based selection rounds', 'One re-spin for each player', 'No purse and no bidding'] },
+              }[mode];
+              return <section className={`mode-detail mode-detail--${mode}`} style={{ ['--mode-art' as string]: `url("${info.art}")` }} aria-label={`${info.title} mode details`}>
+                <button className="mode-detail-back" type="button" onClick={() => setModeDetailsOpen(false)} aria-label="Back to modes">← MODES</button>
+                <div className="mode-detail-copy"><span className="mode-detail-kicker">{info.kicker}</span><h1>{info.title}</h1><p>{info.copy}</p><ul>{info.beats.map((beat) => <li key={beat}>{beat}</li>)}</ul></div>
+                <div className="mode-detail-art" aria-hidden="true"><span className="mode-detail-art-orbit"/><span className="mode-detail-art-mark">{mode === 'roulette' ? '✦' : mode === 'open' ? '⚖' : mode === 'sealed' ? '▤' : mode === 'duel' ? '⚡' : '✧'}</span><span className="mode-detail-art-label">{info.title}</span></div>
+                <button className="mode-detail-continue" type="button" onClick={() => { setModeDetailsOpen(false); setCustomizeOpen(true); }}>CONTINUE <span aria-hidden="true">→</span></button>
+              </section>;
+            })() : <>
+              <div className="lobby-mode-row" role="group" aria-label="Choose a game mode">
+                {([
+                  { id: 'open', title: 'OPEN BID', icon: '⚖' },
+                  { id: 'sealed', title: 'BLIND BID', icon: '▤' },
+                  { id: 'duel', title: 'FACE OFF', icon: '⚡', fresh: true },
+                  { id: 'draft', title: 'KEEP OR GIVE', icon: '✦', fresh: true },
+                  { id: 'roulette', title: 'ROULETTE', icon: '◉', fresh: true },
+                ] as const).map((item) => (
+                  <button key={item.id} type="button" className={`lobby-mode-card mode-card--${item.id} ${mode === item.id ? 'selected' : ''}`} aria-pressed={mode === item.id} onClick={() => {
+                    const next = item.id as AuctionMode;
+                    setMode(next);
+                    if (next === 'duel') { setCount(2); setVacancies(0); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }
+                    if (next === 'draft') { setPool('goated'); setCount(2); setVacancies(0); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }
+                    if (next === 'roulette') { setCount(Math.min(count, 6)); setVacancies(0); }
+                    setModeDetailsOpen(true);
+                    playMenuClick();
+                  }}>
+                    <span className="lobby-mode-icon" aria-hidden="true">{item.icon}</span>
+                    <span className="lobby-mode-title">{item.title}</span>
+                    {'fresh' in item && item.fresh && <span className="lobby-new-tag">NEW</span>}
+                  </button>
+                ))}
+              </div>
+              <p className="lobby-mode-tagline" aria-live="polite">{mode === 'open' ? 'Raise bids and build your squad.' : mode === 'sealed' ? 'Secret bids, biggest bid wins.' : mode === 'duel' ? 'Two teams. One player each round.' : mode === 'draft' ? 'Pick one. Give one to rivals.' : 'Spin a source team. Build your XI.'}</p>
+              {(error || joinError) && <div className="lobby-error" role="alert">{error || joinError}</div>}
+              <div className="lobby-launch-row">
+                <button type="button" className="lobby-launch-button" disabled={busy || countdown !== null || mode === 'roulette'} onClick={start}>{mode === 'roulette' ? 'ROULETTE · COMING SOON' : busy ? 'STARTING…' : 'PLAY VS BOTS'}</button>
+                <button type="button" className="lobby-launch-button" disabled={busy || countdown !== null || mode === 'roulette'} onClick={host}>{mode === 'roulette' ? 'ROULETTE · COMING SOON' : busy ? 'OPENING…' : 'HOST WITH FRIENDS'}</button>
+              </div>
+            </>}
           </main>
 
           {customizeOpen && <div className="customize-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setCustomizeOpen(false); }}>
