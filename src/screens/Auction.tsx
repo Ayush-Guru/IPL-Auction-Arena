@@ -29,7 +29,7 @@ import {
   undoPassLot,
 } from '../lib/auction';
 import { cr, round2 } from '../lib/format';
-import { newOpenClock, openClockRemaining, setOpenClockPaused } from '../lib/auction-clock';
+import { newOpenClock, openClockRemaining, setOpenClockPaused, setSealedClockPaused } from '../lib/auction-clock';
 import { announcePlayer, cancelSpeech, speak } from '../lib/speech';
 import { musicEnabled, musicPlaying, retryMusic, setMusicActive, setMusicEnabled, setMusicMasterEnabled, subscribeMusic } from '../lib/music';
 import { buzz, playBid, playLot, playOutbid, playSkip, playSold, playTick, playUnsold } from '../lib/sound';
@@ -339,7 +339,7 @@ export function Auction({
   }, [authority, state.mode, state.phase, state.lotIndex, state.revealed, state.sealedRevealOrder, state.sealedClock?.lotIndex, roomPaused]);
   useEffect(() => {
     if (state.mode !== 'sealed' || state.sealedClock?.lotIndex !== state.lotIndex) { setSealSeconds(SEALED_REVEAL_SECONDS); return; }
-    const tick = () => setSealSeconds(Math.max(0, Math.ceil((state.sealedClock!.deadlineMs - (state.roomPausedAt ?? Date.now())) / 1000)));
+    const tick = () => { const clock = state.sealedClock!; const remaining = clock.deadlineMs === null ? clock.remainingMs ?? 0 : clock.deadlineMs - (state.roomPausedAt ?? Date.now()); setSealSeconds(Math.max(0, Math.ceil(remaining / 1000))); };
     tick();
     const timer = window.setInterval(tick, 250);
     return () => window.clearInterval(timer);
@@ -352,6 +352,7 @@ export function Auction({
     if (!authority || roomPaused || state.mode !== 'sealed' || state.revealed || state.sealedRevealOrder || state.phase !== 'auction' || state.sealedClock?.lotIndex !== state.lotIndex) return;
     const lot = state.lotIndex;
     const deadline = state.sealedClock.deadlineMs;
+    if (deadline === null) return;
     // A short grace lets the last person revise, without waiting for the full clock.
     const remaining = Math.max(0, deadline - Date.now());
     const delay = allSealed ? Math.min(Object.keys(state.sealedBids).length ? 3000 : 0, remaining) : remaining;
@@ -444,7 +445,7 @@ export function Auction({
 
   // Bots lock a sealed bid, or pass when the player is too dear.
   useEffect(() => {
-    if (!authority || roomPaused || state.mode !== 'sealed' || state.revealed || state.sealedRevealOrder || state.phase !== 'auction') return;
+    if (!authority || roomPaused || state.mode !== 'sealed' || state.revealed || state.sealedRevealOrder || state.phase !== 'auction' || state.sealedClock?.deadlineMs === null) return;
     const timers: number[] = [];
     state.teams.forEach((team, i) => {
       if (!team.bot) return;
@@ -730,8 +731,9 @@ export function Auction({
             />
           </div>
           <span className="clock-hint">
-            {allSealed ? 'All ready · opening shortly' : 'Edit until reveal · opens at zero'}
+            {state.sealedClock?.deadlineMs === null ? 'Clock paused · bids stay editable' : allSealed ? 'All ready · opening shortly' : 'Edit until reveal · opens at zero'}
           </span>
+          {authority && <button type="button" className={`clock-btn ${state.sealedClock?.deadlineMs === null ? 'on' : ''}`} disabled={roomPaused || !state.sealedClock} aria-pressed={state.sealedClock?.deadlineMs === null} onClick={() => { const next = setSealedClockPaused(stateRef.current, stateRef.current.sealedClock?.deadlineMs !== null); if (next !== stateRef.current) update(next); }}>{state.sealedClock?.deadlineMs === null ? 'Resume' : 'Pause'}</button>}
         </div>
       )}
 

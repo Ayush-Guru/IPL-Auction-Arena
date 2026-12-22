@@ -712,7 +712,7 @@ export default function App() {
                     <Crest name={t.name} color={t.color} size={20} />
                     <span className="rt-name">{t.name}</span>
                     <span className={`rt-state ${t.player ? 'ok' : ''}`}>
-                      {t.id === hostTeam ? 'Your team' : t.player ?? (botSeat ? 'Open · bot if empty' : 'Open · host if empty')}
+                      {t.id === hostTeam ? 'Your team' : t.player ? `${t.player} · PICKED (can change)` : botSeat ? 'Open · bot if empty' : 'Open · host if empty'}
                     </span>
                   </div>
                 );

@@ -417,7 +417,9 @@ export function Setup({
             <p className="franchise-note">For online rooms you can leave slots open: friends choose any untaken IPL team. Default teams fill slots that nobody claims. BOT / HUMAN applies to this phone.</p>
           </section>
 
-          <div className="card auction-rules-card">
+          <details className="card auction-rules-card">
+            <summary>Advanced settings · {POOL_NAMES[pool]} · {mode === 'open' ? 'Open bidding' : mode === 'sealed' ? 'Sealed bids' : mode === 'duel' ? 'Duel' : 'Keep or Give'}</summary>
+            <div className="auction-rules-content">
             <div className="section-title">Auction rules</div>
             <div className="field">
               <label htmlFor="player-pool">Player pool</label>
@@ -518,7 +520,8 @@ export function Setup({
                 aria-label="Show player ratings"
               />
             </div>
-          </div>
+            </div>
+          </details>
 
           <details className="card sheet">
             <summary>Teams · {count} in this auction</summary>
