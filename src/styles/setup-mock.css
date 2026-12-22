@@ -141,3 +141,10 @@
 .setup-v2 .team-nav-brand b,.setup-v2 .team-selector-panel>header>span,.setup-v2 .team-showcase-badge,.setup-v2 .team-showcase-name,.setup-v2 .team-showcase-venue b,.setup-v2 .team-showcase-owner,.setup-v2 .team-pick-code,.setup-v2 .team-selector-panel .team-pick>small,.setup-v2 .fighter-select .lock-in{font-family:'Barlow Condensed',Inter,sans-serif}
 .setup-v2 .team-selector-panel>header>span{font-size:clamp(17px,1.4vw,22px);font-weight:900;letter-spacing:.12em}.setup-v2 .team-grid-v2 .team-crest-orb{display:grid;place-items:center;margin-inline:auto}.setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb img{display:block;align-self:center;justify-self:center;margin:0;object-position:50% 50%;transform:none}
 .setup-v2 .team-grid-v2 .team-pick-code{font-size:clamp(13px,1.2vw,18px);font-weight:900;letter-spacing:.12em}.setup-v2 .team-selector-panel .team-pick>small{font-size:clamp(7px,.62vw,9px);letter-spacing:.13em}
+/* More visible arena-light animation around the featured kit. */
+.setup-v2 .team-showcase .jersey-shape::before{z-index:0;inset:6% -2%;opacity:.8;filter:blur(28px);animation:jersey-aura-pulse 2.35s ease-in-out infinite}
+.setup-v2 .team-showcase .jersey-shape::after{content:'';position:absolute;z-index:0;inset:12% 9%;border:1px solid color-mix(in srgb,var(--team) 46%,#8befff);border-radius:48% 52% 50% 50%;box-shadow:inset 0 0 26px color-mix(in srgb,var(--team) 25%,transparent),0 0 24px color-mix(in srgb,var(--team) 35%,transparent);opacity:.52;pointer-events:none;animation:jersey-ring-breathe 3.4s ease-in-out infinite}
+.setup-v2 .team-showcase .jersey-shape .fighter-jersey-art{z-index:1;animation:jersey-float 3.8s ease-in-out infinite}
+@keyframes jersey-ring-breathe{0%,100%{opacity:.3;transform:scale(.94)}50%{opacity:.76;transform:scale(1.035)}}
+@keyframes jersey-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.setup-v2 .team-showcase .jersey-shape::before,.setup-v2 .team-showcase .jersey-shape::after,.setup-v2 .team-showcase .jersey-shape .fighter-jersey-art{animation:none;opacity:.78}}
