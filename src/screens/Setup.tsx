@@ -381,7 +381,7 @@ export function Setup({
                   const asset = ARENA_ASSETS.teams[i];
                   const badge = teamIdx === i ? 'YOUR TEAM' : teams[i].owner ? 'FRIEND' : teams[i].bot ? 'BOT' : 'OPEN';
                   return <button key={preset.name} type="button" className={`fighter-badge team-pick ${teamIdx === i ? 'selected on' : ''}`} style={{ ['--team' as string]: preset.color }} onClick={() => { chooseTeam(i); playMenuClick(); }} aria-label={`${preset.name}, ${badge}`} aria-pressed={teamIdx === i}>
-                    <img src={asset.crest} alt="" /><span>{asset.code}</span><small>{badge}</small>
+                    <span className="team-crest-orb"><img src={asset.crest} alt="" /></span><span className="team-pick-code">{asset.code}</span><small>{badge}</small>
                   </button>;
                 })}
               </div>
