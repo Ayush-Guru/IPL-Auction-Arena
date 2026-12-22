@@ -359,9 +359,15 @@ export function Setup({
 
       {step === 'team' && (
         <section className={`fighter-select ${chosen ? 'has-team' : ''} ${locking ? 'locking' : ''}`} style={{ ['--team' as string]: chosen?.color ?? '#62d8ff' }} aria-label="Choose your IPL team">
-          <button type="button" className="fighter-back" aria-label="Back" onClick={() => setStep('name')}>←</button>
-          <button type="button" className="fighter-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}>{menuMuted ? '♫×' : '♫'}</button>
-          <div className="fighter-topbar" aria-label="IPL Auction Arena"><span className="fighter-topbar-crown">♛</span><span><b>IPL AUCTION ARENA</b><small>FRANCHISE SELECTION · 2026</small></span><i>10 TEAMS</i></div>
+          <header className="team-select-nav">
+            <button type="button" className="fighter-back" aria-label="Back" onClick={() => setStep('name')}>←</button>
+            <span className="team-nav-crown" aria-hidden="true">♛</span>
+            <span className="team-nav-brand"><b>IPL AUCTION ARENA</b><small>AUCTION ROOM · 2026</small></span>
+            <span className="team-nav-spacer" />
+            <button type="button" className="fighter-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d={menuMuted ? "m16 9 5 6m0-6-5 6" : "M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"}/></svg></button>
+            <button type="button" className="team-nav-settings" aria-label="Settings and how to play" onClick={onGuide}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="m19.4 13.5 1 .8-1.4 2.5-1.3-.5a7.5 7.5 0 0 1-1.4.8l-.3 1.5h-2.8l-.3-1.5a7.5 7.5 0 0 1-1.4-.8l-1.3.5-1.4-2.5 1-.8a8 8 0 0 1 0-1.6l-1-.8 1.4-2.5 1.3.5a7.5 7.5 0 0 1 1.4-.8l.3-1.5h2.8l.3 1.5a7.5 7.5 0 0 1 1.4.8l1.3-.5 1.4 2.5-1 .8a8 8 0 0 1 0 1.6Z"/></svg></button>
+            <span className="team-manager-chip"><i aria-hidden="true">♟</i><b>{cleanName || 'PLAYER'}</b></span>
+          </header>
           <div className="fighter-stage team-picker-layout">
             <div className="jersey-showcase team-showcase" key={teamIdx ?? 'none'}>
               {chosen && <span className="team-showcase-badge">YOUR TEAM · {teamIdx === null ? '' : ARENA_ASSETS.teams[teamIdx].code}</span>}
