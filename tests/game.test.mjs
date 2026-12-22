@@ -4144,5 +4144,8 @@ test('Drive player-card artwork is bundled for every available player card and a
   assert.equal(new Set(assets).size, assets.length);
   for (const asset of assets) assert.ok(fs.existsSync(path.join('public', asset.slice(1))), `Missing uploaded card ${asset}`);
   const added = JSON.parse(fs.readFileSync('src/data/player-card-additions.json', 'utf8'));
-  assert.deepEqual(added.map(({ name }) => name), ['Harshit Rana', 'Sai Kishore', 'Shashank Singh', 'Mohit Sharma', 'Ashutosh Sharma', 'Yash Thakur']);
+  const addedNames = added.map(({ name }) => name);
+  assert.deepEqual(addedNames.slice(0, 6), ['Harshit Rana', 'Sai Kishore', 'Shashank Singh', 'Mohit Sharma', 'Ashutosh Sharma', 'Yash Thakur']);
+  assert.equal(new Set(addedNames).size, addedNames.length, 'Added player cards must have unique names');
+  for (const name of ['Ayush Mhatre', 'Kartik Sharma', 'Dewald Brevis', 'Prashant Veer', 'Naman Dhir', 'AM Ghazanfar', 'Ashwani Kumar', 'Jitesh Sharma', 'Suyash Sharma', 'Finn Allen', 'Harpreet Brar', 'Shahrukh Khan', 'Rahul Tewatia', 'Ayush Badoni', 'Abdul Samad', 'Digvesh Rathi', 'Pathum Nissanka', 'Vipraj Nigam', 'Auqib Nabi', 'Lhuan-dre Pretorius', 'Tushar Deshpande', 'Nitish Kumar Reddy', 'Aniket Verma', 'Harsh Dubey']) assert.ok(addedNames.includes(name), `Missing rating card data for ${name}`);
 });
