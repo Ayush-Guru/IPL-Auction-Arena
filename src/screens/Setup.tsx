@@ -325,7 +325,7 @@ export function Setup({
               maxLength={18}
               autoComplete="name"
               placeholder="Your name"
-              aria-label="Username"
+              aria-label="Your name"
               onChange={(e) => { setName(e.target.value); keepName(e.target.value); }}
               onKeyDown={(e) => { if (e.key === 'Enter' && named) { if (joinOpen) { if (codeReady) { playStartImpact(); join(); } } else { playStartImpact(); goTeam(); } } }}
             />
@@ -389,6 +389,13 @@ export function Setup({
               Change
             </button>
           </div>
+
+          <section className="quick-start-presets" aria-label="Quick start presets">
+            <div><strong>Quick Start</strong><small>Pick a ready-to-play setup</small></div>
+            <button type="button" onClick={() => { setMode('open'); setPool('goated'); setTournamentFormat('quick'); setCount(2); setVacancies(0); setMaxSquad(12); setPurse(120); if (teamIdx !== null) { setRosterOrder((order) => pinTeam(order, teamIdx)); setTeams((list) => list.map((team, i) => ({ ...team, bot: i !== teamIdx }))); } }}>2-team Quick Cup</button>
+            <button type="button" onClick={() => { setMode('duel'); setPool('goated'); setTournamentFormat('quick'); setCount(2); setVacancies(0); setMaxSquad(12); setPurse(120); if (teamIdx !== null) { setRosterOrder((order) => pinTeam(order, teamIdx)); setTeams((list) => list.map((team, i) => ({ ...team, bot: i !== teamIdx }))); } }}>Duel · straight to final</button>
+            <button type="button" onClick={() => { setMode('draft'); setPool('goated'); setTournamentFormat('final-only'); setCount(2); setVacancies(0); setMaxSquad(12); setPurse(120); if (teamIdx !== null) { setRosterOrder((order) => pinTeam(order, teamIdx)); setTeams((list) => list.map((team, i) => ({ ...team, bot: i !== teamIdx }))); } }}>Keep or Give</button>
+          </section>
 
           <section className="franchise-picker" aria-label="Choose participating teams">
             <div className="franchise-heading">
@@ -469,7 +476,7 @@ export function Setup({
                 <div className="field rules-setting">
                   <label htmlFor="tournament-format">Tournament</label>
                   <select id="tournament-format" disabled={mode === 'duel'} value={mode === 'duel' ? 'final-only' : tournamentFormat} onChange={(e) => setTournamentFormat(e.target.value as TournamentFormat)}>
-                    <option value="final-only" disabled>1v1 · straight to final</option>
+                    <option value="final-only">1v1 · straight to final</option>
                     <option value="classic">Classic · home &amp; away + final</option>
                     <option value="quick">Quick cup · single round + final</option>
                     <option value="playoffs" disabled={mode === 'duel' || mode === 'draft'}>IPL playoffs · top four</option>
@@ -490,12 +497,12 @@ export function Setup({
                     {BOT_LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                   </select>
                 </div>
-                {mode !== 'draft' && <div className="field rules-setting">
+                {(mode === 'open' || mode === 'duel') && <div className="field rules-setting">
                   <label htmlFor="auction-timer">{mode === 'duel' ? 'Duel timer' : 'Time after each bid'}</label>
                   {mode === 'duel' ? <select id="auction-timer" value={duelSeconds} onChange={(e) => setDuelSeconds(Number(e.target.value) as 10 | 20 | 30)}>{[10, 20, 30].map(n => <option key={n} value={n}>{n} seconds</option>)}</select> : <select id="auction-timer" value={bidTimer} onChange={(e) => setBidTimer(Number(e.target.value))}>{BID_TIMERS.map(n => <option key={n} value={n}>{n} seconds</option>)}</select>}
                 </div>}
               </div>
-              <div className="rules-tip">{mode === 'draft' ? 'No clock · pick on your turn' : mode === 'duel' ? 'Missed bid: ₹0.5cr · auto-next in 6 seconds' : `${BOT_LEVELS.find((l) => l.id === botLevel)?.note} Clock resets after each bid.`}</div>
+              <div className="rules-tip">{mode === 'draft' ? 'No clock · pick on your turn' : mode === 'duel' ? 'Missed bid: ₹0.5cr · results stay visible for 12 seconds' : `${BOT_LEVELS.find((l) => l.id === botLevel)?.note} Clock resets after each bid.`}</div>
             </div>
 
             <div className="switch-row" style={{ marginTop: 12 }}>

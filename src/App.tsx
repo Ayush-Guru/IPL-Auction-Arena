@@ -111,14 +111,6 @@ export default function App() {
     setSoundEnabled(!(state?.muted ?? false));
   }, [state?.muted]);
 
-  useEffect(() => {
-    try {
-      if (state && !hashCode() && !localStorage.getItem(GUIDE_KEY)) setGuide(true);
-    } catch {
-      /* storage blocked */
-    }
-  }, []);
-
   const closeGuide = () => {
     setGuide(false);
     try {
@@ -523,7 +515,7 @@ export default function App() {
         pitch: team.pitch,
       };
     });
-    const season = createSeason(teams, seed, state.tournamentFormat, state.mode === 'duel' && teams.length === 2);
+    const season = createSeason(teams, seed, state.tournamentFormat, (state.mode === 'duel' || state.tournamentFormat === 'final-only') && teams.length === 2);
     update({ ...state, phase: 'season', season, seed, playedCount: 0, matchPlayback: { ...readMatchPreferences(), matchId: '', step: 0, auto: true, unit: 'delivery' } });
   };
 
@@ -808,7 +800,7 @@ export default function App() {
               <p className="small muted">
                 {net.name}, pick any IPL team not already taken by a player. A new franchise replaces one open team slot; the total number of teams stays the same.
               </p>
-              <div className="guest-choice-heading"><strong>Choose your franchise</strong><span>{lobby.teams.filter((t) => !t.player).length} open slots</span></div>
+              <div className="guest-choice-heading"><strong>Choose your franchise</strong><span>{lobby.teams.filter((t) => !t.player).length} open {lobby.teams.filter((t) => !t.player).length === 1 ? 'slot' : 'slots'}</span></div>
               {lobby.teams.some((team) => typeof team.preset === 'number' && team.preset >= 0) ? <div className="room-teams pick guest-available">{TEAM_PRESETS.map((preset, id) => {
                 const seat = lobby.teams.find((team) => team.preset === id);
                 const mine = seat?.id === lobby.me;
@@ -892,7 +884,7 @@ export default function App() {
 
       {net?.role === 'guest' && (state?.phase === 'auction' || state?.phase === 'squads' || state?.phase === 'season') && actionStatus && !reconnecting && <div className={`bid-feedback ${actionStatus.status}`} role={actionStatus.status === 'rejected' ? 'alert' : 'status'}>{actionStatus.message}</div>}
       {waitingApproval && state && <div className="room-reconnect" role="status">Waiting for the host to approve your rejoin. Actions are paused.</div>}
-      {net && reconnecting && <div className="room-reconnect" role="status">{net.role === 'host' ? 'Room connection interrupted. The host game is paused until the room reconnects.' : <>Connection interrupted · reconnecting to the host. Actions are not sent while offline. <button type="button" onClick={restart}>Leave room</button></>}</div>}
+      {net && reconnecting && <div className="room-reconnect" role="status">{net.role === 'host' ? 'A room connection dropped. The game is paused until the player reconnects.' : <>Connection interrupted · reconnecting to the host. Actions are not sent while offline. <button type="button" onClick={restart}>Leave room</button></>}</div>}
       <div className="stage" key={state?.phase ?? 'setup'}>
         <Suspense fallback={<div className="card skeleton-card" role="status" aria-label="Loading the arena"><span className="sr-only">Loading the arena…</span><i /><i /><i /></div>}>
         {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} />)}

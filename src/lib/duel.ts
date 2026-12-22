@@ -34,7 +34,7 @@ export function duelMax(s: GameState, team: number): number {
   if (!s.squads[team] || !Number.isFinite(s.purses[team])) return 0;
   return Math.max(0, round2(s.purses[team] - RESERVE * Math.max(0, MIN_SQUAD - s.squads[team].length - 1)));
 }
-export const DUEL_RESULT_MS = 6000;
+export const DUEL_RESULT_MS = 12000;
 export function duelBid(s: GameState, team: number, playerId: string, amount: number, now = Date.now()): GameState {
   if (s.roomPausedAt !== undefined || s.mode !== 'duel' || s.phase !== 'auction' || s.duelResults || (s.duelDeadlineMs !== undefined && now >= s.duelDeadlineMs) || !s.teams[team] || !duelCards(s).includes(playerId)) return s;
   if (!Number.isFinite(amount) || amount < RESERVE || amount > duelMax(s, team) || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7) return s;

@@ -522,6 +522,13 @@ function scanFromCurrent(n: GameState) {
  * pool at base price. If the squad is full or at the overseas limit, the
  * weakest spare player is released and his fee goes back into the purse.
  */
+function recordAutoPurchase(n: GameState, playerId: string, teamId: number, price: number) {
+  // A skipped/unsold lot that is later bought during auto-fill is one player
+  // in the final pool ledger, not two separate player results.
+  n.history = n.history.filter((entry) => !(entry.playerId === playerId && entry.teamId === null));
+  n.history.push({ playerId, teamId, price, round: n.lots.length, auto: true });
+}
+
 function finalizeSquads(n: GameState) {
   const inSquad = new Set(n.squads.flat());
   const unsold = (n.pool === 'goated' && n.lots.length && !n.lots[0].endsWith('-ipl') ? legacyGoatedPlayers() : playersForPool(n.pool ?? 'mixed'))
@@ -577,7 +584,7 @@ function finalizeSquads(n: GameState) {
       n.purses[t] = round2(n.purses[t] - price);
       n.squads[t].push(target.id);
       unsold.splice(unsold.indexOf(target), 1);
-      n.history.push({ playerId: target.id, teamId: t, price, round: n.lots.length, auto: true });
+      recordAutoPurchase(n, target.id, t, price);
       n.notices.push(`${n.teams[t].name} auto-filled ${target.name} at ${cr(price)}`);
     }
   }
@@ -622,7 +629,7 @@ function fillGoatedSquads(n: GameState, unsold: Player[]) {
       n.purses[t] = round2(n.purses[t] - price);
       roster.push(target.id);
       unsold.splice(unsold.indexOf(target), 1);
-      n.history.push({ playerId: target.id, teamId: t, price, round: n.lots.length, auto: true });
+      recordAutoPurchase(n, target.id, t, price);
       n.notices.push(`${n.teams[t].name} auto-filled ${target.name} at ${cr(price)}`);
       added = true;
     }

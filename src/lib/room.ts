@@ -264,9 +264,21 @@ export function createHost(
       const finishHello = (conn: RelayLink) => {
         const who = names.get(conn.peer);
         if (!who || !mayEnter(conn.peer)) return;
+        let reclaimedSeat = false;
         if (!claims.has(conn.peer)) {
           const back = lastSeat.get(who);
-          if (back !== undefined && back < teams.length && !takenTeams().has(back)) claims.set(conn.peer, { team: back, name: who });
+          if (back !== undefined && back < teams.length && !takenTeams().has(back)) {
+            claims.set(conn.peer, { team: back, name: who });
+            reclaimedSeat = true;
+          }
+        }
+        let sentResumedState = false;
+        if (current?.roomPausedAt !== undefined && reclaimedSeat) {
+          const resumed = resumeRoomAfterOutage(current);
+          broadcast(resumed);
+          handlers.onState(resumed);
+          handlers.onStatus?.('connected');
+          sentResumedState = true;
         }
         conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
         if (current && !claims.has(conn.peer)) {
@@ -274,7 +286,7 @@ export function createHost(
         } else if (!current && freeTeam() < 0 && !claims.has(conn.peer)) {
           conn.send(JSON.stringify({ t: 'deny', reason: 'Every team is taken. Ask the host to make room for you.', lobby: lobbyFor(conn.peer) }));
         }
-        sendState(conn);
+        if (!sentResumedState) sendState(conn);
         pushLobby();
       };
 
@@ -471,6 +483,11 @@ export function createHost(
               claims.set(id, old);
               const replacement = conns.get(id);
               if (replacement) sendState(replacement);
+            } else if (current && current.roomPausedAt === undefined) {
+              const paused = { ...pauseRoomForOutage(current), notices: [...current.notices, `${old.name} disconnected. The game is paused until they reconnect.`] };
+              broadcast(paused);
+              handlers.onState(paused);
+              handlers.onStatus?.('reconnecting');
             }
           }
           pushLobby();

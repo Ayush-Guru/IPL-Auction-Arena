@@ -100,7 +100,7 @@ export interface Innings {
 }
 
 export type Stage = 'league' | 'playoff' | 'final';
-export type TournamentFormat = 'classic' | 'quick' | 'playoffs';
+export type TournamentFormat = 'classic' | 'quick' | 'playoffs' | 'final-only';
 
 /** One team's XI and ground for the season. */
 export interface SeasonTeam {

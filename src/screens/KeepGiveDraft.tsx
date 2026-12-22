@@ -32,11 +32,14 @@ export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMess
       const rng = mulberry32(hashSeed(`${current.seed}:keep-give:${index}:${turn}`));
       const chosen = current.botLevel === 'easy' && rng() < .4 ? options[Math.floor(rng() * options.length)] : options.reduce((a, b) => a.t20 >= b.t20 ? a : b);
       update(draftChoose(current, turn, chosen.id));
-    }, 1200);
+    }, 1800);
     return () => window.clearTimeout(timer);
   }, [authority, state.lotIndex, state.phase, turn, roomPaused]);
   const submit = () => {
     if (!selected || !canChoose || actionBusy) return;
+    const chosenPlayer = playerById(selected);
+    const givenPlayer = cards.find((player) => player.id !== selected);
+    if (!window.confirm(`Confirm: ${state.teams[turn].name} keeps ${chosenPlayer.name}${givenPlayer ? ` and gives ${givenPlayer.name} to ${state.teams[other].name}` : ''}? This pick cannot be changed after confirming.`)) return;
     if (net?.role === 'guest') { update({ ...state, draftChoice: { teamId: turn, playerId: selected, lotIndex: state.lotIndex } }); }
     else update(draftChoose(state, turn, selected));
   };

@@ -15,7 +15,7 @@ function leagueFixtures(ids: number[], quick: boolean): Fixture[] {
 
 export function createSeason(teams: SeasonTeam[], seed: string, format: TournamentFormat = 'classic', directFinal = false): Season {
   // Legacy saves and rooms with fewer than four teams keep the classic final.
-  const safeFormat = directFinal && teams.length === 2 ? 'final-only' : format === 'quick' || (format === 'playoffs' && teams.length >= 4) ? format : 'classic';
+  const safeFormat = teams.length === 2 && (directFinal || format === 'final-only') ? 'final-only' : format === 'quick' || (format === 'playoffs' && teams.length >= 4) ? format : 'classic';
   return {
     seed, format: safeFormat, teams,
     fixtures: safeFormat === 'final-only' ? [{ id: 'FINAL', stage: 'final', round: 1, home: teams[0].id, away: teams[1].id }] : leagueFixtures(teams.map((t) => t.id), safeFormat === 'quick'),

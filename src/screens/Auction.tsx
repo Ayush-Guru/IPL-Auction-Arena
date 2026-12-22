@@ -157,6 +157,8 @@ export function Auction({
     mine?: boolean;
   } | null>(null);
   const [outbid, setOutbid] = useState<{ team: string; price: number } | null>(null);
+  const [guestBidToast, setGuestBidToast] = useState<string | null>(null);
+  const seenGuestBid = useRef('');
   const stateRef = useRef(state);
   stateRef.current = state;
   const saidHistory = useRef(state.history.length);
@@ -187,6 +189,16 @@ export function Auction({
     const timer = window.setTimeout(() => setLocalSuccess(null), 650);
     return () => window.clearTimeout(timer);
   }, [localSuccess]);
+
+  useEffect(() => {
+    const key = `${state.lotIndex}:${state.bidder}:${state.bid}`;
+    const previous = seenGuestBid.current;
+    seenGuestBid.current = key;
+    if (net?.role === 'host' && state.mode === 'open' && state.bidder !== null && state.controllers?.[state.bidder] === 'guest' && previous && previous !== key && previous.startsWith(`${state.lotIndex}:`)) {
+      setGuestBidToast(`${state.teams[state.bidder].owner || 'Guest'} bid ${cr(state.bid ?? 0)} cr`);
+    }
+  }, [net?.role, state.mode, state.lotIndex, state.bidder, state.bid, state.controllers, state.teams]);
+  useEffect(() => { if (!guestBidToast) return; const timer = window.setTimeout(() => setGuestBidToast(null), 2600); return () => window.clearTimeout(timer); }, [guestBidToast]);
 
   useEffect(() => { saveShortlist(shortlist); }, [shortlist]);
   useEffect(() => subscribeMusic(() => setPlayingMusic(musicPlaying())), []);
@@ -342,7 +354,7 @@ export function Auction({
     const deadline = state.sealedClock.deadlineMs;
     // A short grace lets the last person revise, without waiting for the full clock.
     const remaining = Math.max(0, deadline - Date.now());
-    const delay = allSealed ? Math.min(Object.keys(state.sealedBids).length ? 2000 : 0, remaining) : remaining;
+    const delay = allSealed ? Math.min(Object.keys(state.sealedBids).length ? 3000 : 0, remaining) : remaining;
     const timer = setTimeout(() => {
       const cur = stateRef.current;
       if (cur.mode !== 'sealed' || cur.revealed || cur.sealedRevealOrder || cur.phase !== 'auction') return;
@@ -372,7 +384,7 @@ export function Auction({
       playBid();
       update(next);
       if (next.revealed && next.bidder !== null && next.bid !== null) speak(`${next.bid} crore to ${next.teams[next.bidder].name}`, 'bid');
-    }, 1400);
+    }, 2600);
     return () => clearTimeout(timer);
   }, [authority, state.mode, state.revealed, state.sealedRevealOrder, state.sealedRevealCount, state.phase, state.lotIndex, roomPaused]);
 
@@ -389,7 +401,7 @@ export function Auction({
       if (next === cur) return;
       setFlash({ kind: 'sold', name: playerName, team: winner, price, mine: seatOf(cur.bidder) });
       update(next);
-    }, 3000);
+    }, 4200);
     return () => clearTimeout(timer);
   }, [state.mode, state.revealed, state.lotIndex, state.bidder, state.phase, roomPaused]);
 
@@ -476,7 +488,12 @@ export function Auction({
   const doSkipSet = () => {
     if (!set) return;
     const count = set.to - state.lotIndex;
-    if (!window.confirm(`Skip the whole ${set.name} set? ${count} players go unsold.`)) return;
+    let preview = skipSet(state);
+    while (preview.phase === 'auction') preview = skipSet(preview);
+    const autoFilled = preview.history.filter((entry) => entry.auto);
+    const autoCost = autoFilled.reduce((sum, entry) => sum + entry.price, 0);
+    const fillNotice = autoFilled.length ? ` At auction end, ${autoFilled.length} squad-fill purchases are projected, costing ${cr(autoCost)} total across teams.` : ' Short squads will be filled at base price when the auction ends, using team purses.';
+    if (!window.confirm(`Skip the remaining ${count} player${count === 1 ? '' : 's'} in ${set.name}? They will be marked unsold.${fillNotice}`)) return;
     const next = skipSet(state);
     if (next !== state) update(next);
     playSkip();
@@ -582,6 +599,7 @@ export function Auction({
         })}</div>;
         return <section className="matchroom" aria-label="Live auction table" style={{ order: 0, '--leader': highTeam === null ? '#b0bfd5' : state.teams[highTeam].color } as React.CSSProperties}>
           <div className="matchroom-top"><div className="matchroom-live"><i /> {state.pool === 'goated' ? 'GOATED IPL 60' : 'LIVE AUCTION'} <span>/</span> {set?.name ?? 'PLAYER AUCTION'}</div><div className="matchroom-top-actions"><span>LOT {state.lotIndex + 1} / {state.lots.length}</span>{authority && <button type="button" disabled={roomPaused} onClick={() => { const next = setOpenClockPaused(stateRef.current, !paused); if (next !== stateRef.current) update(next); }} aria-label={paused ? 'Resume the clock' : 'Pause the clock'}>{paused ? '▶ Resume' : 'Ⅱ Pause'}</button>}</div></div>
+          {guestBidToast && <div className="host-guest-bid-toast" role="status">{guestBidToast}</div>}
           <div className="matchroom-arena">
             {seats(0)}
             <div className="matchroom-centre">
@@ -593,10 +611,10 @@ export function Auction({
           <div ref={bidBarRef} className="matchroom-controls simplified-bid-controls" aria-label="Your bid controls">
             <div className="matchroom-control-title"><div><span>Your team</span>{mine !== undefined && (owned.length > 1 ? <select aria-label="Choose team for bidding" value={mine} onChange={(e) => setQuickTeam(Number(e.target.value))}>{owned.map((id) => <option key={id} value={id}>{state.teams[id].name}</option>)}</select> : <strong>{state.teams[mine].name}</strong>)}</div><div className="matchroom-budget"><span>Purse <b>{mine === undefined ? '—' : cr(state.purses[mine])}</b></span></div></div>
             {mine === undefined ? <p className="matchroom-hint">Waiting for your team.</p> : <>
-              {outbid && state.bidder !== mine && (state.bidParticipants ?? []).includes(mine) && <div className="simplified-outbid" role="status"><span>Outbid by {outbid.team} · {cr(outbid.price)}</span><button type="button" className="btn ghost" disabled={actionBusy || Boolean(openBidBlockReason(state, mine, increment))} onClick={() => doBid(mine)}>Bid back {cr(nextOpenBid(state, increment))}</button></div>}
+              {outbid && state.bidder !== mine && (state.bidParticipants ?? []).includes(mine) && <div className="simplified-outbid" role="status"><span>Outbid by {outbid.team} · {cr(outbid.price)}</span></div>}
               {quickRaiseOpen && <div className="simplified-increments" role="group" aria-label="Bid increment">{[0.5, 1, 2, 5].map((inc) => <button type="button" key={inc} aria-pressed={increment === inc} className={increment === inc ? 'selected' : ''} onClick={() => { setIncrement(inc); setQuickRaiseOpen(false); }}>+{inc}</button>)}</div>}
               <div className="simplified-bid-row">
-                <button className={`btn primary simplified-primary ${bidConfirmed ? 'success' : ''}`} type="button" disabled={actionBusy || Boolean(openBidBlockReason(state, mine, increment))} onClick={() => doBid(mine)}>{actionBusy && actionFeedback?.status === 'sending' ? 'Sending…' : bidConfirmed ? '✓ Bid confirmed' : state.bidder === mine ? 'Leading' : `Bid ₹${cr(nextOpenBid(state, increment))}`}<small>+{increment} cr</small></button>
+                <button className={`btn primary simplified-primary ${bidConfirmed ? 'success' : ''}`} type="button" disabled={actionBusy || Boolean(openBidBlockReason(state, mine, increment))} onClick={() => doBid(mine)}>{actionBusy && actionFeedback?.status === 'sending' ? 'Sending…' : bidConfirmed ? '✓ Bid confirmed' : state.bidder === mine ? 'You are leading' : `Bid ₹${cr(nextOpenBid(state, increment))}`}{state.bidder !== mine && <small>+{increment} cr</small>}</button>
                 <button type="button" className="btn gold-outline simplified-increment" aria-label="Change bid increment" aria-expanded={quickRaiseOpen} onClick={() => setQuickRaiseOpen(!quickRaiseOpen)}>+{increment} ▾</button>
                 <button type="button" className="btn gold-outline" disabled={actionBusy || Boolean(myReason)} onClick={() => setCustomTeam(mine)}>Custom</button>
                 <button type="button" className="btn gold-outline" disabled={actionBusy || !canOpenBid(state, mine, 0.01)} onClick={() => setMaxConfirm(mine)}>Max</button>

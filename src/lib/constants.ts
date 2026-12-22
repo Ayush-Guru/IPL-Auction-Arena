@@ -28,11 +28,11 @@ export const MIN_BOWLING_OPTIONS = 5;
 export const PICK_SECONDS = 120;
 
 /** Seconds before sealed bids open on their own, so a quiet room never stops. */
-export const SEALED_REVEAL_SECONDS = 15;
+export const SEALED_REVEAL_SECONDS = 30;
 
 /** Seconds allowed after each bid before the lot closes. */
 export const BID_TIMERS = [5, 10, 15] as const;
-export const DEFAULT_BID_TIMER = 10;
+export const DEFAULT_BID_TIMER = 15;
 /** Delay between revealed matches when auto-play is on. */
 export const MATCH_REVEAL_MS = 1600;
 /** How fast the overs of a match run when its card appears. */

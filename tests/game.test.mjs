@@ -1154,7 +1154,7 @@ test("live delivery totals, wides and chase accounting agree with scorecards", a
   assert.ok(wides > 0);
 });
 
-test("duel season starts at a direct final and keeps 60-second preparation", async () => {
+test("duel season starts at a direct final with shorter final preparation", async () => {
   const { createSeason, nextFixture, recordMatch } =
     await vite.ssrLoadModule("/src/lib/season.ts");
   const prep = await vite.ssrLoadModule("/src/lib/final-prep.ts");
@@ -1170,9 +1170,12 @@ test("duel season starts at a direct final and keeps 60-second preparation", asy
   assert.equal(season.format, "final-only");
   assert.equal(season.fixtures.length, 1);
   assert.equal(nextFixture(season).stage, "final");
+  const chosenFinalOnly = createSeason(sides, "chosen-final", "final-only", false);
+  assert.equal(chosenFinalOnly.format, "final-only");
+  assert.equal(chosenFinalOnly.fixtures.length, 1);
   season = prep.startFinalPrep(season, 1000);
-  assert.equal(prep.finalCanStart(season, 60999), false);
-  assert.equal(prep.finalCanStart(season, 61000), true);
+  assert.equal(prep.finalCanStart(season, 20999), false);
+  assert.equal(prep.finalCanStart(season, 21000), true);
   const inn = (id) => ({
     teamId: id,
     runs: 120,
@@ -1801,6 +1804,21 @@ test("GOATED 60 contains exactly 60 unique players and builds five playable squa
   }
 });
 
+test("sealed GOATED skip auto-fill never exceeds 12 players or double-counts pool history", () => {
+  let state = auction.createGame({
+    teams: [teams.emptyTeam(0), teams.emptyTeam(1)], purse: 120, maxSquad: 15,
+    mode: "sealed", showRatings: true, pool: "goated", bidTimer: 10,
+    tournamentFormat: "quick",
+  });
+  while (state.phase === "auction") state = auction.skipSet(state);
+  assert.deepEqual(state.squads.map((ids) => ids.length), [12, 12]);
+  assert.ok(state.squads.every((ids) => ids.length <= state.maxSquad));
+  assert.equal(state.history.length, 60);
+  assert.equal(new Set(state.history.map((entry) => entry.playerId)).size, 60);
+  assert.equal(state.history.filter((entry) => entry.auto).length, 24);
+  assert.ok(state.purses.every((purse) => purse >= 0));
+});
+
 test("auction roster groups every player once by role and bowling style", async () => {
   const { squadGroup, SQUAD_GROUPS } = await vite.ssrLoadModule(
     "/src/lib/squad-groups.ts",
@@ -1895,7 +1913,7 @@ test("automatic batting order puts batters and keepers above all-rounders and bo
   );
 });
 
-test("final preparation starts once, locks the final for 60 seconds and validates order changes", async () => {
+test("final preparation starts once, locks the final for 20 seconds and validates order changes", async () => {
   const prep = await vite.ssrLoadModule("/src/lib/final-prep.ts");
   const seasonLib = await vite.ssrLoadModule("/src/lib/season.ts");
   const clocks = await vite.ssrLoadModule("/src/lib/auction-clock.ts");
@@ -1931,10 +1949,10 @@ test("final preparation starts once, locks the final for 60 seconds and validate
   assert.equal(final.stage, "final");
   assert.equal(prep.finalCanStart(season, 1000), false);
   season = prep.startFinalPrep(season, 1000);
-  assert.equal(season.finalPrep.deadlineMs, 61000);
+  assert.equal(season.finalPrep.deadlineMs, 21000);
   assert.equal(prep.startFinalPrep(season, 2000), season);
-  assert.equal(prep.finalCanStart(season, 60999), false);
-  assert.equal(prep.finalCanStart(season, 61000), true);
+  assert.equal(prep.finalCanStart(season, 20999), false);
+  assert.equal(prep.finalCanStart(season, 21000), true);
   state = { ...state, phase: "season", season };
   const team = final.home,
     original = season.teams[team].xi,
@@ -1947,7 +1965,7 @@ test("final preparation starts once, locks the final for 60 seconds and validate
     prep.applyFinalOrder(state, team, [...order.slice(0, 10), order[0]], 3000),
     state,
   );
-  assert.equal(prep.applyFinalOrder(state, team, order, 61000), state);
+  assert.equal(prep.applyFinalOrder(state, team, order, 21000), state);
   const pausedFinal = { ...state, roomPausedAt: 2000 };
   assert.equal(
     prep.applyFinalOrder(pausedFinal, team, order, 3000),
@@ -1966,7 +1984,7 @@ test("final preparation starts once, locks the final for 60 seconds and validate
     state,
   );
   const translated = clocks.guestClockSnapshot(state, 1000, 9000);
-  assert.equal(translated.season.finalPrep.deadlineMs, 69000);
+  assert.equal(translated.season.finalPrep.deadlineMs, 29000);
 });
 
 test("cinema shows every recorded wicket and boundary with varied deterministic paths", async () => {
@@ -2373,10 +2391,10 @@ test("duel timer rejects late bids, allocates missing seats last at reserve and 
       [c[2], 0.5, true],
     ],
   );
-  assert.equal(s.duelNextMs, 27000);
-  assert.equal(clock.guestClockSnapshot(s, 1000, 5000).duelNextMs, 31000);
-  s = d.nextDuel(s, 27000);
-  assert.equal(s.duelDeadlineMs, 47000);
+  assert.equal(s.duelNextMs, 33000);
+  assert.equal(clock.guestClockSnapshot(s, 1000, 5000).duelNextMs, 37000);
+  s = d.nextDuel(s, 33000);
+  assert.equal(s.duelDeadlineMs, 53000);
   assert.equal(s.duelNextMs, undefined);
   assert.equal(s.lotIndex, 3);
 });
@@ -2858,6 +2876,7 @@ test("host approval gates team choice, state and same-name reconnects", async ()
   const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
   let hostLobby, lobby;
   const states = [];
+  const hostStates = [];
   const host = await createHost(
     [0, 1].map((i) => ({ name: `T${i}`, color: "#111" })),
     {
@@ -2865,7 +2884,7 @@ test("host approval gates team choice, state and same-name reconnects", async ()
       hostName: "Host",
       requireApproval: true,
       onLobby: (l) => (hostLobby = l),
-      onState: () => {},
+      onState: (s) => hostStates.push(s),
       onError: (e) => assert.fail(e),
     },
     undefined,
@@ -2905,6 +2924,7 @@ test("host approval gates team choice, state and same-name reconnects", async ()
   assert.equal(states.length, 1);
   guest.leave();
   await tick();
+  assert.equal(hostStates.at(-1).roomPausedAt !== undefined, true, "a dropped guest pauses the host game");
   const rejoined = joinRoom(host.code, "Friend", handlers, () => new Peer());
   await tick();
   assert.equal(lobby.awaitingApproval, true);
@@ -2913,6 +2933,7 @@ test("host approval gates team choice, state and same-name reconnects", async ()
   await tick();
   assert.equal(lobby.me, 1);
   assert.equal(states.length, 2);
+  assert.equal(hostStates.at(-1).roomPausedAt, undefined, "approved same-name reconnect restores the saved seat and resumes");
   rejoined.leave();
   host.close();
 });
