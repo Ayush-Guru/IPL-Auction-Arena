@@ -3,11 +3,15 @@ import { teamLogoUrl } from './Crest';
 const TEAM_CODES = [/mumbai|\bmi\b/i, /chennai|\bcsk\b/i, /bengaluru|bangalore|\brcb\b/i, /kolkata|\bkkr\b/i, /delhi|\bdc\b/i, /rajasthan|\brr\b/i, /hyderabad|\bsrh\b/i, /punjab|\bpk\b/i, /gujarat|\bgt\b/i, /lucknow|\blsg\b/i];
 const KIT_CODES = ['MI', 'CSK', 'RCB', 'KKR', 'DC', 'RR', 'SRH', 'PK', 'GT', 'LSG'];
 
-export function TeamJersey({ name, className = '' }: { name: string; className?: string }) {
+export function TeamJersey({ name, manager, className = '' }: { name: string; manager?: string; className?: string }) {
   const index = TEAM_CODES.findIndex((pattern) => pattern.test(name));
   if (index < 0) return null;
   const code = KIT_CODES[index];
-  return <img className={`team-jersey ${className}`.trim()} src={`/images/team-kits/${code}.webp`} alt={`${name} custom jersey`} loading="lazy" />;
+  const managerName = manager?.trim();
+  return <span className={`team-jersey-wrap ${className}`.trim()} aria-label={`${name} jersey${managerName ? `, manager ${managerName}` : ''}`}>
+    <img className="team-jersey" src={`/images/team-kits/${code}.webp`} alt="" loading="lazy" />
+    {managerName && <span className="jersey-manager-name">{managerName}</span>}
+  </span>;
 }
 
 export function TeamLogo({ name, className = '' }: { name: string; className?: string }) {

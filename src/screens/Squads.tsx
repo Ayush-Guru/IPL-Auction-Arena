@@ -88,7 +88,7 @@ function OnlineSquads({
   return (
     <div>
       <div className="hero squad-franchise-hero" style={{ paddingTop: 0, position: 'relative', overflow: 'hidden' }}>
-        <TeamJersey name={state.teams[me].name} className="squad-jersey-art" />
+        <TeamJersey name={state.teams[me].name} manager={state.teams[me].owner || state.teams[me].name} className="squad-jersey-art" />
         <span className="pill gold">
           {net.role === 'host' ? 'Host' : 'Player'} · Room {net.code}
         </span>
@@ -229,7 +229,7 @@ function TeamPick({
   return (
     <div>
       <div className="hero squad-franchise-hero" style={{ paddingTop: 0, position: 'relative', overflow: 'hidden' }}>
-        <TeamJersey name={team.name} className="squad-jersey-art" />
+        <TeamJersey name={team.name} manager={team.owner || team.name} className="squad-jersey-art" />
         <span className="pill gold">
           Team {teamId + 1} of {state.teams.length}
         </span>
