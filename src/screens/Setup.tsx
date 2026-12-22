@@ -50,7 +50,7 @@ function readName(): string {
 
 function keepName(name: string) {
   try {
-    localStorage.setItem(NAME_KEY, name);
+    localStorage.setItem(NAME_KEY, name.slice(0, 14));
   } catch {
     /* storage blocked */
   }
@@ -78,7 +78,7 @@ export function Setup({
   onGuide: () => void;
 }) {
   const [step, setStep] = useState<'name' | 'team' | 'rules'>('name');
-  const [name, setName] = useState(() => initialName || readName());
+  const [name, setName] = useState(() => (initialName || readName()).slice(0, 14));
   const [joinCode, setJoinCode] = useState(initialCode);
   const [joinOpen, setJoinOpen] = useState(Boolean(initialCode));
   const [codeInvalid, setCodeInvalid] = useState(false);
@@ -342,7 +342,7 @@ export function Setup({
           <div className="start-menu-content onboard-v2">
             <div className="entry-panel">
               <div className="manager-input-row manager-name-simple">
-                <label className="manager-input-copy" htmlFor="start-username"><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={18} autoComplete="name" placeholder="Your name" aria-label="Your name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /></label>
+                <label className="manager-input-copy" htmlFor="start-username"><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={14} autoComplete="name" placeholder="Your name" aria-label="Your name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /></label>
               </div>
               <div className="start-actions">
                 <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE</span></button>

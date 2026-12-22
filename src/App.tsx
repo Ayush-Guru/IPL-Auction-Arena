@@ -1,5 +1,4 @@
 import { readMatchPreferences } from './lib/match-preferences';
-import { bundledCutouts } from './lib/bundled-cutouts';
 import { createPersistenceQueue, routinePlaybackTick } from './lib/persistence-queue';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { GameState, Lineup, Match, MatchPlayback } from './types';
@@ -932,7 +931,6 @@ export default function App() {
         </Suspense>
       </div>
 
-      <footer className="photo-credits"><details><summary>Player photo credits</summary><p>Photos cropped and backgrounds removed. No endorsement implied.</p>{Object.values(bundledCutouts).map(photo => <p key={photo.name}>{photo.name}: <a href={photo.source} target="_blank" rel="noreferrer">{photo.author}</a> · <a href={photo.license} target="_blank" rel="noreferrer">{photo.licenseLabel}</a>{photo.origin && <> · <a href={photo.origin} target="_blank" rel="noreferrer">original source</a></>}</p>)}</details></footer>
       {guide && <Guide onClose={closeGuide} />}
     </div>
   );
