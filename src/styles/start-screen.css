@@ -43,3 +43,21 @@ body.start-screen-active .photo-credits details[open] { position:fixed;right:8px
 @media(max-width:520px){body.start-screen-active .photo-credits{font-size:6px;bottom:max(2px,env(safe-area-inset-bottom))}.start-menu{padding:14px 15px 25px}.start-menu-content{width:min(100%,390px);padding:13px 14px}.start-logo{margin-bottom:clamp(16px,3vh,26px)}.start-logo-mark{width:86px;height:92px;font-size:29px}.start-logo-wordmark{font-size:34px}.start-logo-wordmark b{font-size:27px}.start-action{min-height:60px;font-size:20px}.start-name-input{height:48px}}
 @media(max-height:620px){.start-menu{padding-top:8px;padding-bottom:18px}.start-menu-content{padding-block:7px;margin-top:0}.start-logo{margin-bottom:12px}.start-logo-mark{width:67px;height:72px;font-size:24px}.start-logo-wordmark{font-size:28px}.start-logo-wordmark b{font-size:22px;margin-top:5px}.start-name-input{height:44px}.start-actions{margin-top:11px}.start-action{min-height:52px}.start-room-form{margin-top:7px;padding:6px}}
 @media(prefers-reduced-motion:reduce){.start-menu,.start-menu::after,.start-gold-particles i,.start-logo,.start-room-form,.start-room-form.is-invalid{animation:none!important}.start-menu{background-size:cover!important}.start-action,.start-go{transition:none!important}}
+/* WebGL cinematic set dressing behind the existing, fully functional entrance controls. */
+.start-menu.setup-arena{isolation:isolate;background-color:#050a14;background-image:linear-gradient(180deg,#03081234,#03081266),url('/images/entry-stadium-hero.jpg');background-position:center;background-size:cover}
+.start-menu .stadium-webgl{position:absolute;z-index:0;inset:0;width:100%;height:100%;pointer-events:none;opacity:1}
+.start-menu .start-gold-particles,.start-menu .start-guru-mark,.start-menu .start-settings,.start-menu .start-mute,.start-menu .start-tools-menu,.start-menu .start-menu-content{z-index:3}
+.start-menu .start-menu-content.onboard-v2{border:1px solid #f0cb796e;background:linear-gradient(145deg,#0b1424e8,#07111bea);box-shadow:0 0 0 1px #ffe4a51a,0 25px 70px #000d,inset 0 1px #fff2,inset 0 0 30px #d6aa4510;backdrop-filter:blur(18px) saturate(1.2);transform-style:preserve-3d;animation:terminal-hover 6s ease-in-out infinite}
+.start-menu .entry-panel .start-action{position:relative;overflow:hidden;border:1px solid #ffdf8d9c;background:linear-gradient(180deg,#ffe7a2,#d39b37 55%,#906222);box-shadow:inset 0 1px #fff9,0 4px 0 #654316,0 9px 18px #0007;color:#211607;transform:translateZ(0);transition:transform .2s,filter .2s,box-shadow .2s}
+.start-menu .entry-panel .start-action::after{content:'';position:absolute;inset:-20% auto -20% -45%;width:32%;background:linear-gradient(90deg,transparent,#fff9,transparent);transform:skewX(-20deg);transition:left .45s ease}
+.start-menu .entry-panel .start-action:hover:not(:disabled){transform:translateY(-3px);filter:brightness(1.12);box-shadow:inset 0 1px #fff,0 6px 0 #654316,0 0 24px #ffcf6599}
+.start-menu .entry-panel .start-action:hover:not(:disabled)::after{left:120%}
+.start-menu .entry-panel .start-action:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px #fff6,0 1px 0 #654316}
+.start-menu .start-go{border-color:#ffe2a2;background:linear-gradient(180deg,#ffe59b,#cf922e);box-shadow:inset 0 1px #fff9,0 3px 0 #654316,0 6px 12px #0007;color:#241909}
+.start-menu.entry-transition-create .start-menu-content{animation:create-dive .52s cubic-bezier(.25,.7,.2,1) both}
+.start-menu.entry-transition-join .start-menu-content{animation:join-scan .36s ease both}
+@keyframes terminal-hover{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@keyframes create-dive{to{opacity:.2;translate:0 16px;scale:.94;filter:blur(2px)}}
+@keyframes join-scan{0%{filter:brightness(1)}45%{filter:brightness(1.22) drop-shadow(0 0 16px #5bdcff88)}100%{filter:brightness(1)}}
+@media(max-width:600px){.start-menu .stadium-webgl{opacity:.78}.start-menu .start-menu-content.onboard-v2{animation:none;backdrop-filter:blur(13px) saturate(1.12)}}
+@media(prefers-reduced-motion:reduce){.start-menu .start-menu-content.onboard-v2{animation:none!important}.start-menu .start-action,.start-menu .start-action::after{transition:none!important}.start-menu.entry-transition-create .start-menu-content,.start-menu.entry-transition-join .start-menu-content{animation:none!important}}

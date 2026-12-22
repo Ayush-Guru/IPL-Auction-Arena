@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+const StadiumExperience = lazy(() => import('../components/StadiumExperience').then((module) => ({ default: module.StadiumExperience })));
 import type { AuctionMode, BotLevel, PlayerPool, Team, TournamentFormat } from '../types';
 import type { GameOptions } from '../lib/auction';
 import { cr } from '../lib/format';
@@ -77,6 +78,7 @@ export function Setup({
   onGuide: () => void;
 }) {
   const [step, setStep] = useState<'name' | 'team' | 'rules'>('name');
+  const [entryTransition, setEntryTransition] = useState<'idle' | 'create' | 'join'>('idle');
   const [name, setName] = useState(() => initialName || readName());
   const [joinCode, setJoinCode] = useState(initialCode);
   const [joinOpen, setJoinOpen] = useState(Boolean(initialCode));
@@ -327,7 +329,8 @@ export function Setup({
   return (
     <div className={`setup setup-v2 ${step === 'name' ? 'setup-start-only' : ''}`}>
       {step === 'name' ? (
-        <section className="start-menu setup-arena" aria-label="IPL Auction Arena main menu">
+        <section className={`start-menu setup-arena ${entryTransition !== 'idle' ? `entry-transition-${entryTransition}` : ''}`} aria-label="IPL Auction Arena main menu">
+          <Suspense fallback={null}><StadiumExperience transition={entryTransition} /></Suspense>
           <div className="start-gold-particles" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>
           <div className="start-guru-mark" aria-label="Guru crown"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M5 7 19 19 32 2l13 17L59 7l-6 27H11L5 7Z" fill="currentColor"/><path d="M11 29h42" stroke="#fff1b6" strokeWidth="2"/><circle cx="5" cy="6" r="3.5" fill="#fff4c5"/><circle cx="32" cy="2" r="3.5" fill="#fff4c5"/><circle cx="59" cy="6" r="3.5" fill="#fff4c5"/></svg><strong>GURU</strong></div>
           <button className="start-settings" type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Settings and how to play" aria-expanded={settingsOpen} title="Settings and how to play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.4 2.4-1.4-.5a7.9 7.9 0 0 1-1.5.9l-.2 1.5h-2.8l-.3-1.5a7.9 7.9 0 0 1-1.5-.9l-1.4.5-1.4-2.4 1.1-.9a7.3 7.3 0 0 1 0-1.8l-1.1-.9 1.4-2.4 1.4.5a7.9 7.9 0 0 1 1.5-.9l.3-1.5H16l.2 1.5a7.9 7.9 0 0 1 1.5.9l1.4-.5 1.4 2.4-1.1.9a7.3 7.3 0 0 1 0 1.8Z"/></svg></button>
@@ -342,8 +345,8 @@ export function Setup({
                 <label className="manager-input-copy" htmlFor="start-username"><small>YOUR NAME</small><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={18} autoComplete="name" placeholder="Your name" aria-label="Your name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /></label>
               </div>
               <div className="start-actions">
-                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE</span></button>
-                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { playStartImpact(); setJoinOpen(true); setCodeInvalid(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-.9L19 8.6a2.1 2.1 0 0 0-3-3L5.5 16.1 4 20Z"/><path d="M4 20h6"/></svg><span>JOIN</span></button>
+                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); setEntryTransition('create'); window.setTimeout(goTeam, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE</span></button>
+                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { playStartImpact(); setEntryTransition('join'); window.setTimeout(() => { setJoinOpen(true); setCodeInvalid(false); }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 360); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-.9L19 8.6a2.1 2.1 0 0 0-3-3L5.5 16.1 4 20Z"/><path d="M4 20h6"/></svg><span>JOIN</span></button>
               </div>
               {joinOpen && <div className="quick-join-fields">
                 <div className="room-code-divider"><span>QUICK CODE FOR PLAYER LOBBIES</span></div>
