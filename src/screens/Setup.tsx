@@ -204,6 +204,9 @@ export function Setup({
   };
 
   const chooseTeam = (index: number) => {
+    if (index !== teamIdx) {
+      try { window.navigator.vibrate?.(12); } catch { /* Haptics are optional. */ }
+    }
     setTeamIdx(index);
     setRosterOrder((prev) => pinTeam(prev, index));
     setVacancies(0);
@@ -369,7 +372,7 @@ export function Setup({
             <span className="team-manager-chip"><i aria-hidden="true">♟</i><b>{cleanName || 'PLAYER'}</b></span>
           </header>
           <div className="fighter-stage team-picker-layout">
-            <div className="jersey-showcase team-showcase" key={teamIdx ?? 'none'}>
+            <div className={`jersey-showcase team-showcase ${locking ? 'locked-reveal' : ''}`} key={teamIdx ?? 'none'}>
               {chosen && <span className="team-showcase-badge">YOUR TEAM · {teamIdx === null ? '' : ARENA_ASSETS.teams[teamIdx].code}</span>}
               <div className="jersey-shape kit-home">
                 {chosen ? <TeamJersey name={chosen.name} manager={cleanName || 'PLAYER'} className="fighter-jersey-art" /> : <div className="jersey-empty">SELECT A FRANCHISE</div>}
@@ -393,7 +396,7 @@ export function Setup({
               </div>
             </div>
           </div>
-          <button type="button" className="lock-in" disabled={teamIdx === null || locking} onClick={goRules}><span>{locking ? 'CONFIRMED' : 'CONFIRM TEAM & PROCEED'}</span></button>
+          <button type="button" className="lock-in" disabled={teamIdx === null || locking} onClick={goRules}><span>{locking ? `${ARENA_ASSETS.teams[teamIdx ?? 0].code} LOCKED IN` : 'CONFIRM TEAM & PROCEED'}</span></button>
           {locking && <span className="lock-stamp" aria-hidden="true">LOCKED</span>}
         </section>
       )}

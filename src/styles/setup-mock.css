@@ -165,3 +165,16 @@
 @keyframes confirm-lock{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(1.035);filter:brightness(1.24);box-shadow:0 0 38px #ffe58d}100%{transform:scale(.98);filter:brightness(.92)}}
 @media(max-width:760px){.setup-v2 .team-grid-v2 .team-pick{min-height:112px;padding:9px 7px;touch-action:manipulation}.setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(64px,18vw,86px);height:clamp(64px,18vw,86px)}.setup-v2 .team-selector-panel .team-pick>small{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.setup-v2 .team-showcase .jersey-shape,.setup-v2 .team-showcase .team-showcase-name,.setup-v2 .team-grid-v2 .team-pick,.setup-v2 .team-grid-v2 .team-pick .team-crest-orb img,.setup-v2 .fighter-select .lock-in{animation:none!important;transition:none!important}}
+/* Stadium-reveal moment: team-colored light sweep, crest energy rings, and brief lock-in flash. */
+.setup-v2 .team-showcase{isolation:isolate;transition:border-color .35s ease,box-shadow .35s ease,background .35s ease}
+.setup-v2 .team-showcase::after{content:'';position:absolute;z-index:0;inset:0;pointer-events:none;border-radius:inherit;opacity:0;background:linear-gradient(112deg,transparent 16%,color-mix(in srgb,var(--team) 20%,transparent) 42%,#ffffff30 50%,color-mix(in srgb,var(--team) 16%,transparent) 58%,transparent 82%);transform:translateX(-105%);mix-blend-mode:screen}
+.setup-v2 .team-showcase>*{position:relative;z-index:1}.setup-v2 .team-showcase.locked-reveal::after{animation:stadium-sweep .68s cubic-bezier(.2,.7,.2,1) both}
+@keyframes stadium-sweep{0%{opacity:0;transform:translateX(-105%)}24%{opacity:1}100%{opacity:0;transform:translateX(105%)}}
+.setup-v2 .team-grid-v2 .team-crest-orb{position:relative;isolation:isolate;transition:box-shadow .2s ease,border-color .2s ease}
+.setup-v2 .team-grid-v2 .team-crest-orb::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:1px solid color-mix(in srgb,var(--team) 56%,transparent);opacity:.16;transform:scale(.9);transition:opacity .2s ease,transform .2s ease;pointer-events:none}
+.setup-v2 .team-grid-v2 .team-pick:hover .team-crest-orb::after,.setup-v2 .team-grid-v2 .team-pick:focus-visible .team-crest-orb::after{opacity:.9;transform:scale(1.08);animation:crest-energy 2.2s linear infinite}
+.setup-v2 .team-grid-v2 .team-pick.on .team-crest-orb::after{opacity:.85;transform:scale(1.08);box-shadow:0 0 14px color-mix(in srgb,var(--team) 54%,transparent);animation:crest-energy 3.8s linear infinite}
+@keyframes crest-energy{to{transform:scale(1.08) rotate(360deg)}}
+.setup-v2 .fighter-select.locking .team-showcase{animation:lock-flash .62s ease-out both}
+@keyframes lock-flash{0%,100%{filter:brightness(1)}35%{filter:brightness(1.38) saturate(1.18);box-shadow:0 0 0 2px color-mix(in srgb,var(--team) 42%,transparent),0 0 65px color-mix(in srgb,var(--team) 55%,transparent)}}
+@media(prefers-reduced-motion:reduce){.setup-v2 .team-showcase.locked-reveal::after,.setup-v2 .team-grid-v2 .team-pick.on .team-crest-orb::after,.setup-v2 .team-grid-v2 .team-pick:hover .team-crest-orb::after,.setup-v2 .fighter-select.locking .team-showcase{animation:none!important}.setup-v2 .team-showcase::after{display:none}}
