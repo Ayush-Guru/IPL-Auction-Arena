@@ -116,8 +116,9 @@ export function Setup({
   }, [joinError]);
 
   useEffect(() => {
+    if (step === 'name' && !joinOpen) requestAnimationFrame(() => document.getElementById('start-username')?.focus());
     if (joinOpen) requestAnimationFrame(() => document.getElementById('start-room-code')?.focus());
-  }, [joinOpen]);
+  }, [step, joinOpen]);
 
   const playMenuClick = () => {
     if (menuMuted) return;
@@ -328,7 +329,7 @@ export function Setup({
   return (
     <div className={`setup setup-v2 ${step === 'name' ? 'setup-start-only' : ''}`}>
       {step === 'name' ? (
-        <section className="start-menu setup-arena" aria-label="IPL Auction Arena main menu">
+        <section className={`start-menu setup-arena ${named ? 'name-ready' : ''}`} aria-label="IPL Auction Arena main menu">
           <StartScreenEffects />
           <div className="start-light-effects" aria-hidden="true"><i className="floodlight-beam beam-left" /><i className="floodlight-beam beam-right" /><i className="trophy-glow" /></div>
           <h1 className="entrance-title">IPL AUCTION ARENA</h1>

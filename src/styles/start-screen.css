@@ -92,3 +92,18 @@ body.start-screen-active,body.start-screen-active #root,body.start-screen-active
 }
 @media(max-height:680px){.start-menu.setup-arena .entrance-title{top:31%;font-size:clamp(24px,3.6vw,42px)}.start-menu.setup-arena .start-menu-content.onboard-v2{top:41%;padding-block:11px}.start-menu.setup-arena .entry-panel .start-actions{margin-top:8px}.start-menu.setup-arena .entry-panel .start-action{min-height:42px}}
 @media(prefers-reduced-motion:reduce){.start-menu.setup-arena .floodlight-beam,.start-menu.setup-arena .trophy-glow{animation:none!important}.start-menu.setup-arena .floodlight-beam{opacity:.1}.start-menu.setup-arena .trophy-glow{opacity:.65}}
+/* Final start-screen-only micro-polish. */
+.setup-v2 .start-menu.setup-arena{background-size:130% auto;background-position:center top}
+.start-menu.setup-arena .trophy-glow{top:15%;width:clamp(170px,19.5vw,325px);height:clamp(170px,19.5vw,325px)}
+.start-menu.setup-arena .entrance-title{top:37%;font-size:clamp(32px,4.8vw,65px)}
+.start-menu.setup-arena .start-menu-content.onboard-v2{top:47%}
+.start-menu.setup-arena .manager-name-simple:focus-within{animation:name-border-breathe 2.8s ease-in-out infinite;border-color:#f3d27e;box-shadow:0 0 0 1px #f3d27e35,0 0 15px #e9bc5360,inset 0 0 12px #dda73c1b}
+@keyframes name-border-breathe{0%,100%{box-shadow:0 0 0 1px #f3d27e24,0 0 9px #e9bc533c,inset 0 0 8px #dda73c12}50%{box-shadow:0 0 0 2px #f3d27e4d,0 0 19px #e9bc5370,inset 0 0 13px #dda73c24}}
+.start-menu.setup-arena .entrance-title{background-image:linear-gradient(110deg,transparent 39%,#fff4c9 47%,#fff 50%,#ffe59a 53%,transparent 62%),linear-gradient(180deg,#fff6cb 0%,#f9d975 42%,#c88724 100%);background-size:250% 100%,100% 100%;background-position:200% 0,0 0;background-repeat:no-repeat;animation:title-one-shimmer 1.35s ease-out .3s 1 both}
+@keyframes title-one-shimmer{to{background-position:-100% 0,0 0}}
+.start-menu.setup-arena .entry-panel .start-action:disabled{opacity:.4;filter:saturate(.7) brightness(.8);background:linear-gradient(180deg,#b89b58,#8d692f 58%,#68491f);border-color:#b99a5c;box-shadow:inset 0 1px #ffffff36,0 2px 0 #4b381d;color:#d7c393;text-shadow:none}
+.start-menu.setup-arena.name-ready .entry-panel .start-action:not(:disabled){animation:gold-ready-pop .38s cubic-bezier(.2,.8,.25,1.25) both;}
+@keyframes gold-ready-pop{0%{transform:scale(.94);filter:brightness(.78)}68%{transform:scale(1.045);filter:brightness(1.18)}100%{transform:scale(1);filter:brightness(1)}}
+@media(max-width:600px){.setup-v2 .start-menu.setup-arena{background-size:auto 130%;background-position:center top}.start-menu.setup-arena .trophy-glow{top:16%;width:180px;height:180px}.start-menu.setup-arena .entrance-title{top:36%;font-size:clamp(30px,8.64vw,47px)}.start-menu.setup-arena .start-menu-content.onboard-v2{top:46%}}
+@media(max-height:680px){.start-menu.setup-arena .entrance-title{top:35%;font-size:clamp(29px,4.5vw,58px)}.start-menu.setup-arena .start-menu-content.onboard-v2{top:45%}}
+@media(prefers-reduced-motion:reduce){.start-menu.setup-arena .manager-name-simple:focus-within,.start-menu.setup-arena .entrance-title,.start-menu.setup-arena.name-ready .entry-panel .start-action:not(:disabled){animation:none!important}}
