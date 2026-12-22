@@ -28,7 +28,9 @@ export function DuelAuction({ state, update, net, actionBusy = false, syncMessag
   const [message, setMessage] = useState('');
   const [profile, setProfile] = useState<string | null>(null);
   const [showMax, setShowMax] = useState(false);
+  const [autoToast, setAutoToast] = useState('');
   const [now, setNow] = useState(Date.now());
+  const seenAuto = useRef('');
   const stateRef = useRef(state);
   const lastSubmit = useRef(0);
   stateRef.current = state;
@@ -77,6 +79,16 @@ export function DuelAuction({ state, update, net, actionBusy = false, syncMessag
 
   useEffect(() => { setPick(''); setAmount(''); setMessage(''); setShowMax(false); }, [state.lotIndex, seat]);
   useEffect(() => {
+    const auto = (state.duelResults ?? []).filter(result => result.auto);
+    const signature = `${state.lotIndex}:${auto.map(result => result.teamId).sort((a, b) => a - b).join(',')}`;
+    if (!auto.length || signature === seenAuto.current) return;
+    seenAuto.current = signature;
+    const names = auto.map(result => `${state.teams[result.teamId].name} · ${playerById(result.playerId).name}`);
+    setAutoToast(`Auto-pick${names.length > 1 ? 's' : ''}: ${names.join(' · ')}`);
+    const timer = window.setTimeout(() => setAutoToast(''), 6500);
+    return () => window.clearTimeout(timer);
+  }, [state.duelResults, state.lotIndex, state.teams]);
+  useEffect(() => {
     if (!authority || roomPaused || state.duelResults || state.phase !== 'auction') return;
     const bot = state.teams.findIndex((team, i) => team.bot && state.duelBids?.[i] === undefined);
     if (bot < 0) return;
@@ -119,6 +131,7 @@ export function DuelAuction({ state, update, net, actionBusy = false, syncMessag
   useEffect(() => { if (net?.role === 'guest' && current) { setMessage('Bid confirmed by host. You can update it before reveal.'); } }, [current?.amount, current?.playerId, net?.role]);
   return (
     <main className="duel-arena">
+      {autoToast && <div className="duel-auto-toast" role="status" aria-live="polite">⚡ {autoToast}</div>}
       {showMax && pick && <DuelMaxDialog player={playerById(pick).name} purse={state.purses[seat]} max={duelMax(state, seat)} disabled={actionBusy || !controls(seat) || ready || expired || Boolean(state.duelResults)} onClose={() => setShowMax(false)} onConfirm={() => submit(duelMax(state, seat))} />}
       {profile && <PlayerSheet player={playerById(profile)} showRatings={state.showRatings} onClose={() => setProfile(null)} />}
       <header className="duel-heading">
