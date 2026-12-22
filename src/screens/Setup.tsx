@@ -369,34 +369,30 @@ export function Setup({
             <span className="team-nav-spacer" />
             <button type="button" className="fighter-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d={menuMuted ? "m16 9 5 6m0-6-5 6" : "M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"}/></svg></button>
             <button type="button" className="team-nav-settings" aria-label="Settings and how to play" onClick={onGuide}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="m19.4 13.5 1 .8-1.4 2.5-1.3-.5a7.5 7.5 0 0 1-1.4.8l-.3 1.5h-2.8l-.3-1.5a7.5 7.5 0 0 1-1.4-.8l-1.3.5-1.4-2.5 1-.8a8 8 0 0 1 0-1.6l-1-.8 1.4-2.5 1.3.5a7.5 7.5 0 0 1 1.4-.8l.3-1.5h2.8l.3 1.5a7.5 7.5 0 0 1 1.4.8l1.3-.5 1.4 2.5-1 .8a8 8 0 0 1 0 1.6Z"/></svg></button>
-            <span className="team-manager-chip"><i aria-hidden="true">♟</i><b>{cleanName || 'PLAYER'}</b></span>
           </header>
           <div className="fighter-stage team-picker-layout">
             <div className={`jersey-showcase team-showcase ${locking ? 'locked-reveal' : ''}`} key={teamIdx ?? 'none'}>
-              {chosen && <span className="team-showcase-badge">YOUR TEAM · {teamIdx === null ? '' : ARENA_ASSETS.teams[teamIdx].code}</span>}
               <div className="jersey-shape kit-home">
                 {chosen ? <TeamJersey name={chosen.name} manager={cleanName || 'PLAYER'} className="fighter-jersey-art" /> : <div className="jersey-empty">SELECT A FRANCHISE</div>}
               </div>
               {chosen ? <>
                 <div className="fighter-team-name team-showcase-name">{chosen.name}</div>
-                <div className="fighter-pitch team-showcase-venue"><span>HOME VENUE</span><b>{chosen.venue} · {chosen.pitch.toUpperCase()} {chosen.pitch.toLowerCase().includes('turn') ? '(SPIN BOOST)' : '(HOME ADVANTAGE)'}</b></div>
-                <div className="fighter-nameplate team-showcase-owner"><span>MANAGER</span><b>{cleanName || 'PLAYER'}</b><em>YOU</em></div>
+                <div className="fighter-pitch team-showcase-venue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-6 9 6v11M6 20v-7h12v7M9 13v7m6-7v7M2 20h20"/></svg><span>{chosen.venue}</span><b>{chosen.pitch === 'Balanced' ? 'BALANCED PITCH' : chosen.pitch.toUpperCase()}</b></div>
               </> : null}
             </div>
             <div className="team-selector-panel">
-              <header><span>Choose your team</span><small>10 IPL TEAMS · ONE HOME</small></header>
+              <header><span>Choose your team</span></header>
               <div className="fighter-badges team-grid-v2" role="group" aria-label="IPL teams">
                 {TEAM_PRESETS.map((preset, i) => {
                   const asset = ARENA_ASSETS.teams[i];
-                  const badge = teamIdx === i ? 'YOUR TEAM' : teams[i].owner ? '' : teams[i].bot ? 'BOT' : 'OPEN';
-                  return <button key={preset.name} type="button" className={`fighter-badge team-pick ${teamIdx === i ? 'selected on' : ''}`} style={{ ['--team' as string]: preset.color }} onClick={() => { chooseTeam(i); playMenuClick(); }} aria-label={badge ? `${preset.name}, ${badge}` : preset.name} aria-pressed={teamIdx === i}>
-                    <span className="team-crest-orb"><img src={asset.crest} alt="" /></span><span className="team-pick-code">{asset.code}</span>{badge && <small>{badge}</small>}
+                  return <button key={preset.name} type="button" className={`fighter-badge team-pick ${teamIdx === i ? 'selected on' : ''}`} style={{ ['--team' as string]: preset.color }} onClick={() => { chooseTeam(i); playMenuClick(); }} aria-label={preset.name} aria-pressed={teamIdx === i}>
+                    <span className="team-crest-orb"><img src={asset.crest} alt="" /></span><span className="team-pick-code">{asset.code}</span>
                   </button>;
                 })}
               </div>
             </div>
           </div>
-          <button type="button" className="lock-in" disabled={teamIdx === null || locking} onClick={goRules}><span>{locking ? `${ARENA_ASSETS.teams[teamIdx ?? 0].code} LOCKED IN` : 'CONFIRM TEAM & PROCEED'}</span></button>
+          <button type="button" className="lock-in" disabled={teamIdx === null || locking} onClick={goRules}><span>{locking ? `${ARENA_ASSETS.teams[teamIdx ?? 0].code} LOCKED IN` : 'LOCK IN'}</span></button>
           {locking && <span className="lock-stamp" aria-hidden="true">LOCKED</span>}
         </section>
       )}
