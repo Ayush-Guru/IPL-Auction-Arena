@@ -323,7 +323,7 @@ export function Setup({
         <section className="start-menu setup-arena" aria-label="IPL Auction Arena main menu">
           <div className="start-gold-particles" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>
           <div className="start-guru-mark" aria-label="Guru crown"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M5 7 19 19 32 2l13 17L59 7l-6 27H11L5 7Z" fill="currentColor"/><path d="M11 29h42" stroke="#fff1b6" strokeWidth="2"/><circle cx="5" cy="6" r="3.5" fill="#fff4c5"/><circle cx="32" cy="2" r="3.5" fill="#fff4c5"/><circle cx="59" cy="6" r="3.5" fill="#fff4c5"/></svg><strong>GURU</strong></div>
-          <button className="start-settings" type="button" onClick={onGuide} aria-label="Settings and how to play" title="Settings and how to play">⚙</button>
+          <button className="start-settings" type="button" onClick={onGuide} aria-label="Settings and how to play" title="Settings and how to play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.4 2.4-1.4-.5a7.9 7.9 0 0 1-1.5.9l-.2 1.5h-2.8l-.3-1.5a7.9 7.9 0 0 1-1.5-.9l-1.4.5-1.4-2.4 1.1-.9a7.3 7.3 0 0 1 0-1.8l-1.1-.9 1.4-2.4 1.4.5a7.9 7.9 0 0 1 1.5-.9l.3-1.5H16l.2 1.5a7.9 7.9 0 0 1 1.5.9l1.4-.5 1.4 2.4-1.1.9a7.3 7.3 0 0 1 0 1.8Z"/></svg></button>
           <button className="start-mute" type="button" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'} title={menuMuted ? 'Sound on' : 'Mute sound'}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d={menuMuted ? "M4 9v6h4l5 4V5L8 9H4zm12.5 3 4 4m0-4-4 4" : "M4 9v6h4l5 4V5L8 9H4zm12-3a9 9 0 0 1 0 12m-3-9a5 5 0 0 1 0 6"} /></svg>
           </button>
@@ -336,8 +336,8 @@ export function Setup({
                 <span className="manager-medal" aria-hidden="true">✦</span>
               </div>
               <div className="start-actions">
-                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}>⊕ CREATE ROOM</button>
-                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { playStartImpact(); setJoinOpen(true); setCodeInvalid(false); document.getElementById('start-room-code')?.focus(); }}>▱ JOIN ROOM</button>
+                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE ROOM</span></button>
+                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { playStartImpact(); setJoinOpen(true); setCodeInvalid(false); document.getElementById('start-room-code')?.focus(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-.9L19 8.6a2.1 2.1 0 0 0-3-3L5.5 16.1 4 20Z"/><path d="M4 20h6"/></svg><span>JOIN ROOM</span></button>
               </div>
               <div className="room-code-divider"><span>QUICK CODE FOR PLAYER LOBBIES</span></div>
               <form className={`start-room-form ${codeInvalid ? 'is-invalid' : ''}`} onSubmit={(event) => { event.preventDefault(); setCodeInvalid(false); playStartImpact(); join(); }}>
