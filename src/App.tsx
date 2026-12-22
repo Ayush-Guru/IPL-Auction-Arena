@@ -75,6 +75,7 @@ export default function App() {
   const [fill, setFill] = useState<FillMode>('all');
   const [seatBots, setSeatBots] = useState<Record<number, boolean>>({});
   const [changing, setChanging] = useState(false);
+  const [botSettingsOpen, setBotSettingsOpen] = useState(false);
   const [startCode] = useState(hashCode);
   const [guide, setGuide] = useState(false);
   const seatsRef = useRef<{ team: number; name: string }[]>([]);
@@ -417,7 +418,7 @@ export default function App() {
   };
 
   const startHosted = () => {
-    if (!pendingOpts || !hostRef.current || hostOfflineRef.current || (lobby?.pending ?? 0) > 0) return;
+    if (!pendingOpts || !hostRef.current || hostOfflineRef.current || (lobby?.pending ?? 0) > 0 || !allPlayersReady) return;
     const claimed = new Map(hostRef.current.seats().map((s) => [s.team, s.name]));
     const name = net?.name || savedName() || 'Host';
     // Every team gets exactly one controller, so no team is left without a bidder.
@@ -597,7 +598,7 @@ export default function App() {
 
   const hostSeats = lobby?.teams ??
     (pendingOpts
-      ? pendingOpts.teams.map((t, id) => ({ id, name: t.name, color: t.color, player: null as string | null }))
+      ? pendingOpts.teams.map((t, id) => ({ id, name: t.name, color: t.color, player: null as string | null, ready: false }))
       : []);
   const openSeats = hostSeats.filter((t) => !t.player && t.id !== hostTeam);
   const botSeats = openSeats.filter((t) => (fill === 'none' ? false : fill === 'all' ? true : seatBot(t.id)));
@@ -610,6 +611,8 @@ export default function App() {
   const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || myName;
   const waitingCount = lobby ? lobby.teams.filter((t) => t.player).length : 0;
   const pendingPlayers = lobby?.pending ?? 0;
+  const allPlayersReady = hostSeats.filter((team) => team.player).every((team) => team.ready);
+  const myLobbyTeam = lobby?.me !== null && lobby?.me !== undefined ? lobby.teams[lobby.me] : null;
 
   return (
     <div className={`app ${state?.phase === 'auction' ? 'app-auction' : !state && !net ? 'app-setup' : ''}`}>
@@ -702,6 +705,31 @@ export default function App() {
               </div>
             )}
 
+            <section className="card" aria-label="Auction mode" style={{ margin: '12px 0', padding: 12 }}>
+              <strong>Auction mode</strong>
+              <p className="tiny muted">You can change the mode before starting. Modes with smaller team limits stay unavailable when this room has too many teams.</p>
+              <div className="fill-modes">
+                {([
+                  { id: 'open', label: 'Open Bid', limit: pendingOpts.pool === 'goated' ? 5 : 10 },
+                  { id: 'sealed', label: 'Blind Bid', limit: pendingOpts.pool === 'goated' ? 5 : 10 },
+                  { id: 'duel', label: 'Face Off', limit: 3 },
+                  { id: 'draft', label: 'Keep or Give', limit: 2 },
+                  { id: 'roulette', label: 'Roulette · Coming Soon', limit: 6 },
+                ] as const).map((choice) => {
+                  const tooMany = pendingOpts.teams.length > choice.limit;
+                  const disabled = choice.id === 'roulette' || tooMany;
+                  return <button key={choice.id} type="button" className={`fill-mode ${pendingOpts.mode === choice.id ? 'on' : ''}`} disabled={disabled} aria-pressed={pendingOpts.mode === choice.id} title={tooMany ? `This mode supports up to ${choice.limit} teams.` : undefined} onClick={() => setPendingOpts((current) => {
+                    if (!current || disabled) return current;
+                    if (choice.id === 'draft') return { ...current, mode: 'draft', pool: 'goated', maxSquad: 12, tournamentFormat: current.tournamentFormat === 'playoffs' ? 'quick' : current.tournamentFormat };
+                    if (choice.id === 'duel') return { ...current, mode: 'duel', maxSquad: 12, tournamentFormat: 'final-only' };
+                    return { ...current, mode: choice.id as GameOptions['mode'] };
+                  })}>
+                    <b>{choice.label}</b><span>{tooMany ? `Unavailable · max ${choice.limit} teams` : choice.id === 'roulette' ? 'Not playable yet' : pendingOpts.mode === choice.id ? 'Current mode' : 'Switch to this mode'}</span>
+                  </button>;
+                })}
+              </div>
+            </section>
+
             <div className="room-teams">
               {hostSeats.map((t) => {
                 const botSeat = !t.player && t.id !== hostTeam && (fill === 'none' ? false : fill === 'all' ? true : seatBot(t.id));
@@ -714,14 +742,18 @@ export default function App() {
                     <Crest name={t.name} color={t.color} size={20} />
                     <span className="rt-name">{t.name}</span>
                     <span className={`rt-state ${t.player ? 'ok' : ''}`}>
-                      {t.id === hostTeam ? 'Your team' : t.player ? `${t.player} · PICKED (can change)` : botSeat ? 'Open · bot if empty' : 'Open · host if empty'}
+                      {t.id === hostTeam ? (t.ready ? 'Your team · READY' : 'Your team · NOT READY') : t.player ? `${t.player} · ${t.ready ? 'READY' : 'NOT READY'}` : botSeat ? 'Open · bot if empty' : 'Open · host if empty'}
                     </span>
                   </div>
                 );
               })}
             </div>
 
-            <div className="fill-box">
+            <button className="btn ghost wide" type="button" style={{ marginTop: 14 }} onClick={() => setBotSettingsOpen(true)}>Configure bots · {botSeats.length} selected</button>
+            {botSettingsOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setBotSettingsOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'grid', placeItems: 'center', padding: 16, background: '#020611d9', backdropFilter: 'blur(8px)' }}>
+            <section className="card" role="dialog" aria-modal="true" aria-labelledby="bot-settings-title" style={{ width: 'min(100%, 680px)', maxHeight: '90vh', overflow: 'auto' }}>
+              <div className="row"><div className="grow"><span className="eyebrow">SEPARATE ROOM SETUP</span><h2 id="bot-settings-title">Bot teams</h2></div><button className="btn small ghost" type="button" onClick={() => setBotSettingsOpen(false)}>Done</button></div>
+              <div className="fill-box">
               <div className="eyebrow">Open teams · {openSeats.length}</div>
               <div className="fill-modes">
                 {FILL_MODES.map((m) => (
@@ -760,19 +792,32 @@ export default function App() {
                     ? 'You bid for every team that no friend picked. No team is left without a bidder.'
                     : `${botSeats.length} open team${botSeats.length === 1 ? '' : 's'} will be bot${botSeats.length === 1 ? '' : 's'}.`}
               </p>
-            </div>
+              </div>
+            </section>
+            </div>}
 
             <button
-              className="btn primary wide"
+              className="btn ghost wide"
               style={{ marginTop: 14 }}
+              onClick={() => hostRef.current?.setReady(hostTeam, !hostSeats[hostTeam]?.ready)}
+              disabled={reconnecting}
+              aria-pressed={Boolean(hostSeats[hostTeam]?.ready)}
+            >
+              {hostSeats[hostTeam]?.ready ? '✓ You are ready · tap to undo' : 'Mark yourself ready'}
+            </button>
+            <button
+              className="btn primary wide"
+              style={{ marginTop: 10 }}
               onClick={startHosted}
-              disabled={pendingPlayers > 0 || reconnecting}
+              disabled={pendingPlayers > 0 || reconnecting || !allPlayersReady}
             >
               {pendingPlayers > 0
                 ? `Waiting for ${pendingPlayers} player${pendingPlayers === 1 ? '' : 's'} to pick a team`
-                : botSeats.length > 0
-                  ? `Start the auction · ${botSeats.length} bot${botSeats.length === 1 ? '' : 's'}`
-                  : 'Start the auction'}
+                : !allPlayersReady
+                  ? 'Waiting for every player to be ready'
+                  : botSeats.length > 0
+                    ? `Start the auction · ${botSeats.length} bot${botSeats.length === 1 ? '' : 's'}`
+                    : 'Start the auction'}
             </button>
             <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={cancelHost}>
               Cancel room
@@ -847,7 +892,10 @@ export default function App() {
                     />
                   </div>
                   <h2 className="lobby-title">{lobby.teams[lobby.me].name}</h2>
-                  <p className="small muted">You play this team. The host starts the auction when everyone is ready.</p>
+                  <p className="small muted">You play this team. Mark ready when you are set; the host can start once every player is ready.</p>
+                  <button className={`btn ${myLobbyTeam?.ready ? 'primary' : 'ghost'} wide`} style={{ marginTop: 12 }} onClick={() => guestRef.current?.setReady(!myLobbyTeam?.ready)} aria-pressed={Boolean(myLobbyTeam?.ready)}>
+                    {myLobbyTeam?.ready ? '✓ You are ready · tap to undo' : 'I am ready'}
+                  </button>
                   <button className="btn ghost wide" style={{ marginTop: 12 }} onClick={() => setChanging(true)}>
                     Change team
                   </button>

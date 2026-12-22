@@ -28,6 +28,8 @@ export interface LobbyTeam {
   name: string;
   color: string;
   player: string | null;
+  /** Human player confirmed they are ready to start the room. */
+  ready?: boolean;
   /** Canonical IPL franchise, when the host supports choosing outside its initial roster. */
   preset?: number;
 }
@@ -50,6 +52,7 @@ export interface HostRoom {
   approve: (peer: string) => void;
   /** Teams that players picked in the lobby. */
   seats: () => { team: number; name: string }[];
+  setReady: (team: number, ready: boolean) => void;
   close: () => void;
 }
 
@@ -59,6 +62,7 @@ export interface GuestRoom {
   send: (state: GameState) => void;
   pick: (team: number) => void;
   pickFranchise: (preset: number) => void;
+  setReady: (ready: boolean) => void;
   leave: () => void;
 }
 
@@ -199,6 +203,7 @@ export function createHost(
       const conns = new Map<string, RelayLink>();
       const names = new Map<string, string>();
       const claims = new Map<string, { team: number; name: string }>();
+      const readyTeams = new Set<number>();
       const approved = new Set<string>();
       const mayEnter = (id: string) => !handlers.requireApproval || approved.has(id);
       // Teams that guests picked before a reload, so they can take them back.
@@ -221,6 +226,7 @@ export function createHost(
             name: t.name,
             color: t.color,
             player: taken.get(i) ?? null,
+            ready: readyTeams.has(i),
             preset: t.preset,
           })),
           me: claims.get(peerId)?.team ?? null,
@@ -299,6 +305,7 @@ export function createHost(
           broadcast,
           approve: (id) => { const conn = conns.get(id); if (conn?.open && names.has(id)) { approved.add(id); finishHello(conn); } },
           seats: () => [...claims.values()].map((c) => ({ team: c.team, name: c.name })),
+          setReady: (team, ready) => { if (Number.isInteger(team) && team >= 0 && team < teams.length && (team === handlers.hostTeam || [...claims.values()].some((claim) => claim.team === team))) { if (ready) readyTeams.add(team); else readyTeams.delete(team); pushLobby(); } },
           close: () => peer.destroy(),
         });
         pushLobby();
@@ -321,6 +328,7 @@ export function createHost(
             name?: string;
             team?: number;
             preset?: number;
+            ready?: boolean;
             state?: GameState;
             actionId?: number;
           };
@@ -344,6 +352,12 @@ export function createHost(
 
           if (!mayEnter(conn.peer)) return;
 
+          if (msg?.t === 'ready' && typeof msg.ready === 'boolean') {
+            const team = claims.get(conn.peer)?.team;
+            if (team !== undefined) { if (msg.ready) readyTeams.add(team); else readyTeams.delete(team); pushLobby(); }
+            return;
+          }
+
           if (msg?.t === 'pick-franchise') {
             const requested = Number(msg.preset);
             const deny = (reason: string) => conn.send(JSON.stringify({ t: 'deny', reason, lobby: lobbyFor(conn.peer) }));
@@ -363,6 +377,9 @@ export function createHost(
               handlers.onFranchiseChange!(seat, requested);
             }
             const who = names.get(conn.peer) ?? 'Player';
+            const previousSeat = claims.get(conn.peer)?.team;
+            if (previousSeat !== undefined) readyTeams.delete(previousSeat);
+            readyTeams.delete(seat);
             claims.set(conn.peer, { team: seat, name: who });
             lastSeat.set(who, seat);
             conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
@@ -393,6 +410,7 @@ export function createHost(
               return;
             }
             const who = names.get(conn.peer) ?? 'Player';
+            readyTeams.delete(team);
             claims.set(conn.peer, { team, name: who });
             lastSeat.set(who, team);
             conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
@@ -584,6 +602,9 @@ export function joinRoom(
     },
     pickFranchise: (preset) => {
       if (conn?.open) conn.send(JSON.stringify({ t: 'pick-franchise', preset }));
+    },
+    setReady: (ready) => {
+      if (conn?.open) conn.send(JSON.stringify({ t: 'ready', ready }));
     },
     leave: () => {
       stop();

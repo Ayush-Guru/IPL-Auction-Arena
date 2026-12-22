@@ -310,11 +310,11 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .lobby-mode-card::before{content:"";position:absolute;z-index:-1;inset:0;opacity:.46;background-position:center;background-size:cover;transition:opacity .2s ease,transform .35s ease}
 .lobby-mode-card::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,#070b15a8 0%,#07101a45 40%,#07101ae8 100%)}
 .lobby-mode-card:hover::before,.lobby-mode-card.selected::before{opacity:.72;transform:scale(1.05)}
-.mode-card--open::before{background-image:url('/images/auction-arena.jpg')}
-.mode-card--sealed::before{background-image:url('/images/player-card-vortex.jpg')}
-.mode-card--duel::before{background-image:url('/images/neon-auction-arena.jpg')}
-.mode-card--draft::before{background-image:url('/images/player-hologram-chamber.webp')}
-.mode-card--roulette::before{background-image:url('/images/arena-hologram-background.webp')}
+.mode-card--open::before{background-image:url('/images/mode-open-bid.webp')}
+.mode-card--sealed::before{background-image:url('/images/mode-blind-bid.webp')}
+.mode-card--duel::before{background-image:url('/images/mode-face-off.webp')}
+.mode-card--draft::before{background-image:url('/images/mode-keep-give.webp')}
+.mode-card--roulette::before{background-image:url('/images/mode-roulette.webp')}
 .mode-detail{--mode-accent:#f6cc65;position:relative;isolation:isolate;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.78fr);grid-template-rows:minmax(0,1fr) auto;align-items:center;gap:8px clamp(12px,3vw,44px);width:100%;max-width:1320px;min-height:0;margin:auto;padding:clamp(14px,2.4vh,26px) clamp(12px,3vw,42px) clamp(12px,2vh,20px);overflow:hidden;border:1px solid color-mix(in srgb,var(--mode-accent) 62%,transparent);border-radius:24px;background:#07101ddd;box-shadow:0 22px 60px #0009,inset 0 1px #fff2}
 .mode-detail::before{content:"";position:absolute;z-index:-2;inset:-7px;background-image:linear-gradient(90deg,#050914f2 0%,#07101ad9 42%,#07101a70 100%),var(--mode-art);background-position:center;background-size:cover;filter:blur(1.5px) saturate(.88);transform:scale(1.02)}
 .mode-detail::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 77% 48%,color-mix(in srgb,var(--mode-accent) 25%,transparent),transparent 52%),linear-gradient(180deg,#06101a18 0%,#03081155 100%)}
