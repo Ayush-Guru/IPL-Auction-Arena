@@ -33,7 +33,9 @@ test("TEAM_ASSETS resolves all ten exported PNG crests with no missing files", a
   for (const assetPath of Object.values(manifest.TEAM_ASSETS)) {
     const file = path.join(publicDir, assetPath.slice(1));
     assert.equal(existsSync(file), true, `${assetPath} exists`);
-    assert.equal(readFileSync(file).subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    const png = readFileSync(file);
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(png[25], 6, `${assetPath} retains alpha transparency for dark-background badges`);
   }
   assert.equal(crestModule.teamLogoUrl("Sunrisers Hyderabad"), "/assets/teams/sh.png");
   assert.equal(crestModule.teamLogoUrl("SRH"), "/assets/teams/sh.png");

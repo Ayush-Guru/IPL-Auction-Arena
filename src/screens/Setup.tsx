@@ -86,7 +86,6 @@ export function Setup({
   const menuAudio = useRef<AudioContext | null>(null);
   const [teamIdx, setTeamIdx] = useState<number | null>(1);
   const [locking, setLocking] = useState(false);
-  const [kit, setKit] = useState<'home' | 'away' | 'retro'>('home');
   const [count, setCount] = useState(10);
   const [teams, setTeams] = useState<Team[]>(makeTeams);
   const [rosterOrder, setRosterOrder] = useState<number[]>(() => TEAM_PRESETS.map((_, i) => i));
@@ -366,12 +365,10 @@ export function Setup({
           <div className="fighter-stage team-picker-layout">
             <div className="jersey-showcase team-showcase" key={teamIdx ?? 'none'}>
               {chosen && <span className="team-showcase-badge">YOUR TEAM · {teamIdx === null ? '' : ARENA_ASSETS.teams[teamIdx].code}</span>}
-              <div className={`jersey-shape kit-${kit}`}>
+              <div className="jersey-shape kit-home">
                 {chosen ? <TeamJersey name={chosen.name} manager={cleanName || 'PLAYER'} className="fighter-jersey-art" /> : <div className="jersey-empty">SELECT A FRANCHISE</div>}
               </div>
               {chosen ? <>
-                <div className="kit-switcher kit-toggle" role="group" aria-label="Select team kit">{(['home', 'away', 'retro'] as const).map((type) => <button type="button" key={type} className={`kit-tab ${kit === type ? 'active' : ''}`} aria-pressed={kit === type} onClick={() => setKit(type)}>{type.toUpperCase()}</button>)}</div>
-                <div className="team-showcase-crest"><Crest name={chosen.name} color={chosen.color} size={70}/></div>
                 <div className="fighter-team-name team-showcase-name">{chosen.name}</div>
                 <div className="fighter-pitch team-showcase-venue"><span>HOME VENUE</span><b>{chosen.venue} · {chosen.pitch.toUpperCase()} {chosen.pitch.toLowerCase().includes('turn') ? '(SPIN BOOST)' : '(HOME ADVANTAGE)'}</b></div>
                 <div className="fighter-nameplate team-showcase-owner"><span>MANAGER</span><b>{cleanName || 'PLAYER'}</b><em>YOU</em></div>
