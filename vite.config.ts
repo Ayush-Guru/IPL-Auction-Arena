@@ -15,9 +15,7 @@ function offlineWorker(): Plugin {
         const name = join(dir, entry.name);
         return entry.isDirectory() ? files(name) : [`/${name.replace(/\\/g, '/')}`];
       });
-      // Keep the heavy immersive WebGL scene out of the first-install offline cache; it is route-lazy loaded on the entrance screen.
-      const precachedBundle = Object.keys(bundle).filter((name) => !/StadiumExperience/i.test(name));
-      const assets = [...new Set(['/index.html', ...precachedBundle.map((name) => `/${name}`), ...files('')])];
+      const assets = [...new Set(['/index.html', ...Object.keys(bundle).map((name) => `/${name}`), ...files('')])];
       const template = readFileSync('src/service-worker.js', 'utf8');
       const source = template.replace('__BUILD_ID__', JSON.stringify(Date.now().toString(36))).replace('__PRECACHE__', JSON.stringify(assets));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });
