@@ -115,6 +115,10 @@ export function Setup({
     if (joinError) setCodeInvalid(true);
   }, [joinError]);
 
+  useEffect(() => {
+    if (joinOpen) requestAnimationFrame(() => document.getElementById('start-room-code')?.focus());
+  }, [joinOpen]);
+
   const playMenuClick = () => {
     if (menuMuted) return;
     try {
@@ -338,16 +342,18 @@ export function Setup({
                 <span className="manager-medal" aria-hidden="true">✦</span>
               </div>
               <div className="start-actions">
-                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE ROOM</span></button>
-                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { playStartImpact(); setJoinOpen(true); setCodeInvalid(false); document.getElementById('start-room-code')?.focus(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-.9L19 8.6a2.1 2.1 0 0 0-3-3L5.5 16.1 4 20Z"/><path d="M4 20h6"/></svg><span>JOIN ROOM</span></button>
+                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE</span></button>
+                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { playStartImpact(); setJoinOpen(true); setCodeInvalid(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-.9L19 8.6a2.1 2.1 0 0 0-3-3L5.5 16.1 4 20Z"/><path d="M4 20h6"/></svg><span>JOIN</span></button>
               </div>
-              <div className="room-code-divider"><span>QUICK CODE FOR PLAYER LOBBIES</span></div>
-              <form className={`start-room-form ${codeInvalid ? 'is-invalid' : ''}`} onSubmit={(event) => { event.preventDefault(); setCodeInvalid(false); playStartImpact(); join(); }}>
-                <label className="sr-only" htmlFor="start-room-code">Room code</label>
-                <input id="start-room-code" className="start-room-code join-code" type="text" inputMode="numeric" value={joinCode} maxLength={8} autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="ENTER 8-DIGIT ROOM CODE" aria-label="Room code (8 digits)" aria-invalid={codeInvalid} onChange={(e) => { setJoinCode(e.target.value.toUpperCase()); setCodeInvalid(false); }} />
-                <button className="start-go" type="submit" disabled={!named || !codeReady || busy}>{busy ? '…' : 'JOIN ↗'}</button>
-                {joinError && <p className="start-room-error" role="alert">{joinError}</p>}
-              </form>
+              {joinOpen && <div className="quick-join-fields">
+                <div className="room-code-divider"><span>QUICK CODE FOR PLAYER LOBBIES</span></div>
+                <form className={`start-room-form ${codeInvalid ? 'is-invalid' : ''}`} onSubmit={(event) => { event.preventDefault(); setCodeInvalid(false); playStartImpact(); join(); }}>
+                  <label className="sr-only" htmlFor="start-room-code">Room code</label>
+                  <input id="start-room-code" className="start-room-code join-code" type="text" inputMode="numeric" value={joinCode} maxLength={8} autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="ENTER 8-DIGIT ROOM CODE" aria-label="Room code (8 digits)" aria-invalid={codeInvalid} onChange={(e) => { setJoinCode(e.target.value.toUpperCase()); setCodeInvalid(false); }} />
+                  <button className="start-go" type="submit" disabled={!named || !codeReady || busy}>{busy ? '…' : 'JOIN ↗'}</button>
+                  {joinError && <p className="start-room-error" role="alert">{joinError}</p>}
+                </form>
+              </div>}
               <button className="quick-play-action" type="button" disabled={!named} onClick={() => { playStartImpact(); quickPlay(); }}>⚡ QUICK PLAY <span>(VS BOTS)</span></button>
             </div>
           </div>
