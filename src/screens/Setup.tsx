@@ -346,7 +346,6 @@ export function Setup({
         <section className={`start-menu setup-arena ${named ? 'name-ready' : ''}`} aria-label="IPL Auction Arena main menu">
           <StartScreenEffects />
           <div className="start-light-effects" aria-hidden="true"><i className="floodlight-beam beam-left" /><i className="floodlight-beam beam-right" /></div>
-          <div className="start-trophy-clear" aria-hidden="true" />
           <div className="start-guru-mark" aria-label="Guru crown"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M5 7 19 19 32 2l13 17L59 7l-6 27H11L5 7Z" fill="currentColor"/><path d="M11 29h42" stroke="#fff1b6" strokeWidth="2"/><circle cx="5" cy="6" r="3.5" fill="#fff4c5"/><circle cx="32" cy="2" r="3.5" fill="#fff4c5"/><circle cx="59" cy="6" r="3.5" fill="#fff4c5"/></svg><strong>GURU</strong></div>
           <button className="start-settings" type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Settings and how to play" aria-expanded={settingsOpen} title="Settings and how to play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.4 2.4-1.4-.5a7.9 7.9 0 0 1-1.5.9l-.2 1.5h-2.8l-.3-1.5a7.9 7.9 0 0 1-1.5-.9l-1.4.5-1.4-2.4 1.1-.9a7.3 7.3 0 0 1 0-1.8l-1.1-.9 1.4-2.4 1.4.5a7.9 7.9 0 0 1 1.5-.9l.3-1.5H16l.2 1.5a7.9 7.9 0 0 1 1.5.9l1.4-.5 1.4 2.4-1.1.9a7.3 7.3 0 0 1 0 1.8Z"/></svg></button>
           {settingsOpen && <div className="start-tools-menu"><button type="button" onClick={() => { setSettingsOpen(false); onGuide(); }}>HOW TO PLAY</button><button type="button" disabled={!named} onClick={() => { setSettingsOpen(false); playStartImpact(); quickPlay(); }}>QUICK PLAY · VS BOTS</button></div>}
@@ -354,7 +353,10 @@ export function Setup({
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d={menuMuted ? "M4 9v6h4l5 4V5L8 9H4zm12.5 3 4 4m0-4-4 4" : "M4 9v6h4l5 4V5L8 9H4zm12-3a9 9 0 0 1 0 12m-3-9a5 5 0 0 1 0 6"} /></svg>
           </button>
           <div className="start-hero-stack">
-            <div className="start-trophy-stage"><i className="trophy-glow" aria-hidden="true" /><img className="start-trophy-art" src="/images/entry-trophy-cutout.png" alt="" /></div>
+            <div className="start-trophy-wrap">
+              <span className="trophy-glow" aria-hidden="true" />
+              <img className="start-trophy-art" src="/images/entry-trophy-cutout.png" alt="" />
+            </div>
             <h1 className="entrance-title">IPL AUCTION ARENA</h1>
             <div className="start-menu-content onboard-v2">
             <div className="entry-panel">
@@ -366,15 +368,13 @@ export function Setup({
                 <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { requestLandscapeMode(); playStartImpact(); setJoinOpen(true); setCodeInvalid(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-.9L19 8.6a2.1 2.1 0 0 0-3-3L5.5 16.1 4 20Z"/><path d="M4 20h6"/></svg><span>JOIN</span></button>
               </div>
               {joinOpen && <div className="quick-join-fields">
-                <div className="room-code-divider"><span>QUICK CODE FOR PLAYER LOBBIES</span></div>
                 <form className={`start-room-form ${codeInvalid ? 'is-invalid' : ''}`} onSubmit={(event) => { event.preventDefault(); requestLandscapeMode(); setCodeInvalid(false); playStartImpact(); join(); }}>
                   <label className="sr-only" htmlFor="start-room-code">Room code</label>
-                  <input id="start-room-code" className="start-room-code join-code" type="text" inputMode="numeric" value={joinCode} maxLength={8} autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="ENTER 8-DIGIT ROOM CODE" aria-label="Room code (8 digits)" aria-invalid={codeInvalid} onChange={(e) => { setJoinCode(e.target.value.toUpperCase()); setCodeInvalid(false); }} />
-                  <button className="start-go" type="submit" disabled={!named || !codeReady || busy}>{busy ? '…' : 'JOIN ↗'}</button>
+                  <input id="start-room-code" className="start-room-code join-code" type="text" inputMode="numeric" value={joinCode} maxLength={8} autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="Room code" aria-label="Room code" aria-invalid={codeInvalid} onChange={(e) => { setJoinCode(e.target.value.toUpperCase()); setCodeInvalid(false); }} />
+                  <button className="start-go" type="submit" disabled={!named || !codeReady || busy}>{busy ? '…' : 'GO'}</button>
                   {joinError && <p className="start-room-error" role="alert">{joinError}</p>}
                 </form>
               </div>}
-              <button className="quick-play-action" type="button" disabled={!named} onClick={() => { playStartImpact(); quickPlay(); }}>⚡ QUICK PLAY <span>(VS BOTS)</span></button>
             </div>
           </div>
           </div>
@@ -386,7 +386,7 @@ export function Setup({
           <header className="team-select-nav">
             <button type="button" className="fighter-back" aria-label="Back" onClick={() => setStep('name')}>←</button>
             <span className="team-nav-crown" aria-hidden="true">♛</span>
-            <span className="team-nav-brand"><b>IPL AUCTION ARENA</b><small>AUCTION ROOM · 2026</small></span>
+            <span className="team-nav-brand"><b>IPL AUCTION ARENA</b></span>
             <span className="team-nav-spacer" />
             <button type="button" className="fighter-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d={menuMuted ? "m16 9 5 6m0-6-5 6" : "M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"}/></svg></button>
             <button type="button" className="team-nav-settings" aria-label="Settings and how to play" onClick={onGuide}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="m19.4 13.5 1 .8-1.4 2.5-1.3-.5a7.5 7.5 0 0 1-1.4.8l-.3 1.5h-2.8l-.3-1.5a7.5 7.5 0 0 1-1.4-.8l-1.3.5-1.4-2.5 1-.8a8 8 0 0 1 0-1.6l-1-.8 1.4-2.5 1.3.5a7.5 7.5 0 0 1 1.4-.8l.3-1.5h2.8l.3 1.5a7.5 7.5 0 0 1 1.4.8l1.3-.5 1.4 2.5-1 .8a8 8 0 0 1 0 1.6Z"/></svg></button>

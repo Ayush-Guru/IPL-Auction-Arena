@@ -59,3 +59,174 @@
   .app.app-auction .matchroom-quick{gap:5px}.app.app-auction .matchroom-quick button{min-height:38px;padding:3px;font-size:10px}.app.app-auction .matchroom-quick button span{font-size:12px}
   .app.app-auction .matchroom-arena:has(.arena-seats){grid-template-columns:minmax(80px,.55fr) minmax(0,1.9fr) minmax(80px,.55fr)}
 }
+
+/* Requested start-screen composition: one trophy, then title, then a compact action card. */
+body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup,
+body.start-screen-active .app-setup>.setup-start-only,
+body.start-screen-active .setup-start-only>.start-menu.setup-arena{box-sizing:border-box;width:100%;height:100dvh;min-height:100dvh;max-height:100dvh;overflow:hidden}
+body.start-screen-active .app-setup{padding:0}
+body.start-screen-active .app-setup>.setup-start-only{display:flex;flex:1 1 auto;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left))}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena{display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:0;margin:0;padding:clamp(8px,2.2dvh,24px) 12px;overflow:hidden;background-image:url('/images/arena-stadium-night.jpg');background-position:center center;background-size:cover;background-attachment:scroll}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{display:flex;flex:0 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,2.2dvh,24px);width:min(100%,900px);max-height:100%;}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-stage{height:clamp(54px,18dvh,196px);max-height:22dvh}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-art{height:100%;width:auto;max-width:min(55vw,270px);filter:drop-shadow(0 4px 10px #0009) drop-shadow(0 0 18px #ffc54c99)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .trophy-glow{display:none}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{position:relative;inset:auto;width:min(96vw,1100px);margin:0;transform:none;font-size:clamp(24px,6dvh,68px);line-height:1;letter-spacing:.07em}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-content.onboard-v2{position:relative;inset:auto;flex:0 1 auto;width:min(92vw,590px);max-height:58dvh;overflow:auto;margin:0;padding:clamp(9px,1.8dvh,18px) clamp(12px,2vw,22px);transform:none}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .manager-name-simple{min-height:clamp(38px,6.4dvh,58px);padding:4px 12px}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .manager-name-simple input.start-name-input{height:clamp(32px,5.4dvh,48px);font-size:clamp(16px,2.5dvh,22px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-actions{gap:10px;margin-top:clamp(7px,1.4dvh,13px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-action{min-height:clamp(36px,6dvh,52px);font-size:clamp(16px,2.6dvh,22px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .quick-join-fields{margin-top:clamp(6px,1.2dvh,10px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-room-form{grid-template-columns:minmax(0,1fr) clamp(55px,9dvh,88px);gap:7px}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-room-code,
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-go{height:clamp(34px,5.8dvh,46px);min-height:clamp(34px,5.8dvh,46px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-room-code::placeholder{font-size:clamp(12px,2dvh,15px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .room-code-divider,
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .quick-play-action{display:none!important}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-room-form.is-invalid{animation:room-code-shake .34s ease-in-out}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-room-form.is-invalid .start-room-code{border-color:#ff5265!important;background:#39151d!important;box-shadow:0 0 0 2px #ff52654d,inset 0 2px 8px #0008!important}
+@keyframes room-code-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@media(max-height:500px){body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{gap:16px}body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-stage{height:clamp(48px,16dvh,76px)}body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{font-size:clamp(22px,6dvh,30px)}body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-content.onboard-v2{width:min(92vw,510px);padding:6px 12px}body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-action{min-height:34px}}
+
+/* Team picker keeps a stable 5×2 grid, centered in the right half, without viewport scrolling. */
+.app.app-setup:has(.fighter-select),.app.app-setup:has(.fighter-select)>.stage{box-sizing:border-box;height:100dvh;min-height:100dvh;max-height:100dvh;overflow:hidden}
+.app.app-setup:has(.fighter-select)>.stage{display:flex;flex:1 1 auto;flex-direction:column;padding:0}
+.app.app-setup .fighter-select{box-sizing:border-box;display:grid;grid-template-rows:clamp(48px,7dvh,72px) minmax(0,1fr) clamp(48px,7dvh,66px);gap:clamp(4px,1dvh,10px);width:100%;height:100dvh;min-height:0;max-height:100dvh;margin:0;overflow:hidden;padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.app.app-setup .fighter-select .team-select-nav{height:100%;min-height:0;margin:0 calc(max(20px,env(safe-area-inset-left))*-1);padding:0 max(20px,env(safe-area-inset-left));}
+.app.app-setup .team-nav-brand small{display:none!important}
+.app.app-setup .fighter-stage.team-picker-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,48px);width:min(100%,1500px);height:100%;min-height:0;margin:0 auto;overflow:visible}
+.app.app-setup .team-showcase{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;padding:0;overflow:visible}
+.app.app-setup .team-showcase .jersey-shape{width:clamp(240px,31vw,450px);height:clamp(240px,47dvh,470px);margin:0 auto;border:0;overflow:visible}
+.app.app-setup .team-showcase .fighter-jersey-art{width:100%;height:100%;object-fit:contain}
+.app.app-setup .team-selector-panel{display:flex;flex-direction:column;justify-content:center;align-items:stretch;width:100%;height:100%;min-height:0;padding:0!important;overflow:visible}
+.app.app-setup .team-selector-panel>header{display:none!important}
+.app.app-setup .team-selector-panel .team-grid-v2{box-sizing:border-box;display:grid;width:100%;height:auto;min-height:0;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,auto);align-content:center;justify-items:center;gap:24px clamp(6px,1.2vw,18px);padding:16px;overflow:visible}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick{box-sizing:border-box;display:flex;position:relative;align-items:center;justify-content:center;flex-direction:column;gap:4px;width:100%;max-width:176px;height:auto;min-height:0;aspect-ratio:1;padding:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible;transform:none!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb{box-sizing:border-box;display:grid;place-items:center;flex:0 0 auto;width:clamp(58px,10dvh,108px);height:clamp(58px,10dvh,108px);max-width:100%;max-height:none;overflow:visible;transform:none!important;transition:transform .18s ease,filter .18s ease}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb img{width:76%;height:76%;max-width:none;max-height:none;transform:none!important;transition:transform .18s ease}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick:hover .team-crest-orb,
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick:focus-visible .team-crest-orb{transform:scale(1.08)!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb{transform:scale(1.08)!important;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--team) 85%,transparent))}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb::after{inset:-5px;opacity:1}
+.app.app-setup .fighter-select .lock-in{position:relative;left:auto;right:auto;bottom:auto;z-index:5;align-self:center;width:min(560px,100%);height:100%;min-height:0;margin:0}
+@media(max-width:960px) and (orientation:landscape){
+ .app.app-setup .fighter-stage.team-picker-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px}
+ .app.app-setup .team-showcase .jersey-shape{width:clamp(190px,31vw,300px);height:clamp(170px,58dvh,260px)}
+ .app.app-setup .team-selector-panel .team-grid-v2{gap:24px 3px;padding:16px}
+ .app.app-setup .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(52px,14dvh,76px);height:clamp(52px,14dvh,76px)}
+ .app.app-setup .team-selector-panel .team-grid-v2 .team-pick-code{font-size:clamp(8px,2.5dvh,11px)}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .app.app-setup .fighter-select{grid-template-rows:42px minmax(0,1fr) 42px;gap:3px;padding-top:env(safe-area-inset-top);padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ .app.app-setup .fighter-select .team-select-nav{height:42px;min-height:42px}
+ .app.app-setup .fighter-stage.team-picker-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:4px}
+ .app.app-setup .team-showcase .jersey-shape{width:clamp(150px,31vw,220px);height:clamp(132px,54dvh,210px)}
+ .app.app-setup .team-showcase-name{font-size:clamp(13px,4dvh,18px)}
+ .app.app-setup .team-showcase-venue{display:none}
+ .app.app-setup .team-selector-panel .team-grid-v2{gap:24px 1px;padding:16px}
+ .app.app-setup .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(42px,13dvh,58px);height:clamp(42px,13dvh,58px)}
+ .app.app-setup .team-selector-panel .team-grid-v2 .team-pick-code{font-size:clamp(7px,2.2dvh,9px)}
+ .app.app-setup .fighter-select .lock-in{font-size:clamp(13px,3.4dvh,16px)}
+}
+
+/* Hard layout constraints requested for the two screens. */
+html,body{margin:0;padding:0;width:100%;max-width:100%;overflow-x:clip}
+body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup,
+body.start-screen-active .app-setup>.setup-start-only,body.start-screen-active .setup-start-only>.start-menu.setup-arena{width:100vw;max-width:100vw;margin:0;padding:0}
+body.start-screen-active .app-setup>.setup-start-only{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena{width:100vw;max-width:100vw;padding:12px 12px;background-size:cover;background-position:center;background-attachment:scroll}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{display:flex;flex:0 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;max-height:100%;}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-art{position:static!important;display:block;flex:0 0 auto;width:auto;height:clamp(90px,20vh,220px);max-width:min(65vw,320px);max-height:none;margin:0!important;transform:none!important;animation:none!important;object-fit:contain;filter:drop-shadow(0 4px 10px #0009) drop-shadow(0 0 18px #ffc54c99)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{position:static!important;inset:auto!important;flex:0 0 auto;margin:0!important;transform:none!important}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-content.onboard-v2{position:static!important;inset:auto!important;flex:0 1 auto;margin:0!important;transform:none!important}
+
+/* Center the CTA against the viewport; constrain nav content so the controls never overflow. */
+.app.app-setup:has(.fighter-select),.app.app-setup:has(.fighter-select)>.stage,.app.app-setup:has(.fighter-select) .fighter-select{max-width:100vw;overflow-x:clip}
+.app.app-setup .fighter-select .team-select-nav{box-sizing:border-box;display:flex;width:auto;max-width:100vw;margin:0 -20px;padding-inline:clamp(10px,2vw,24px);gap:clamp(5px,1vw,14px);overflow:hidden}
+.app.app-setup .team-nav-spacer{flex:1 1 0;min-width:0}
+.app.app-setup .fighter-select .fighter-back,.app.app-setup .team-nav-crown,.app.app-setup .fighter-audio-toggle,.app.app-setup .team-nav-settings{flex:0 0 auto}
+.app.app-setup .team-nav-brand{flex:0 1 auto;min-width:0;overflow:hidden}
+.app.app-setup .team-nav-brand b{font-size:clamp(10px,1.3vw,16px);white-space:nowrap}
+.app.app-setup .fighter-select .lock-in{position:fixed;z-index:30;left:50%;right:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(90vw,520px);height:clamp(42px,6dvh,62px);min-height:0;margin:0}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick{gap:0}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb{width:clamp(64px,8vw,110px);height:clamp(64px,8vw,110px);opacity:.9}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb img{width:90%;height:90%;opacity:.9}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb{transform:scale(1.08)!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick-code{position:relative;z-index:2;margin-top:8px;color:#fff!important;font-size:clamp(10px,1vw,15px);line-height:1.1;text-shadow:0 1px 5px #000,0 0 8px #000}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb::after{inset:-5px;pointer-events:none}
+@media(max-width:960px) and (orientation:landscape){
+ .app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb{width:clamp(64px,8vw,82px);height:clamp(64px,8vw,82px)}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .app.app-setup .fighter-select .team-select-nav{width:auto;margin-inline:-20px;padding-inline:9px;gap:5px}
+ .app.app-setup .fighter-select .fighter-back,.app.app-setup .fighter-select .fighter-audio-toggle,.app.app-setup .team-nav-settings{width:30px;height:30px;min-width:30px;min-height:30px}
+ .app.app-setup .team-nav-crown{width:26px;height:26px}
+ .app.app-setup .team-nav-brand b{font-size:10px;letter-spacing:.06em}
+ .app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb{width:clamp(64px,8vw,72px);height:clamp(64px,8vw,72px)}
+ .app.app-setup .fighter-select .lock-in{bottom:max(16px,env(safe-area-inset-bottom));height:40px}
+}
+
+/* Final requested start hero sizing and whole, uncropped trophy asset. */
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;overflow:visible}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-art{position:static!important;display:block;width:auto;height:clamp(90px,20vh,220px);max-width:min(75vw,420px);max-height:none;flex:0 0 auto;margin-inline:auto!important;overflow:visible;object-fit:contain;object-position:center;transform:none!important;animation:none!important}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-content.onboard-v2{box-sizing:border-box;width:min(88vw,440px);max-width:440px;max-height:58dvh;overflow:visible;padding:10px 14px}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .manager-name-simple{min-height:48px;padding:3px 10px}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .manager-name-simple input.start-name-input{height:42px;font-size:clamp(16px,2.2vh,18px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-actions{gap:8px;margin-top:8px}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-action{height:48px;min-height:48px;font-size:clamp(16px,2.2vh,18px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .quick-join-fields{margin-top:7px}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-room-form{grid-template-columns:minmax(0,1fr) 64px;gap:7px}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-room-code,
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-go{height:42px;min-height:42px;font-size:16px}
+
+/* Shared stadium backdrop on the franchise picker, with separate blur, dark veil and team-color wash. */
+.app.app-setup .fighter-select{position:relative;isolation:isolate;background:none!important}
+.app.app-setup .fighter-select::before{content:"";position:absolute;inset:-8px;z-index:0;pointer-events:none;opacity:1;filter:blur(6px);background-image:linear-gradient(0deg,#07101e8c,#07101e8c),linear-gradient(135deg,color-mix(in srgb,var(--team) 25%,transparent),color-mix(in srgb,var(--team) 10%,transparent)),url('/images/arena-stadium-night.jpg');background-position:center;background-size:cover;background-repeat:no-repeat;background-blend-mode:normal,soft-light,normal}
+.app.app-setup .fighter-select>.team-select-nav{background:linear-gradient(100deg,#101e31a8,#11172aa1 56%,#1d142ba8);box-shadow:0 8px 22px #0003,inset 0 -1px #ffffff20}
+.app.app-setup .fighter-select>.fighter-stage .team-showcase{background:transparent!important;box-shadow:none!important}
+
+/* Never crop the trophy at any ancestor; its natural aspect ratio keeps both bat tips visible. */
+body.start-screen-active .setup-start-only>.start-menu.setup-arena{overflow:visible!important}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{overflow:visible!important;align-items:center}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-art{position:static!important;display:block;flex:0 0 auto;width:auto!important;height:clamp(90px,20vh,220px)!important;max-width:none!important;max-height:none!important;overflow:visible!important;object-fit:contain!important;object-position:center!important;margin-inline:auto!important;transform:none!important;animation:none!important}
+
+/* Keep selection treatment inside the crest area; leave a clear label gutter below. */
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb{position:relative;z-index:1;overflow:visible!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb{transform:scale(1.08)!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb::after{inset:-2px!important;transform:none!important;box-shadow:0 0 14px color-mix(in srgb,var(--team) 68%,transparent)!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick-code{position:relative;z-index:3;display:block;margin-top:12px!important;color:#fff!important;text-shadow:0 1px 5px #000,0 0 8px #000!important}
+
+@property --team{syntax:'<color>';inherits:true;initial-value:#62d8ff}
+.app.app-setup .fighter-select{transition:--team .4s ease}
+.app.app-setup .fighter-select::before{background-image:linear-gradient(0deg,#07101e8c,#07101e8c),url('/images/arena-stadium-night.jpg');background-blend-mode:normal,normal}
+.app.app-setup .fighter-select::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:1;background:radial-gradient(ellipse at 29% 54%,color-mix(in srgb,var(--team) 30%,transparent) 0%,transparent 60%),linear-gradient(135deg,color-mix(in srgb,var(--team) 11%,transparent),color-mix(in srgb,var(--team) 5%,transparent));mix-blend-mode:soft-light;transition:background .4s ease,opacity .4s ease}
+.app.app-setup .fighter-select .team-selector-panel,.app.app-setup .fighter-select .team-showcase,.app.app-setup .fighter-select .team-select-nav,.app.app-setup .fighter-select .lock-in{position:relative;z-index:2}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb{transform:none!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb{transform:none!important;filter:none!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb img{transform:none!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb img{transform:scale(1.08)!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb::after{inset:-6px!important;transform:none!important}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick-code{position:relative;z-index:4;margin-top:16px!important}
+
+/* Trophy geometry is in normal flow; nothing in the entrance stack may crop or shift it. */
+body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup,
+body.start-screen-active .app-setup>.setup-start-only,
+body.start-screen-active .setup-start-only>.start-menu.setup-arena,
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{overflow:visible!important;clip-path:none!important;mask-image:none!important}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-wrap{position:relative;display:grid;place-items:center;flex:0 0 auto;width:max-content;height:auto;margin:0 auto;overflow:visible;clip-path:none;mask-image:none;transform:none;}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .trophy-glow{position:absolute;z-index:0;inset:-22%;display:block;width:auto;height:auto;border-radius:50%;background:radial-gradient(ellipse at center,#ffd66a66 0%,#f3b83d28 42%,transparent 72%);filter:blur(14px);opacity:.58;pointer-events:none;transform:none;animation:trophy-glow-breathe 3.8s ease-in-out infinite alternate}
+@keyframes trophy-glow-breathe{from{opacity:.34}to{opacity:.76}}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-art{position:static!important;z-index:1;display:block!important;flex:0 0 auto;width:auto!important;height:clamp(90px,20vh,220px)!important;max-width:90vw!important;max-height:none!important;margin-inline:auto!important;overflow:visible!important;clip-path:none!important;mask-image:none!important;object-fit:contain!important;object-position:center!important;transform:none!important;animation:none!important}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{position:static!important;align-self:center;width:min(96vw,1100px);margin:0 auto!important;transform:none!important;text-align:center}
+
+/* Lock-in stays anchored to the viewport instead of shifting on hover/lock animation. */
+.app.app-setup .fighter-select .lock-in{position:fixed!important;z-index:40!important;left:50%!important;right:auto!important;bottom:max(16px,env(safe-area-inset-bottom))!important;align-self:auto!important;width:min(90vw,520px)!important;height:clamp(42px,6dvh,62px)!important;min-height:0!important;margin:0!important;transform:translateX(-50%)!important;animation:none!important;transition:filter .16s ease,box-shadow .16s ease!important}
+.app.app-setup .fighter-select .lock-in:not(:disabled):hover{transform:translateX(-50%)!important}
+
+/* Force the trophy-free stadium photo behind the start hero (the old hero photo baked in a trophy). */
+body.start-screen-active .setup-start-only>.start-menu.setup-arena{background-image:url('/images/arena-stadium-night.jpg')!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{width:100%;align-items:center;justify-content:center}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-wrap{width:max-content;max-width:none;overflow:visible;clip-path:none;mask-image:none;transform:none;margin-inline:auto}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-art{width:auto!important;height:clamp(90px,20vh,220px)!important;max-width:90vw!important;object-fit:contain!important;object-position:center!important;margin-inline:auto!important;transform:none!important;animation:none!important}
