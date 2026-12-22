@@ -1,6 +1,6 @@
 /* Phone orientation gate: never obstruct the name-entry screen, but require landscape afterward. */
 .rotate-landscape-overlay{display:none}
-@media(max-width:767px) and (orientation:portrait){
+@media(max-width:767px) and (orientation:portrait) and (pointer:coarse){
   body:not(.start-screen-active):not(:has(.setup-start-only)) .rotate-landscape-overlay{position:fixed;z-index:99999;inset:0;display:grid;place-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#050914;color:#f5c451;}
   .rotate-landscape-overlay svg{display:block;width:clamp(74px,22vw,112px);height:auto;overflow:visible;filter:drop-shadow(0 0 16px #eebd4a4a);animation:rotate-device-hint 2.4s ease-in-out infinite;}
   .rotate-phone-arrow{fill:none;stroke:#dcae49;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
