@@ -37,8 +37,8 @@ test("TEAM_ASSETS resolves all ten exported PNG crests with no missing files", a
     assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
     assert.equal(png[25], 6, `${assetPath} retains alpha transparency for dark-background badges`);
   }
-  assert.equal(crestModule.teamLogoUrl("Sunrisers Hyderabad"), "/assets/teams/sh.png");
-  assert.equal(crestModule.teamLogoUrl("SRH"), "/assets/teams/sh.png");
+  assert.equal(crestModule.teamLogoUrl("Sunrisers Hyderabad"), "/assets/teams/sh-clear.png");
+  assert.equal(crestModule.teamLogoUrl("SRH"), "/assets/teams/sh-clear.png");
   for (const code of ["mi", "csk", "rcb", "kkr", "dc", "rr", "sh", "pk", "gt", "lsg"]) {
     const jersey = path.join(publicDir, "assets", "teams", `${code}-jersey.png`);
     assert.equal(existsSync(jersey), true, `${code} jersey artwork exists`);

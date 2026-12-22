@@ -1,4 +1,5 @@
 import { teamLogoUrl } from './Crest';
+import { TEAM_ASSET_CODES } from '../data/arena-assets';
 
 const TEAM_CODES = [/mumbai|\bmi\b/i, /chennai|\bcsk\b/i, /bengaluru|bangalore|\brcb\b/i, /kolkata|\bkkr\b/i, /delhi|\bdc\b/i, /rajasthan|\brr\b/i, /hyderabad|\bsrh\b/i, /punjab|\bpk\b/i, /gujarat|\bgt\b/i, /lucknow|\blsg\b/i];
 
@@ -6,8 +7,7 @@ const TEAM_CODES = [/mumbai|\bmi\b/i, /chennai|\bcsk\b/i, /bengaluru|bangalore|\
 export function TeamJersey({ name, manager, className = '' }: { name: string; manager?: string; className?: string }) {
   const index = TEAM_CODES.findIndex((pattern) => pattern.test(name));
   if (index < 0) return null;
-  const logoUrl = teamLogoUrl(name);
-  const jerseyUrl = logoUrl?.replace(/\.png$/, '-jersey.png');
+  const jerseyUrl = `/assets/teams/${TEAM_ASSET_CODES[index]}-jersey.png`;
   const managerName = manager?.trim();
   return <span className={`team-jersey-wrap ${className}`.trim()} aria-label={`${name} jersey${managerName ? `, manager ${managerName}` : ''}`}>
     {jerseyUrl && <img className="team-jersey team-jersey-art" src={jerseyUrl} alt={`${name} jersey`} loading="lazy" />}

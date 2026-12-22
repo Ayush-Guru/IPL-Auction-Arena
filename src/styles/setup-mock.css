@@ -130,3 +130,9 @@
 .setup-v2 .team-showcase .jersey-shape::before{content:'';position:absolute;z-index:-1;inset:8% 2%;border-radius:50%;background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--team) 42%,#8eeaff44),transparent 68%);filter:blur(25px);opacity:.82;pointer-events:none}
 .setup-v2 .team-showcase .fighter-jersey-art{filter:drop-shadow(0 10px 20px #0009) drop-shadow(0 0 18px color-mix(in srgb,var(--team) 30%,transparent))}
 @media(max-width:760px){.setup-v2 .team-selector-panel{padding:10px 4px}.setup-v2 .team-selector-panel>header{padding:0 3px}}
+/* Brighter jersey aura with a restrained, slow breathing pulse. */
+.setup-v2 .team-showcase .jersey-shape::before{opacity:.9;animation:jersey-aura-pulse 2.8s ease-in-out infinite}
+@keyframes jersey-aura-pulse{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.07)}}
+.setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb img{width:84%;height:84%;max-width:108px;max-height:108px;mix-blend-mode:normal;filter:drop-shadow(0 1px 6px color-mix(in srgb,var(--team) 38%,transparent))}
+@media(max-width:760px){.setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb img{width:82%;height:82%;max-width:70px;max-height:70px}}
+@media(prefers-reduced-motion:reduce){.setup-v2 .team-showcase .jersey-shape::before{animation:none;opacity:.85}}
