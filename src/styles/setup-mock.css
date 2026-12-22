@@ -64,3 +64,11 @@
 @media(max-width:760px){.setup-v2 .team-grid-v2{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.setup-v2 .team-grid-v2 .team-pick img{background:transparent!important;mix-blend-mode:normal;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--team) 55%,transparent))}}
 .setup-v2 .team-pick img{object-fit:contain;background:transparent!important}.setup-v2 .team-grid-v2 .team-pick{border-color:color-mix(in srgb,var(--team) 60%,#ffffff25);box-shadow:inset 0 0 18px color-mix(in srgb,var(--team) 17%,transparent),0 5px 16px #0007}.setup-v2 .team-grid-v2 .team-pick.on{box-shadow:inset 0 0 23px color-mix(in srgb,var(--team) 32%,transparent),0 0 22px color-mix(in srgb,var(--team) 53%,transparent)}
 .setup-v2 .team-showcase .jersey-manager-name{top:68%;max-width:82%;padding:.2em .65em;border-radius:4px;background:linear-gradient(180deg,#182a3be8,#07111feF);color:#fff7dc;font:900 clamp(11px,1.1vw,15px)/1.1 'Barlow Condensed',Inter,Arial,sans-serif;letter-spacing:.15em;text-shadow:0 1px 3px #000;box-shadow:0 2px 9px #000a,0 0 14px #ffcf614f}
+/* Bigger franchise crests: eliminate any dark source matte and center the name/state labels. */
+.setup-v2 .team-grid-v2 .team-pick::after{content:none!important;display:none!important}
+.setup-v2 .team-grid-v2 .team-pick{align-items:center;justify-content:center;text-align:center;gap:5px;padding:9px 5px}
+.setup-v2 .team-grid-v2 .team-pick>span,.setup-v2 .team-grid-v2 .team-pick>small{align-self:center;grid-column:auto;grid-row:auto;width:100%;text-align:center}
+.setup-v2 .team-grid-v2 .team-pick>span{font:900 13px/1.05 'Barlow Condensed',Inter,sans-serif;letter-spacing:.1em}
+.setup-v2 .team-grid-v2 .team-pick>small{min-height:11px;color:#bfcede;font-size:7px;line-height:1.1;letter-spacing:.1em}
+.setup-v2 .team-grid-v2 .team-pick img{width:clamp(58px,5vw,74px);height:clamp(58px,5vw,74px);flex:0 0 auto;object-fit:contain;background:transparent!important;mix-blend-mode:screen;filter:drop-shadow(0 0 11px color-mix(in srgb,var(--team) 58%,transparent))}
+@media(max-width:760px){.setup-v2 .team-grid-v2 .team-pick{gap:3px;padding:5px 2px}.setup-v2 .team-grid-v2 .team-pick img{width:clamp(44px,12vw,60px);height:clamp(44px,12vw,60px)}.setup-v2 .team-grid-v2 .team-pick>span{font-size:11px}.setup-v2 .team-grid-v2 .team-pick>small{font-size:6px}}
