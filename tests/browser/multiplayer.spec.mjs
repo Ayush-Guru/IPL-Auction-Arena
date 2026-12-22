@@ -34,7 +34,7 @@ test('approved guest pass/undo and host-controlled delivery playback stay synchr
     await host.getByLabel('Your name').fill('Host'); await host.getByRole('button', { name: 'Continue', exact: true }).click();
     await host.getByRole('button', { name: /Mumbai Indians/ }).click(); await host.getByRole('button', { name: 'Continue with Mumbai Indians' }).click();
     await host.getByRole('button', { name: /Host a room with friends/ }).click(); await host.getByText('Share this code').waitFor();
-    const code = (await host.locator('header').innerText()).match(/ROOM (\w{4,6})/)[1];
+    const code = (await host.locator('header').innerText()).match(/ROOM (\w{4,8})/)[1];
     await guest.goto(baseURL); await guest.getByLabel('Your name').fill('Friend'); await guest.getByLabel('Room code').fill(code);
     await guest.getByRole('button', { name: 'Join', exact: true }).click(); await guest.getByText('Waiting for host approval').waitFor();
     await host.getByRole('button', { name: 'Approve Friend' }).click(); await guest.getByRole('button', { name: /Chennai Super Kings/ }).click();

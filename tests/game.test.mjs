@@ -37,6 +37,11 @@ test("TEAM_ASSETS resolves all ten exported PNG crests with no missing files", a
   }
   assert.equal(crestModule.teamLogoUrl("Sunrisers Hyderabad"), "/assets/teams/sh.png");
   assert.equal(crestModule.teamLogoUrl("SRH"), "/assets/teams/sh.png");
+  for (const code of ["mi", "csk", "rcb", "kkr", "dc", "rr", "sh", "pk", "gt", "lsg"]) {
+    const jersey = path.join(publicDir, "assets", "teams", `${code}-jersey.png`);
+    assert.equal(existsSync(jersey), true, `${code} jersey artwork exists`);
+    assert.equal(readFileSync(jersey).subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  }
 });
 
 test("IPL ratings curate Virat at 100 and retain his career sample", () => {
@@ -1288,6 +1293,8 @@ test("host sessions expire after a week and are cleared after results", async ()
     assert.ok(storage.loadRoomSession());
     storage.saveRoomSession({ ...session, code: "123456" });
     assert.equal(storage.loadRoomSession()?.code, "123456");
+    storage.saveRoomSession({ ...session, code: "12345678" });
+    assert.equal(storage.loadRoomSession()?.code, "12345678");
     storage.saveRoomSession(session);
     const data = JSON.parse(store.get("ipl-auction-room-v1"));
     data.savedAt = Date.now() - 8 * 24 * 60 * 60 * 1000;
@@ -3938,7 +3945,7 @@ test("encrypted server relay supports simultaneous friends without revealing pri
     undefined,
     (id) => new RelayPeer(id, true, client()),
   );
-  assert.match(host.code, /^\d{6}$/);
+  assert.match(host.code, /^\d{8}$/);
   const guests = Array.from({ length: 4 }, (_, i) => {
     let state = { lobby: null, received: [] };
     let room = joinRoom(

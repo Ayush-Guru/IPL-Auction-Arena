@@ -55,17 +55,17 @@ function savedName(): string {
 }
 
 function hashCode(): string {
-  const m = window.location.hash.match(/room=((?:\d{6}|[a-z0-9]{4}))/i);
+  const m = window.location.hash.match(/room=((?:\d{8}|\d{6}|[a-z0-9]{4}))/i);
   return m ? m[1].toUpperCase() : '';
 }
 
 export default function App() {
   const [state, setState] = useState<GameState | null>(() =>
-    /room=(?:[a-z0-9]{4}|\d{6})/i.test(window.location.hash) ? null : loadGame(),
+    /room=(?:[a-z0-9]{4}|\d{6}|\d{8})/i.test(window.location.hash) ? null : loadGame(),
   );
   const [net, setNet] = useState<Net | null>(null);
   const [lobby, setLobby] = useState<Lobby | null>(null);
-  const [myName] = useState(savedName);
+  const [myName, setMyName] = useState(savedName);
   const [pendingOpts, setPendingOpts] = useState<GameOptions | null>(null);
   const [hostTeam, setHostTeam] = useState(0);
   const [roomMsg, setRoomMsg] = useState('');
@@ -319,9 +319,9 @@ export default function App() {
 
   const joinGame = async (code: string, name: string) => {
     if (busy) return;
-    const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-    if (!/^(?:[A-Z0-9]{4}|\d{6})$/.test(clean)) {
-      setRoomMsg('Enter the 6-digit room code (or a legacy 4-character code).');
+    const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!/^(?:\d{8}|\d{6}|[A-Z0-9]{4})$/.test(clean)) {
+      setRoomMsg('Enter the 8-digit room code (or a legacy 4- or 6-character code).');
       return;
     }
     guestRef.current?.leave();
@@ -608,7 +608,7 @@ export default function App() {
   const actionBusy = Boolean(net && (reconnecting || waitingApproval || (net.role === 'guest' && actionStatus?.status === 'sending')));
   const syncMessage = waitingApproval ? 'Waiting for host approval…' : reconnecting ? 'Reconnecting to the room…' : actionBusy ? actionStatus?.message ?? 'Sending to host…' : '';
   const myTeamId = net ? net.me : Math.max(0, state?.teams.findIndex((t) => !t.bot) ?? 0);
-  const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || '';
+  const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || myName;
   const waitingCount = lobby ? lobby.teams.filter((t) => t.player).length : 0;
   const pendingPlayers = lobby?.pending ?? 0;
 
@@ -872,6 +872,7 @@ export default function App() {
 
       {!state && !net && (
         <Setup
+          onNameChange={setMyName}
           onGuide={() => setGuide(true)}
           onStart={start}
           onHost={hostGame}

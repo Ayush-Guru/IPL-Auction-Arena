@@ -64,7 +64,7 @@ export interface GuestRoom {
 
 function makeCode(): string {
   let code = '';
-  for (let i = 0; i < 6; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  for (let i = 0; i < 8; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
   return code;
 }
 
@@ -182,7 +182,7 @@ export function createHost(
 ): Promise<HostRoom> {
   return new Promise((resolve, reject) => {
     let attempt = 0;
-    const wanted = session?.code && /^(?:[A-Z0-9]{4}|\d{6})$/i.test(session.code) ? session.code.toUpperCase() : '';
+    const wanted = session?.code && /^(?:\d{8}|\d{6}|[A-Z0-9]{4})$/i.test(session.code) ? session.code.toUpperCase() : '';
 
     const attemptCreate = () => {
       // A host reload keeps the room code. If the old peer still holds it, wait and retry.
@@ -540,7 +540,7 @@ export function joinRoom(
     onStatus?: (status: 'connected' | 'reconnecting') => void;
     onActionStatus?: (status: 'sending' | 'confirmed' | 'rejected', message: string) => void;
   },
-  makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), false),
+  makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), false),
 ): GuestRoom {
   const peer = makePeer();
   let conn: RelayLink | null = null;
@@ -555,7 +555,7 @@ export function joinRoom(
   let actionTimer: ReturnType<typeof setTimeout> | null = null;
   let actionId = 0;
   let acceptedVersion: number | null = null;
-  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 
   const room: GuestRoom = {
     role: 'guest',

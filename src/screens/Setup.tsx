@@ -63,6 +63,7 @@ export function Setup({
   busy,
   initialName,
   initialCode,
+  onNameChange,
   onGuide,
 }: {
   onStart: (opts: GameOptions) => void;
@@ -72,6 +73,7 @@ export function Setup({
   busy: boolean;
   initialName: string;
   initialCode: string;
+  onNameChange: (name: string) => void;
   onGuide: () => void;
 }) {
   const [step, setStep] = useState<'name' | 'team' | 'rules'>('name');
@@ -81,7 +83,7 @@ export function Setup({
   const [codeInvalid, setCodeInvalid] = useState(false);
   const [menuMuted, setMenuMuted] = useState(() => { try { return localStorage.getItem('ipl-menu-muted') === '1'; } catch { return false; } });
   const menuAudio = useRef<AudioContext | null>(null);
-  const [teamIdx, setTeamIdx] = useState<number | null>(null);
+  const [teamIdx, setTeamIdx] = useState<number | null>(1);
   const [locking, setLocking] = useState(false);
   const [kit, setKit] = useState<'home' | 'away' | 'retro'>('home');
   const [count, setCount] = useState(10);
@@ -101,7 +103,7 @@ export function Setup({
 
   const cleanName = name.trim();
   const named = cleanName.length >= 2;
-  const codeReady = /^(?:[A-Z0-9]{4}|\d{6})$/i.test(joinCode.trim());
+  const codeReady = /^(?:\d{8}|\d{6}|[A-Z0-9]{4})$/i.test(joinCode.trim());
 
   useEffect(() => {
     document.body.classList.toggle('start-screen-active', step === 'name');
@@ -213,6 +215,7 @@ export function Setup({
   const goTeam = () => {
     if (!named) return;
     keepName(cleanName);
+    setTeams((prev) => prev.map((team, index) => index === teamIdx ? { ...team, bot: false, owner: cleanName } : team));
     setError('');
     setStep('team');
   };
@@ -319,59 +322,32 @@ export function Setup({
       {step === 'name' ? (
         <section className="start-menu setup-arena" aria-label="IPL Auction Arena main menu">
           <div className="start-gold-particles" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>
+          <div className="start-guru-mark" aria-label="Guru crown"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M5 7 19 19 32 2l13 17L59 7l-6 27H11L5 7Z" fill="currentColor"/><path d="M11 29h42" stroke="#fff1b6" strokeWidth="2"/><circle cx="5" cy="6" r="3.5" fill="#fff4c5"/><circle cx="32" cy="2" r="3.5" fill="#fff4c5"/><circle cx="59" cy="6" r="3.5" fill="#fff4c5"/></svg><strong>GURU</strong></div>
           <button className="start-settings" type="button" onClick={onGuide} aria-label="Settings and how to play" title="Settings and how to play">⚙</button>
           <button className="start-mute" type="button" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'} title={menuMuted ? 'Sound on' : 'Mute sound'}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d={menuMuted ? "M4 9v6h4l5 4V5L8 9H4zm12.5 3 4 4m0-4-4 4" : "M4 9v6h4l5 4V5L8 9H4zm12-3a9 9 0 0 1 0 12m-3-9a5 5 0 0 1 0 6"} /></svg>
           </button>
           <div className="start-menu-content onboard-v2">
-            <div className="start-logo" aria-label="IPL Auction Arena">
-              <span className="start-logo-mark" aria-hidden="true"><svg viewBox="0 0 64 48"><path d="M5 8 19 21 32 3l13 18L59 8l-7 32H12L5 8Z"/><path d="M12 35h40"/></svg></span>
-              <span className="start-logo-wordmark"><strong>IPL AUCTION ARENA</strong><small>AUCTION ROOM <i>•</i> 2026</small></span>
-            </div>
             <div className="entry-panel">
               <div className="entry-panel-heading"><span>ENTER AUCTION ARENA</span><small>{poolCount} STARS &amp; LEGENDS <b>•</b> 10 FRANCHISES</small></div>
-              <label className="entry-name-label" htmlFor="start-username">MANAGER NAME</label>
-            <input
-              id="start-username"
-              className="start-name-input name-input"
-              type="text"
-              value={name}
-              maxLength={18}
-              autoComplete="name"
-              placeholder="Your name"
-              aria-label="Your name"
-              onChange={(e) => { setName(e.target.value); keepName(e.target.value); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' && named) { if (joinOpen) { if (codeReady) { playStartImpact(); join(); } } else { playStartImpact(); goTeam(); } } }}
-            />
-            <div className="start-actions">
-              <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}>CREATE ROOM</button>
-              <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { playStartImpact(); setJoinOpen((open) => !open); setCodeInvalid(false); }}>JOIN ROOM</button>
-            </div>
-            <button className="quick-play-action" type="button" disabled={!named} onClick={() => { playStartImpact(); quickPlay(); }}>⚡ QUICK PLAY <span>(VS BOTS)</span></button>
-            <div className="entry-footnote">Choose your franchise next · No account needed</div>
-            </div>
-            {joinOpen && (
+              <div className="manager-input-row">
+                <span className="manager-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+                <label className="manager-input-copy" htmlFor="start-username"><small>ENTER YOUR NAME</small><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={18} autoComplete="name" placeholder="Your name" aria-label="Your name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /></label>
+                <span className="manager-medal" aria-hidden="true">✦</span>
+              </div>
+              <div className="start-actions">
+                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}>⊕ CREATE ROOM</button>
+                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { playStartImpact(); setJoinOpen(true); setCodeInvalid(false); document.getElementById('start-room-code')?.focus(); }}>▱ JOIN ROOM</button>
+              </div>
+              <div className="room-code-divider"><span>QUICK CODE FOR PLAYER LOBBIES</span></div>
               <form className={`start-room-form ${codeInvalid ? 'is-invalid' : ''}`} onSubmit={(event) => { event.preventDefault(); setCodeInvalid(false); playStartImpact(); join(); }}>
                 <label className="sr-only" htmlFor="start-room-code">Room code</label>
-                <input
-                  id="start-room-code"
-                  className="start-room-code join-code"
-                  type="text"
-                  inputMode="numeric"
-                  value={joinCode}
-                  maxLength={6}
-                  autoCapitalize="characters"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  placeholder="6-DIGIT ROOM CODE"
-                  aria-label="Room code (6 digits)"
-                  aria-invalid={codeInvalid}
-                  onChange={(e) => { setJoinCode(e.target.value.toUpperCase()); setCodeInvalid(false); }}
-                />
-                <button className="start-go" type="submit" disabled={!named || !codeReady || busy}>{busy ? '…' : 'GO'}</button>
+                <input id="start-room-code" className="start-room-code join-code" type="text" inputMode="numeric" value={joinCode} maxLength={8} autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="ENTER 8-DIGIT ROOM CODE" aria-label="Room code (8 digits)" aria-invalid={codeInvalid} onChange={(e) => { setJoinCode(e.target.value.toUpperCase()); setCodeInvalid(false); }} />
+                <button className="start-go" type="submit" disabled={!named || !codeReady || busy}>{busy ? '…' : 'JOIN ↗'}</button>
                 {joinError && <p className="start-room-error" role="alert">{joinError}</p>}
               </form>
-            )}
+              <button className="quick-play-action" type="button" disabled={!named} onClick={() => { playStartImpact(); quickPlay(); }}>⚡ QUICK PLAY <span>(VS BOTS)</span></button>
+            </div>
           </div>
         </section>
       ) : null}
@@ -380,6 +356,7 @@ export function Setup({
         <section className={`fighter-select ${chosen ? 'has-team' : ''} ${locking ? 'locking' : ''}`} style={{ ['--team' as string]: chosen?.color ?? '#62d8ff' }} aria-label="Choose your IPL team">
           <button type="button" className="fighter-back" aria-label="Back" onClick={() => setStep('name')}>←</button>
           <button type="button" className="fighter-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}>{menuMuted ? '♫×' : '♫'}</button>
+          <div className="fighter-topbar" aria-label="IPL Auction Arena"><span className="fighter-topbar-crown">♛</span><span><b>IPL AUCTION ARENA</b><small>FRANCHISE SELECTION · 2026</small></span><i>10 TEAMS</i></div>
           <div className="fighter-stage team-picker-layout">
             <div className="jersey-showcase team-showcase" key={teamIdx ?? 'none'}>
               {chosen && <span className="team-showcase-badge">YOUR TEAM · {teamIdx === null ? '' : ARENA_ASSETS.teams[teamIdx].code}</span>}
