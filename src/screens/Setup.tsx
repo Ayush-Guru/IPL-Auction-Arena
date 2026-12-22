@@ -353,6 +353,7 @@ export function Setup({
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d={menuMuted ? "M4 9v6h4l5 4V5L8 9H4zm12.5 3 4 4m0-4-4 4" : "M4 9v6h4l5 4V5L8 9H4zm12-3a9 9 0 0 1 0 12m-3-9a5 5 0 0 1 0 6"} /></svg>
           </button>
           <div className="start-hero-stack">
+            <img className="start-trophy-art" src="/images/start-trophy.png" alt="IPL Auction Arena trophy" />
             <h1 className="entrance-title">IPL AUCTION ARENA</h1>
             <div className="start-menu-content onboard-v2">
             <div className="entry-panel">

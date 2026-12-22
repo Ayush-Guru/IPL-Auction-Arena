@@ -230,3 +230,8 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena{background-im
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{width:100%;align-items:center;justify-content:center}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-wrap{width:max-content;max-width:none;overflow:visible;clip-path:none;mask-image:none;transform:none;margin-inline:auto}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-art{width:auto!important;height:clamp(90px,20vh,220px)!important;max-width:90vw!important;object-fit:contain!important;object-position:center!important;margin-inline:auto!important;transform:none!important;animation:none!important}
+
+/* Use the user's full, transparent crossed-bat trophy above the title. */
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;overflow:visible}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-art{position:static!important;display:block!important;flex:0 0 auto;width:auto!important;height:clamp(130px,25vh,220px)!important;max-width:90vw!important;max-height:none!important;margin:0 auto!important;overflow:visible!important;object-fit:contain!important;object-position:center!important;transform:none!important;animation:none!important;filter:drop-shadow(0 5px 12px #0009) drop-shadow(0 0 20px #ffc54c66)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{position:static!important;align-self:center;width:min(96vw,1100px);margin:0 auto!important;transform:none!important;text-align:center}
