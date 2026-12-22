@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 /** Lightweight, custom WebGL stadium set: instanced crowd, pitch, floodlights, trophy and atmospheric particles. */
 export function StadiumExperience({ transition = 'idle' }: { transition?: 'idle' | 'create' | 'join' }) {
@@ -20,7 +23,9 @@ export function StadiumExperience({ transition = 'idle' }: { transition?: 'idle'
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    renderer.shadowMap.enabled = false;
+    const compactDevice = window.innerWidth < 650;
+    renderer.shadowMap.enabled = !compactDevice;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x07111f, 0.024);
@@ -39,7 +44,7 @@ export function StadiumExperience({ transition = 'idle' }: { transition?: 'idle'
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, .1, 160);
     camera.position.set(0, 4.4, 34);
     const hemi = new THREE.HemisphereLight(0x97c9ff, 0x11150c, 1.25); scene.add(hemi);
-    const moon = new THREE.DirectionalLight(0x8ab8ff, 2.2); moon.position.set(-8, 15, 7); scene.add(moon);
+    const moon = new THREE.DirectionalLight(0x8ab8ff, 2.2); moon.position.set(-8, 15, 7); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); moon.shadow.camera.left = -24; moon.shadow.camera.right = 24; moon.shadow.camera.top = 18; moon.shadow.camera.bottom = -18; moon.shadow.bias = -.00025; scene.add(moon);
     const goldKey = new THREE.PointLight(0xffc95a, 110, 26, 2); goldKey.position.set(-4, 6.1, 5); scene.add(goldKey);
     const coolRim = new THREE.PointLight(0x4cdcff, 85, 34, 2); coolRim.position.set(5, 7, -1); scene.add(coolRim);
 
@@ -63,11 +68,12 @@ export function StadiumExperience({ transition = 'idle' }: { transition?: 'idle'
     // A warm/cool crowd made from 1,500 instanced seat lights.
     const crowdGeometry = new THREE.BoxGeometry(.065, .09, .045);
     const crowdMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const crowd = new THREE.InstancedMesh(crowdGeometry, crowdMaterial, 1650);
+    const crowdCount = compactDevice ? 650 : 1650;
+    const crowd = new THREE.InstancedMesh(crowdGeometry, crowdMaterial, crowdCount);
     const dummy = new THREE.Object3D(); const colors = [0xffc85b, 0x63d7ef, 0xeaf4ff, 0xd75a44, 0x8ca5ff];
-    for (let i = 0; i < 1650; i++) {
+    for (let i = 0; i < crowdCount; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const tier = Math.floor(i / 550);
+      const tier = Math.min(2, Math.floor(i / (crowdCount / 3)));
       const radius = 13.3 + tier * 1.18;
       dummy.position.set(Math.cos(angle) * radius * 1.48, 1.35 + tier * 1.32 + (Math.random() - .5) * .65, -8 + Math.sin(angle) * radius * .82);
       dummy.rotation.y = -angle; dummy.scale.setScalar(.65 + Math.random() * .8); dummy.updateMatrix(); crowd.setMatrixAt(i, dummy.matrix);
@@ -85,9 +91,9 @@ export function StadiumExperience({ transition = 'idle' }: { transition?: 'idle'
     }
     const grass = new THREE.CanvasTexture(grassCanvas); grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.repeat.set(7, 4); grass.colorSpace = THREE.SRGBColorSpace;
     const field = new THREE.Mesh(new THREE.CircleGeometry(11.8, 96), new THREE.MeshStandardMaterial({ map: grass, roughness: .95, metalness: 0 }));
-    field.rotation.x = -Math.PI / 2; field.scale.set(1.45, .85, 1); field.position.set(0, -.05, -7); stadium.add(field);
+    field.rotation.x = -Math.PI / 2; field.receiveShadow = true; field.scale.set(1.45, .85, 1); field.position.set(0, -.05, -7); stadium.add(field);
     const boundary = new THREE.Mesh(new THREE.TorusGeometry(11.35, .12, 6, 100), new THREE.MeshBasicMaterial({ color: 0xe8d39c })); boundary.rotation.x = Math.PI / 2; boundary.scale.set(1.45, .85, 1); boundary.position.set(0, .02, -7); stadium.add(boundary);
-    const pitch = new THREE.Mesh(new THREE.BoxGeometry(2.25, .08, 8.2), new THREE.MeshStandardMaterial({ color: 0x927653, roughness: .96 })); pitch.position.set(0, .03, -7); stadium.add(pitch);
+    const pitch = new THREE.Mesh(new THREE.BoxGeometry(2.25, .08, 8.2), new THREE.MeshStandardMaterial({ color: 0x927653, roughness: .96 })); pitch.position.set(0, .03, -7); pitch.receiveShadow = true; stadium.add(pitch);
     for (const z of [-10.55, -3.45]) {
       const crease = new THREE.Mesh(new THREE.BoxGeometry(2.5, .025, .06), new THREE.MeshBasicMaterial({ color: 0xffedc4 })); crease.position.set(0, .09, z); stadium.add(crease);
       for (let x = -.2; x <= .2; x += .2) { const stump = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .72, 8), new THREE.MeshStandardMaterial({ color: 0xf2dfae, roughness: .45 })); stump.position.set(x, .43, z); stadium.add(stump); }
@@ -126,7 +132,7 @@ export function StadiumExperience({ transition = 'idle' }: { transition?: 'idle'
     const trophyLight = new THREE.PointLight(0xffc84b, 24, 8); trophyLight.position.set(0, 2, 1.8); trophy.add(trophyLight);
 
     // 900 real 3D gold dust and sparks; one BufferGeometry, GPU-friendly points.
-    const particleCount = 900; const positions = new Float32Array(particleCount * 3); const speeds = new Float32Array(particleCount);
+    const particleCount = compactDevice ? 380 : 900; const positions = new Float32Array(particleCount * 3); const speeds = new Float32Array(particleCount);
     for (let i = 0; i < particleCount; i++) { positions[i * 3] = (Math.random() - .5) * 45; positions[i * 3 + 1] = Math.random() * 17 - 2; positions[i * 3 + 2] = Math.random() * 26 - 18; speeds[i] = .12 + Math.random() * .42; }
     const particleGeometry = new THREE.BufferGeometry(); particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const particleMaterial = new THREE.PointsMaterial({ color: 0xffd16b, size: .055, transparent: true, opacity: .74, sizeAttenuation: true, depthWrite: false });
@@ -140,20 +146,25 @@ export function StadiumExperience({ transition = 'idle' }: { transition?: 'idle'
       const sparks = new THREE.Points(geo, mat); sparks.position.set((burst - 1) * 6.2, 7 + (burst % 2) * 1.4, -10); scene.add(sparks);
       fireworkDirections.push(dirs); fireworkGeometry.push(geo); fireworkMaterials.push(mat);
     }
-    const confetti = new THREE.InstancedMesh(new THREE.BoxGeometry(.075, .13, .025), new THREE.MeshBasicMaterial({ color: 0xe9bd66, transparent: true, opacity: .78 }), 180);
+    const confetti = new THREE.InstancedMesh(new THREE.BoxGeometry(.075, .13, .025), new THREE.MeshBasicMaterial({ color: 0xe9bd66, transparent: true, opacity: .78 }), compactDevice ? 90 : 180);
     const confettiData: { x:number;y:number;z:number;speed:number;phase:number }[] = [];
-    for (let i = 0; i < 180; i++) { const data = { x:(Math.random()-.5)*34,y:Math.random()*18,z:(Math.random()-.5)*23-8,speed:.8+Math.random()*1.4,phase:Math.random()*Math.PI*2 }; confettiData.push(data); dummy.position.set(data.x,data.y,data.z); dummy.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6); dummy.updateMatrix(); confetti.setMatrixAt(i,dummy.matrix); }
+    for (let i = 0; i < (compactDevice ? 90 : 180); i++) { const data = { x:(Math.random()-.5)*34,y:Math.random()*18,z:(Math.random()-.5)*23-8,speed:.8+Math.random()*1.4,phase:Math.random()*Math.PI*2 }; confettiData.push(data); dummy.position.set(data.x,data.y,data.z); dummy.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6); dummy.updateMatrix(); confetti.setMatrixAt(i,dummy.matrix); }
     scene.add(confetti);
 
+    trophy.traverse((object) => { if (object instanceof THREE.Mesh) object.castShadow = true; });
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), innerWidth < 650 ? .42 : .62, .58, .76);
+    composer.addPass(bloom);
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 }; const raycaster = new THREE.Raycaster(); const mouse = new THREE.Vector2();
     let hovered = false;
     const onPointerMove = (event: PointerEvent) => {
       pointer.targetX = (event.clientX / innerWidth - .5) * 1.15; pointer.targetY = (event.clientY / innerHeight - .5) * .62;
       mouse.set(event.clientX / innerWidth * 2 - 1, -(event.clientY / innerHeight) * 2 + 1); raycaster.setFromCamera(mouse, camera);
       const hit = raycaster.intersectObject(cup, false).length > 0;
-      if (hit !== hovered) { hovered = hit; trophy.scale.setScalar(hit ? 1.58 : 1.45); (aura.material as THREE.MeshBasicMaterial).opacity = hit ? 1 : .85; (aura2.material as THREE.MeshBasicMaterial).opacity = hit ? .9 : .55; if (reducedMotion) renderer.render(scene, camera); }
+      if (hit !== hovered) { hovered = hit; trophy.scale.setScalar(hit ? 1.58 : 1.45); (aura.material as THREE.MeshBasicMaterial).opacity = hit ? 1 : .85; (aura2.material as THREE.MeshBasicMaterial).opacity = hit ? .9 : .55; if (reducedMotion) composer.render(); }
     };
-    const onResize = () => { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.fov = w < 650 ? 58 : 45; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 650 ? 1.15 : 1.5)); };
+    const onResize = () => { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.fov = w < 650 ? 58 : 45; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 650 ? 1.15 : 1.5)); composer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 650 ? 1.15 : 1.5)); composer.setSize(w, h); bloom.strength = w < 650 ? .38 : .62; };
     window.addEventListener('pointermove', onPointerMove, { passive: true }); window.addEventListener('resize', onResize);
     const clock = new THREE.Clock(); let raf = 0;
     const render = () => {
@@ -182,10 +193,10 @@ export function StadiumExperience({ transition = 'idle' }: { transition?: 'idle'
         }
         stadium.rotation.y = Math.sin(t * .04) * .018;
       }
-      renderer.render(scene, camera);
+      composer.render();
     };
     render();
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', onPointerMove); window.removeEventListener('resize', onResize); scene.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.InstancedMesh) { o.geometry.dispose(); const m = o.material; (Array.isArray(m) ? m : [m]).forEach((mat) => mat.dispose()); } }); grass.dispose(); environment.dispose(); renderer.dispose(); };
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', onPointerMove); window.removeEventListener('resize', onResize); scene.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.InstancedMesh) { o.geometry.dispose(); const m = o.material; (Array.isArray(m) ? m : [m]).forEach((mat) => mat.dispose()); } }); grass.dispose(); environment.dispose(); composer.dispose(); renderer.dispose(); };
   }, []);
   return <canvas ref={canvasRef} className="stadium-webgl" aria-hidden="true" data-transition={transition} />;
 }
