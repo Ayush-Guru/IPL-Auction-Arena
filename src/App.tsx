@@ -613,6 +613,9 @@ export default function App() {
 
   return (
     <div className={`app ${state?.phase === 'auction' ? 'app-auction' : !state && !net ? 'app-setup' : ''}`}>
+      <div className="rotate-landscape-overlay" role="img" aria-label="Rotate your phone to landscape" aria-hidden="true">
+        <svg viewBox="0 0 96 96"><path className="rotate-phone-arrow" d="M25 29a31 31 0 0 1 47 2M71 20l2 12-12-1M71 67a31 31 0 0 1-47-2M25 76l-2-12 12 1"/><rect className="rotate-phone-body" x="37" y="25" width="22" height="46" rx="4"/><path className="rotate-phone-detail" d="M45 31h6m-3 33h.1"/></svg>
+      </div>
       <header className="brand">
         <div className="brand-mark" aria-label="IPL crest"><svg viewBox="0 0 64 48" aria-hidden="true"><path d="M5 8 19 21 32 3l13 18L59 8l-7 32H12L5 8Z"/><path d="M12 35h40"/></svg></div>
         <div className="grow">

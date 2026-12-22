@@ -1,0 +1,61 @@
+/* Phone orientation gate: never obstruct the name-entry screen, but require landscape afterward. */
+.rotate-landscape-overlay{display:none}
+@media(max-width:767px) and (orientation:portrait){
+  body:not(.start-screen-active):not(:has(.setup-start-only)) .rotate-landscape-overlay{position:fixed;z-index:99999;inset:0;display:grid;place-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#050914;color:#f5c451;}
+  .rotate-landscape-overlay svg{display:block;width:clamp(74px,22vw,112px);height:auto;overflow:visible;filter:drop-shadow(0 0 16px #eebd4a4a);animation:rotate-device-hint 2.4s ease-in-out infinite;}
+  .rotate-phone-arrow{fill:none;stroke:#dcae49;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .rotate-phone-body{fill:#101a2b;stroke:#ffe08a;stroke-width:3}
+  .rotate-phone-detail{fill:none;stroke:#f5c451;stroke-width:2;stroke-linecap:round}
+  @keyframes rotate-device-hint{0%,22%{transform:rotate(0)}55%,78%{transform:rotate(90deg)}100%{transform:rotate(90deg)}}
+  body:not(.start-screen-active){overflow:hidden}
+}
+
+/* Safe-area gutters for app screens; the photo-led name page remains full-bleed. */
+.app:not(.app-setup){box-sizing:border-box;padding: max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));}
+.app.app-setup:has(.fighter-select) .fighter-select{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-top:env(safe-area-inset-top);padding-bottom:max(5px,env(safe-area-inset-bottom))}
+
+@media(max-width:960px) and (orientation:landscape){
+  html,body,#root{min-height:100dvh}
+  body:not(.start-screen-active){height:100dvh;overflow:hidden}
+  .app:not(.app-setup){display:flex;flex-direction:column;width:100%;max-width:none;height:100dvh;min-height:0;max-height:100dvh;margin:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  .app:not(.app-setup)>.brand{flex:0 0 auto;min-height:34px;gap:7px;padding:2px 0 5px}
+  .app:not(.app-setup)>.brand .brand-mark{width:28px;height:28px;border-radius:8px}
+  .app:not(.app-setup)>.brand h1{font-size:15px;line-height:1}
+  .app:not(.app-setup)>.brand .sub{font-size:7px;letter-spacing:1px}
+  .app:not(.app-setup)>.brand .me-badge{padding:4px 7px;font-size:8px}
+  .app:not(.app-setup)>.stage{flex:1 1 auto;min-height:0;overflow:hidden;padding:0}
+
+  /* Team picker: jersey stays left, ten crests stay in a tight 5×2 pool, action stays visible. */
+  .app.app-setup:has(.fighter-select),.setup-v2:has(.fighter-select){display:block;width:100%;height:100dvh;min-height:100dvh;max-height:100dvh;margin:0;overflow:hidden;padding:0}
+  .setup-v2 .fighter-select{box-sizing:border-box;display:grid;width:100%;height:100dvh;min-height:100dvh;max-height:100dvh;grid-template-rows:44px minmax(0,1fr) 48px;gap:5px;overflow:hidden;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .setup-v2 .team-select-nav{height:44px;min-height:44px;margin:0 calc(max(12px,env(safe-area-inset-left))*-1);padding:0 max(12px,env(safe-area-inset-left));gap:7px}
+  .setup-v2 .team-nav-crown{width:27px;height:27px;font-size:17px}.setup-v2 .team-nav-brand b{font-size:11px}.setup-v2 .team-nav-brand small{font-size:6px}
+  .setup-v2 .fighter-select .fighter-back,.setup-v2 .fighter-select .fighter-audio-toggle,.setup-v2 .team-nav-settings{width:30px;height:30px;min-width:30px;min-height:30px}
+  .setup-v2 .fighter-stage.team-picker-layout{width:100%;height:100%;min-height:0;margin:0;grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr);grid-template-rows:minmax(0,1fr);gap:8px;overflow:hidden}
+  .setup-v2 .team-showcase{height:100%;min-height:0;padding:0;justify-content:center;overflow:visible}
+  .setup-v2 .team-showcase .jersey-shape{width:clamp(155px,25vw,230px);height:clamp(145px,50dvh,220px);margin:0 auto}
+  .setup-v2 .team-showcase-name{margin-top:0;font-size:clamp(16px,4.2dvh,20px)}
+  .setup-v2 .team-showcase-venue{margin-top:3px}.setup-v2 .team-showcase-venue span{font-size:7px}.setup-v2 .team-showcase-venue b{font-size:clamp(12px,3.2dvh,16px)}.setup-v2 .team-showcase-venue svg{width:17px;height:17px}
+  .setup-v2 .team-selector-panel{height:100%;min-height:0;padding:0!important;display:flex;justify-content:center;overflow:visible}
+  .setup-v2 .team-selector-panel .team-grid-v2{width:100%;height:100%;min-height:0;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:clamp(14px,4dvh,24px) clamp(3px,.7vw,8px);overflow:visible}
+  .setup-v2 .team-selector-panel .team-grid-v2 .team-pick{width:100%;height:auto;aspect-ratio:1;max-width:none;min-height:0;gap:2px;padding:0}
+  .setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(56px,16dvh,76px);height:clamp(56px,16dvh,76px)}
+  .setup-v2 .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb img{transform:scale(1.14)}.setup-v2 .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb img{transform:scale(1.25)}
+  .setup-v2 .team-selector-panel .team-grid-v2 .team-pick-code{font-size:clamp(8px,2.5dvh,11px)}
+  .setup-v2 .fighter-select .lock-in{position:relative;left:auto;right:auto;bottom:auto;align-self:stretch;width:min(320px,100%);height:43px;min-height:43px;margin:0 auto;font-size:16px}
+
+  /* Keep the auction in one landscape viewport and use the available height efficiently. */
+  .app.app-auction .auction-stage{display:flex;flex-direction:column;gap:5px;min-height:0;height:100%;padding:0;overflow:hidden}
+  .app.app-auction .auction-stage.open-live{gap:4px}
+  .app.app-auction .matchroom{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;height:100%;overflow:hidden;border-radius:9px}
+  .app.app-auction .matchroom-top{min-height:28px;padding:4px 8px}
+  .app.app-auction .matchroom-arena{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:4px;padding:5px}
+  .app.app-auction .matchroom-player{gap:8px;padding:6px}
+  .app.app-auction .matchroom-photo{width:clamp(76px,22dvh,116px);height:clamp(76px,22dvh,116px);flex-basis:clamp(76px,22dvh,116px)}
+  .app.app-auction .matchroom-player-info{gap:2px}.app.app-auction .matchroom-player-info>strong{font-size:clamp(18px,4dvh,28px)}
+  .app.app-auction .matchroom-bid-display{grid-template-columns:74px minmax(0,1fr);gap:6px;margin:4px;padding:6px}
+  .app.app-auction .matchroom-timer>strong{font-size:clamp(27px,8dvh,40px)}.app.app-auction .matchroom-price>strong{font-size:clamp(22px,6dvh,34px)}
+  .app.app-auction .matchroom-controls{flex:0 0 auto;padding:6px 8px}.app.app-auction .matchroom-control-title{margin-bottom:5px}
+  .app.app-auction .matchroom-quick{gap:5px}.app.app-auction .matchroom-quick button{min-height:38px;padding:3px;font-size:10px}.app.app-auction .matchroom-quick button span{font-size:12px}
+  .app.app-auction .matchroom-arena:has(.arena-seats){grid-template-columns:minmax(80px,.55fr) minmax(0,1.9fr) minmax(80px,.55fr)}
+}

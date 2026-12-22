@@ -56,6 +56,20 @@ function keepName(name: string) {
   }
 }
 
+function requestLandscapeMode() {
+  if (!window.matchMedia('(max-width: 960px) and (pointer: coarse)').matches) return;
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      void document.documentElement.requestFullscreen().catch(() => {});
+    }
+  } catch { /* Fullscreen is unavailable or denied. */ }
+  try {
+    const orientation = screen.orientation as ScreenOrientation & { lock?: (value: 'landscape') => Promise<void> };
+    const result = orientation?.lock?.('landscape');
+    if (result) void result.catch(() => {});
+  } catch { /* iOS Safari and unsupported browsers use the rotate overlay instead. */ }
+}
+
 export function Setup({
   onStart,
   onHost,
@@ -348,12 +362,12 @@ export function Setup({
                 <label className="manager-input-copy" htmlFor="start-username"><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={14} autoComplete="name" placeholder="Your name" aria-label="Your name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /></label>
               </div>
               <div className="start-actions">
-                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE</span></button>
-                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { playStartImpact(); setJoinOpen(true); setCodeInvalid(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-.9L19 8.6a2.1 2.1 0 0 0-3-3L5.5 16.1 4 20Z"/><path d="M4 20h6"/></svg><span>JOIN</span></button>
+                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { requestLandscapeMode(); playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE</span></button>
+                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { requestLandscapeMode(); playStartImpact(); setJoinOpen(true); setCodeInvalid(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-.9L19 8.6a2.1 2.1 0 0 0-3-3L5.5 16.1 4 20Z"/><path d="M4 20h6"/></svg><span>JOIN</span></button>
               </div>
               {joinOpen && <div className="quick-join-fields">
                 <div className="room-code-divider"><span>QUICK CODE FOR PLAYER LOBBIES</span></div>
-                <form className={`start-room-form ${codeInvalid ? 'is-invalid' : ''}`} onSubmit={(event) => { event.preventDefault(); setCodeInvalid(false); playStartImpact(); join(); }}>
+                <form className={`start-room-form ${codeInvalid ? 'is-invalid' : ''}`} onSubmit={(event) => { event.preventDefault(); requestLandscapeMode(); setCodeInvalid(false); playStartImpact(); join(); }}>
                   <label className="sr-only" htmlFor="start-room-code">Room code</label>
                   <input id="start-room-code" className="start-room-code join-code" type="text" inputMode="numeric" value={joinCode} maxLength={8} autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="ENTER 8-DIGIT ROOM CODE" aria-label="Room code (8 digits)" aria-invalid={codeInvalid} onChange={(e) => { setJoinCode(e.target.value.toUpperCase()); setCodeInvalid(false); }} />
                   <button className="start-go" type="submit" disabled={!named || !codeReady || busy}>{busy ? '…' : 'JOIN ↗'}</button>
