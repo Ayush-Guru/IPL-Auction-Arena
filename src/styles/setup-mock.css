@@ -136,3 +136,8 @@
 .setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb img{width:84%;height:84%;max-width:108px;max-height:108px;mix-blend-mode:normal;filter:drop-shadow(0 1px 6px color-mix(in srgb,var(--team) 38%,transparent))}
 @media(max-width:760px){.setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb img{width:82%;height:82%;max-width:70px;max-height:70px}}
 @media(prefers-reduced-motion:reduce){.setup-v2 .team-showcase .jersey-shape::before{animation:none;opacity:.85}}
+/* Bolder broadcast-game typography and exact centering for every crest. */
+.setup-v2 .fighter-select{font-family:'Barlow Condensed',Inter,sans-serif}
+.setup-v2 .team-nav-brand b,.setup-v2 .team-selector-panel>header>span,.setup-v2 .team-showcase-badge,.setup-v2 .team-showcase-name,.setup-v2 .team-showcase-venue b,.setup-v2 .team-showcase-owner,.setup-v2 .team-pick-code,.setup-v2 .team-selector-panel .team-pick>small,.setup-v2 .fighter-select .lock-in{font-family:'Barlow Condensed',Inter,sans-serif}
+.setup-v2 .team-selector-panel>header>span{font-size:clamp(17px,1.4vw,22px);font-weight:900;letter-spacing:.12em}.setup-v2 .team-grid-v2 .team-crest-orb{display:grid;place-items:center;margin-inline:auto}.setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb img{display:block;align-self:center;justify-self:center;margin:0;object-position:50% 50%;transform:none}
+.setup-v2 .team-grid-v2 .team-pick-code{font-size:clamp(13px,1.2vw,18px);font-weight:900;letter-spacing:.12em}.setup-v2 .team-selector-panel .team-pick>small{font-size:clamp(7px,.62vw,9px);letter-spacing:.13em}

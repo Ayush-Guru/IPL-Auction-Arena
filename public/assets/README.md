@@ -1,6 +1,6 @@
 # Arena assets
 
-`teams/{mi,csk,rcb,kkr,dc,rr,sh,pk,gt,lsg}-clear.png` are cache-busted 512×512 transparent, tightly framed and sharpened PNG exports of the bundled franchise crests. Background mattes are removed for the neon selector. `teams/{mi,csk,rcb,kkr,dc,rr,sh,pk,gt,lsg}-jersey.png` are the single default jersey renders. The mappings live in `src/data/arena-assets.ts`.
+`teams/{mi,csk,rcb,kkr,dc,rr,sh,pk,gt,lsg}-v2.png` are cache-busted 512×512 transparent, tightly framed and sharpened PNG exports of the bundled franchise crests. Background mattes and detached sparkle artifacts are removed for centered display in the neon selector. `teams/{mi,csk,rcb,kkr,dc,rr,sh,pk,gt,lsg}-jersey.png` are the single default jersey renders. The mappings live in `src/data/arena-assets.ts`.
 
 The app manifest is `src/data/arena-assets.ts`. Existing stadium backgrounds and all ten home jersey renders remain in `public/images/` and are mapped there.
 

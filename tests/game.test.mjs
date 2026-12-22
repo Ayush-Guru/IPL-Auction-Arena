@@ -30,6 +30,7 @@ test("TEAM_ASSETS resolves all ten exported PNG crests with no missing files", a
   const crestModule = await vite.ssrLoadModule("/src/components/Crest.tsx");
   const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public");
   assert.equal(Object.keys(manifest.TEAM_ASSETS).length, 10);
+  assert.equal(manifest.ARENA_ASSETS.teams[6].code, "SRH");
   for (const assetPath of Object.values(manifest.TEAM_ASSETS)) {
     const file = path.join(publicDir, assetPath.slice(1));
     assert.equal(existsSync(file), true, `${assetPath} exists`);
@@ -37,8 +38,8 @@ test("TEAM_ASSETS resolves all ten exported PNG crests with no missing files", a
     assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
     assert.equal(png[25], 6, `${assetPath} retains alpha transparency for dark-background badges`);
   }
-  assert.equal(crestModule.teamLogoUrl("Sunrisers Hyderabad"), "/assets/teams/sh-clear.png");
-  assert.equal(crestModule.teamLogoUrl("SRH"), "/assets/teams/sh-clear.png");
+  assert.equal(crestModule.teamLogoUrl("Sunrisers Hyderabad"), "/assets/teams/sh-v2.png");
+  assert.equal(crestModule.teamLogoUrl("SRH"), "/assets/teams/sh-v2.png");
   for (const code of ["mi", "csk", "rcb", "kkr", "dc", "rr", "sh", "pk", "gt", "lsg"]) {
     const jersey = path.join(publicDir, "assets", "teams", `${code}-jersey.png`);
     assert.equal(existsSync(jersey), true, `${code} jersey artwork exists`);
