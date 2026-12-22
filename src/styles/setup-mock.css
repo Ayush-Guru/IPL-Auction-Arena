@@ -148,3 +148,20 @@
 @keyframes jersey-ring-breathe{0%,100%{opacity:.3;transform:scale(.94)}50%{opacity:.76;transform:scale(1.035)}}
 @keyframes jersey-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media(prefers-reduced-motion:reduce){.setup-v2 .team-showcase .jersey-shape::before,.setup-v2 .team-showcase .jersey-shape::after,.setup-v2 .team-showcase .jersey-shape .fighter-jersey-art{animation:none;opacity:.78}}
+/* Selection polish: animate the newly keyed jersey, respond on touch, and make the chosen card unmistakable. */
+.setup-v2 .team-showcase .jersey-shape{animation:jersey-arrive .48s cubic-bezier(.18,.78,.25,1) both}
+.setup-v2 .team-showcase .team-showcase-name{animation:team-name-arrive .32s ease-out both}
+@keyframes jersey-arrive{0%{opacity:.35;transform:translateY(14px) scale(.94);filter:brightness(.7)}65%{opacity:1;transform:translateY(-3px) scale(1.015)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes team-name-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.setup-v2 .team-grid-v2 .team-pick{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
+.setup-v2 .team-grid-v2 .team-pick:hover .team-crest-orb img,.setup-v2 .team-grid-v2 .team-pick:focus-visible .team-crest-orb img{transform:scale(1.08)}
+.setup-v2 .team-grid-v2 .team-pick .team-crest-orb img{transition:transform .2s ease,filter .2s ease}
+.setup-v2 .team-grid-v2 .team-pick.on{border-color:color-mix(in srgb,var(--team) 78%,#fff);box-shadow:0 0 0 2px color-mix(in srgb,var(--team) 30%,transparent),0 0 26px color-mix(in srgb,var(--team) 46%,transparent),inset 0 0 24px color-mix(in srgb,var(--team) 12%,transparent)}
+.setup-v2 .team-grid-v2 .team-pick.on .team-crest-orb img{transform:scale(1.04)}
+.setup-v2 .team-selector-panel .team-pick>small{opacity:.68;font-size:clamp(7px,.58vw,8px);letter-spacing:.1em}
+.setup-v2 .fighter-select .lock-in{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;touch-action:manipulation}
+.setup-v2 .fighter-select .lock-in:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:inset 0 1px #fff,0 5px 0 #8e5717,0 0 30px #ffcb5f8c,0 12px 25px #0009}
+.setup-v2 .fighter-select.locking .lock-in{animation:confirm-lock .62s ease-in-out both}
+@keyframes confirm-lock{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(1.035);filter:brightness(1.24);box-shadow:0 0 38px #ffe58d}100%{transform:scale(.98);filter:brightness(.92)}}
+@media(max-width:760px){.setup-v2 .team-grid-v2 .team-pick{min-height:112px;padding:9px 7px;touch-action:manipulation}.setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(64px,18vw,86px);height:clamp(64px,18vw,86px)}.setup-v2 .team-selector-panel .team-pick>small{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.setup-v2 .team-showcase .jersey-shape,.setup-v2 .team-showcase .team-showcase-name,.setup-v2 .team-grid-v2 .team-pick,.setup-v2 .team-grid-v2 .team-pick .team-crest-orb img,.setup-v2 .fighter-select .lock-in{animation:none!important;transition:none!important}}
