@@ -336,10 +336,8 @@ export function Setup({
           <div className="start-menu-content onboard-v2">
             <div className="entry-panel">
               <div className="entry-panel-heading"><span>ENTER AUCTION ARENA</span><small>{poolCount} STARS &amp; LEGENDS <b>•</b> 10 FRANCHISES</small></div>
-              <div className="manager-input-row">
-                <span className="manager-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
-                <label className="manager-input-copy" htmlFor="start-username"><small>ENTER YOUR NAME</small><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={18} autoComplete="name" placeholder="Your name" aria-label="Your name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /></label>
-                <span className="manager-medal" aria-hidden="true">✦</span>
+              <div className="manager-input-row manager-name-simple">
+                <label className="manager-input-copy" htmlFor="start-username"><small>YOUR NAME</small><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={18} autoComplete="name" placeholder="Your name" aria-label="Your name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /></label>
               </div>
               <div className="start-actions">
                 <button className="start-action create-action" type="button" disabled={!named} onClick={() => { playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE</span></button>
