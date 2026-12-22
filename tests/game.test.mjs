@@ -1,5 +1,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { createServer } from "vite";
 
 let vite, auction, players, ratings, squad, teams, sim;
@@ -21,6 +24,20 @@ before(async () => {
   );
 });
 after(async () => vite?.close());
+
+test("TEAM_ASSETS resolves all ten exported PNG crests with no missing files", async () => {
+  const manifest = await vite.ssrLoadModule("/src/data/arena-assets.ts");
+  const crestModule = await vite.ssrLoadModule("/src/components/Crest.tsx");
+  const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public");
+  assert.equal(Object.keys(manifest.TEAM_ASSETS).length, 10);
+  for (const assetPath of Object.values(manifest.TEAM_ASSETS)) {
+    const file = path.join(publicDir, assetPath.slice(1));
+    assert.equal(existsSync(file), true, `${assetPath} exists`);
+    assert.equal(readFileSync(file).subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+  }
+  assert.equal(crestModule.teamLogoUrl("Sunrisers Hyderabad"), "/assets/teams/sh.png");
+  assert.equal(crestModule.teamLogoUrl("SRH"), "/assets/teams/sh.png");
+});
 
 test("IPL ratings curate Virat at 100 and retain his career sample", () => {
   const player = players.PLAYERS.find((p) => p.name === "Virat Kohli");

@@ -1,6 +1,8 @@
-# Optional Arena artwork placement
+# Arena assets
 
-The app manifest is `src/data/arena-assets.ts`. Existing stadium backgrounds, all ten team crests, and all ten home jersey renders are already in `public/images/` and are mapped there.
+`teams/{mi,csk,rcb,kkr,dc,rr,sh,pk,gt,lsg}.png` are 512×512 PNG exports made from the bundled franchise crest artwork in `public/images/team-logos/`. They power `TEAM_ASSETS` in `src/data/arena-assets.ts`. No separate generated images were attached in the conversation, so these are conversions of the artwork already in the repository, not downloaded thread attachments.
+
+The app manifest is `src/data/arena-assets.ts`. Existing stadium backgrounds and all ten home jersey renders remain in `public/images/` and are mapped there.
 
 Optional artwork still to add (all entries are currently `null` in the manifest):
 

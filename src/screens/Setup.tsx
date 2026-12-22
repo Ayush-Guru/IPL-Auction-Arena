@@ -315,7 +315,7 @@ export function Setup({
   const chosen = teamIdx === null ? null : TEAM_PRESETS[teamIdx];
 
   return (
-    <div className={`setup ${step === 'name' ? 'setup-start-only' : ''}`}>
+    <div className={`setup setup-v2 ${step === 'name' ? 'setup-start-only' : ''}`}>
       {step === 'name' ? (
         <section className="start-menu setup-arena" aria-label="IPL Auction Arena main menu">
           <div className="start-gold-particles" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</div>
@@ -323,7 +323,7 @@ export function Setup({
           <button className="start-mute" type="button" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'} title={menuMuted ? 'Sound on' : 'Mute sound'}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d={menuMuted ? "M4 9v6h4l5 4V5L8 9H4zm12.5 3 4 4m0-4-4 4" : "M4 9v6h4l5 4V5L8 9H4zm12-3a9 9 0 0 1 0 12m-3-9a5 5 0 0 1 0 6"} /></svg>
           </button>
-          <div className="start-menu-content">
+          <div className="start-menu-content onboard-v2">
             <div className="start-logo" aria-label="IPL Auction Arena">
               <span className="start-logo-mark" aria-hidden="true"><svg viewBox="0 0 64 48"><path d="M5 8 19 21 32 3l13 18L59 8l-7 32H12L5 8Z"/><path d="M12 35h40"/></svg></span>
               <span className="start-logo-wordmark"><strong>IPL AUCTION ARENA</strong><small>AUCTION ROOM <i>•</i> 2026</small></span>
@@ -333,7 +333,7 @@ export function Setup({
               <label className="entry-name-label" htmlFor="start-username">MANAGER NAME</label>
             <input
               id="start-username"
-              className="start-name-input"
+              className="start-name-input name-input"
               type="text"
               value={name}
               maxLength={18}
@@ -355,7 +355,7 @@ export function Setup({
                 <label className="sr-only" htmlFor="start-room-code">Room code</label>
                 <input
                   id="start-room-code"
-                  className="start-room-code"
+                  className="start-room-code join-code"
                   type="text"
                   inputMode="numeric"
                   value={joinCode}
@@ -380,25 +380,27 @@ export function Setup({
         <section className={`fighter-select ${chosen ? 'has-team' : ''} ${locking ? 'locking' : ''}`} style={{ ['--team' as string]: chosen?.color ?? '#62d8ff' }} aria-label="Choose your IPL team">
           <button type="button" className="fighter-back" aria-label="Back" onClick={() => setStep('name')}>←</button>
           <button type="button" className="fighter-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}>{menuMuted ? '♫×' : '♫'}</button>
-          <div className="fighter-stage">
-            <div className="jersey-showcase" key={teamIdx ?? 'none'}>
+          <div className="fighter-stage team-picker-layout">
+            <div className="jersey-showcase team-showcase" key={teamIdx ?? 'none'}>
+              {chosen && <span className="team-showcase-badge">YOUR TEAM · {teamIdx === null ? '' : ARENA_ASSETS.teams[teamIdx].code}</span>}
               <div className={`jersey-shape kit-${kit}`}>
                 {chosen ? <TeamJersey name={chosen.name} manager={cleanName || 'PLAYER'} className="fighter-jersey-art" /> : <div className="jersey-empty">SELECT A FRANCHISE</div>}
               </div>
               {chosen ? <>
-                <div className="kit-switcher" role="group" aria-label="Select team kit">{(['home', 'away', 'retro'] as const).map((type) => <button type="button" key={type} className={kit === type ? 'active' : ''} aria-pressed={kit === type} onClick={() => setKit(type)}>{type.toUpperCase()}</button>)}</div>
-                <div className="fighter-team-name"><Crest name={chosen.name} color={chosen.color} size={34}/>{chosen.name}</div>
-                <div className="fighter-pitch"><span aria-hidden="true">◈</span> {chosen.pitch.toUpperCase()} {chosen.pitch.toLowerCase().includes('turn') ? '(SPIN BOOST)' : '(HOME ADVANTAGE)'}</div>
-                <div className="fighter-nameplate"><span>MANAGER</span><b>{cleanName || 'PLAYER'}</b><em>YOU</em></div>
+                <div className="kit-switcher kit-toggle" role="group" aria-label="Select team kit">{(['home', 'away', 'retro'] as const).map((type) => <button type="button" key={type} className={`kit-tab ${kit === type ? 'active' : ''}`} aria-pressed={kit === type} onClick={() => setKit(type)}>{type.toUpperCase()}</button>)}</div>
+                <div className="team-showcase-crest"><Crest name={chosen.name} color={chosen.color} size={70}/></div>
+                <div className="fighter-team-name team-showcase-name">{chosen.name}</div>
+                <div className="fighter-pitch team-showcase-venue"><span>HOME VENUE</span><b>{chosen.venue} · {chosen.pitch.toUpperCase()} {chosen.pitch.toLowerCase().includes('turn') ? '(SPIN BOOST)' : '(HOME ADVANTAGE)'}</b></div>
+                <div className="fighter-nameplate team-showcase-owner"><span>MANAGER</span><b>{cleanName || 'PLAYER'}</b><em>YOU</em></div>
               </> : null}
             </div>
             <div className="team-selector-panel">
               <header><span>Choose your team</span><small>10 IPL TEAMS · ONE HOME</small></header>
-              <div className="fighter-badges" role="group" aria-label="IPL teams">
+              <div className="fighter-badges team-grid-v2" role="group" aria-label="IPL teams">
                 {TEAM_PRESETS.map((preset, i) => {
                   const asset = ARENA_ASSETS.teams[i];
                   const badge = teamIdx === i ? 'YOUR TEAM' : teams[i].owner ? 'FRIEND' : teams[i].bot ? 'BOT' : 'OPEN';
-                  return <button key={preset.name} type="button" className={`fighter-badge ${teamIdx === i ? 'selected' : ''}`} style={{ ['--team' as string]: preset.color }} onClick={() => { chooseTeam(i); playMenuClick(); }} aria-label={`${preset.name}, ${badge}`} aria-pressed={teamIdx === i}>
+                  return <button key={preset.name} type="button" className={`fighter-badge team-pick ${teamIdx === i ? 'selected on' : ''}`} style={{ ['--team' as string]: preset.color }} onClick={() => { chooseTeam(i); playMenuClick(); }} aria-label={`${preset.name}, ${badge}`} aria-pressed={teamIdx === i}>
                     <img src={asset.crest} alt="" /><span>{asset.code}</span><small>{badge}</small>
                   </button>;
                 })}
@@ -666,7 +668,7 @@ export function Setup({
             </div>
           )}
 
-          <div className="start-actions">
+          <div className="start-actions sticky-cta-bar">
             <button className="btn primary wide setup-action" onClick={start}>
               <span className="action-copy"><strong>START AUCTION</strong><small aria-hidden="true">SOLO / VS BOTS</small></span><ActionArrow />
             </button>
