@@ -1269,6 +1269,9 @@ test("host sessions expire after a week and are cleared after results", async ()
     };
     storage.saveRoomSession(session);
     assert.ok(storage.loadRoomSession());
+    storage.saveRoomSession({ ...session, code: "123456" });
+    assert.equal(storage.loadRoomSession()?.code, "123456");
+    storage.saveRoomSession(session);
     const data = JSON.parse(store.get("ipl-auction-room-v1"));
     data.savedAt = Date.now() - 8 * 24 * 60 * 60 * 1000;
     store.set("ipl-auction-room-v1", JSON.stringify(data));
@@ -3918,6 +3921,7 @@ test("encrypted server relay supports simultaneous friends without revealing pri
     undefined,
     (id) => new RelayPeer(id, true, client()),
   );
+  assert.match(host.code, /^\d{6}$/);
   const guests = Array.from({ length: 4 }, (_, i) => {
     let state = { lobby: null, received: [] };
     let room = joinRoom(

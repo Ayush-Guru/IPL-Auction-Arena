@@ -55,13 +55,13 @@ function savedName(): string {
 }
 
 function hashCode(): string {
-  const m = window.location.hash.match(/room=([a-z0-9]{4})/i);
+  const m = window.location.hash.match(/room=((?:\d{6}|[a-z0-9]{4}))/i);
   return m ? m[1].toUpperCase() : '';
 }
 
 export default function App() {
   const [state, setState] = useState<GameState | null>(() =>
-    /room=[a-z0-9]{4}/i.test(window.location.hash) ? null : loadGame(),
+    /room=(?:[a-z0-9]{4}|\d{6})/i.test(window.location.hash) ? null : loadGame(),
   );
   const [net, setNet] = useState<Net | null>(null);
   const [lobby, setLobby] = useState<Lobby | null>(null);
@@ -319,9 +319,9 @@ export default function App() {
 
   const joinGame = async (code: string, name: string) => {
     if (busy) return;
-    const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-    if (clean.length !== 4) {
-      setRoomMsg('A room code has 4 letters or digits.');
+    const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (!/^(?:[A-Z0-9]{4}|\d{6})$/.test(clean)) {
+      setRoomMsg('Enter the 6-digit room code (or a legacy 4-character code).');
       return;
     }
     guestRef.current?.leave();
@@ -615,21 +615,21 @@ export default function App() {
   return (
     <div className={`app ${state?.phase === 'auction' ? 'app-auction' : !state && !net ? 'app-setup' : ''}`}>
       <header className="brand">
-        <div className="brand-mark">IPL</div>
+        <div className="brand-mark" aria-label="IPL crest"><svg viewBox="0 0 64 48" aria-hidden="true"><path d="M5 8 19 21 32 3l13 18L59 8l-7 32H12L5 8Z"/><path d="M12 35h40"/></svg></div>
         <div className="grow">
-          <h1>IPL Auction Arena</h1>
+          <h1>IPL AUCTION ARENA</h1>
           <div className="sub">
-            {net ? `Room ${net.code} · ${net.role === 'host' ? 'host' : reconnecting ? 'reconnecting…' : 'player'}` : 'Auction room · 2026'}
+            {net ? `Room ${net.code} · ${net.role === 'host' ? 'AUCTION ROOM • 2026' : reconnecting ? 'RECONNECTING…' : 'PLAYER • 2026'}` : 'AUCTION ROOM • 2026'}
           </div>
         </div>
-        {headerName && <span className="me-badge">{headerName}</span>}
+        {headerName && <span className="me-badge">{headerName}{net?.role === 'host' ? ' (HOST)' : ''}</span>}
         <button
           className="btn small ghost"
           onClick={() => setGuide(true)}
-          aria-label="How to play"
-          title="How to play"
+          aria-label="Settings and how to play"
+          title="Settings and how to play"
         >
-          <Icon name="help" size={18} />
+          <Icon name="settings" size={18} />
         </button>
         {state && (
           <button
@@ -872,6 +872,7 @@ export default function App() {
 
       {!state && !net && (
         <Setup
+          onGuide={() => setGuide(true)}
           onStart={start}
           onHost={hostGame}
           onJoin={joinGame}

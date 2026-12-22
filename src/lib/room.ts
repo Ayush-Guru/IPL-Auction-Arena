@@ -12,7 +12,7 @@ import { pauseRoomForOutage, resumeRoomAfterOutage } from './room-pause';
 import { TEAM_PRESETS } from '../data/teams';
 
 const PREFIX = 'iplarena26-';
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_CHARS = '0123456789';
 
 export interface Net {
   role: 'host' | 'guest';
@@ -64,7 +64,7 @@ export interface GuestRoom {
 
 function makeCode(): string {
   let code = '';
-  for (let i = 0; i < 4; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  for (let i = 0; i < 6; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
   return code;
 }
 
@@ -182,7 +182,7 @@ export function createHost(
 ): Promise<HostRoom> {
   return new Promise((resolve, reject) => {
     let attempt = 0;
-    const wanted = session?.code && /^[A-Z0-9]{4}$/i.test(session.code) ? session.code.toUpperCase() : '';
+    const wanted = session?.code && /^(?:[A-Z0-9]{4}|\d{6})$/i.test(session.code) ? session.code.toUpperCase() : '';
 
     const attemptCreate = () => {
       // A host reload keeps the room code. If the old peer still holds it, wait and retry.
@@ -540,7 +540,7 @@ export function joinRoom(
     onStatus?: (status: 'connected' | 'reconnecting') => void;
     onActionStatus?: (status: 'sending' | 'confirmed' | 'rejected', message: string) => void;
   },
-  makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), false),
+  makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), false),
 ): GuestRoom {
   const peer = makePeer();
   let conn: RelayLink | null = null;
@@ -555,7 +555,7 @@ export function joinRoom(
   let actionTimer: ReturnType<typeof setTimeout> | null = null;
   let actionId = 0;
   let acceptedVersion: number | null = null;
-  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 
   const room: GuestRoom = {
     role: 'guest',

@@ -11,7 +11,8 @@ type IconName =
   | 'bat'
   | 'shield'
   | 'help'
-  | 'share';
+  | 'share'
+  | 'settings';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   trophy: (
@@ -81,6 +82,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="m8.4 10.8 7.2-4.2M8.4 13.2l7.2 4.2" />
     </>
   ),
+  settings: <><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a7.6 7.6 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a7.6 7.6 0 0 1-1.6-.9l-1.7.6-1.4-2.4 1.4-1.1a7.1 7.1 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.6a7.6 7.6 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a7.6 7.6 0 0 1 1.6.9l1.7-.6 1.4 2.4-1.4 1.1a7.1 7.1 0 0 1 0 1.9Z" transform="translate(-2 -2) scale(1.16)"/></>,
 };
 
 export function Icon({
