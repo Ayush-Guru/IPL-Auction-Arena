@@ -78,6 +78,7 @@ const IPL_OVR_OVERRIDES: Readonly<Record<string, number>> = {
   'Shardul Thakur': 82,
   'Mayank Yadav': 87,
   'Ayush Mhatre': 86, 'Kartik Sharma': 82, 'Dewald Brevis': 85, 'Prashant Veer': 78,
+  'Will Jacks': 84, 'Jamie Overton': 84, 'Rahul Tripathi': 79, 'Matthew Breetzke': 79, 'Shubham Dubey': 78, 'R Smaran': 75,
   'Naman Dhir': 89, 'AM Ghazanfar': 87, 'Ashwani Kumar': 82,
   'Jitesh Sharma': 83, 'Suyash Sharma': 85, 'Finn Allen': 89, 'Harpreet Brar': 80,
   'Shahrukh Khan': 78, 'Rahul Tewatia': 84, 'Ayush Badoni': 81, 'Abdul Samad': 80,
