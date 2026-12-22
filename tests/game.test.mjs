@@ -1625,6 +1625,11 @@ test("open clock pauses, resets on action and translates the host deadline for g
   assert.equal(clock.openClockRemaining(paused, 100000), 25000);
   const resumed = clock.setOpenClockPaused(paused, false, 100000);
   assert.equal(resumed.openClock.deadlineMs, 125000);
+  let sealedState = auction.createGame({ teams: [teams.emptyTeam(0), teams.emptyTeam(1)], purse: 120, maxSquad: 15, mode: "sealed", showRatings: true, pool: "mixed", bidTimer: 30 });
+  sealedState.sealedClock = { lotIndex: sealedState.lotIndex, deadlineMs: 31000 };
+  const sealedPaused = clock.setSealedClockPaused(sealedState, true, 11000);
+  assert.deepEqual(sealedPaused.sealedClock, { lotIndex: sealedState.lotIndex, deadlineMs: null, remainingMs: 20000 });
+  assert.equal(clock.setSealedClockPaused(sealedPaused, false, 90000).sealedClock.deadlineMs, 110000);
   const guest = clock.guestClockSnapshot(resumed, 100000, 500000);
   assert.equal(clock.openClockRemaining(guest, 500000), 25000);
   const sealed = clock.guestClockSnapshot(
