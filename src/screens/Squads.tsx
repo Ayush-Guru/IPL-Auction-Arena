@@ -7,6 +7,7 @@ import { Crest } from '../components/Crest';
 import { Icon } from '../components/Icon';
 import { PlayerSketch } from '../components/PlayerSketch';
 import { PlayerFace } from '../components/PlayerFace';
+import { TeamJersey } from '../components/TeamJersey';
 import { PlayerSheet } from '../components/PlayerSheet';
 import { SquadFilters } from '../components/SquadFilters';
 import { LineupPlan } from '../components/LineupPlan';
@@ -86,7 +87,8 @@ function OnlineSquads({
   const readyCount = state.teams.filter((t, i) => t.bot || Boolean(state.lineups[i])).length;
   return (
     <div>
-      <div className="hero" style={{ paddingTop: 0 }}>
+      <div className="hero squad-franchise-hero" style={{ paddingTop: 0, position: 'relative', overflow: 'hidden' }}>
+        <TeamJersey name={state.teams[me].name} className="squad-jersey-art" />
         <span className="pill gold">
           {net.role === 'host' ? 'Host' : 'Player'} · Room {net.code}
         </span>
@@ -226,7 +228,8 @@ function TeamPick({
 
   return (
     <div>
-      <div className="hero" style={{ paddingTop: 0 }}>
+      <div className="hero squad-franchise-hero" style={{ paddingTop: 0, position: 'relative', overflow: 'hidden' }}>
+        <TeamJersey name={team.name} className="squad-jersey-art" />
         <span className="pill gold">
           Team {teamId + 1} of {state.teams.length}
         </span>
