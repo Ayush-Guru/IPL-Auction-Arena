@@ -38,7 +38,7 @@ export function createGame(opts: GameOptions): GameState {
   if (opts.pool === 'goated' && opts.mode !== 'roulette' && (opts.teams.length < 2 || opts.teams.length > 5)) throw new Error('GOATED 60 supports 2–5 teams.');
   if (opts.mode === 'draft' && (opts.teams.length !== 2 || opts.pool !== 'goated')) throw new Error('Draft requires 2 teams and GOATED IPL 60.');
   if (opts.mode === 'duel' && (opts.teams.length < 2 || opts.teams.length > 3)) throw new Error('Duel supports 2–3 teams.');
-  if (opts.mode === 'roulette' && (opts.teams.length < 2 || opts.teams.length > 6)) throw new Error('Roulette supports 2–6 teams.');
+  if (opts.mode === 'roulette' && (opts.teams.length < 2 || opts.teams.length > 10)) throw new Error('Roulette supports 2–10 teams.');
   const seed = randomSeed();
   const rng = mulberry32(hashSeed(seed));
   const teams: Team[] = opts.teams.map((team, i) => ({

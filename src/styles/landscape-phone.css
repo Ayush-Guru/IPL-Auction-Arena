@@ -936,3 +936,130 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .detail--open .ratings-choice{gap:6px!important}
 .detail--open .pool-segmented button i{display:grid;place-items:center;width:16px;height:16px;margin:0 4px 0 0;color:#ffe49a}
 .detail--open .pool-segmented button i svg{display:block;width:16px;height:16px;stroke:currentColor;filter:drop-shadow(0 0 3px #ffda7770)}
+
+/* Roulette setup: franchise/role wheel, 2–10 teams, XI 11, and compact options. */
+.detail--roulette .open-bid-settings-grid{display:flex;flex:1 1 auto;min-height:0}
+.detail--roulette .roulette-layout{box-sizing:border-box;display:grid;flex:1 1 auto;grid-template-rows:minmax(72px,1fr) minmax(76px,1fr) minmax(78px,1fr);gap:10px;min-width:0;min-height:0}
+.detail--roulette .roulette-core-row,.detail--roulette .roulette-footer-row{box-sizing:border-box;display:grid;gap:10px;min-width:0;min-height:0}
+.detail--roulette .roulette-core-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.detail--roulette .roulette-footer-row{grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr) minmax(0,.7fr) minmax(0,.75fr)}
+.detail--roulette .roulette-layout .open-bid-setting{box-sizing:border-box;min-width:0;min-height:0;height:100%;justify-content:space-between;padding:8px;gap:6px;background:linear-gradient(145deg,rgba(16,28,45,.68),rgba(8,17,30,.62));backdrop-filter:blur(7px)}
+.detail--roulette .roulette-layout .open-bid-setting>span{min-height:16px;line-height:16px}
+.detail--roulette .roulette-layout .open-bid-segmented{min-width:0;gap:5px;background:rgba(5,12,23,.18)}
+.detail--roulette .roulette-layout .open-bid-segmented button{box-sizing:border-box;flex:1 1 0;min-width:0;padding:4px 5px;white-space:nowrap}
+.detail--roulette .roulette-layout .open-bid-wheel .open-bid-segmented{margin-top:auto;margin-bottom:auto}
+.detail--roulette .roulette-layout .open-bid-wheel small{color:#cbd3df;font:11px/1.2 Inter,sans-serif}
+.detail--roulette .roulette-layout .players-stepper{width:min(100%,190px);grid-template-columns:30px minmax(0,1fr) 30px;gap:3px}
+.detail--roulette .roulette-layout .ratings-choice{width:100%;max-width:125px;align-self:center;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.detail--roulette .roulette-layout .ratings-choice button{box-sizing:border-box;height:30px;min-height:30px;padding:3px 5px;font-size:11px}
+.detail--roulette .roulette-footer-row .open-bid-tournament .open-bid-segmented{gap:2px}
+.detail--roulette .roulette-footer-row .open-bid-tournament .open-bid-segmented button{padding-inline:3px;font-size:10px}
+.detail--roulette .roulette-footer-row .open-bid-overs .open-bid-segmented,
+.detail--roulette .roulette-footer-row .open-bid-simulation .open-bid-segmented{display:flex;gap:5px}
+.detail--roulette .roulette-footer-row .open-bid-overs .open-bid-segmented button{padding-inline:4px}
+@media(max-width:1000px),(max-height:500px){
+ .detail--roulette .roulette-layout{grid-template-rows:minmax(62px,auto) minmax(68px,auto) minmax(70px,auto);gap:7px}
+ .detail--roulette .roulette-core-row,.detail--roulette .roulette-footer-row{gap:7px}
+ .detail--roulette .roulette-footer-row{grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr) minmax(0,.7fr) minmax(0,.7fr)}
+ .detail--roulette .roulette-layout .open-bid-setting{padding:6px}
+ .detail--roulette .roulette-layout .open-bid-segmented{gap:3px}
+ .detail--roulette .roulette-footer-row .open-bid-tournament .open-bid-segmented button{font-size:9px;padding-inline:1px}
+ .detail--roulette .roulette-footer-row .open-bid-overs .open-bid-segmented button{font-size:10px;padding-inline:2px}
+}
+/* Roulette arrangement: wheel + ratings share a row; tournament, overs, simulation share an equal grid. */
+.detail--roulette .roulette-layout{grid-template-rows:minmax(72px,1fr) minmax(76px,1fr) minmax(78px,1fr);gap:10px}
+.detail--roulette .roulette-core-row{grid-template-columns:1fr 1fr;gap:10px}
+.detail--roulette .roulette-wheel-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0;min-height:0}
+.detail--roulette .roulette-wheel-row>.open-bid-setting{height:100%;min-height:0}
+.detail--roulette .roulette-footer-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.detail--roulette .roulette-footer-row>.open-bid-setting{height:100%;min-height:0;padding:8px;gap:6px}
+.detail--roulette .roulette-footer-row .open-bid-segmented{width:100%;min-width:0;gap:4px}
+.detail--roulette .roulette-footer-row .open-bid-segmented button{flex:1 1 0;min-width:0;padding:4px 3px;font-size:11px;white-space:nowrap}
+.detail--roulette .roulette-footer-row .open-bid-overs .open-bid-segmented,
+.detail--roulette .roulette-footer-row .open-bid-simulation .open-bid-segmented{display:flex;flex-flow:row nowrap;gap:6px}
+.detail--roulette .roulette-wheel-row .open-bid-ratings{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch}
+.detail--roulette .roulette-wheel-row .ratings-choice{margin:auto;align-self:center}
+@media(max-width:1000px),(max-height:500px){
+ .detail--roulette .roulette-layout{grid-template-rows:minmax(62px,auto) minmax(68px,auto) minmax(70px,auto);gap:7px}
+ .detail--roulette .roulette-core-row,.detail--roulette .roulette-wheel-row,.detail--roulette .roulette-footer-row{gap:7px}
+ .detail--roulette .roulette-footer-row>.open-bid-setting{padding:6px}
+ .detail--roulette .roulette-footer-row .open-bid-segmented{gap:3px}
+ .detail--roulette .roulette-footer-row .open-bid-segmented button{font-size:10px;padding-inline:2px}
+}
+
+/* Roulette polish: fix the count stepper, theme ratings, fit formats, and use the full panel. */
+.detail--roulette .settings-scroll{display:flex!important;flex-direction:column;min-height:0;overflow:hidden}
+.detail--roulette .settings-scroll>.open-bid-settings{display:flex!important;flex:1 1 auto;flex-direction:column;min-height:0}
+.detail--roulette .open-bid-settings-grid{display:flex!important;flex:1 1 auto;min-height:0}
+.detail--roulette .roulette-layout{display:grid;flex:1 1 auto;height:100%;min-height:0;grid-template-rows:repeat(3,minmax(68px,1fr));gap:10px}
+.detail--roulette .roulette-core-row,.detail--roulette .roulette-wheel-row,.detail--roulette .roulette-footer-row{min-width:0;min-height:0}
+.detail--roulette .roulette-layout .players-stepper{box-sizing:border-box!important;width:160px!important;max-width:100%!important;min-width:0!important;height:34px!important;min-height:34px!important;grid-template-columns:30px minmax(0,1fr) 30px!important;gap:3px!important;margin:0!important;overflow:hidden}
+.detail--roulette .roulette-layout .players-stepper>button{box-sizing:border-box!important;width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;padding:0!important}
+.detail--roulette .roulette-layout .players-count-value,.detail--roulette .roulette-layout .players-count-input{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:28px!important;min-height:28px!important}
+.detail--roulette .roulette-layout .open-bid-players{align-items:flex-start!important;overflow:hidden}
+.detail--roulette .roulette-layout .open-bid-players .players-stepper{align-self:center!important}
+.detail--roulette .roulette-layout .ratings-choice button{box-sizing:border-box;height:32px!important;min-height:32px!important;padding:4px 8px!important;border:1px solid #ffffff35!important;border-radius:8px!important;color:#e5e9ef!important;background:rgba(5,12,23,.42)!important;font:800 11px/1 Inter,sans-serif!important;backdrop-filter:blur(4px)}
+.detail--roulette .roulette-layout .ratings-choice button.active{border-color:#ffe291!important;color:#281a05!important;background:linear-gradient(110deg,#fff0ad,#f3c552 60%,#dc9d36)!important;box-shadow:0 0 9px #f6c84c42,inset 0 1px #fff}
+.detail--roulette .roulette-layout .open-bid-squad .fixed-pool button{opacity:1!important;color:#f7e3a6!important}
+.detail--roulette .roulette-footer-row .open-bid-tournament .open-bid-segmented{gap:2px!important}
+.detail--roulette .roulette-footer-row .open-bid-tournament .open-bid-segmented button{flex:1 1 0!important;min-width:0!important;padding:3px 1px!important;font-size:clamp(8px,1vw,10px)!important;letter-spacing:0!important}
+.detail--roulette .roulette-footer-row .open-bid-tournament .open-bid-segmented button.active{color:#281a05}
+.detail--roulette .roulette-footer-row .open-bid-overs .open-bid-segmented button,
+.detail--roulette .roulette-footer-row .open-bid-simulation .open-bid-segmented button{height:32px;min-height:32px}
+@media(max-width:1000px),(max-height:500px){.detail--roulette .roulette-layout{grid-template-rows:repeat(3,minmax(62px,1fr));gap:7px}.detail--roulette .roulette-core-row,.detail--roulette .roulette-wheel-row,.detail--roulette .roulette-footer-row{gap:7px}.detail--roulette .roulette-footer-row .open-bid-tournament .open-bid-segmented button{font-size:8px!important}.detail--roulette .roulette-layout .players-stepper{width:140px!important}}
+
+/* Roulette visual cleanup: stop pinning controls to card bottoms; keep them under their labels. */
+.detail--roulette .roulette-layout .open-bid-setting{justify-content:flex-start!important;align-items:stretch;gap:10px!important}
+.detail--roulette .roulette-layout .open-bid-setting>.open-bid-segmented,
+.detail--roulette .roulette-layout .open-bid-setting>.players-stepper,
+.detail--roulette .roulette-layout .open-bid-setting>.ratings-choice{margin:0!important}
+.detail--roulette .roulette-layout .open-bid-players .players-stepper{align-self:flex-start!important;margin-top:2px!important}
+.detail--roulette .roulette-layout .open-bid-squad .fixed-pool button{height:38px;min-height:38px;opacity:1!important;color:#231903!important;background:linear-gradient(110deg,#fff0ad,#f3c552 60%,#dc9d36)!important;border:1px solid #ffe291!important}
+.detail--roulette .roulette-layout .open-bid-squad .open-bid-segmented{margin-top:2px!important}
+.detail--roulette .roulette-wheel-row .ratings-choice{margin-top:8px!important;align-self:flex-start!important}
+.detail--roulette .roulette-layout .open-bid-wheel .open-bid-segmented{margin-top:2px!important}
+.detail--roulette .roulette-layout .open-bid-wheel small{margin-top:0}
+.detail--roulette .roulette-footer-row .open-bid-segmented{margin-top:2px!important}
+.detail--roulette .roulette-footer-row .open-bid-tournament .open-bid-segmented button{height:34px;min-height:34px;font-size:9px!important;padding-inline:1px!important}
+.detail--roulette .roulette-footer-row .open-bid-overs .open-bid-segmented button,
+.detail--roulette .roulette-footer-row .open-bid-simulation .open-bid-segmented button{height:34px;min-height:34px}
+
+/* Polished non-Open modes: consistent tile internals and reliable stacked fixed-value labels. */
+.detail--sealed .settings-scroll,.detail--duel .settings-scroll,.detail--draft .settings-scroll{display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.detail--sealed .settings-scroll>.open-bid-settings,.detail--duel .settings-scroll>.open-bid-settings,.detail--draft .settings-scroll>.open-bid-settings{display:flex;flex:1 1 auto;flex-direction:column;min-height:0}
+.detail--sealed .open-bid-settings-grid,.detail--duel .open-bid-settings-grid,.detail--draft .open-bid-settings-grid{flex:1 1 auto;min-height:0;align-content:stretch}
+.detail--sealed .sealed-layout .open-bid-setting,
+.detail--duel .open-bid-settings-grid>.open-bid-setting,
+.detail--draft .open-bid-settings-grid>.open-bid-setting{justify-content:flex-start;gap:9px;background:linear-gradient(145deg,rgba(16,28,45,.72),rgba(8,17,30,.66));backdrop-filter:blur(6px)}
+.detail--sealed .sealed-layout .open-bid-segmented,
+.detail--duel .open-bid-settings-grid .open-bid-segmented,
+.detail--draft .open-bid-settings-grid .open-bid-segmented{gap:4px;background:rgba(5,12,23,.22)}
+.detail--sealed .sealed-layout .open-bid-segmented button,
+.detail--duel .open-bid-settings-grid .open-bid-segmented button,
+.detail--draft .open-bid-settings-grid .open-bid-segmented button{flex:1 1 0;min-width:0;background:rgba(5,12,23,.42);border-radius:7px}
+.detail--sealed .sealed-layout .open-bid-segmented button.active,
+.detail--duel .open-bid-settings-grid .open-bid-segmented button.active,
+.detail--draft .open-bid-settings-grid .open-bid-segmented button.active{background:linear-gradient(110deg,#fff0ad,#f3c552 60%,#dc9d36)}
+.detail--sealed .open-bid-pools .pool-segmented button,
+.detail--duel .mode-config-settings>.open-bid-pools .pool-segmented button,
+.detail--draft .mode-config-settings>.open-bid-pools .pool-segmented button,
+.detail--duel .open-bid-settings-grid .fixed-pool button,
+.detail--draft .open-bid-settings-grid .fixed-pool button,
+.detail--sealed .sealed-layout .fixed-pool button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:normal;line-height:1.15}
+.detail--sealed .fixed-pool button b,.detail--duel .fixed-pool button b,.detail--draft .fixed-pool button b{display:block;font-size:12px;line-height:1.15}
+.detail--sealed .fixed-pool button small,.detail--duel .fixed-pool button small,.detail--draft .fixed-pool button small{display:block;font:600 10px/1.15 Inter,sans-serif;white-space:normal}
+.detail--sealed .ratings-choice,.detail--duel .ratings-choice,.detail--draft .ratings-choice{display:flex;gap:5px;width:max-content;max-width:100%;align-self:flex-start}
+.detail--sealed .ratings-choice button,.detail--duel .ratings-choice button,.detail--draft .ratings-choice button{box-sizing:border-box;height:30px;min-height:30px;padding:4px 10px;border:1px solid #ffffff35;border-radius:7px;color:#e6ebf2;background:rgba(5,12,23,.45);font:800 11px/1 Inter,sans-serif}
+.detail--sealed .ratings-choice button.active,.detail--duel .ratings-choice button.active,.detail--draft .ratings-choice button.active{border-color:#ffe291;color:#281a05;background:linear-gradient(110deg,#fff0ad,#f3c552 60%,#dc9d36)}
+.detail--sealed .sealed-layout .players-stepper,.detail--duel .open-bid-settings-grid .players-stepper{width:min(100%,185px);grid-template-columns:30px minmax(0,1fr) 30px;gap:3px}
+.detail--sealed .sealed-layout .purse-adjust-row,.detail--duel .open-bid-settings-grid .purse-adjust-row{grid-template-columns:32px minmax(0,1fr) 32px}
+.detail--sealed .sealed-tournament-row .open-bid-tournament .open-bid-segmented button{height:32px;min-height:32px;font-size:11px}
+.detail--duel .open-bid-settings-grid>.open-bid-ratings{justify-content:flex-start;align-items:flex-start;gap:10px}
+.detail--duel .open-bid-settings-grid>.open-bid-ratings .ratings-choice{align-self:flex-start}
+.detail--draft .open-bid-settings-grid>.open-bid-timer .open-bid-segmented button{font-size:11px}
+@media(max-width:1000px),(max-height:500px){
+ .detail--sealed .sealed-layout .open-bid-setting,.detail--duel .open-bid-settings-grid>.open-bid-setting,.detail--draft .open-bid-settings-grid>.open-bid-setting{gap:6px;padding:6px}
+ .detail--sealed .ratings-choice button,.detail--duel .ratings-choice button,.detail--draft .ratings-choice button{height:27px;min-height:27px;padding-inline:7px}
+ .detail--sealed .fixed-pool button b,.detail--duel .fixed-pool button b,.detail--draft .fixed-pool button b{font-size:10px}
+ .detail--sealed .fixed-pool button small,.detail--duel .fixed-pool button small,.detail--draft .fixed-pool button small{font-size:9px}
+}

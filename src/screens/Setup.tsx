@@ -295,7 +295,7 @@ export function Setup({
   const maxTeamsForPool = Math.floor(poolCount / MIN_SQUAD);
   const indianCount = poolPlayers.filter((p) => p.country === 'India').length;
   const teamsThatFitOverseas = Math.floor(indianCount / (11 - MAX_OVERSEAS_XI));
-  const modeTeamCap = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 6 : pool === 'goated' ? 5 : 10;
+  const modeTeamCap = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 10 : pool === 'goated' ? 5 : 10;
   const allowedTeamMax = modeTeamCap;
   const allowedTeamMin = 2;
 
@@ -341,7 +341,7 @@ export function Setup({
   const selectPool = (next: PlayerPool) => {
     setPool(next);
     setVacancies(0);
-    const cap = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 6 : next === 'goated' ? 5 : 10;
+    const cap = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 10 : next === 'goated' ? 5 : 10;
     const nextCount = Math.min(count, cap);
     setCount(nextCount);
     if ((tournamentFormat === 'final-only' && nextCount !== 2) || (tournamentFormat === 'playoffs' && nextCount < 4)) {
@@ -621,7 +621,7 @@ export function Setup({
                 draft: { title: 'KEEP OR GIVE', art: '/images/mode-keep-give-clean.webp', beats: [{ icon: '✓', text: '2 cards a turn' }, { icon: '↗', text: 'Keep one' }, { icon: '◇', text: 'Give one away' }] },
                 roulette: { title: 'ROULETTE', art: '/images/mode-roulette-clean.webp', beats: [{ icon: '◉', text: 'Spin the wheel' }, { icon: '↻', text: 'Pick from that team' }, { icon: '★', text: 'Build your XI' }] },
               }[mode];
-              const maxModeTeams = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 6 : pool === 'goated' ? 5 : 10;
+              const maxModeTeams = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 10 : pool === 'goated' ? 5 : 10;
               return <main className={`detail detail--${mode}`} aria-label={`${info.title} mode details`}>
                 <aside className="poster"><img src={info.art} alt={`${info.title} artwork`} /></aside>
                 <section className="points" aria-label={`${info.title} highlights`}>{info.beats.map(beat=><article className="point-card" key={beat.text}><i aria-hidden="true">{beat.icon}</i><span>{beat.text}</span></article>)}</section>
@@ -643,8 +643,10 @@ export function Setup({
                     const purseControl = <div className="open-bid-setting open-bid-purse"><span>PURSE</span><div className="purse-adjust-row"><div className="purse-buttons"><button type="button" aria-label="Decrease purse by 10 crore" onPointerDown={()=>startPurseHold(-10)} onPointerUp={stopPurseHold} onPointerCancel={stopPurseHold} onPointerLeave={stopPurseHold}>−</button><button type="button" aria-label="Increase purse by 10 crore" onPointerDown={()=>startPurseHold(10)} onPointerUp={stopPurseHold} onPointerCancel={stopPurseHold} onPointerLeave={stopPurseHold}>+</button></div>{purseEditing?<input className="purse-value-input" autoFocus aria-label="Purse in crore" type="number" min={10} max={500} step={5} value={purse} onChange={e=>setPurse(Math.max(10,Math.min(500,Number(e.target.value)||10)))} onBlur={()=>setPurseEditing(false)} onKeyDown={e=>{if(e.key==='Enter')setPurseEditing(false)}}/>:<button type="button" className={`purse-current ${pursePop?'pop':''}`} onClick={()=>setPurseEditing(true)} aria-label={`Edit purse, currently ${purse} crore`}>₹{purse} Cr</button>}</div><div className="purse-range-wrap"><input className="purse-slider" style={{ ['--purse-fill' as string]: `${(purse-10)/4.9}%` }} aria-label="Purse per team, 10 to 500 crore" type="range" min={10} max={500} step={5} value={purse} onChange={e=>{const raw=Number(e.target.value),marks=[80,100,120,150,200],near=marks.find(mark=>Math.abs(raw-mark)<=3);changePurse(near??raw)}}/></div></div>;
                     const squadControl = <div className="open-bid-setting open-bid-squad"><span>SQUAD SIZE</span><div className="open-bid-segmented" role="group" aria-label="Squad size">{[12, 13, 14, 15].map((size) => <button type="button" key={size} aria-pressed={effectiveMaxSquad === size} disabled={size > effectiveMaxSquad || pool === 'goated'} className={effectiveMaxSquad === size ? 'active' : ''} onClick={() => setMaxSquad(size)}>{size}</button>)}</div></div>;
                     const fixedSquadControl = <div className="open-bid-setting open-bid-squad"><span>SQUAD SIZE</span><div className="open-bid-segmented fixed-pool"><button type="button" className="active" disabled><b>12 PLAYERS</b><small>FIXED FOR THIS MODE</small></button></div></div>;
-                    const rouletteSquadControl = <div className="open-bid-setting open-bid-squad"><span>SQUAD SIZE</span><div className="open-bid-segmented fixed-pool"><button type="button" className="active" disabled><b>15 PLAYER OPTIONS</b><small>5 BAT · 5 BOWL · 3 ALL · 2 WK</small></button></div></div>;
-                    const rouletteStyleControl = <div className="open-bid-setting open-bid-timer roulette-style-setting"><span>ROLE ORDER</span><div className="open-bid-segmented" role="group" aria-label="Roulette wheel style"><button type="button" aria-pressed={rouletteStyle === 'spin-role'} className={rouletteStyle === 'spin-role' ? 'active' : ''} onClick={() => setRouletteStyle('spin-role')}>SPIN ROLE</button><button type="button" aria-pressed={rouletteStyle === 'fixed-order'} className={rouletteStyle === 'fixed-order' ? 'active' : ''} onClick={() => setRouletteStyle('fixed-order')}>FIXED ORDER</button></div><small>{rouletteStyle === 'spin-role' ? 'Spin both wheels each pick.' : 'Only spin franchise; positions follow the fixed 15-player order.'}</small></div>;
+                    const rouletteSquadControl = <div className="open-bid-setting open-bid-squad"><span>SQUAD SIZE</span><div className="open-bid-segmented fixed-pool"><button type="button" className="active" disabled><b>11 PLAYERS</b></button></div></div>;
+                    const rouletteStyleControl = <div className="open-bid-setting open-bid-wheel"><span>WHEEL</span><div className="open-bid-segmented" role="group" aria-label="Roulette wheel type"><button type="button" aria-pressed={rouletteStyle === 'fixed-order'} className={rouletteStyle === 'fixed-order' ? 'active' : ''} onClick={() => setRouletteStyle('fixed-order')}>FRANCHISE</button><button type="button" aria-pressed={rouletteStyle === 'spin-role'} className={rouletteStyle === 'spin-role' ? 'active' : ''} onClick={() => setRouletteStyle('spin-role')}>FRANCHISE + ROLE</button></div><small>{rouletteStyle === 'spin-role' ? 'Wheel chooses the franchise and role.' : 'Wheel chooses the franchise; role order stays fixed.'}</small></div>;
+                    const rouletteOversControl = <div className="open-bid-setting open-bid-overs"><span>OVERS</span><div className="open-bid-segmented" role="group" aria-label="Match overs">{([5,10,20,50] as const).map(n=><button type="button" key={n} aria-pressed={matchOvers===n} className={matchOvers===n?'active':''} onClick={()=>setMatchOvers(n)}>{n}</button>)}</div></div>;
+                    const rouletteSimulationControl = <div className="open-bid-setting open-bid-simulation"><span>SIMULATION</span><div className="open-bid-segmented" role="group" aria-label="Simulation"><button type="button" aria-pressed={simulationEnabled} className={simulationEnabled?'active':''} onClick={()=>setSimulationEnabled(true)}>YES</button><button type="button" aria-pressed={!simulationEnabled} className={!simulationEnabled?'active':''} onClick={()=>setSimulationEnabled(false)}>NO</button></div></div>;
                     const ratingsControl = <div className="open-bid-setting open-bid-ratings"><span>RATINGS</span><div className="ratings-choice" role="group" aria-label="Player ratings"><button type="button" aria-pressed={showRatings} className={showRatings?'active':''} onClick={()=>setShowRatings(true)}>SHOW</button><button type="button" aria-pressed={!showRatings} className={!showRatings?'active':''} onClick={()=>setShowRatings(false)}>HIDE</button></div></div>;
                     const bidTimerControl = <div className="open-bid-setting open-bid-timer"><span>TIMER</span><div className="open-bid-segmented" role="group" aria-label="Bid timer">{BID_TIMERS.map((seconds) => <button type="button" key={seconds} aria-pressed={bidTimer === seconds} className={bidTimer === seconds ? 'active' : ''} onClick={() => setBidTimer(seconds)}>{seconds}s</button>)}</div></div>;
                     const formatDetails: Record<TournamentFormat, string> = {
@@ -663,7 +665,7 @@ export function Setup({
                       <h2 className="sr-only">{mode === 'draft' ? 'DRAFT CONFIGURATION' : 'ROOM CONFIGURATION'}</h2>
                       <div className="open-bid-settings-grid">
                         {/* Team count is chosen on the next page. */}
-                        {mode === 'open' || mode === 'sealed' ? null : mode === 'draft' ? fixedPoolControl : mode === 'roulette' ? roulettePoolControl : poolControl}
+                        {mode === 'open' || mode === 'sealed' || mode === 'roulette' ? null : mode === 'draft' ? fixedPoolControl : poolControl}
                         {mode === 'open' && <div className="open-bid-layout">
                           <div className="open-bid-layout-top">{playerCountControl}{squadControl}{ratingsControl}</div>
                           <div className="open-bid-layout-purse">{purseControl}</div>
@@ -673,12 +675,11 @@ export function Setup({
                         {mode === 'sealed' && <div className="sealed-layout"><div className="sealed-major-row">{playerCountControl}{purseControl}</div>{poolControl}<div className="sealed-secondary-row">{squadControl}{ratingsControl}</div><div className="sealed-tournament-row">{tournamentControl}</div></div>}
                         {mode === 'duel' && <>{playerCountControl}{purseControl}{fixedSquadControl}{duelTimerControl}{ratingsControl}</>}
                         {mode === 'draft' && <>{fixedSquadControl}{draftTimerControl}{ratingsControl}{tournamentControl}</>}
-                        {mode === 'roulette' && <>{playerCountControl}{rouletteSquadControl}{rouletteStyleControl}{ratingsControl}{tournamentControl}</>}
+                        {mode === 'roulette' && <div className="roulette-layout"><div className="roulette-core-row">{playerCountControl}{rouletteSquadControl}</div><div className="roulette-wheel-row">{rouletteStyleControl}{ratingsControl}</div><div className="roulette-footer-row">{tournamentControl}{rouletteOversControl}{rouletteSimulationControl}</div></div>}
                       </div>
                     </section>;
                   })()}
                   {mode === 'open' && <div className="squad-rules-anchor"><button type="button" className="rules-info-button" aria-label="Squad rules" onClick={()=>setRulesOpen(v=>!v)}>ⓘ</button>{rulesOpen&&<div className="rules-popover">Minimum squad 12 · Playing XI 11 · Maximum 4 overseas · Impact Player enabled</div>}</div>}
-                  {mode === 'roulette' && <p className="mode-status-note">{rouletteStyle === 'spin-role' ? 'Spin-role mode · chosen player leaves the role wheel.' : 'Fixed-order mode · team spins only; positions follow the fixed 15-slot order.'}</p>}
                   {(error || joinError) && <div className="lobby-error" role="alert">{error || joinError}</div>}
                 </div>
                 <div className="launch-actions">
@@ -701,7 +702,7 @@ export function Setup({
                     setMode(next);
                     if (next === 'duel') { setCount(2); setVacancies(0); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }
                     if (next === 'draft') { setPool('goated'); setCount(2); setVacancies(0); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }
-                    if (next === 'roulette') { setPool('mixed'); setCount(Math.min(count, 6)); setVacancies(0); }
+                    if (next === 'roulette') { setPool('mixed'); setCount(Math.min(count, 10)); setVacancies(0); }
                     setModeDetailsOpen(true);
                     playMenuClick();
                   }}>

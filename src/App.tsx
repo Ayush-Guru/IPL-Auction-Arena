@@ -737,7 +737,7 @@ export default function App() {
                   { id: 'sealed', label: 'Blind Bid', limit: pendingOpts.pool === 'goated' ? 5 : 10 },
                   { id: 'duel', label: 'Face Off', limit: 3 },
                   { id: 'draft', label: 'Keep or Give', limit: 2 },
-                  { id: 'roulette', label: 'Roulette', limit: 6 },
+                  { id: 'roulette', label: 'Roulette', limit: 10 },
                 ] as const).map((choice) => {
                   const tooMany = pendingOpts.teams.length > choice.limit;
                   const disabled = tooMany;

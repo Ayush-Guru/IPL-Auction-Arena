@@ -17,6 +17,11 @@ test('Roulette draft spins franchise and role candidates, removes picks, rotates
     });
     assert.equal(state.lots.length, 150);
     assert.equal(state.rouletteAvailableIds.length, 150);
+    const tenTeamGame = createGame({
+      teams: TEAM_PRESETS.map((team, index) => ({ ...team, owner: index ? '' : 'You', bot: index > 0 })),
+      purse: 120, maxSquad: 15, mode: 'roulette', showRatings: true, pool: 'mixed', bidTimer: 15, botLevel: 'hard',
+    });
+    assert.equal(tenTeamGame.teams.length, 10, 'Roulette supports a full ten-team field');
     state.rouletteStyle = 'fixed-order';
     assert.deepEqual(Array.from({ length: 15 }, (_, index) => {
       state.squads[0] = state.lots.slice(0, index);
