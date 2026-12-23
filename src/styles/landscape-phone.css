@@ -913,3 +913,26 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
  .detail--open .open-bid-layout-top,.detail--open .open-bid-layout-purse,.detail--open .open-bid-layout-mid,.detail--open .open-bid-layout-bottom{height:100%;min-height:0;max-height:none}
  .detail--open .open-bid-layout-top>.open-bid-setting,.detail--open .open-bid-layout-mid>.open-bid-setting,.detail--open .open-bid-layout-bottom>.open-bid-setting,.detail--open .open-bid-layout-purse .open-bid-purse{height:100%;min-height:0;max-height:none}
 }
+
+/* Stronger glass-through effect: keep the stadium/arena visible behind controls. */
+.detail--open .open-bid-layout .open-bid-setting{background:linear-gradient(145deg,rgba(16,28,45,.68),rgba(8,17,30,.62));backdrop-filter:blur(7px)}
+.detail--open .open-bid-layout .open-bid-segmented{background:rgba(5,12,23,.18);border-color:#ffffff2b;backdrop-filter:blur(4px)}
+.detail--open .open-bid-layout .open-bid-segmented button:not(.active),
+.detail--open .open-bid-layout .players-stepper>button,
+.detail--open .open-bid-layout .ratings-choice button:not(.active),
+.detail--open .open-bid-layout .purse-buttons button{background:rgba(5,12,23,.22);backdrop-filter:blur(3px);border-color:#ffffff35}
+.detail--open .open-bid-layout .open-bid-segmented button.active,
+.detail--open .open-bid-layout .ratings-choice button.active{background:linear-gradient(110deg,rgba(255,240,173,.94),rgba(243,197,82,.90) 60%,rgba(220,157,54,.92));backdrop-filter:blur(3px)}
+
+/* Device-independent Open Bid rhythm: fixed gutters, equal-width options, no distributed gaps. */
+.detail--open .open-bid-layout{gap:12px}
+.detail--open .open-bid-layout-top,.detail--open .open-bid-layout-mid,.detail--open .open-bid-layout-bottom{gap:12px}
+.detail--open .open-bid-layout .open-bid-segmented{box-sizing:border-box;display:flex;flex-flow:row nowrap;justify-content:flex-start;gap:6px!important;min-width:0}
+.detail--open .open-bid-layout .open-bid-segmented button{box-sizing:border-box;flex:1 1 0;min-width:0;max-width:none;margin:0}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{gap:6px!important;justify-content:flex-start}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented button{flex:1 1 0;min-width:0}
+.detail--open .open-bid-layout .players-stepper{gap:3px!important}
+.detail--open .open-bid-layout .purse-buttons{gap:4px!important}
+.detail--open .ratings-choice{gap:6px!important}
+.detail--open .pool-segmented button i{display:grid;place-items:center;width:16px;height:16px;margin:0 4px 0 0;color:#ffe49a}
+.detail--open .pool-segmented button i svg{display:block;width:16px;height:16px;stroke:currentColor;filter:drop-shadow(0 0 3px #ffda7770)}
