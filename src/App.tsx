@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { GameState, Lineup, Match, MatchPlayback } from './types';
 import { createGame, type GameOptions } from './lib/auction';
 import { pickLineup } from './lib/squad';
+import { pickRouletteLineup } from './lib/roulette';
 import { simulateMatch } from './lib/sim';
 import { createSeason, nextFixture, recordMatch } from './lib/season';
 import { applyFinalImpact, applyFinalOrder, finalCanStart, startFinalPrep } from './lib/final-prep';
@@ -27,6 +28,7 @@ import { TEAM_PRESETS } from './data/teams';
 import { Guide } from './components/Guide';
 import { Setup } from './screens/Setup';
 const KeepGiveDraft = lazy(() => import('./screens/KeepGiveDraft').then((module) => ({ default: module.KeepGiveDraft })));
+const RouletteDraft = lazy(() => import('./screens/RouletteDraft').then((module) => ({ default: module.RouletteDraft })));
 const DuelAuction = lazy(() => import('./screens/DuelAuction').then((module) => ({ default: module.DuelAuction })));
 const Auction = lazy(() => import('./screens/Auction').then((module) => ({ default: module.Auction })));
 const Squads = lazy(() => import('./screens/Squads').then((module) => ({ default: module.Squads })));
@@ -44,6 +46,10 @@ const FILL_MODES = [
 ] as const;
 
 type FillMode = (typeof FILL_MODES)[number]['id'];
+
+function bestLineupForState(state: GameState, teamId: number): Lineup {
+  return state.mode === 'roulette' ? pickRouletteLineup(state.squads[teamId]) : pickLineup(state.squads[teamId]);
+}
 
 function savedName(): string {
   try {
@@ -148,6 +154,21 @@ export default function App() {
   }, []);
 
   const start = (opts: GameOptions) => setState(createGame(opts));
+
+  const leaveHostedLobby = () => {
+    if (!window.confirm('Close this room and return to setup? Anyone connected to this room will be disconnected.')) return;
+    hostRef.current?.close();
+    hostRef.current = null;
+    clearRoomSession();
+    roomSaveQueue.current.clear();
+    gameSaveQueue.current.clear();
+    setNet(null);
+    setLobby(null);
+    setPendingOpts(null);
+    setState(null);
+    setRoomMsg('');
+    window.history.replaceState(null, '', window.location.pathname);
+  };
 
   const restart = () => {
     if (net?.role !== 'guest' && !window.confirm('Start a new auction? The current game will be cleared.')) return;
@@ -474,7 +495,7 @@ export default function App() {
     if (teamId >= state.teams.length) return;
     if (!state.teams[teamId].bot || state.lineups[teamId]) return;
     const lineups = [...state.lineups];
-    lineups[teamId] = pickLineup(state.squads[teamId]);
+    lineups[teamId] = bestLineupForState(state, teamId);
     update({ ...state, lineups, selecting: Math.min(state.teams.length, teamId + 1) });
   }, [state, net, update]);
 
@@ -495,6 +516,7 @@ export default function App() {
       pool: state.pool,
       bidTimer: state.bidTimer,
       duelSeconds: state.duelSeconds,
+      rouletteStyle: state.rouletteStyle,
       tournamentFormat: state.tournamentFormat,
       botLevel: state.botLevel,
     });
@@ -504,7 +526,7 @@ export default function App() {
   const startSeason = (seed: string) => {
     if (!state) return;
     const teams = state.teams.map((team, i) => {
-      const lineup = state.lineups[i] ?? pickLineup(state.squads[i]);
+      const lineup = state.lineups[i] ?? bestLineupForState(state, i);
       return {
         id: i,
         name: team.name,
@@ -515,7 +537,7 @@ export default function App() {
         pitch: team.pitch,
       };
     });
-    const season = createSeason(teams, seed, state.tournamentFormat, (state.mode === 'duel' || state.tournamentFormat === 'final-only') && teams.length === 2);
+    const season = createSeason(teams, seed, state.tournamentFormat, (state.mode === 'duel' || state.tournamentFormat === 'final-only') && teams.length === 2, state.matchOvers ?? 20);
     update({ ...state, phase: 'season', season, seed, playedCount: 0, matchPlayback: { ...readMatchPreferences(), matchId: '', step: 0, auto: true, unit: 'delivery' } });
   };
 
@@ -531,7 +553,7 @@ export default function App() {
     const fixture = nextFixture(state.season);
     if (!fixture || fixture.stage !== 'final') return;
     const season = { ...state.season, finalPrep: { fixtureId: fixture.id, deadlineMs: Date.now() } };
-    const match = simulateMatch(season.teams, fixture, season.seed);
+    const match = simulateMatch(season.teams, fixture, season.seed, season.matchOvers ?? 20);
     const completed = recordMatch(season, match);
     update({ ...state, season: completed, playedCount: completed.matches.length, matchPlayback: { ...state.matchPlayback, matchId: match.id, step: 0, view: state.matchPlayback?.view ?? 'watch', auto: state.matchPlayback?.auto ?? true, unit: 'delivery' } });
   };
@@ -562,7 +584,7 @@ export default function App() {
     if (!state?.season) return;
     const fixture = nextFixture(state.season);
     if (!fixture || !finalCanStart(state.season)) return;
-    const match = simulateMatch(state.season.teams, fixture, state.season.seed);
+    const match = simulateMatch(state.season.teams, fixture, state.season.seed, state.season.matchOvers ?? 20);
     const season = recordMatch(state.season, match);
     update({ ...state, season, playedCount: season.matches.length, matchPlayback: { ...state.matchPlayback, matchId: match.id, step: 0, view: state.matchPlayback?.view ?? 'watch', auto: state.matchPlayback?.auto ?? true, unit: 'delivery' } });
   };
@@ -583,7 +605,7 @@ export default function App() {
     while (fixture && guard < 200) {
       if (!finalCanStart(season)) break;
       guard += 1;
-      season = recordMatch(season, simulateMatch(season.teams, fixture, season.seed));
+      season = recordMatch(season, simulateMatch(season.teams, fixture, season.seed, season.matchOvers ?? 20));
       fixture = nextFixture(season);
     }
     update({ ...state, season, playedCount: season.matches.length, phase: fixture ? 'season' : 'results' });
@@ -676,6 +698,7 @@ export default function App() {
       {!state && net?.role === 'host' && pendingOpts && (
         <div className="lobby">
           <div className="card onboard">
+            <button className="btn ghost" type="button" onClick={leaveHostedLobby} style={{ marginBottom: 12 }} aria-label="Close room and go back to setup">← Back to setup</button>
             <span className="pill gold">Online room</span>
             <h2 className="lobby-title">Share this code</h2>
             <div className="room-code">
@@ -714,17 +737,18 @@ export default function App() {
                   { id: 'sealed', label: 'Blind Bid', limit: pendingOpts.pool === 'goated' ? 5 : 10 },
                   { id: 'duel', label: 'Face Off', limit: 3 },
                   { id: 'draft', label: 'Keep or Give', limit: 2 },
-                  { id: 'roulette', label: 'Roulette · Coming Soon', limit: 6 },
+                  { id: 'roulette', label: 'Roulette', limit: 6 },
                 ] as const).map((choice) => {
                   const tooMany = pendingOpts.teams.length > choice.limit;
-                  const disabled = choice.id === 'roulette' || tooMany;
+                  const disabled = tooMany;
                   return <button key={choice.id} type="button" className={`fill-mode ${pendingOpts.mode === choice.id ? 'on' : ''}`} disabled={disabled} aria-pressed={pendingOpts.mode === choice.id} title={tooMany ? `This mode supports up to ${choice.limit} teams.` : undefined} onClick={() => setPendingOpts((current) => {
                     if (!current || disabled) return current;
                     if (choice.id === 'draft') return { ...current, mode: 'draft', pool: 'goated', maxSquad: 12, tournamentFormat: current.tournamentFormat === 'playoffs' ? 'quick' : current.tournamentFormat };
                     if (choice.id === 'duel') return { ...current, mode: 'duel', maxSquad: 12, tournamentFormat: 'final-only' };
+                    if (choice.id === 'roulette') return { ...current, mode: 'roulette', pool: 'mixed', maxSquad: 15 };
                     return { ...current, mode: choice.id as GameOptions['mode'] };
                   })}>
-                    <b>{choice.label}</b><span>{tooMany ? `Unavailable · max ${choice.limit} teams` : choice.id === 'roulette' ? 'Not playable yet' : pendingOpts.mode === choice.id ? 'Current mode' : 'Switch to this mode'}</span>
+                    <b>{choice.label}</b><span>{tooMany ? `Unavailable · max ${choice.limit} teams` : pendingOpts.mode === choice.id ? 'Current mode' : 'Switch to this mode'}</span>
                   </button>;
                 })}
               </div>
@@ -939,7 +963,7 @@ export default function App() {
       {net && reconnecting && <div className="room-reconnect" role="status">{net.role === 'host' ? 'A room connection dropped. The game is paused until the player reconnects.' : <>Connection interrupted · reconnecting to the host. Actions are not sent while offline. <button type="button" onClick={restart}>Leave room</button></>}</div>}
       <div className="stage" key={state?.phase ?? 'setup'}>
         <Suspense fallback={<div className="card skeleton-card" role="status" aria-label="Loading the arena"><span className="sr-only">Loading the arena…</span><i /><i /><i /></div>}>
-        {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} />)}
+        {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'roulette' ? <RouletteDraft state={state} update={update} net={net} actionBusy={actionBusy} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} />)}
 
         {state?.phase === 'squads' && (
           <Squads

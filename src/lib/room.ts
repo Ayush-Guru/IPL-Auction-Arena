@@ -1,4 +1,5 @@
 import { draftChoose } from './draft';
+import { rouletteAddPick, rouletteCandidates, rouletteOpenRoles, roulettePlayer } from './roulette';
 import { duelBid } from './duel';
 import { applyFinalImpact, applyFinalOrder } from './final-prep';
 import { RelayPeer, type RelayLink } from './relay';
@@ -119,12 +120,17 @@ export function applyLineupGuestAction(base: GameState, seat: number, incoming: 
   if (base.roomPausedAt !== undefined || base.phase !== 'squads' || !base.squads[seat]) return base;
   const selection = incoming.lineups?.[seat];
   const roster = base.squads[seat];
+  const roulette = base.mode === 'roulette';
   if (!selection || !Array.isArray(selection.xi) || selection.xi.length !== 11 || new Set(selection.xi).size !== 11 ||
-      selection.xi.some(id => typeof id !== 'string' || !roster.includes(id)) || typeof selection.impact !== 'string' ||
-      !roster.includes(selection.impact) || selection.xi.includes(selection.impact)) return base;
-  const stats = squadStats(selection.xi);
+      selection.xi.some(id => typeof id !== 'string' || !roster.includes(id)) ||
+      (roulette ? selection.impact !== null : typeof selection.impact !== 'string' || !roster.includes(selection.impact) || selection.xi.includes(selection.impact))) return base;
+  const stats = roulette ? (() => { const players = selection.xi.map(roulettePlayer); return { keepers: players.some(player => player.role === 'Wicketkeeper'), bowling: players.filter(player => player.role === 'Bowler' || player.role === 'All-rounder').length, overseas: players.filter(player => player.country !== 'India').length }; })() : squadStats(selection.xi);
   if (!stats.keepers || stats.bowling < MIN_BOWLING_OPTIONS || stats.overseas > MAX_OVERSEAS_XI ||
-      (stats.overseas >= MAX_OVERSEAS_XI && isOverseas(playerById(selection.impact)))) return base;
+      (!roulette && stats.overseas >= MAX_OVERSEAS_XI && isOverseas(playerById(selection.impact!)))) return base;
+  if (roulette) {
+    const roles = selection.xi.map(roulettePlayer).reduce<Record<string, number>>((counts, player) => { counts[player.role] = (counts[player.role] ?? 0) + 1; return counts; }, {});
+    if (roles.Batter !== 4 || roles.Bowler !== 4 || roles['All-rounder'] !== 2 || roles.Wicketkeeper !== 1) return base;
+  }
   const existing = base.lineups[seat];
   if (existing?.impact === selection.impact && existing.xi.every((id, i) => id === selection.xi[i])) return base;
   return { ...base, lineups: base.lineups.map((lineup, i) => i === seat ? { xi: [...selection.xi], impact: selection.impact } : lineup) };
@@ -135,6 +141,14 @@ export function applyDraftGuestAction(base: GameState, seat: number, incoming: G
   const action = incoming.draftChoice;
   if (base.mode !== 'draft' || !action || action.teamId !== seat || action.lotIndex !== base.lotIndex || incoming.lotIndex !== base.lotIndex || typeof action.playerId !== 'string') return base;
   return draftChoose(base, seat, action.playerId);
+}
+
+/** Validate a Roulette pick against the connected seat's current franchise/role spin. */
+export function applyRouletteGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  const action = incoming.rouletteChoice;
+  if (base.mode !== 'roulette' || base.roomPausedAt !== undefined || !action || action.teamId !== seat || base.rouletteTurn !== seat || base.phase !== 'auction') return base;
+  if (!rouletteOpenRoles(base, seat, action.franchise).includes(action.role) || !rouletteCandidates(base, action.franchise, action.role, seat).includes(action.playerId)) return base;
+  return rouletteAddPick(base, seat, action.playerId);
 }
 
 /** Only accept this connected seat's current-round Duel bid. */
@@ -438,7 +452,7 @@ export function createHost(
           // Auction actions are validated against the authoritative state for this seat.
           const base = current;
           if (base.phase === 'auction') {
-            const next = base.mode === 'draft' ? applyDraftGuestAction(base, seat, incoming) : base.mode === 'duel' ? applyDuelGuestAction(base, seat, incoming) : base.mode === 'sealed' ? applySealedGuestAction(base, seat, incoming) : applyOpenGuestAction(base, seat, incoming);
+            const next = base.mode === 'draft' ? applyDraftGuestAction(base, seat, incoming) : base.mode === 'roulette' ? applyRouletteGuestAction(base, seat, incoming) : base.mode === 'duel' ? applyDuelGuestAction(base, seat, incoming) : base.mode === 'sealed' ? applySealedGuestAction(base, seat, incoming) : applyOpenGuestAction(base, seat, incoming);
             if (next === base) {
               sendState(conn);
               const reason = base.mode === 'open' && incoming.bidder === seat && typeof incoming.bid === 'number'

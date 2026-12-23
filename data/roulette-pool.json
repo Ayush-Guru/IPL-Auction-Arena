@@ -662,7 +662,7 @@
   {
     "team": "Sunrisers Hyderabad",
     "name": "Heinrich Klaasen",
-    "role": "Batter",
+    "role": "Wicketkeeper",
     "rating": 86
   },
   {
@@ -718,5 +718,185 @@
     "name": "Eshan Malinga",
     "role": "Bowler",
     "rating": 78
+  },
+  {
+    "team": "Mumbai Indians",
+    "name": "Ryan Rickelton",
+    "role": "Wicketkeeper",
+    "rating": 88
+  },
+  {
+    "team": "Chennai Super Kings",
+    "name": "MS Dhoni",
+    "role": "Wicketkeeper",
+    "rating": 86
+  },
+  {
+    "team": "Royal Challengers Bengaluru",
+    "name": "Phil Salt",
+    "role": "Wicketkeeper",
+    "rating": 84
+  },
+  {
+    "team": "Kolkata Knight Riders",
+    "name": "Rahmanullah Gurbaz",
+    "role": "Wicketkeeper",
+    "rating": 82
+  },
+  {
+    "team": "Delhi Capitals",
+    "name": "Abhishek Porel",
+    "role": "Wicketkeeper",
+    "rating": 76
+  },
+  {
+    "team": "Rajasthan Royals",
+    "name": "Kusal Mendis",
+    "role": "Wicketkeeper",
+    "rating": 80
+  },
+  {
+    "team": "Punjab Kings",
+    "name": "Josh Inglis",
+    "role": "Wicketkeeper",
+    "rating": 82
+  },
+  {
+    "team": "Gujarat Titans",
+    "name": "Kumar Kushagra",
+    "role": "Wicketkeeper",
+    "rating": 70
+  },
+  {
+    "team": "Lucknow Super Giants",
+    "name": "Nicholas Pooran",
+    "role": "Wicketkeeper",
+    "rating": 86
+  },
+  {
+    "team": "Sunrisers Hyderabad",
+    "name": "Mayank Agarwal",
+    "role": "Batter",
+    "rating": 78
+  },
+  {
+    "team": "Mumbai Indians",
+    "name": "Sachin Tendulkar",
+    "role": "Batter",
+    "rating": 90
+  },
+  {
+    "team": "Mumbai Indians",
+    "name": "Lasith Malinga",
+    "role": "Bowler",
+    "rating": 94
+  },
+  {
+    "team": "Chennai Super Kings",
+    "name": "S Badrinath",
+    "role": "Batter",
+    "rating": 72
+  },
+  {
+    "team": "Chennai Super Kings",
+    "name": "Ravichandran Ashwin",
+    "role": "Bowler",
+    "rating": 82
+  },
+  {
+    "team": "Royal Challengers Bengaluru",
+    "name": "AB de Villiers",
+    "role": "Batter",
+    "rating": 94
+  },
+  {
+    "team": "Royal Challengers Bengaluru",
+    "name": "Vinay Kumar",
+    "role": "Bowler",
+    "rating": 78
+  },
+  {
+    "team": "Kolkata Knight Riders",
+    "name": "Gautam Gambhir",
+    "role": "Batter",
+    "rating": 78
+  },
+  {
+    "team": "Kolkata Knight Riders",
+    "name": "Umesh Yadav",
+    "role": "Bowler",
+    "rating": 80
+  },
+  {
+    "team": "Delhi Capitals",
+    "name": "Virender Sehwag",
+    "role": "Batter",
+    "rating": 84
+  },
+  {
+    "team": "Delhi Capitals",
+    "name": "Ishant Sharma",
+    "role": "Bowler",
+    "rating": 76
+  },
+  {
+    "team": "Rajasthan Royals",
+    "name": "Rahul Dravid",
+    "role": "Batter",
+    "rating": 76
+  },
+  {
+    "team": "Rajasthan Royals",
+    "name": "Shane Warne",
+    "role": "Bowler",
+    "rating": 88
+  },
+  {
+    "team": "Punjab Kings",
+    "name": "Hashim Amla",
+    "role": "Batter",
+    "rating": 80
+  },
+  {
+    "team": "Punjab Kings",
+    "name": "Harbhajan Singh",
+    "role": "Bowler",
+    "rating": 78
+  },
+  {
+    "team": "Gujarat Titans",
+    "name": "Manish Pandey",
+    "role": "Batter",
+    "rating": 74
+  },
+  {
+    "team": "Gujarat Titans",
+    "name": "Ashish Nehra",
+    "role": "Bowler",
+    "rating": 82
+  },
+  {
+    "team": "Lucknow Super Giants",
+    "name": "Prithvi Shaw",
+    "role": "Batter",
+    "rating": 80
+  },
+  {
+    "team": "Lucknow Super Giants",
+    "name": "Mark Wood",
+    "role": "Bowler",
+    "rating": 84
+  },
+  {
+    "team": "Sunrisers Hyderabad",
+    "name": "David Warner",
+    "role": "Batter",
+    "rating": 90
+  },
+  {
+    "team": "Sunrisers Hyderabad",
+    "name": "Tim Southee",
+    "role": "Bowler",
+    "rating": 84
   }
 ]

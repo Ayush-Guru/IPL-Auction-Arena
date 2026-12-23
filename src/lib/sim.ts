@@ -21,8 +21,6 @@ import { isSpinner } from './sets';
 import { eligibleBowlers } from './bowling';
 import { ballSkills, baseRunWeights, isWide, runsTowardTarget, sampleRuns, wicketProbability } from './ball-model';
 
-const OVERS = 20;
-const INNINGS_BALLS = OVERS * 6;
 
 export type { SeasonTeam };
 
@@ -82,10 +80,10 @@ export function impactSubstitution(team: SeasonTeam): import('../types').ImpactS
 }
 
 /** Play one scheduled match. The same seed and fixture always give the same match. */
-export function simulateMatch(teams: SeasonTeam[], fixture: Fixture, seed: string): Match {
+export function simulateMatch(teams: SeasonTeam[], fixture: Fixture, seed: string, overs: 5 | 10 | 20 | 50 = 20): Match {
   const rng = mulberry32(hashSeed(`${seed}:${fixture.id}:match`));
   const teamMap = new Map<number, SeasonTeam>(teams.map((t) => [t.id, t]));
-  return playMatch(rng, teamMap, fixture.home, fixture.away, fixture.stage, fixture.id, fixture.round);
+  return playMatch(rng, teamMap, fixture.home, fixture.away, fixture.stage, fixture.id, fixture.round, overs);
 }
 
 export function roundRobin(ids: number[]): [number, number][][] {
@@ -114,6 +112,7 @@ function playMatch(
   stage: Fixture['stage'],
   id: string,
   round: number,
+  overs: 5 | 10 | 20 | 50,
 ): Match {
   const homeTeam = teamMap.get(home)!;
   const awayTeam = teamMap.get(away)!;
@@ -121,9 +120,9 @@ function playMatch(
   const homeBatsFirst = rng() < 0.5;
   const firstId = homeBatsFirst ? home : away;
   const secondId = homeBatsFirst ? away : home;
-  const first = simInnings(rng, teamMap.get(firstId)!, teamMap.get(secondId)!, null, pitch, home, false);
+  const first = simInnings(rng, teamMap.get(firstId)!, teamMap.get(secondId)!, null, pitch, home, false, overs);
   const impactSubs = [homeTeam, awayTeam].map(impactSubstitution).filter((sub): sub is NonNullable<typeof sub> => sub !== null);
-  const second = simInnings(rng, teamMap.get(secondId)!, teamMap.get(firstId)!, first.runs + 1, pitch, home, true);
+  const second = simInnings(rng, teamMap.get(secondId)!, teamMap.get(firstId)!, first.runs + 1, pitch, home, true, overs);
   const tie = first.runs === second.runs;
 
   let winner: number | null = null;
@@ -166,6 +165,7 @@ function simInnings(
   pitch: Pitch,
   homeId: number,
   impactActive: boolean,
+  overs: 5 | 10 | 20 | 50,
 ): Innings {
   const f = pitchFactors(pitch);
   const batsmen: Player[] = (impactActive ? effectiveXI(batTeam) : batTeam.xi).map(playerById);
@@ -196,9 +196,9 @@ function simInnings(
   let nextBatter = 2;
   let lastBowler = '';
 
-  for (let over = 0; over < OVERS && wickets < 10; over++) {
+  for (let over = 0; over < overs && wickets < 10; over++) {
     if (target !== null && runs >= target) break;
-    const options = eligibleBowlers(attack, (id) => bowlRows.get(id)?.balls ?? 0, balls, lastBowler);
+    const options = eligibleBowlers(attack, (id) => bowlRows.get(id)?.balls ?? 0, balls, lastBowler, overs);
     if (options.length === 0) break;
     const bowler = pickWeighted(options, (p) => {
       const fit = isSpinner(p) ? f.spin : f.pace;
@@ -219,7 +219,7 @@ function simInnings(
       const skills = ballSkills(bat, bowler, batHome, bowlHome);
       const batSkill = skills.batting, bowlSkill = skills.bowling;
       const style = isSpinner(bowler) ? f.spin : f.pace;
-      const requiredRate = target === null ? 0 : Math.max(0, (target - runs) * 6 / Math.max(1, INNINGS_BALLS - balls));
+      const requiredRate = target === null ? 0 : Math.max(0, (target - runs) * 6 / Math.max(1, overs * 6 - balls));
       // Pressure and the death overs encourage risk; a damaged innings rebuilds more cautiously.
       const phaseAggression = over < 6 ? 1.08 : over >= 16 ? 1.3 : 1;
       const chaseAggression = target === null ? 1 : requiredRate > 11 ? 1.2 : requiredRate < 6 ? 0.88 : 1;
@@ -279,7 +279,7 @@ function simInnings(
     .filter((row) => entered.has(row.playerId));
   const bowling = attack.map((p) => bowlRows.get(p.id)!).filter((row) => row.balls > 0 || row.runs > 0);
 
-  return { teamId: batTeam.id, runs, wickets, balls, batting, bowling, deliveries, extras };
+  return { teamId: batTeam.id, runs, wickets, balls, overs, batting, bowling, deliveries, extras };
 }
 
 function pickWeighted<T>(items: T[], weight: (item: T) => number, rng: () => number): T {
@@ -311,7 +311,7 @@ function pickPotm(first: Innings, second: Innings): string {
 }
 
 function ballsForNrr(inn: Innings): number {
-  return inn.wickets >= 10 ? INNINGS_BALLS : inn.balls;
+  return inn.wickets >= 10 ? (inn.overs ?? 20) * 6 : inn.balls;
 }
 
 export function buildTable(teams: { id: number }[], matches: Match[]): TableRow[] {

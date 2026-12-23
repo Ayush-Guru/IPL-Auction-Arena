@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AuctionMode, BotLevel, PlayerPool, Team, TournamentFormat } from '../types';
+import type { AuctionMode, PlayerPool, RouletteStyle, Team, TournamentFormat } from '../types';
 import type { GameOptions } from '../lib/auction';
 import { cr } from '../lib/format';
 import { POOL_NAMES, playersForPool } from '../lib/players';
@@ -9,15 +9,14 @@ import { TeamJersey } from '../components/TeamJersey';
 import { StartScreenEffects } from '../components/StartScreenEffects';
 import { Crest } from '../components/Crest';
 import { pinTeam, toggleTeam } from '../lib/team-selection';
+import { getJerseyOption, saveJerseyOption, type JerseyOption } from '../lib/jersey-options';
 import {
   BID_TIMERS,
-  BOT_LEVELS,
   DEFAULT_BID_TIMER,
   MAX_OVERSEAS_XI,
   MIN_BOWLING_OPTIONS,
   MIN_INDIAN_SQUAD,
   MIN_SQUAD,
-  PICK_SECONDS,
   maxOverseasFor,
 } from '../lib/constants';
 
@@ -91,7 +90,7 @@ export function Setup({
   onNameChange: (name: string) => void;
   onGuide: () => void;
 }) {
-  const [step, setStep] = useState<'name' | 'team' | 'rules'>('name');
+  const [step, setStep] = useState<'name' | 'team' | 'rules' | 'reveal'>('name');
   const [name, setName] = useState(() => (initialName || readName()).slice(0, 14));
   const [joinCode, setJoinCode] = useState(initialCode);
   const [joinOpen, setJoinOpen] = useState(Boolean(initialCode));
@@ -103,8 +102,19 @@ export function Setup({
   const [menuMuted, setMenuMuted] = useState(() => { try { return localStorage.getItem('ipl-menu-muted') === '1'; } catch { return false; } });
   const menuAudio = useRef<AudioContext | null>(null);
   const [teamIdx, setTeamIdx] = useState<number | null>(1);
+  const [jerseyOption, setJerseyOption] = useState<JerseyOption>(() => getJerseyOption(ARENA_ASSETS.teams[1].code));
   const [locking, setLocking] = useState(false);
   const [count, setCount] = useState(10);
+  const [countEditing, setCountEditing] = useState(false);
+  const [countDraft, setCountDraft] = useState('10');
+  const [countToast, setCountToast] = useState('');
+  const countRef = useRef(10);
+  countRef.current = count;
+  const countHold = useRef<number | null>(null);
+  const countRepeat = useRef<number | null>(null);
+  const [revealedBots, setRevealedBots] = useState<number[]>([]);
+  const [revealOpen, setRevealOpen] = useState(false);
+  const [reshuffleKey, setReshuffleKey] = useState(0);
   const [teams, setTeams] = useState<Team[]>(makeTeams);
   const [rosterOrder, setRosterOrder] = useState<number[]>(() => TEAM_PRESETS.map((_, i) => i));
   const [vacancies, setVacancies] = useState(0);
@@ -112,11 +122,25 @@ export function Setup({
   const [maxSquad, setMaxSquad] = useState(15);
   const [mode, setMode] = useState<AuctionMode>('open');
   const [modeDetailsOpen, setModeDetailsOpen] = useState(false);
+  const [purseEditing, setPurseEditing] = useState(false);
+  const [pursePop, setPursePop] = useState(false);
+  const purseHold = useRef<number | null>(null);
+  const purseValueRef = useRef(purse);
+  purseValueRef.current = purse;
+  const purseRepeat = useRef<number | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [tournamentInfo, setTournamentInfo] = useState(false);
+  const [tournamentTooltip, setTournamentTooltip] = useState<TournamentFormat | null>(null);
+  const tournamentHold = useRef<number | null>(null);
   const [pool, setPool] = useState<PlayerPool>('mixed');
   const [tournamentFormat, setTournamentFormat] = useState<TournamentFormat>('classic');
   const [duelSeconds, setDuelSeconds] = useState<10 | 20 | 30>(30);
+  const [draftPickTimer, setDraftPickTimer] = useState<'random' | 15 | 20 | 25 | 30>('random');
+  const [rouletteStyle, setRouletteStyle] = useState<RouletteStyle>('fixed-order');
   const [bidTimer, setBidTimer] = useState(DEFAULT_BID_TIMER);
-  const [botLevel, setBotLevel] = useState<BotLevel>('hard');
+  const [matchOvers, setMatchOvers] = useState<5 | 10 | 20 | 50>(20);
+  const [simulationEnabled, setSimulationEnabled] = useState(true);
+  const botLevel = 'hard' as const;
   const [showRatings, setShowRatings] = useState(true);
   const [error, setError] = useState('');
 
@@ -159,6 +183,52 @@ export function Setup({
       osc.start(now);
       osc.stop(now + 0.1);
     } catch { /* Audio is optional; menu works when unavailable. */ }
+  };
+
+  const playShuffleSound = () => {
+    if (menuMuted) return;
+    try {
+      const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return;
+      const ctx = menuAudio.current ?? new AudioCtor(); menuAudio.current = ctx;
+      if (ctx.state === 'suspended') void ctx.resume();
+      const length = Math.floor(ctx.sampleRate * .32), buffer = ctx.createBuffer(1, length, ctx.sampleRate), data = buffer.getChannelData(0);
+      for (let i=0;i<length;i++) data[i]=(Math.random()*2-1)*(1-i/length);
+      const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
+      source.buffer=buffer; filter.type='bandpass'; filter.frequency.value=1100; filter.Q.value=.55;
+      gain.gain.setValueAtTime(.0001,ctx.currentTime); gain.gain.linearRampToValueAtTime(.045,ctx.currentTime+.025); gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.32);
+      source.connect(filter).connect(gain).connect(ctx.destination); source.start(); source.stop(ctx.currentTime+.33);
+    } catch { /* Audio is optional. */ }
+  };
+
+  useEffect(() => {
+    if (!revealOpen) return;
+    setRevealedBots([]);
+    playShuffleSound();
+    const botCount = Math.max(0, count - 1);
+    const timers = Array.from({ length: botCount }, (_, i) => window.setTimeout(() => {
+      setRevealedBots(previous => previous.includes(i) ? previous : [...previous, i]);
+      playMenuClick();
+    }, 620 + i * 420));
+    return () => timers.forEach(window.clearTimeout);
+  }, [revealOpen, reshuffleKey, rosterOrder, count]);
+
+  const changePurse = (next: number) => {
+    const value = Math.round(Math.max(10, Math.min(500, next)) / 5) * 5;
+    purseValueRef.current = value;
+    setPurse(value);
+    setPursePop(true);
+    playMenuClick();
+    window.setTimeout(() => setPursePop(false), 140);
+  };
+  const stopPurseHold = () => {
+    if (purseHold.current !== null) window.clearTimeout(purseHold.current);
+    if (purseRepeat.current !== null) window.clearInterval(purseRepeat.current);
+    purseHold.current = null; purseRepeat.current = null;
+  };
+  const startPurseHold = (delta: number) => {
+    stopPurseHold(); changePurse(purse + delta);
+    purseHold.current = window.setTimeout(() => { purseRepeat.current = window.setInterval(() => changePurse(purseValueRef.current + delta), 90); }, 400);
   };
 
   const toggleMenuMute = () => {
@@ -217,19 +287,58 @@ export function Setup({
   const maxTeamsForPool = Math.floor(poolCount / MIN_SQUAD);
   const indianCount = poolPlayers.filter((p) => p.country === 'India').length;
   const teamsThatFitOverseas = Math.floor(indianCount / (11 - MAX_OVERSEAS_XI));
+  const modeTeamCap = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 6 : pool === 'goated' ? 5 : 10;
+  const allowedTeamMax = modeTeamCap;
+  const allowedTeamMin = 2;
 
   useEffect(() => {
     if (step === 'rules') window.scrollTo({ top: 0 });
   }, [step]);
 
-  const minCount = 2;
-  const effectiveMaxSquad = pool === 'goated' || mode === 'duel' || mode === 'draft' ? MIN_SQUAD : maxSquad;
+  const poolSquadCapacity = Math.max(MIN_SQUAD, Math.floor(poolCount / Math.max(1, count)));
+  const effectiveMaxSquad = mode === 'roulette' ? 15 : pool === 'goated' || mode === 'duel' || mode === 'draft' ? MIN_SQUAD : Math.min(maxSquad, 15, poolSquadCapacity);
   const activeIndices = rosterOrder.slice(0, count - vacancies);
   const myActiveIndex = teamIdx === null ? -1 : activeIndices.indexOf(teamIdx);
 
   const changeCount = (n: number) => {
-    setCount(Math.min(mode === 'draft' ? 2 : mode === 'duel' ? 2 : pool === 'goated' ? 5 : 10, Math.max(minCount, n)));
+    const next = Math.min(modeTeamCap, Math.max(2, Math.round(n)));
+    setCount(next);
     setVacancies(0);
+    setError('');
+    if ((tournamentFormat === 'final-only' && next !== 2) || (tournamentFormat === 'playoffs' && next < 4)) {
+      setTournamentFormat('classic');
+      setCountToast('Tournament changed to CLASSIC for this player count');
+      window.setTimeout(() => setCountToast(''), 2300);
+    }
+  };
+  const stopCountHold = () => {
+    if (countHold.current !== null) window.clearTimeout(countHold.current);
+    if (countRepeat.current !== null) window.clearInterval(countRepeat.current);
+    countHold.current = null; countRepeat.current = null;
+  };
+  const startCountHold = (delta: number) => {
+    stopCountHold(); changeCount(countRef.current + delta);
+    countHold.current = window.setTimeout(() => { countRepeat.current = window.setInterval(() => changeCount(countRef.current + delta), 180); }, 450);
+  };
+  const commitCountDraft = () => { changeCount(Number(countDraft) || 2); setCountEditing(false); };
+
+  const chooseTournamentFormat = (format: TournamentFormat) => {
+    if (format === 'playoffs' && (count < 4 || modeTeamCap < 4)) { setTournamentTooltip(format); window.setTimeout(() => setTournamentTooltip(null), 2400); return; }
+    if (format === 'final-only' && count !== 2) { setTournamentTooltip(format); window.setTimeout(() => setTournamentTooltip(null), 2400); return; }
+    setTournamentFormat(format);
+    setTournamentTooltip(null);
+    setError('');
+  };
+
+  const selectPool = (next: PlayerPool) => {
+    setPool(next);
+    setVacancies(0);
+    const cap = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 6 : next === 'goated' ? 5 : 10;
+    const nextCount = Math.min(count, cap);
+    setCount(nextCount);
+    if ((tournamentFormat === 'final-only' && nextCount !== 2) || (tournamentFormat === 'playoffs' && nextCount < 4)) {
+      setTournamentFormat('classic'); setCountToast('Tournament changed to CLASSIC for this player count'); window.setTimeout(() => setCountToast(''), 2300);
+    }
     setError('');
   };
 
@@ -250,6 +359,7 @@ export function Setup({
       try { window.navigator.vibrate?.(12); } catch { /* Haptics are optional. */ }
     }
     setTeamIdx(index);
+    setJerseyOption(getJerseyOption(ARENA_ASSETS.teams[index].code));
     setRosterOrder((prev) => pinTeam(prev, index));
     setVacancies(0);
     setTeams((prev) =>
@@ -259,6 +369,12 @@ export function Setup({
         owner: i === index ? t.owner || cleanName : t.owner,
       })),
     );
+  };
+
+  const chooseJerseyOption = (option: JerseyOption) => {
+    if (teamIdx === null) return;
+    setJerseyOption(option);
+    saveJerseyOption(ARENA_ASSETS.teams[teamIdx].code, option);
   };
 
   const goTeam = () => {
@@ -301,17 +417,17 @@ export function Setup({
       setError('Two teams have the same name. Make them different.');
       return null;
     }
-    if (!Number.isFinite(purse) || purse < 10) {
-      setError('Purse must be at least 10 crore.');
+    if (!Number.isFinite(purse) || purse < 10 || purse > 500) {
+      setError('Purse must be between 10 and 500 crore.');
       return null;
     }
-    if (count > maxTeamsForPool) {
+    if (mode !== 'roulette' && count > maxTeamsForPool) {
       setError(
         `${POOL_NAMES[pool]} has ${poolCount} players. ${count} teams need at least ${count * MIN_SQUAD}. Pick a bigger pool or ${maxTeamsForPool} teams or fewer.`,
       );
       return null;
     }
-    if (count > teamsThatFitOverseas) {
+    if (mode !== 'roulette' && count > teamsThatFitOverseas) {
       setError(
         `${POOL_NAMES[pool]} has ${indianCount} Indian players. That is only enough for ${teamsThatFitOverseas} teams with at most ${MAX_OVERSEAS_XI} overseas players in each XI. Pick a bigger pool or fewer teams.`,
       );
@@ -326,16 +442,30 @@ export function Setup({
       return null;
     }
     setError('');
-    return { teams: active, purse, maxSquad: effectiveMaxSquad, mode, showRatings, pool, bidTimer, duelSeconds, botLevel, tournamentFormat };
+    const draftPickSeconds = draftPickTimer === 'random' ? ([15, 20, 25, 30][Math.floor(Math.random() * 4)] as 15 | 20 | 25 | 30) : draftPickTimer;
+    return { teams: active, purse, maxSquad: effectiveMaxSquad, mode, showRatings, pool, bidTimer, matchOvers, duelSeconds, draftPickSeconds, rouletteStyle, botLevel, tournamentFormat };
+  };
+
+  const shuffleRevealTeams = () => {
+    if (teamIdx === null) return;
+    const pool = TEAM_PRESETS.map((_, index) => index).filter(index => index !== teamIdx);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const order = [teamIdx, ...pool.slice(0, count - 1)];
+    setRosterOrder([...order, ...TEAM_PRESETS.map((_, index) => index).filter(index => !order.includes(index))]);
+    setVacancies(0);
+    setRevealedBots([]);
+    setReshuffleKey(key => key + 1);
   };
 
   const start = () => {
+    if (!revealOpen) { shuffleRevealTeams(); setRevealOpen(true); return; }
     if (teamIdx === null) return;
     const opts = build();
     if (!opts) return;
     const own = opts.teams[myActiveIndex];
     if (own) own.bot = false;
     if (own) own.owner = own.owner || cleanName;
+    opts.teams.forEach((team, index) => { if (index !== myActiveIndex) { team.bot = true; team.owner = ''; } });
     keepName(cleanName);
     launchWithCountdown(() => onStart(opts));
   };
@@ -355,7 +485,7 @@ export function Setup({
     if (!named) return;
     const quickTeams = [0, 1].map((index) => ({ ...makeTeams()[index], bot: index === 1, owner: index === 0 ? cleanName : '' }));
     keepName(cleanName);
-    onStart({ teams: quickTeams, purse: 120, maxSquad: 15, mode: 'open', showRatings: true, pool: 'mixed', bidTimer: DEFAULT_BID_TIMER, duelSeconds: 30, botLevel: 'hard', tournamentFormat: 'quick' });
+    onStart({ teams: quickTeams, purse: 120, maxSquad: 15, mode: 'open', showRatings: true, pool: 'mixed', bidTimer: DEFAULT_BID_TIMER, duelSeconds: 30, draftPickSeconds: 30, botLevel: 'hard', tournamentFormat: 'quick' });
   };
 
   const join = () => {
@@ -417,11 +547,12 @@ export function Setup({
           <div className="fighter-stage team-picker-layout">
             <div className={`jersey-showcase team-showcase ${locking ? 'locked-reveal' : ''}`} key={teamIdx ?? 'none'}>
               <div className="jersey-shape kit-home">
-                {chosen ? <TeamJersey name={chosen.name} manager={cleanName || 'PLAYER'} className="fighter-jersey-art" /> : <div className="jersey-empty">SELECT A FRANCHISE</div>}
+                {chosen ? <TeamJersey name={chosen.name} manager={cleanName || 'PLAYER'} className="fighter-jersey-art" variant={jerseyOption} /> : <div className="jersey-empty">SELECT A FRANCHISE</div>}
               </div>
               {chosen ? <>
                 <div className="fighter-team-name team-showcase-name">{chosen.name}</div>
                 <div className="fighter-pitch team-showcase-venue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-6 9 6v11M6 20v-7h12v7M9 13v7m6-7v7M2 20h20"/></svg><span>{chosen.venue}</span><b>{chosen.pitch === 'Balanced' ? 'BALANCED PITCH' : chosen.pitch.toUpperCase()}</b></div>
+                <button type="button" className="jersey-cycle-button" aria-label={`Switch to ${jerseyOption === 'home' ? 'alternate' : 'home'} jersey`} onClick={() => chooseJerseyOption(jerseyOption === 'home' ? 'alternate' : 'home')}>SWITCH</button>
               </> : null}
             </div>
             <div className="team-selector-panel">
@@ -443,9 +574,20 @@ export function Setup({
 
       {step === 'rules' && chosen && teamIdx !== null && (
         <section className="lobby-setup-screen" style={{ ['--team' as string]: chosen.color }} aria-label="Auction lobby setup">
+          <div className="mode-ball-backdrop" aria-hidden="true">
+            <img src="/images/holographic-cricket-ball.svg?v=2" alt="" />
+            <div className="mode-ball-team-orbit">
+              <div className="mode-ball-team-glow" style={{ background: `conic-gradient(${TEAM_PRESETS.map((team, index) => `${team.color} ${index * 36}deg ${(index + 1) * 36}deg`).join(',')})` }} />
+              <div className="mode-ball-spokes" />
+              <div className="mode-ball-logos">{TEAM_PRESETS.map((team, index) => {
+              const angle = (index * 36 + 18) * Math.PI / 180;
+              return <span key={team.name} className="mode-ball-logo" style={{ left: `${48.5 + Math.sin(angle) * 27}%`, top: `${50 - Math.cos(angle) * 27}%` }}><img src={ARENA_ASSETS.teams[index].crest} alt="" /></span>;
+              })}</div>
+            </div>
+          </div>
           <header className="lobby-header">
             <div className="lobby-header-left">
-              <button className="lobby-back" type="button" onClick={() => setStep('team')} aria-label="Back to team selection">←</button>
+              <button className="lobby-back" type="button" onClick={() => modeDetailsOpen ? setModeDetailsOpen(false) : setStep('team')} aria-label={modeDetailsOpen ? 'Back to modes' : 'Back to team selection'}>←</button>
               <button className="lobby-team-chip" type="button" onClick={() => setStep('team')} aria-label={`Change team, current team ${chosen.name}`} title="Change team">
                 <Crest name={chosen.name} color={chosen.color} size={28} /><span>{ARENA_ASSETS.teams[teamIdx].code}</span>
               </button>
@@ -462,62 +604,119 @@ export function Setup({
             </div>
           </header>
 
-          <main className={`lobby-main ${modeDetailsOpen ? 'mode-detail-active' : ''}`}>
+          <div className={`lobby-main ${modeDetailsOpen ? 'detail-active' : ''} ${revealOpen ? 'reveal-hidden' : ''}`}>
             {modeDetailsOpen ? (() => {
               const info = {
-                open: { title: 'OPEN BID', art: '/images/mode-open-bid.webp', kicker: 'LIVE AUCTION', copy: 'Player is revealed to every team. Raise your bid openly until one team wins the player.', beats: ['See every bid as it happens', 'Raise or pass on each player', 'Build your squad within your purse'] },
-                sealed: { title: 'BLIND BID', art: '/images/mode-blind-bid.webp', kicker: 'HIDDEN AUCTION', copy: 'Choose your bid privately. When bids reveal, the highest valid offer wins the player.', beats: ['Your bid stays hidden', 'Submit or revise before reveal', 'Highest bid takes the player'] },
-                duel: { title: 'FACE OFF', art: '/images/mode-face-off.webp', kicker: 'HEAD-TO-HEAD', copy: 'Two teams secretly bid for the round’s player. Win the face-off and add that player to your squad.', beats: ['Two teams go head-to-head', 'Place one secret bid each round', 'A player is awarded every round'] },
-                draft: { title: 'KEEP OR GIVE', art: '/images/mode-keep-give.webp', kicker: 'PICK YOUR SIDE', copy: 'Choose one player from a pair to keep. The other player goes to your rival.', beats: ['Pick one from each pair', 'Your rival receives the other', 'No purse and no bidding'] },
-                roulette: { title: 'ROULETTE', art: '/images/mode-roulette.webp', kicker: 'SPIN. PICK. BUILD YOUR XI.', copy: 'Spin to land on an IPL team, then choose an available player for the role of the round.', beats: ['11 role-based selection rounds', 'One re-spin for each player', 'No purse and no bidding'] },
+                open: { title: 'OPEN BID', art: '/images/mode-open-bid-clean.webp', beats: [{ icon: '↗', text: 'Live bids' }, { icon: '＋', text: 'Raise or pass' }, { icon: '₹', text: 'Mind your purse' }] },
+                sealed: { title: 'BLIND BID', art: '/images/mode-blind-bid-clean.webp', beats: [{ icon: '◉', text: 'Secret bids' }, { icon: '✓', text: 'One reveal' }, { icon: '★', text: 'Highest wins' }] },
+                duel: { title: 'FACE OFF', art: '/images/mode-face-off-clean.webp', beats: [{ icon: '⚡', text: '2 cards at once' }, { icon: '◉', text: 'Bid on one' }, { icon: '★', text: 'Highest takes it' }] },
+                draft: { title: 'KEEP OR GIVE', art: '/images/mode-keep-give-clean.webp', beats: [{ icon: '✓', text: '2 cards a turn' }, { icon: '↗', text: 'Keep one' }, { icon: '◇', text: 'Give one away' }] },
+                roulette: { title: 'ROULETTE', art: '/images/mode-roulette-clean.webp', beats: [{ icon: '◉', text: 'Spin the wheel' }, { icon: '↻', text: 'Pick from that team' }, { icon: '★', text: 'Build your XI' }] },
               }[mode];
-              return <section className={`mode-detail mode-detail--${mode}`} style={{ ['--mode-art' as string]: `url("${info.art}")` }} aria-label={`${info.title} mode details`}>
-                <button className="mode-detail-back" type="button" onClick={() => setModeDetailsOpen(false)} aria-label="Back to modes">← MODES</button>
-                <div className="mode-detail-copy"><span className="mode-detail-kicker">{info.kicker}</span><h1>{info.title}</h1><p>{info.copy}</p><ul>{info.beats.map((beat) => <li key={beat}>{beat}</li>)}</ul></div>
-                <div className="mode-detail-art" aria-hidden="true"><span className="mode-detail-art-orbit"/><span className="mode-detail-art-mark">{mode === 'roulette' ? '✦' : mode === 'open' ? '⚖' : mode === 'sealed' ? '▤' : mode === 'duel' ? '⚡' : '✧'}</span><span className="mode-detail-art-label">{info.title}</span></div>
-                <button className="mode-detail-continue" type="button" onClick={() => { setModeDetailsOpen(false); setCustomizeOpen(true); }}>CONTINUE <span aria-hidden="true">→</span></button>
-              </section>;
+              const maxModeTeams = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 6 : pool === 'goated' ? 5 : 10;
+              return <main className={`detail detail--${mode}`} aria-label={`${info.title} mode details`}>
+                <aside className="poster"><img src={info.art} alt={`${info.title} artwork`} /></aside>
+                <section className="points" aria-label={`${info.title} highlights`}>{info.beats.map(beat=><article className="point-card" key={beat.text}><i aria-hidden="true">{beat.icon}</i><span>{beat.text}</span></article>)}</section>
+                <section className="settings" aria-label={`${info.title} settings`}>
+                <div className="settings-scroll">
+                  <h1 className="sr-only">{info.title}</h1>
+                  {(() => {
+                    const poolChoices = [
+                      { id: 'goated', title: 'GOATED', icon: '♛' },
+                      { id: 'current', title: 'STARS', icon: '★' },
+                      { id: 'legends', title: 'LEGENDS', icon: '🏆' },
+                      { id: 'mixed', title: 'ALL', icon: '∞' },
+                    ] as const;
+                    const teamControl = <div className="open-bid-setting open-bid-team-count"><span>TEAMS</span><div className="open-bid-team-stepper"><button type="button" aria-label="Fewer teams" disabled={count <= (mode === 'draft' ? 2 : 2)} onClick={() => changeCount(count - 1)}>−</button><b>{mode === 'draft' ? 2 : count}</b><button type="button" aria-label="More teams" disabled={count >= maxModeTeams || mode === 'draft'} onClick={() => changeCount(count + 1)}>+</button></div><small>{mode === 'draft' ? 'FIXED · 2 TEAMS' : `MAX ${maxModeTeams} TEAMS`}</small></div>;
+                    const playerCountControl = mode === 'duel' ? <div className="open-bid-setting open-bid-players"><span>PLAYERS</span><div className="open-bid-segmented" role="group" aria-label="Face Off teams"><button type="button" aria-pressed={count===2} className={count===2?'active':''} onClick={()=>changeCount(2)}>1v1</button><button type="button" aria-pressed={count===3} className={count===3?'active':''} onClick={()=>changeCount(3)}>1v1v1</button></div></div> : <div className="open-bid-setting open-bid-players"><span>PLAYERS</span><div className="players-stepper"><button type="button" aria-label="Fewer players" disabled={count<=2} onPointerDown={()=>startCountHold(-1)} onPointerUp={stopCountHold} onPointerCancel={stopCountHold} onPointerLeave={stopCountHold}>−</button>{countEditing?<input aria-label="Number of players" className="players-count-input" type="number" min={2} max={modeTeamCap} autoFocus value={countDraft} onChange={e=>setCountDraft(e.target.value)} onBlur={commitCountDraft} onKeyDown={e=>{if(e.key==='Enter')commitCountDraft()}}/>:<button type="button" className="players-count-value" onClick={()=>{setCountDraft(String(count));setCountEditing(true)}} aria-label={`Edit player count, currently ${count}`}>{count}</button>}<button type="button" aria-label="More players" disabled={count>=modeTeamCap} onPointerDown={()=>startCountHold(1)} onPointerUp={stopCountHold} onPointerCancel={stopCountHold} onPointerLeave={stopCountHold}>+</button></div></div>;
+                    const poolControl = <div className="open-bid-setting open-bid-pools"><span>POOL</span><div className="open-bid-segmented pool-segmented" role="group" aria-label="Player pool">{poolChoices.map((item) => <button type="button" key={item.id} aria-pressed={pool === item.id} className={pool === item.id ? 'active' : ''} disabled={mode === 'draft'} onClick={() => selectPool(item.id)}><i aria-hidden="true">{item.icon}</i><b>{item.title}</b></button>)}</div></div>;
+                    const fixedPoolControl = <div className="open-bid-setting open-bid-pools"><span>PLAYER POOL</span><div className="open-bid-segmented pool-segmented fixed-pool" aria-label="Fixed player pool"><button type="button" className="active" disabled><b>GOATED IPL 60</b><small>60 players · fixed</small></button></div></div>;
+                    const roulettePoolControl = <div className="open-bid-setting open-bid-pools"><span>PLAYER WHEEL</span><div className="open-bid-segmented pool-segmented fixed-pool" aria-label="Roulette player wheel"><button type="button" className="active" disabled><b>10 IPL FRANCHISES</b><small>150 players · 15 per franchise</small></button></div></div>;
+                    const purseControl = <div className="open-bid-setting open-bid-purse"><span>PURSE</span><div className="purse-adjust-row"><div className="purse-buttons"><button type="button" aria-label="Decrease purse by 10 crore" onPointerDown={()=>startPurseHold(-10)} onPointerUp={stopPurseHold} onPointerCancel={stopPurseHold} onPointerLeave={stopPurseHold}>−</button><button type="button" aria-label="Increase purse by 10 crore" onPointerDown={()=>startPurseHold(10)} onPointerUp={stopPurseHold} onPointerCancel={stopPurseHold} onPointerLeave={stopPurseHold}>+</button></div>{purseEditing?<input className="purse-value-input" autoFocus aria-label="Purse in crore" type="number" min={10} max={500} step={5} value={purse} onChange={e=>setPurse(Math.max(10,Math.min(500,Number(e.target.value)||10)))} onBlur={()=>setPurseEditing(false)} onKeyDown={e=>{if(e.key==='Enter')setPurseEditing(false)}}/>:<button type="button" className={`purse-current ${pursePop?'pop':''}`} onClick={()=>setPurseEditing(true)} aria-label={`Edit purse, currently ${purse} crore`}>₹{purse} Cr</button>}</div><div className="purse-range-wrap"><input className="purse-slider" style={{ ['--purse-fill' as string]: `${(purse-10)/4.9}%` }} aria-label="Purse per team, 10 to 500 crore" type="range" min={10} max={500} step={5} value={purse} onChange={e=>{const raw=Number(e.target.value),marks=[80,100,120,150,200],near=marks.find(mark=>Math.abs(raw-mark)<=3);changePurse(near??raw)}}/></div></div>;
+                    const squadControl = <div className="open-bid-setting open-bid-squad"><span>SQUAD SIZE</span><div className="open-bid-segmented" role="group" aria-label="Squad size">{[12, 13, 14, 15].map((size) => <button type="button" key={size} aria-pressed={effectiveMaxSquad === size} disabled={size > effectiveMaxSquad || pool === 'goated'} className={effectiveMaxSquad === size ? 'active' : ''} onClick={() => setMaxSquad(size)}>{size}</button>)}</div></div>;
+                    const fixedSquadControl = <div className="open-bid-setting open-bid-squad"><span>SQUAD SIZE</span><div className="open-bid-segmented fixed-pool"><button type="button" className="active" disabled><b>12 PLAYERS</b><small>FIXED FOR THIS MODE</small></button></div></div>;
+                    const rouletteSquadControl = <div className="open-bid-setting open-bid-squad"><span>SQUAD SIZE</span><div className="open-bid-segmented fixed-pool"><button type="button" className="active" disabled><b>15 PLAYER OPTIONS</b><small>5 BAT · 5 BOWL · 3 ALL · 2 WK</small></button></div></div>;
+                    const rouletteStyleControl = <div className="open-bid-setting open-bid-timer roulette-style-setting"><span>ROLE ORDER</span><div className="open-bid-segmented" role="group" aria-label="Roulette wheel style"><button type="button" aria-pressed={rouletteStyle === 'spin-role'} className={rouletteStyle === 'spin-role' ? 'active' : ''} onClick={() => setRouletteStyle('spin-role')}>SPIN ROLE</button><button type="button" aria-pressed={rouletteStyle === 'fixed-order'} className={rouletteStyle === 'fixed-order' ? 'active' : ''} onClick={() => setRouletteStyle('fixed-order')}>FIXED ORDER</button></div><small>{rouletteStyle === 'spin-role' ? 'Spin both wheels each pick.' : 'Only spin franchise; positions follow the fixed 15-player order.'}</small></div>;
+                    const ratingsControl = <div className="open-bid-setting open-bid-ratings"><span>RATINGS</span><div className="ratings-choice" role="group" aria-label="Player ratings"><button type="button" aria-pressed={showRatings} className={showRatings?'active':''} onClick={()=>setShowRatings(true)}>SHOW</button><button type="button" aria-pressed={!showRatings} className={!showRatings?'active':''} onClick={()=>setShowRatings(false)}>HIDE</button></div></div>;
+                    const bidTimerControl = <div className="open-bid-setting open-bid-timer"><span>TIMER</span><div className="open-bid-segmented" role="group" aria-label="Bid timer">{BID_TIMERS.map((seconds) => <button type="button" key={seconds} aria-pressed={bidTimer === seconds} className={bidTimer === seconds ? 'active' : ''} onClick={() => setBidTimer(seconds)}>{seconds}s</button>)}</div></div>;
+                    const formatDetails: Record<TournamentFormat, string> = {
+                      classic: 'Home and away league. Top 2 meet in the final.',
+                      quick: 'Everyone plays once. Top 2 meet in the final.',
+                      playoffs: 'Home and away league, then top 4 fight through Q1, Eliminator and Q2 to the final.',
+                      'final-only': 'One match. Winner takes it all.',
+                    };
+                    const tournamentTips: Record<TournamentFormat, string> = { classic: 'Home & away · top 2 · final', quick: 'Single round · top 2 · final', playoffs: 'Top 4 · IPL playoff bracket', 'final-only': 'One direct final · two teams' };
+                    const availableTournamentFormats: TournamentFormat[] = mode === 'draft' ? ['classic','quick','final-only'] : ['classic','quick','playoffs','final-only'];
+                    const tournamentControl = <div className="open-bid-setting open-bid-tournament"><span className="tournament-heading-trigger" role="button" tabIndex={0} aria-label="Tournament format details" aria-expanded={tournamentInfo} title="Tournament format details" onClick={()=>setTournamentInfo(v=>!v)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setTournamentInfo(v=>!v)}}}>TOURNAMENT</span>{tournamentInfo&&<div className="tournament-info-popover">{availableTournamentFormats.map(v=><p key={v}>{formatDetails[v]}</p>)}</div>}<div className="open-bid-segmented" role="group" aria-label="Tournament format">{availableTournamentFormats.map(v=><button type="button" key={v} aria-pressed={tournamentFormat===v} className={`${tournamentFormat===v?'active':''} ${(v==='final-only'&&count!==2)||(v==='playoffs'&&(count<4||modeTeamCap<4))?'unavailable':''}`} aria-disabled={(v==='final-only'&&count!==2)||(v==='playoffs'&&(count<4||modeTeamCap<4))} onPointerDown={()=>{tournamentHold.current=window.setTimeout(()=>{setTournamentTooltip(v);window.setTimeout(()=>setTournamentTooltip(null),2500)},500)}} onPointerUp={()=>{if(tournamentHold.current!==null)window.clearTimeout(tournamentHold.current)}} onPointerCancel={()=>{if(tournamentHold.current!==null)window.clearTimeout(tournamentHold.current)}} onPointerLeave={()=>{if(tournamentHold.current!==null)window.clearTimeout(tournamentHold.current)}} onClick={()=>chooseTournamentFormat(v)}>{v==='final-only'?'FINAL':v.toUpperCase()}{tournamentTooltip===v&&<span className="tournament-option-tip">{(v==='final-only'&&count!==2)?'Needs exactly 2 players':(v==='playoffs'&&(count<4||modeTeamCap<4))?'Needs 4+ players':tournamentTips[v]}</span>}</button>)}</div></div>;
+                    const duelTimerControl = <div className="open-bid-setting open-bid-timer"><span>ROUND TIMER</span><div className="open-bid-segmented" role="group" aria-label="Face Off round timer">{[10, 20, 30].map((seconds) => <button type="button" key={seconds} aria-pressed={duelSeconds === seconds} className={duelSeconds === seconds ? 'active' : ''} onClick={() => setDuelSeconds(seconds as 10 | 20 | 30)}>{seconds}s</button>)}</div></div>;
+                    const draftTimerControl = <div className="open-bid-setting open-bid-timer draft-timer-control"><span>PICK TIMER · SAME FOR EVERY PICK</span><div className="open-bid-segmented" role="group" aria-label="Keep or Give pick timer">{(['random', 15, 20, 25, 30] as const).map((seconds) => <button type="button" key={seconds} aria-pressed={draftPickTimer === seconds} className={draftPickTimer === seconds ? 'active' : ''} onClick={() => setDraftPickTimer(seconds)}>{seconds === 'random' ? 'RANDOM' : `${seconds}s`}</button>)}</div></div>;
+                    const rouletteCountControl = teamControl;
+                    return <section className={`open-bid-settings mode-config-settings mode-config-${mode}`} aria-label={`${info.title} configuration`}>
+                      <h2 className="sr-only">{mode === 'draft' ? 'DRAFT CONFIGURATION' : 'ROOM CONFIGURATION'}</h2>
+                      <div className="open-bid-settings-grid">
+                        {/* Team count is chosen on the next page. */}
+                        {mode === 'open' || mode === 'sealed' ? null : mode === 'draft' ? fixedPoolControl : mode === 'roulette' ? roulettePoolControl : poolControl}
+                        {mode === 'open' && <div className="open-bid-layout">
+                          <div className="open-bid-layout-top">{playerCountControl}{squadControl}{ratingsControl}</div>
+                          <div className="open-bid-layout-purse">{purseControl}</div>
+                          <div className="open-bid-layout-mid">{bidTimerControl}{poolControl}</div>
+                          <div className="open-bid-layout-bottom">{tournamentControl}<div className="open-bid-setting open-bid-overs"><span>OVERS</span><div className="open-bid-segmented" role="group" aria-label="Match overs">{([5,10,20,50] as const).map((n)=><button type="button" key={n} aria-pressed={matchOvers===n} className={matchOvers===n?'active':''} onClick={()=>setMatchOvers(n)}>{n}</button>)}</div></div><div className="open-bid-setting open-bid-simulation"><span>SIMULATION</span><div className="open-bid-segmented" role="group" aria-label="Simulation"><button type="button" aria-pressed={simulationEnabled} className={simulationEnabled?'active':''} onClick={()=>setSimulationEnabled(true)}>YES</button><button type="button" aria-pressed={!simulationEnabled} className={!simulationEnabled?'active':''} onClick={()=>setSimulationEnabled(false)}>NO</button></div></div></div>
+                        </div>}
+                        {mode === 'sealed' && <div className="sealed-layout"><div className="sealed-major-row">{playerCountControl}{purseControl}</div>{poolControl}<div className="sealed-secondary-row">{squadControl}{ratingsControl}</div><div className="sealed-tournament-row">{tournamentControl}</div></div>}
+                        {mode === 'duel' && <>{playerCountControl}{purseControl}{fixedSquadControl}{duelTimerControl}{ratingsControl}</>}
+                        {mode === 'draft' && <>{fixedSquadControl}{draftTimerControl}{ratingsControl}{tournamentControl}</>}
+                        {mode === 'roulette' && <>{playerCountControl}{rouletteSquadControl}{rouletteStyleControl}{ratingsControl}{tournamentControl}</>}
+                      </div>
+                    </section>;
+                  })()}
+                  {mode === 'open' && <div className="squad-rules-anchor"><button type="button" className="rules-info-button" aria-label="Squad rules" onClick={()=>setRulesOpen(v=>!v)}>ⓘ</button>{rulesOpen&&<div className="rules-popover">Minimum squad 12 · Playing XI 11 · Maximum 4 overseas · Impact Player enabled</div>}</div>}
+                  {mode === 'roulette' && <p className="mode-status-note">{rouletteStyle === 'spin-role' ? 'Spin-role mode · chosen player leaves the role wheel.' : 'Fixed-order mode · team spins only; positions follow the fixed 15-slot order.'}</p>}
+                  {(error || joinError) && <div className="lobby-error" role="alert">{error || joinError}</div>}
+                </div>
+                <div className="launch-actions">
+                  <button type="button" className="lobby-launch-button" disabled={busy || countdown !== null} onClick={start}>{busy ? 'STARTING…' : 'PLAY VS BOTS'}</button>
+                  <button type="button" className="lobby-launch-button primary" disabled={busy || countdown !== null} onClick={host}>{busy ? 'OPENING…' : 'HOST WITH FRIENDS'}</button>
+                </div>
+                </section>
+              </main>;
             })() : <>
               <div className="lobby-mode-row" role="group" aria-label="Choose a game mode">
                 {([
-                  { id: 'open', title: 'OPEN BID', icon: '⚖' },
-                  { id: 'sealed', title: 'BLIND BID', icon: '▤' },
-                  { id: 'duel', title: 'FACE OFF', icon: '⚡', fresh: true },
-                  { id: 'draft', title: 'KEEP OR GIVE', icon: '✦', fresh: true },
-                  { id: 'roulette', title: 'ROULETTE', icon: '◉', fresh: true },
+                  { id: 'open', title: 'OPEN BID', art: '/images/mode-open-bid-clean.webp', tagline: 'Raise bids. Build your squad.' },
+                  { id: 'sealed', title: 'BLIND BID', art: '/images/mode-blind-bid-clean.webp', tagline: 'Keep bids secret.' },
+                  { id: 'duel', title: 'FACE OFF', art: '/images/mode-face-off-clean.webp', tagline: 'Up to three teams. One player.' },
+                  { id: 'draft', title: 'KEEP OR GIVE', art: '/images/mode-keep-give-clean.webp', tagline: 'Pick one. Give one.' },
+                  { id: 'roulette', title: 'ROULETTE', art: '/images/mode-roulette-clean.webp', tagline: 'Spin a team. Build your XI.' },
                 ] as const).map((item) => (
                   <button key={item.id} type="button" className={`lobby-mode-card mode-card--${item.id} ${mode === item.id ? 'selected' : ''}`} aria-pressed={mode === item.id} onClick={() => {
                     const next = item.id as AuctionMode;
                     setMode(next);
                     if (next === 'duel') { setCount(2); setVacancies(0); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }
                     if (next === 'draft') { setPool('goated'); setCount(2); setVacancies(0); if (tournamentFormat === 'playoffs') setTournamentFormat('quick'); }
-                    if (next === 'roulette') { setCount(Math.min(count, 6)); setVacancies(0); }
+                    if (next === 'roulette') { setPool('mixed'); setCount(Math.min(count, 6)); setVacancies(0); }
                     setModeDetailsOpen(true);
                     playMenuClick();
                   }}>
-                    <span className="lobby-mode-icon" aria-hidden="true">{item.icon}</span>
-                    <span className="lobby-mode-title">{item.title}</span>
-                    {'fresh' in item && item.fresh && <span className="lobby-new-tag">NEW</span>}
+                    <img className="lobby-mode-art" src={item.art} alt="" aria-hidden="true" />
+                    <span className="lobby-mode-copy"><span className="lobby-mode-title">{item.title}</span><span className="lobby-mode-tagline">{item.tagline}</span></span>
                   </button>
                 ))}
               </div>
-              <p className="lobby-mode-tagline" aria-live="polite">{mode === 'open' ? 'Raise bids and build your squad.' : mode === 'sealed' ? 'Secret bids, biggest bid wins.' : mode === 'duel' ? 'Two teams. One player each round.' : mode === 'draft' ? 'Pick one. Give one to rivals.' : 'Spin a source team. Build your XI.'}</p>
               {(error || joinError) && <div className="lobby-error" role="alert">{error || joinError}</div>}
-              <div className="lobby-launch-row">
-                <button type="button" className="lobby-launch-button" disabled={busy || countdown !== null || mode === 'roulette'} onClick={start}>{mode === 'roulette' ? 'ROULETTE · COMING SOON' : busy ? 'STARTING…' : 'PLAY VS BOTS'}</button>
-                <button type="button" className="lobby-launch-button" disabled={busy || countdown !== null || mode === 'roulette'} onClick={host}>{mode === 'roulette' ? 'ROULETTE · COMING SOON' : busy ? 'OPENING…' : 'HOST WITH FRIENDS'}</button>
-              </div>
             </>}
-          </main>
+          </div>
+
+          {countToast && <div className="players-count-toast" role="status">{countToast}</div>}
+          {revealOpen && teamIdx !== null && <section className="team-reveal-screen" style={{ ['--team' as string]: teams[teamIdx].color }} aria-label="Team reveal"><header><button type="button" className="reveal-back" onClick={()=>setRevealOpen(false)}>‹ BACK</button><div><small>AUCTION LOBBY</small><h1>TEAM REVEAL</h1></div><span>{count} TEAMS</span></header><div className="team-reveal-cards"><article className="team-reveal-card you-card"><div className="team-reveal-crest"><Crest name={teams[teamIdx].name} color={teams[teamIdx].color} size={62}/></div><b>{teams[teamIdx].name}</b><span className="you-tag">YOU</span></article>{rosterOrder.slice(0,count).filter(index=>index!==teamIdx).map((index,slot)=>{const revealed=revealedBots.includes(slot);return <article key={`${reshuffleKey}-${slot}`} className={`team-reveal-card ${revealed?'flipped':''}`}><div className="reveal-card-inner"><div className="reveal-card-back">✦</div><div className="reveal-card-front"><Crest name={teams[index].name} color={teams[index].color} size={48}/><b>{teams[index].name}</b></div></div></article>})}</div><footer><button type="button" className="reveal-reshuffle" onClick={shuffleRevealTeams}>RESHUFFLE</button><button type="button" className="reveal-start" disabled={revealedBots.length<count-1||busy||countdown!==null} onClick={start}>{busy?'STARTING…':'START AUCTION'}</button></footer></section>}
 
           {customizeOpen && <div className="customize-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setCustomizeOpen(false); }}>
             <section className="customize-sheet" role="dialog" aria-modal="true" aria-labelledby="customize-title">
-              <header className="customize-sheet-header"><div><span className="customize-eyebrow">AUCTION OPTIONS</span><h2 id="customize-title">Customize</h2></div><button type="button" className="customize-close" onClick={() => setCustomizeOpen(false)} aria-label="Close customization">×</button></header>
+              <header className="customize-sheet-header"><div><span className="customize-eyebrow">MODE OPTIONS</span><h2 id="customize-title">More settings</h2></div><button type="button" className="customize-close" onClick={() => setCustomizeOpen(false)} aria-label="Close customization">×</button></header>
               <div className="customize-grid">
                 <section className="customize-group customize-teams-group">
                   <div className="customize-group-heading"><h3>Teams in this auction</h3><span>{activeIndices.length}/{count}</span></div>
                   <div className="customize-team-tools">
-                    <div className="customize-stepper"><button type="button" aria-label="Fewer teams" disabled={count <= 2} onClick={() => changeCount(count - 1)}>−</button><b>{count} TEAMS</b><button type="button" aria-label="More teams" disabled={count >= (mode === 'draft' || mode === 'duel' ? 2 : pool === 'goated' ? 5 : 10)} onClick={() => changeCount(count + 1)}>+</button></div>
+                    <div className="customize-stepper"><button type="button" aria-label="Fewer teams" disabled={count <= allowedTeamMin} onClick={() => changeCount(count - 1)}>−</button><b>{count} TEAMS</b><button type="button" aria-label="More teams" disabled={count >= allowedTeamMax} onClick={() => changeCount(count + 1)}>+</button></div>
                     <button type="button" className="quick-cup-button" onClick={() => { setMode('open'); setPool('goated'); setTournamentFormat('quick'); setCount(2); setVacancies(0); setMaxSquad(12); if (teamIdx !== null) { setRosterOrder((order) => pinTeam(order, teamIdx)); setTeams((list) => list.map((team, i) => ({ ...team, bot: i !== teamIdx }))); } }}>2-TEAM QUICK CUP</button>
                   </div>
                   <div className="customize-franchise-grid">{TEAM_PRESETS.map((preset, id) => {
@@ -535,12 +734,11 @@ export function Setup({
                 <section className="customize-group">
                   <h3>Auction settings</h3>
                   {mode !== 'draft' && <div className="customize-field purse-control"><label htmlFor="lobby-purse">Purse per team · ₹ crore</label><div className="purse-control-row"><input aria-label="Purse amount" type="range" min={20} max={300} step={5} value={purse} onChange={(e) => setPurse(Number(e.target.value))}/><input id="lobby-purse" type="number" min={10} max={500} value={purse} onChange={(e) => setPurse(Number(e.target.value))}/></div></div>}
-                  <div className="customize-field"><label htmlFor="lobby-squad-size">Squad size</label><select id="lobby-squad-size" value={effectiveMaxSquad} disabled={pool === 'goated' || mode === 'duel' || mode === 'draft'} onChange={(e) => setMaxSquad(Number(e.target.value))}>{[12,13,14,15].map((n) => <option key={n} value={n}>{n} players</option>)}</select></div>
-                  <div className="customize-ruleline"><b>Squad &amp; XI rules</b><span>{MIN_SQUAD}–{effectiveMaxSquad} players · XI of 11 · max {MAX_OVERSEAS_XI} overseas · impact player</span></div>
-                  <div className="customize-field"><label htmlFor="lobby-bot-level">Bot strength</label><select id="lobby-bot-level" value={botLevel} onChange={(e) => setBotLevel(e.target.value as BotLevel)}>{BOT_LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></div>
-                  <div className="customize-field"><label htmlFor="lobby-bid-timer">Bid timer</label>{mode === 'duel' ? <select id="lobby-bid-timer" value={duelSeconds} onChange={(e) => setDuelSeconds(Number(e.target.value) as 10 | 20 | 30)}>{[10,20,30].map((n) => <option key={n} value={n}>{n} seconds</option>)}</select> : <select id="lobby-bid-timer" value={bidTimer} disabled={mode === 'sealed' || mode === 'draft'} onChange={(e) => setBidTimer(Number(e.target.value))}>{BID_TIMERS.map((n) => <option key={n} value={n}>{n} seconds</option>)}</select>}</div>
-                  <div className="customize-field"><label htmlFor="lobby-tournament">Tournament</label><select id="lobby-tournament" disabled={mode === 'duel'} value={mode === 'duel' ? 'final-only' : tournamentFormat} onChange={(e) => setTournamentFormat(e.target.value as TournamentFormat)}><option value="final-only">Final only</option><option value="classic">Classic · home &amp; away + final</option><option value="quick">Quick cup · single round + final</option><option value="playoffs" disabled={mode === 'draft'}>IPL playoffs</option></select></div>
-                  <div className="customize-field"><label htmlFor="lobby-player-pool">Player pool</label><select id="lobby-player-pool" disabled={mode === 'draft'} value={pool} onChange={(e) => { const next=e.target.value as PlayerPool; setPool(next); setVacancies(0); setCount((old) => mode === 'duel' ? Math.min(2,old) : next === 'goated' ? Math.min(5,old) : old); setError(''); }}><option value="goated">GOATED IPL 60</option><option value="mixed">All players · {playersForPool('mixed').length}</option><option value="current">Current stars · {playersForPool('current').length}</option><option value="legends">IPL legends · {playersForPool('legends').length}</option></select></div>
+                  <div className="customize-field"><label htmlFor="lobby-squad-size">Squad size</label><select id="lobby-squad-size" value={effectiveMaxSquad} disabled={pool === 'goated' || mode === 'duel' || mode === 'draft' || mode === 'roulette'} onChange={(e) => setMaxSquad(Number(e.target.value))}>{[12,13,14,15].map((n) => <option key={n} value={n} disabled={n > effectiveMaxSquad}>{n} players</option>)}</select>{pool === 'goated' && <small className="customize-field-hint">GOATED IPL 60 uses 12-player squads.</small>}{pool === 'legends' && count === 10 && <small className="customize-field-hint">Ten teams in the Legends pool are limited to 12 players per squad.</small>}{(mode === 'duel' || mode === 'draft') && <small className="customize-field-hint">This format fixes squads at 12.</small>}{mode === 'roulette' && <small className="customize-field-hint">Roulette drafts 15 options: 5 batters, 5 bowlers, 3 all-rounders, 2 keepers. No impact player.</small>}</div>
+                  <div className="customize-ruleline"><b>Squad &amp; XI rules</b><span>{mode === 'roulette' ? '15-player squad · XI: 4 BAT, 4 BOWL, 2 ALL, 1 WK · no impact' : `${MIN_SQUAD}–${effectiveMaxSquad} players · XI of 11 · max ${MAX_OVERSEAS_XI} overseas · impact player`}</span></div>
+                  <div className="customize-field"><label htmlFor="lobby-bid-timer">{mode === 'duel' ? 'Round timer' : mode === 'draft' ? 'Pick timer' : 'Bid timer'}</label>{mode === 'duel' ? <select id="lobby-bid-timer" value={duelSeconds} onChange={(e) => setDuelSeconds(Number(e.target.value) as 10 | 20 | 30)}>{[10,20,30].map((n) => <option key={n} value={n}>{n} seconds</option>)}</select> : <select id="lobby-bid-timer" value={bidTimer} disabled={mode === 'sealed' || mode === 'draft' || mode === 'roulette'} onChange={(e) => setBidTimer(Number(e.target.value))}>{BID_TIMERS.map((n) => <option key={n} value={n}>{n} seconds</option>)}</select>}{mode === 'sealed' && <small className="customize-field-hint">Blind bids reveal after players submit.</small>}{mode === 'draft' && <small className="customize-field-hint">Uses the fixed pick timer.</small>}{mode === 'roulette' && <small className="customize-field-hint">No auction bid timer.</small>}</div>
+                  <div className="customize-field"><label htmlFor="lobby-tournament">Tournament</label><select id="lobby-tournament" disabled={mode === 'duel'} value={mode === 'duel' ? 'final-only' : tournamentFormat} onChange={(e) => chooseTournamentFormat(e.target.value as TournamentFormat)}><option value="classic">Classic · home &amp; away + final</option><option value="quick">Quick cup · single round + final</option>{mode !== 'draft' && <option value="playoffs" disabled={modeTeamCap<4}>IPL playoffs</option>}<option value="final-only">Final only</option></select>{mode === 'duel' && <small className="customize-field-hint">Face Off starts with a direct final.</small>}</div>
+                  <div className="customize-field"><label htmlFor="lobby-player-pool">Player pool</label><select id="lobby-player-pool" disabled={mode === 'draft'} value={pool} onChange={(e) => selectPool(e.target.value as PlayerPool)}><option value="goated">GOATED IPL 60</option><option value="mixed">All players · {playersForPool('mixed').length}</option><option value="current">Current stars · {playersForPool('current').length}</option><option value="legends">IPL legends · {playersForPool('legends').length}</option></select>{mode === 'draft' && <small className="customize-field-hint">Draft is locked to GOATED IPL 60.</small>}</div>
                   <div className="customize-switch-row"><span>Player ratings</span><button type="button" role="switch" aria-checked={showRatings} className={`switch ${showRatings ? 'on' : ''}`} onClick={() => setShowRatings(!showRatings)}><span className="sr-only">Show player ratings</span></button></div>
                   <details className="customize-how"><summary>How it works</summary><p>{mode === 'draft' ? 'Choose one player from each pair and give the other to your rival.' : mode === 'duel' ? 'Make one secret bid each round; winners receive one player.' : mode === 'sealed' ? 'Place a hidden bid; the highest bid wins the player.' : 'Teams raise bids until one team wins each player.'}</p></details>
                 </section>

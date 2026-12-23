@@ -1,4 +1,4 @@
-import type { AuctionMode, AuctionSet, BotLevel, GameState, Player, PlayerPool, Team, TournamentFormat } from '../types';
+import type { AuctionMode, AuctionSet, BotLevel, GameState, Player, PlayerPool, RouletteStyle, Team, TournamentFormat } from '../types';
 import { legacyGoatedPlayers, playerById, playersForPool } from './players';
 import { hashSeed, mulberry32, randomSeed, shuffle } from './rng';
 import { cr, round2 } from './format';
@@ -15,6 +15,7 @@ import { canAddToSquad, isOverseas, squadNeed } from './squad';
 import { SET_ORDER, playerSet, type SetName } from './sets';
 import { duelLots } from './duel';
 import { draftLots } from './draft';
+import { ROULETTE_PLAYER_IDS } from './roulette';
 import { newOpenClock, openClockExpired, resetOpenClock } from './auction-clock';
 
 export interface GameOptions {
@@ -25,15 +26,19 @@ export interface GameOptions {
   showRatings: boolean;
   pool: PlayerPool;
   bidTimer: number;
+  matchOvers?: 5 | 10 | 20 | 50;
   tournamentFormat?: TournamentFormat;
   duelSeconds?: 10 | 20 | 30;
+  draftPickSeconds?: 15 | 20 | 25 | 30;
+  rouletteStyle?: RouletteStyle;
   botLevel?: BotLevel;
 }
 
 export function createGame(opts: GameOptions): GameState {
-  if (opts.pool === 'goated' && (opts.teams.length < 2 || opts.teams.length > 5)) throw new Error('GOATED 60 supports 2–5 teams.');
+  if (opts.pool === 'goated' && opts.mode !== 'roulette' && (opts.teams.length < 2 || opts.teams.length > 5)) throw new Error('GOATED 60 supports 2–5 teams.');
   if (opts.mode === 'draft' && (opts.teams.length !== 2 || opts.pool !== 'goated')) throw new Error('Draft requires 2 teams and GOATED IPL 60.');
   if (opts.mode === 'duel' && (opts.teams.length < 2 || opts.teams.length > 3)) throw new Error('Duel supports 2–3 teams.');
+  if (opts.mode === 'roulette' && (opts.teams.length < 2 || opts.teams.length > 6)) throw new Error('Roulette supports 2–6 teams.');
   const seed = randomSeed();
   const rng = mulberry32(hashSeed(seed));
   const teams: Team[] = opts.teams.map((team, i) => ({
@@ -45,20 +50,24 @@ export function createGame(opts: GameOptions): GameState {
     color: team.color || '#2a6df4',
     bot: Boolean(team.bot),
   }));
-  const { lots, sets } = opts.mode === 'draft' ? draftLots(playersForPool(opts.pool), rng) : opts.mode === 'duel' ? duelLots(playersForPool(opts.pool), teams.length, rng) : buildSets(playersForPool(opts.pool), rng);
+  const { lots, sets } = opts.mode === 'roulette' ? { lots: [...ROULETTE_PLAYER_IDS], sets: [{ name: 'Roulette wheel', from: 0, to: ROULETTE_PLAYER_IDS.length }] } : opts.mode === 'draft' ? draftLots(playersForPool(opts.pool), rng) : opts.mode === 'duel' ? duelLots(playersForPool(opts.pool), teams.length, rng) : buildSets(playersForPool(opts.pool), rng);
   const order = shuffle(teams.map((_, i) => i), rng);
+  const draftPickSeconds = ([15, 20, 25, 30] as const).includes(opts.draftPickSeconds ?? 30) ? (opts.draftPickSeconds ?? 30) : 30;
   const state: GameState = {
     v: 1,
     phase: 'auction',
     teams,
     purse: opts.purse,
-    maxSquad: opts.pool === 'goated' || opts.mode === 'duel' || opts.mode === 'draft' ? MIN_SQUAD : opts.maxSquad,
+    maxSquad: opts.mode === 'roulette' ? 15 : opts.pool === 'goated' || opts.mode === 'duel' || opts.mode === 'draft' ? MIN_SQUAD : opts.maxSquad,
     mode: opts.mode,
     showRatings: opts.showRatings,
     pool: opts.pool,
     bidTimer: opts.bidTimer || DEFAULT_BID_TIMER,
+    matchOvers: opts.matchOvers ?? 20,
     duelSeconds: opts.mode === 'duel' ? opts.duelSeconds ?? 30 : undefined,
     duelDeadlineMs: opts.mode === 'duel' ? Date.now() + (opts.duelSeconds ?? 30) * 1000 : undefined,
+    draftPickSeconds: opts.mode === 'draft' ? draftPickSeconds : undefined,
+    draftDeadlineMs: opts.mode === 'draft' ? Date.now() + draftPickSeconds * 1000 : undefined,
     tournamentFormat: opts.tournamentFormat ?? 'classic',
     openClock: opts.mode === 'open' ? newOpenClock(opts.bidTimer || DEFAULT_BID_TIMER) : undefined,
     bidParticipants: [],
@@ -69,6 +78,9 @@ export function createGame(opts: GameOptions): GameState {
     order,
     lots,
     sets,
+    rouletteAvailableIds: opts.mode === 'roulette' ? [...ROULETTE_PLAYER_IDS] : undefined,
+    rouletteStyle: opts.mode === 'roulette' ? opts.rouletteStyle ?? 'fixed-order' : undefined,
+    rouletteTurn: opts.mode === 'roulette' ? order[0] : undefined,
     lotIndex: 0,
     lineups: teams.map(() => null),
     selecting: 0,

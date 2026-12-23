@@ -1,6 +1,7 @@
 export type Role = 'Batter' | 'Bowler' | 'All-rounder' | 'Wicketkeeper';
 export type AuctionMode = 'open' | 'sealed' | 'duel' | 'draft' | 'roulette';
 export type PlayerPool = 'mixed' | 'current' | 'legends' | 'goated';
+export type RouletteStyle = 'spin-role' | 'fixed-order';
 export type Phase = 'setup' | 'auction' | 'squads' | 'season' | 'results';
 export type BotLevel = 'easy' | 'normal' | 'hard';
 export type MatchView = 'cinema' | 'watch' | 'fast';
@@ -90,6 +91,7 @@ export interface Innings {
   runs: number;
   wickets: number;
   balls: number;
+  overs?: number;
   batting: BattingRow[];
   bowling: BowlingRow[];
   /** Optional for matches saved before delivery tracking was added. */
@@ -182,6 +184,7 @@ export interface Awards {
 
 export interface Season {
   seed: string;
+  matchOvers?: 5 | 10 | 20 | 50;
   format?: TournamentFormat | 'final-only';
   /** Host-authoritative pre-final preparation deadline, persisted across reloads. */
   finalPrep?: { fixtureId: string; deadlineMs: number };
@@ -209,6 +212,7 @@ export interface GameState {
   showRatings: boolean;
   pool: PlayerPool;
   bidTimer: number;
+  matchOvers?: 5 | 10 | 20 | 50;
   tournamentFormat?: TournamentFormat;
   /** Host transport outage: clocks and authoritative actions are temporarily frozen. */
   roomPausedAt?: number;
@@ -245,8 +249,15 @@ export interface GameState {
   duelBids?: Record<number, { playerId: string; amount: number; auto?: boolean } | null>;
   duelResults?: { teamId: number; playerId: string; selectedId: string; amount: number; fallback: boolean; auto?: boolean }[];
   draftChoice?: { teamId: number; playerId: string; lotIndex: number };
+  rouletteAvailableIds?: string[];
+  rouletteStyle?: RouletteStyle;
+  rouletteTurn?: number;
+  rouletteChoice?: { teamId: number; playerId: string; franchise: string; role: Role };
   duelSeconds?: 10 | 20 | 30;
   duelDeadlineMs?: number;
+  /** Keep-or-give timer duration and current pair deadline; one duration is reused for every pick. */
+  draftPickSeconds?: 15 | 20 | 25 | 30;
+  draftDeadlineMs?: number;
   duelNextMs?: number;
   /** Teams currently revising a submitted bid. Their last submitted bid remains valid. */
   sealedEditing?: number[];

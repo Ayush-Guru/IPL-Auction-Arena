@@ -242,7 +242,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .app.app-setup:has(.lobby-setup-screen)>.stage{box-sizing:border-box;display:flex;flex:1 1 auto;width:100%;height:auto;min-height:0;margin:0;padding:0;overflow:hidden}
 .app.app-setup .setup-v2:has(.lobby-setup-screen){box-sizing:border-box;display:flex;flex:1 1 auto;width:100%;max-width:none;height:100%;min-height:0;margin:0;padding:0;overflow:hidden}
 .lobby-setup-screen{--lobby-gold:#f4c451;position:relative;isolation:isolate;display:flex;flex:1 1 auto;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;background:#06101e;color:#f5f7fd;user-select:none;-webkit-user-select:none}
-.lobby-setup-screen::before{content:"";position:absolute;z-index:-2;inset:-10px;pointer-events:none;filter:blur(6px);background:linear-gradient(#07101e8c,#07101e8c),url('/images/arena-stadium-night.jpg') center/cover no-repeat}
+.lobby-setup-screen::before{content:"";position:absolute;z-index:-2;inset:-10px;pointer-events:none;filter:blur(3px);background:linear-gradient(#07101e66,#07101e66),url('/images/arena-stadium-night.jpg') center/cover no-repeat}
 .lobby-setup-screen::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 28% 48%,color-mix(in srgb,var(--team) 30%,transparent),transparent 62%),linear-gradient(125deg,color-mix(in srgb,var(--team) 13%,transparent),transparent 72%);mix-blend-mode:soft-light;transition:background .4s ease}
 .lobby-setup-screen input,.lobby-setup-screen textarea,.lobby-setup-screen select{user-select:text;-webkit-user-select:text}
 .lobby-header{position:relative;z-index:2;box-sizing:border-box;display:flex;flex:0 0 clamp(48px,7dvh,66px);align-items:center;justify-content:space-between;gap:10px;width:100%;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));border-bottom:1px solid #a3c5e52a;background:#091221c7;backdrop-filter:blur(10px)}
@@ -303,53 +303,593 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 @media(max-width:600px){.lobby-brand-name{display:none}.lobby-header{padding-inline:8px}.lobby-main{padding-inline:8px}.lobby-mode-row{gap:5px}.lobby-mode-card{padding:6px 3px;border-radius:12px}.lobby-mode-title{font-size:clamp(10px,2.4vw,13px);letter-spacing:.04em}.lobby-new-tag{top:4px;right:4px;padding:3px 5px;font-size:7px}.lobby-mode-icon{width:clamp(34px,9dvh,46px);height:clamp(34px,9dvh,46px);font-size:26px}.lobby-launch-row{gap:7px}.lobby-launch-button{font-size:clamp(13px,3.6vw,16px);letter-spacing:.04em}.customize-grid{grid-template-columns:minmax(0,1fr);gap:8px}.customize-franchise-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.lobby-mode-card,.lobby-countdown span,.customize-sheet{animation:none!important;transition:none!important}}
 
-/* Mode cards lead to an editorial detail panel before settings/continue. */
-.lobby-main.mode-detail-active{display:flex;align-content:stretch;justify-content:stretch;gap:0;padding:clamp(8px,1.5dvh,16px) clamp(10px,2.4vw,34px) max(8px,env(safe-area-inset-bottom))}
-.lobby-mode-row{grid-template-columns:repeat(5,minmax(0,1fr))}
-.lobby-mode-card{isolation:isolate;overflow:hidden;background-position:center;background-size:cover}
-.lobby-mode-card::before{content:"";position:absolute;z-index:-1;inset:0;opacity:.46;background-position:center;background-size:cover;transition:opacity .2s ease,transform .35s ease}
-.lobby-mode-card::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,#070b15a8 0%,#07101a45 40%,#07101ae8 100%)}
-.lobby-mode-card:hover::before,.lobby-mode-card.selected::before{opacity:.72;transform:scale(1.05)}
-.mode-card--open::before{background-image:url('/images/mode-open-bid.webp')}
-.mode-card--sealed::before{background-image:url('/images/mode-blind-bid.webp')}
-.mode-card--duel::before{background-image:url('/images/mode-face-off.webp')}
-.mode-card--draft::before{background-image:url('/images/mode-keep-give.webp')}
-.mode-card--roulette::before{background-image:url('/images/mode-roulette.webp')}
-.mode-detail{--mode-accent:#f6cc65;position:relative;isolation:isolate;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.78fr);grid-template-rows:minmax(0,1fr) auto;align-items:center;gap:8px clamp(12px,3vw,44px);width:100%;max-width:1320px;min-height:0;margin:auto;padding:clamp(14px,2.4vh,26px) clamp(12px,3vw,42px) clamp(12px,2vh,20px);overflow:hidden;border:1px solid color-mix(in srgb,var(--mode-accent) 62%,transparent);border-radius:24px;background:#07101ddd;box-shadow:0 22px 60px #0009,inset 0 1px #fff2}
-.mode-detail::before{content:"";position:absolute;z-index:-2;inset:-7px;background-image:linear-gradient(90deg,#050914f2 0%,#07101ad9 42%,#07101a70 100%),var(--mode-art);background-position:center;background-size:cover;filter:blur(1.5px) saturate(.88);transform:scale(1.02)}
-.mode-detail::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 77% 48%,color-mix(in srgb,var(--mode-accent) 25%,transparent),transparent 52%),linear-gradient(180deg,#06101a18 0%,#03081155 100%)}
-.mode-detail--open{--mode-accent:#f1c85e}.mode-detail--sealed{--mode-accent:#c8a8ff}.mode-detail--duel{--mode-accent:#69d8ff}.mode-detail--draft{--mode-accent:#62e7df}.mode-detail--roulette{--mode-accent:#ffd36f}
-.mode-detail-back{position:absolute;z-index:2;top:clamp(10px,2vh,20px);left:clamp(10px,2vw,22px);display:flex;align-items:center;gap:8px;min-height:34px;padding:5px 11px;border:1px solid #ffffff38;border-radius:999px;color:#f3f5ff;background:#07101c9c;font:800 10px Inter,sans-serif;letter-spacing:.11em;cursor:pointer}
-.mode-detail-copy{grid-column:1;grid-row:1;align-self:center;max-width:680px;padding-top:clamp(25px,5vh,48px)}
-.mode-detail-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--mode-accent);font:900 10px Inter,sans-serif;letter-spacing:.2em}
-.mode-detail-kicker::before{content:"";width:25px;height:1px;background:currentColor;box-shadow:0 0 10px currentColor}
-.mode-detail-copy h1{margin:8px 0 10px;color:#fff5d8;font:950 clamp(31px,5.8vw,76px)/.92 'Barlow Condensed',Inter,sans-serif;letter-spacing:.07em;text-shadow:0 4px 22px #000}
-.mode-detail-copy p{max-width:570px;margin:0;color:#e1e7f3;font:500 clamp(12px,1.35vw,16px)/1.55 Inter,sans-serif;text-shadow:0 2px 9px #000}
-.mode-detail-copy ul{display:grid;gap:6px;margin:clamp(10px,2vh,18px) 0 0;padding:0;list-style:none}
-.mode-detail-copy li{display:flex;align-items:center;gap:9px;color:#f3f5fb;font:700 clamp(10px,1vw,13px)/1.3 Inter,sans-serif}
-.mode-detail-copy li::before{content:"✦";color:var(--mode-accent);font-size:12px;text-shadow:0 0 10px var(--mode-accent)}
-.mode-detail-art{position:relative;grid-column:2;grid-row:1;display:grid;place-items:center;justify-self:center;width:min(100%,360px);height:min(38dvh,340px);min-height:150px;overflow:hidden;border:1px solid color-mix(in srgb,var(--mode-accent) 50%,transparent);border-radius:24px;background:linear-gradient(145deg,#101c2d80,#060a14a8),var(--mode-art) center/cover;box-shadow:0 18px 54px #0008,0 0 40px color-mix(in srgb,var(--mode-accent) 20%,transparent),inset 0 1px #fff4}
-.mode-detail-art::before,.mode-detail-art::after{content:"";position:absolute;inset:12%;border:1px solid color-mix(in srgb,var(--mode-accent) 40%,transparent);border-radius:50%;transform:rotate(-20deg) scaleX(1.15);animation:mode-detail-orbit 16s linear infinite}
-.mode-detail-art::after{inset:20%;transform:rotate(56deg) scaleX(1.35);animation-direction:reverse;opacity:.6}
-@keyframes mode-detail-orbit{to{rotate:360deg}}
-.mode-detail-art-orbit{position:absolute;width:58%;aspect-ratio:1;border:1px solid color-mix(in srgb,var(--mode-accent) 32%,transparent);border-radius:50%;box-shadow:0 0 35px color-mix(in srgb,var(--mode-accent) 24%,transparent),inset 0 0 32px #fff1}
-.mode-detail-art-mark{position:relative;z-index:1;color:var(--mode-accent);font-size:clamp(58px,10vw,126px);line-height:1;text-shadow:0 0 24px color-mix(in srgb,var(--mode-accent) 70%,transparent),0 5px 20px #000}
-.mode-detail-art-label{position:absolute;z-index:2;bottom:14px;left:12px;right:12px;color:#fff4d7;font:900 11px Inter,sans-serif;letter-spacing:.2em;text-align:center;text-shadow:0 2px 8px #000}
-.mode-detail-continue{grid-column:1/-1;grid-row:2;justify-self:center;display:flex;align-items:center;justify-content:center;gap:22px;width:min(460px,100%);min-height:clamp(44px,6.2vh,58px);padding:8px 20px;border:1px solid #fff0aa;border-radius:13px;color:#2a1b06;background:linear-gradient(110deg,#fff0ad,#f3c552 55%,#d8962d);box-shadow:inset 0 1px #fff,0 4px 0 #895816,0 10px 26px #0009;font:950 clamp(15px,1.6vw,20px)/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.16em;cursor:pointer;transition:filter .15s ease,transform .15s ease}
-.mode-detail-continue:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.mode-detail-continue span{font:700 20px Inter,sans-serif}
-@media(max-width:760px) and (orientation:landscape){
- .lobby-main.mode-detail-active{padding:6px 9px max(5px,env(safe-area-inset-bottom))}
- .lobby-mode-row{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
- .lobby-mode-card{gap:6px;padding:5px 3px;border-radius:12px}
- .lobby-mode-icon{width:clamp(32px,8dvh,46px);height:clamp(32px,8dvh,46px);border-radius:11px;font-size:25px}
- .lobby-mode-title{font-size:clamp(9px,2.1vw,13px);letter-spacing:.025em}
- .mode-detail{grid-template-columns:minmax(0,1fr) minmax(120px,.65fr);gap:4px 12px;padding:9px 12px 8px;border-radius:16px}
- .mode-detail-back{top:7px;left:8px;min-height:26px;padding:3px 8px;font-size:8px}
- .mode-detail-copy{padding-top:24px}.mode-detail-kicker{font-size:8px}.mode-detail-copy h1{margin:5px 0 6px;font-size:clamp(24px,5.6dvh,38px)}.mode-detail-copy p{font-size:clamp(10px,2.4dvh,12px);line-height:1.35}.mode-detail-copy ul{gap:3px;margin-top:7px}.mode-detail-copy li{gap:6px;font-size:clamp(8px,2.1dvh,10px)}
- .mode-detail-art{width:min(100%,230px);height:min(34dvh,135px);min-height:100px;border-radius:15px}
- .mode-detail-art-mark{font-size:clamp(42px,11dvh,72px)}.mode-detail-art-label{bottom:7px;font-size:8px}
- .mode-detail-continue{min-height:35px;width:min(330px,82%);font-size:14px;border-radius:10px}
+/* Mode chooser uses full-bleed 2:3 art; details keep controls beside uncropped portrait artwork. */
+.lobby-main:not(.detail-active){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:clamp(10px,2vh,22px) clamp(14px,3vw,48px) max(10px,env(safe-area-inset-bottom))}
+.mode-ball-backdrop{position:absolute;z-index:0;top:53%;left:50%;display:grid;place-items:center;width:min(82vw,118vh,1050px);aspect-ratio:1;container-type:inline-size;pointer-events:none;transform:translate3d(-50%,-50%,0);opacity:.56;mix-blend-mode:screen;filter:drop-shadow(0 0 42px #168edb50)}
+.mode-ball-backdrop>img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain;animation:holographic-ball-turn 34s linear infinite;filter:drop-shadow(0 0 28px #2bc9ff55)}
+.mode-ball-team-orbit{position:absolute;z-index:2;inset:0;pointer-events:none;animation:ball-team-orbit 34s linear infinite}
+.mode-ball-team-glow{position:absolute;z-index:2;left:13.5%;top:13.5%;width:73%;height:73%;border-radius:50%;opacity:.48;filter:blur(19px) saturate(1.65);mix-blend-mode:screen}
+.mode-ball-spokes{position:absolute;z-index:3;inset:0;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from -0.5deg,transparent 0deg 35deg,#ffe18a 35.35deg 36deg);mask:radial-gradient(circle,#000 0 43%,transparent 46%);-webkit-mask:radial-gradient(circle,#000 0 43%,transparent 46%);filter:drop-shadow(0 0 5px #ffd563) drop-shadow(0 0 12px #ffcd4b)}
+.mode-ball-logos{position:absolute;z-index:4;inset:0;border-radius:50%;pointer-events:none}
+.mode-ball-logo{position:absolute;display:grid;place-items:center;width:clamp(52px,11cqw,132px);height:clamp(52px,11cqw,132px);transform:translate(-50%,-50%)}
+.mode-ball-logo img{display:block;width:100%;height:100%;object-fit:contain;filter:brightness(1.32) contrast(1.12) saturate(1.35) drop-shadow(0 0 9px #fff) drop-shadow(0 0 22px #fff2b9) drop-shadow(0 0 38px #ffffffc2);animation:ball-logo-upright 34s linear infinite}
+@keyframes ball-logo-upright{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+@keyframes ball-team-orbit{from{transform:translateX(-1.5%) rotate(0)}to{transform:translateX(-1.5%) rotate(360deg)}}
+@keyframes holographic-ball-turn{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes ball-orbit{from{transform:rotate(-24deg) scaleY(.42)}to{transform:rotate(336deg) scaleY(.42)}}
+@keyframes ball-scan{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.lobby-setup-screen:has(.detail-active) .mode-ball-backdrop{opacity:.3}
+.lobby-mode-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:clamp(8px,1.4vw,18px);width:100%;height:min(70dvh,calc((100vw - 80px)*.30));max-height:70dvh;min-height:0}
+.lobby-mode-card{position:relative;isolation:isolate;display:flex;align-items:stretch;justify-content:flex-end;min-width:0;min-height:0;aspect-ratio:2/3;padding:0;overflow:hidden;border:1px solid #bbcee766;border-radius:clamp(12px,1.5vw,22px);color:#f2f6ff;background:#08101c;box-shadow:0 14px 36px #0007,inset 0 1px #fff1;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.lobby-mode-card::before{content:none!important}
+.lobby-mode-card:hover{transform:translateY(-3px);border-color:#f1cf74aa;box-shadow:0 18px 42px #0009,0 0 22px #f1c85e30}
+.lobby-mode-card.selected{border:2px solid #ffe391;box-shadow:0 0 0 1px #ffdf7f66,0 0 30px #f4c45145,0 16px 36px #0008}
+/* Slightly larger crests on the second, team-pick page. */
+.app.app-setup .fighter-select .team-selector-panel .team-crest-orb img{scale:1.04}
+.jersey-cycle-button{display:inline-flex;align-items:center;justify-content:center;min-height:28px;margin:5px auto 0;padding:5px 10px;border:1px solid color-mix(in srgb,var(--team) 70%,#ffe28a);border-radius:999px;color:#fff2c2;background:linear-gradient(135deg,color-mix(in srgb,var(--team) 24%,#0c1728),#07101ddd);box-shadow:0 0 14px color-mix(in srgb,var(--team) 28%,transparent);font:900 8px/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.1em;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
+.jersey-cycle-button:hover,.jersey-cycle-button:focus-visible{transform:translateY(-1px);box-shadow:0 0 20px color-mix(in srgb,var(--team) 52%,transparent);outline:2px solid #ffe28a;outline-offset:2px}
+.lobby-mode-art{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 34%;transition:transform .35s ease,filter .2s ease}
+.lobby-mode-card:hover .lobby-mode-art,.lobby-mode-card:focus-visible .lobby-mode-art{transform:scale(1.035)}
+.lobby-mode-card::after{content:"";position:absolute;z-index:-1;inset:0;opacity:0;background:linear-gradient(180deg,#05091415 0%,#07101a08 38%,#07101a33 60%,#030711ef 100%);transition:opacity .2s ease}
+.lobby-mode-card:hover::after,.lobby-mode-card:focus-visible::after{opacity:1;background:linear-gradient(180deg,#06101df2 0%,#06101dcf 20%,transparent 45%),linear-gradient(0deg,#030711f5 0%,#030711c4 20%,transparent 47%)}
+.lobby-mode-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;width:100%;min-height:35%;padding:clamp(10px,1.2vw,18px);text-align:left;opacity:0;transform:translateY(10px);transition:opacity .2s ease,transform .2s ease}
+.lobby-mode-card:hover .lobby-mode-copy,.lobby-mode-card:focus-visible .lobby-mode-copy{opacity:1;transform:translateY(0)}
+.lobby-mode-title{color:#fff7df;font:900 clamp(14px,1.6vw,23px)/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.075em;text-align:left;text-shadow:0 2px 10px #000}
+.lobby-mode-tagline{width:100%;color:#e3e8f0;font:650 clamp(9px,.88vw,12px)/1.25 Inter,sans-serif;letter-spacing:.01em;text-align:left;text-shadow:0 2px 8px #000}
+.lobby-new-tag{position:absolute;z-index:2;top:10px;right:9px;padding:5px 8px;border:1px solid #fff4;border-radius:999px;color:#fff4d7;background:#070b15a8;font:900 8px Inter,sans-serif;letter-spacing:.1em}
+.lobby-mode-card:disabled{opacity:1}
+.lobby-header-actions{gap:8px}
+.lobby-icon-button{position:static;inset:auto;transform:none}
+.customize-field-hint{grid-column:1/-1;color:#b9c6d7;font:600 9px/1.3 Inter,sans-serif}
+.mode-team-stepper{display:flex;align-items:center;justify-content:space-between;gap:3px;color:#fff;font:850 13px Inter,sans-serif}
+.mode-team-stepper button{display:grid;place-items:center;width:26px;height:26px;border:1px solid #dcb95c62;border-radius:7px;color:#ffe497;background:#6c4d1c6b;font-size:17px;cursor:pointer}
+.mode-team-stepper button:disabled{opacity:.35;cursor:default}
+.mode-status-note{margin:7px 0 0;color:#c7d2e0;font:650 9px/1.35 Inter,sans-serif}
+@media(max-width:960px) and (orientation:landscape){
+ .lobby-main:not(.detail-active){gap:7px;padding:7px 10px max(5px,env(safe-area-inset-bottom))}
+ .lobby-mode-row{height:min(67dvh,calc((100vw - 48px)*.30));gap:7px}
+ .lobby-mode-card{border-radius:12px}
+ .lobby-mode-copy{gap:3px;min-height:34%;padding:8px}
+ .lobby-mode-title{font-size:clamp(12px,2.6dvh,17px)}.lobby-mode-tagline{font-size:clamp(8px,1.8dvh,11px)}
+ .lobby-new-tag{top:6px;right:6px;padding:4px 6px;font-size:7px}.mode-team-stepper button{width:22px;height:22px;font-size:15px}
 }
-@media(max-width:600px){.mode-detail{grid-template-columns:minmax(0,1fr) minmax(90px,.5fr);gap:5px 8px;padding:8px}.mode-detail-copy h1{font-size:clamp(23px,5vw,33px)}.mode-detail-copy p{font-size:10px}.mode-detail-copy li{font-size:8px}.mode-detail-art{min-height:88px}.mode-detail-continue{min-height:32px;width:90%;font-size:12px}}
-@media(prefers-reduced-motion:reduce){.mode-detail-art::before,.mode-detail-art::after{animation:none}}
+@media(max-width:600px){
+ .lobby-main:not(.detail-active){padding-inline:7px}
+ .lobby-mode-row{gap:4px;width:100%;height:min(68dvh,calc((100vw - 32px)*.30))}
+ .lobby-mode-card{border-radius:9px}
+ .lobby-mode-copy{gap:2px;padding:5px}
+ .lobby-mode-title{font-size:clamp(9px,2.5vw,12px);letter-spacing:.035em}.lobby-mode-tagline{font-size:clamp(6px,1.7vw,8px)}
+ .lobby-new-tag{top:4px;right:3px;padding:3px 4px;font-size:6px;letter-spacing:.05em}.mode-team-stepper button{width:18px;height:20px;font-size:13px}.mode-team-stepper b{font-size:11px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ .lobby-main:not(.detail-active){gap:8px}
+ .lobby-mode-row{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);height:auto;max-height:none;flex:1;min-height:0}
+ .lobby-mode-card{aspect-ratio:2/3}
+}
+@media(prefers-reduced-motion:reduce){.lobby-mode-card,.lobby-mode-art,.lobby-countdown span,.customize-sheet,.mode-ball-backdrop img,.mode-ball-team-orbit{animation:none!important;transition:none!important}}
+
+/* Open Bid setup: all key room settings stay visible together, like the mode mockup. */
+
+/* Tactile game-like segmented controls; only the active choice gets the gold treatment. */
+
+/* Compact Open Bid controls so the settings and launch actions fit without scrolling. */
+
+/* Roulette draft: illuminated dual-wheel setup, compact scoreboard and pick cards. */
+.roulette-arena{--roulette-gold:#f4ca64;position:relative;isolation:isolate;width:min(1240px,calc(100% - 32px));margin:clamp(12px,3vh,34px) auto 48px;color:#f7f3e8;padding:clamp(16px,3vw,34px);border:1px solid #f2d27a35;border-radius:22px;background:radial-gradient(ellipse at 50% -15%,#b8853030,transparent 55%),linear-gradient(145deg,#111c22f5,#090f14f7 72%);box-shadow:0 22px 70px #0009,inset 0 1px #fff1}
+.roulette-header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;border-bottom:1px solid #fff2;padding-bottom:16px}
+.roulette-eyebrow,.roulette-turn>span{font-size:10px;letter-spacing:.2em;font-weight:900;color:#f2cc67}
+.roulette-header h1{font-size:clamp(32px,5vw,58px);line-height:.95;letter-spacing:.04em;margin:8px 0 6px;font-weight:1000}
+.roulette-header h1 em{font-style:normal;color:#f2cc67}
+.roulette-header p{margin:0;color:#bdc3c3;font-size:13px}
+.roulette-round{min-width:138px;text-align:right;display:grid;gap:2px;color:#b8c0c0}
+.roulette-round small{font-size:8px;letter-spacing:.15em;font-weight:900}
+.roulette-round strong{font-size:33px;line-height:1;color:#fff}
+.roulette-round strong i{font-size:12px;font-style:normal;color:#f3d071}
+.roulette-scoreboard{display:flex;gap:7px;overflow-x:auto;padding:14px 0;scrollbar-width:thin}
+.roulette-team{display:flex;align-items:center;gap:8px;flex:1;min-width:130px;padding:8px 10px;border:1px solid #ffffff14;border-radius:11px;background:#ffffff08;color:#bbc1c0;font-size:11px}
+.roulette-team.active{border-color:#f2cb6870;background:linear-gradient(120deg,#f1c95e20,#fff1);color:#fff;box-shadow:0 0 16px #f1c95e15}
+.roulette-team>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.roulette-team>b{color:#f3d170;font-size:16px}.roulette-team>b small{font-size:9px;color:#9da5a5}
+.roulette-turn{padding:14px 0 0}
+.roulette-wheels{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.roulette-wheel-card{min-width:0;border:1px solid #ffffff20;border-radius:16px;padding:14px;background:linear-gradient(150deg,#ffffff0b,#0005);box-shadow:inset 0 1px #fff1}
+.roulette-wheel-card>small{display:flex;justify-content:space-between;letter-spacing:.12em;font-size:9px;font-weight:900;color:#aeb7b6}
+.roulette-wheel-card>small i{font-style:normal;color:#f0cc6c}
+.roulette-wheel-result{min-height:74px;display:grid;place-items:center;margin:10px 0;border-radius:12px;border:1px solid #e9c75b55;background:radial-gradient(ellipse,#f0c95e22,#0007);color:#f6d577;text-align:center;font-size:clamp(18px,2.6vw,27px);font-weight:1000;letter-spacing:.05em;text-shadow:0 0 18px #f4cf6480}
+.roulette-wheel-result.role-result{font-size:clamp(18px,2vw,23px)}
+.roulette-wheel-result.rolling{animation:roulette-roll .16s linear infinite alternate}
+@keyframes roulette-roll{from{filter:blur(1px);transform:scale(.99)}to{filter:brightness(1.6);transform:scale(1.015)}}
+.roulette-wheel-card>button{width:100%;min-height:38px;border:1px solid #e9c75b99;border-radius:9px;background:linear-gradient(180deg,#f5d77d,#b98124);color:#18140a;font-size:10px;font-weight:1000;letter-spacing:.1em;cursor:pointer;box-shadow:0 5px 16px #dba93c20}
+.roulette-wheel-card>button:disabled{opacity:.62;cursor:default}
+.roulette-chip-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;max-height:62px;overflow:auto}
+.roulette-chip-row span{padding:4px 6px;border:1px solid #ffffff12;border-radius:20px;background:#ffffff08;color:#8d9999;font-size:8px;white-space:nowrap}
+.roulette-chip-row span.on{border-color:#edca66;background:#e9c75b20;color:#ffe18b}
+.roulette-player-picks{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start;margin-top:14px;padding:13px;border:1px solid #e9c75b44;border-radius:14px;background:#f3ce6610}
+.roulette-player-picks>div:first-child{display:grid;gap:5px}
+.roulette-player-picks>div:first-child small{font-size:8px;color:#e4c76f;letter-spacing:.1em;font-weight:900}
+.roulette-player-picks>div:first-child strong{font-size:14px}
+.roulette-player-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px}
+.roulette-player-grid button{display:grid;grid-template-columns:25px 1fr auto;align-items:center;gap:6px;min-height:42px;padding:7px;border:1px solid #ffffff1a;border-radius:9px;background:#0b1116;color:#f4f0e5;text-align:left;cursor:pointer}
+.roulette-player-grid button:hover{border-color:#f2cf70;background:#f2cf7017}
+.roulette-player-grid button>span{font-size:16px}.roulette-player-grid button>b{font-size:10px}.roulette-player-grid button>small{font-size:8px;color:#f3d071}
+.roulette-note{margin:10px 0 0;color:#aeb5b2;font-size:11px}
+.roulette-squad-preview{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff18}
+.roulette-squad-preview h2{margin:0 0 8px;font-size:9px;letter-spacing:.15em;color:#c1c8c4}
+.roulette-squad-preview>div{display:flex;flex-wrap:wrap;gap:5px}
+.roulette-squad-preview>div>span{padding:5px 8px;border-radius:20px;background:#ffffff0c;color:#d6dad4;font-size:9px}
+.roulette-squad-preview>div>small{color:#879190;font-size:10px}
+@media(max-width:680px){.roulette-arena{width:calc(100% - 16px);margin:8px auto 22px;padding:12px;border-radius:16px}.roulette-header{align-items:center}.roulette-round{min-width:90px}.roulette-round strong{font-size:25px}.roulette-scoreboard{padding:10px 0}.roulette-team{min-width:115px;padding:6px;font-size:9px}.roulette-wheels{gap:8px}.roulette-wheel-card{padding:9px}.roulette-wheel-result{min-height:58px;font-size:16px}.roulette-wheel-card>button{min-height:34px;font-size:8px}.roulette-chip-row{max-height:50px}.roulette-chip-row span{font-size:7px;padding:3px 5px}.roulette-player-picks{grid-template-columns:1fr}.roulette-player-grid{grid-template-columns:1fr 1fr}.roulette-player-grid button{grid-template-columns:20px 1fr;gap:4px}.roulette-player-grid button>small{grid-column:2}}
+@media(max-width:420px){.roulette-wheels{grid-template-columns:1fr}.roulette-wheel-card{padding:10px}.roulette-player-grid{grid-template-columns:1fr}}
+.roulette-style-setting>small{display:block;margin-top:5px;color:#aeb7b4;font-size:8px;line-height:1.3}
+
+/* Unified game-mode lobby panel */
+@keyframes mode-art-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+
+/* Open Bid compact controls and settings sheet refinements */
+.more-sheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px 0}.more-setting{display:grid;gap:9px;padding:12px;border:1px solid #ffffff1c;border-radius:13px;background:#ffffff08}.more-setting>b{font:800 11px Inter,sans-serif;letter-spacing:.1em;color:#f6d88a}.more-setting input[type=range]{width:100%;accent-color:#f2c650}.more-quick-chips{display:flex;flex-wrap:wrap;gap:7px}.more-quick-chips button{min-height:34px;padding:5px 11px;border:1px solid #ffffff26;border-radius:9px;color:#f6f3ec;background:#101a2d;cursor:pointer}.more-quick-chips button.active{color:#2a1b04;background:#f3c552;border-color:#ffe291}.more-quick-chips button:disabled{opacity:.4}.more-rules span{font-size:11px;color:#d6dae1}.more-reset,.more-done{min-height:42px;padding:8px 18px;border-radius:10px;font-weight:850;letter-spacing:.08em;cursor:pointer}.more-reset{color:#ffdf8b;border:1px solid #f3ce76;background:transparent}.more-done{color:#271b05;border:1px solid #ffe291;background:linear-gradient(110deg,#fff0ad,#f3c552)}
+@media(max-width:700px){.more-sheet-grid{gap:8px;padding:12px 0}.more-setting{padding:9px}}
+
+/* Compact six-tile settings grid */
+
+/* Purse range tile */
+@keyframes purse-pop{50%{transform:scale(1.09);color:#ffd35f}}
+
+/* Mode details: poster left, compact settings right */
+.tournament-team-limit{display:inline-flex;align-items:center;min-height:22px;margin-left:8px;padding:3px 8px;border:1px solid #d4b75c88;border-radius:999px;color:#f4d981;background:#9a742517;font:700 12px/1 Inter,sans-serif}
+
+/* Player-count tile and the automatic bots team reveal */
+@keyframes toast-pop{from{opacity:0;transform:translate(-50%,-5px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.lobby-main.reveal-hidden{display:none!important}
+.team-reveal-screen{position:absolute;z-index:25;inset:66px 0 0;display:flex;flex-direction:column;gap:12px;padding:clamp(10px,2vh,20px) clamp(12px,2vw,28px);overflow:hidden;background:radial-gradient(ellipse at 35% 30%,color-mix(in srgb,var(--team) 22%,transparent),transparent 60%),linear-gradient(135deg,#08111ff2,#050a13f7)}
+.team-reveal-screen>header{display:flex;align-items:center;justify-content:space-between;min-height:42px}.team-reveal-screen>header>div{text-align:center}.team-reveal-screen>header small{color:#d7c78f;font:700 10px Inter,sans-serif;letter-spacing:.15em}.team-reveal-screen>header h1{margin:2px 0 0;color:#fff1c0;font:900 24px/.95 'Barlow Condensed',Inter,sans-serif;letter-spacing:.1em}.team-reveal-screen>header>span{color:#d9dce4;font:750 12px Inter,sans-serif}.reveal-back{min-height:34px;padding:5px 10px;border:1px solid #ffffff25;border-radius:9px;color:#f9e5a8;background:#ffffff0b;font:800 12px Inter,sans-serif}
+.team-reveal-cards{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-content:center;justify-items:center;gap:clamp(5px,1vw,12px);flex:1;min-height:0}
+.team-reveal-card{position:relative;width:100%;max-width:125px;height:clamp(84px,16vh,145px);perspective:800px;border:1px solid #ffffff24;border-radius:12px;background:#111b2c;box-shadow:0 8px 20px #0007}
+.you-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-color:color-mix(in srgb,var(--team) 65%,#fff);background:linear-gradient(145deg,color-mix(in srgb,var(--team) 28%,#111b2c),#101827);box-shadow:0 0 20px color-mix(in srgb,var(--team) 30%,transparent)}
+.team-reveal-crest{display:grid;place-items:center}.team-reveal-card>b{font:800 12px Inter,sans-serif;text-align:center;color:#f5f2e9}.you-tag{padding:3px 8px;border-radius:999px;color:#211705;background:#f4ce65;font:900 10px Inter,sans-serif;letter-spacing:.08em}
+.reveal-card-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.75,.25,1)}.team-reveal-card.flipped .reveal-card-inner{transform:rotateY(180deg)}.reveal-card-back,.reveal-card-front{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-radius:inherit;backface-visibility:hidden}.reveal-card-back{color:#f5cf62;font-size:28px;background:radial-gradient(circle at center,#283752,#101827)}.reveal-card-front{transform:rotateY(180deg);background:linear-gradient(145deg,#1b2940,#101827)}.reveal-card-front>b{max-width:95%;color:#f4f0e7;font:750 11px/1.1 Inter,sans-serif;text-align:center}
+.team-reveal-screen>footer{display:flex;align-items:center;justify-content:center;gap:12px;padding-bottom:4px}.reveal-reshuffle{min-height:36px;padding:7px 14px;border:1px solid #f0cf72;border-radius:9px;color:#f6df9d;background:#111a2a;font:800 11px Inter,sans-serif;letter-spacing:.09em}.reveal-start{min-height:48px;padding:9px 24px;border:1px solid #ffe39a;border-radius:12px;color:#281a04;background:linear-gradient(110deg,#fff0ad,#f3c552 55%,#d8962d);box-shadow:0 0 22px #f6c84c3b,0 3px 0 #895816;font:950 17px 'Barlow Condensed',Inter,sans-serif;letter-spacing:.08em}.reveal-start:disabled{opacity:.5;filter:saturate(.6)}
+@media(max-width:900px){.team-reveal-screen{inset:52px 0 0;padding:7px 10px;gap:5px}.team-reveal-screen>header{min-height:32px}.team-reveal-screen>header h1{font-size:20px}.team-reveal-cards{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:5px 8px}.team-reveal-card{height:100%;max-height:105px;max-width:120px}.team-reveal-card.you-card{grid-row:span 1}.team-reveal-crest :is(svg,img){width:42px!important;height:42px!important}.team-reveal-card>b,.reveal-card-front>b{font-size:11px}.team-reveal-screen>footer{padding-bottom:2px}.reveal-start{min-height:42px}}
+
+/* Mode detail only: compact setup option helpers */
+
+/* Rebuilt detail layout: poster | mode highlights | settings/actions */
+
+/* Mode detail screen — clean three-column grid */
+.lobby-main.detail-active{display:block!important;box-sizing:border-box;width:100%;max-width:none;height:calc(100dvh - clamp(48px,7dvh,66px));min-height:0;margin:0;padding:0;overflow:hidden}
+.detail{--accent:#f2ca66;box-sizing:border-box;position:static;width:100%;height:calc(100dvh - clamp(48px,7dvh,66px));min-width:0;min-height:0;margin:0;padding:16px;display:grid;grid-template-columns:minmax(180px,24%) minmax(150px,18%) minmax(0,1fr);gap:16px;align-items:stretch;overflow:hidden;background:linear-gradient(90deg,#07101bde,#07101b9c),url('/images/arena-stadium-night.jpg') center/cover no-repeat;color:#f6f3eb}
+.detail--open{--accent:#f2c958}.detail--sealed{--accent:#c8a8ff}.detail--duel{--accent:#69d8ff}.detail--draft{--accent:#62e7df}.detail--roulette{--accent:#ffd36f}
+.poster{box-sizing:border-box;position:static;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-width:0;min-height:0;height:100%;overflow:hidden;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--accent) 36%,transparent))}
+.poster img{grid-column:1;grid-row:1;display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+.poster-back{position:static;grid-column:1;grid-row:1;align-self:start;justify-self:start;z-index:2;margin:8px;min-height:36px;padding:6px 11px;border:1px solid #ffffff45;border-radius:9px;color:#fff2c7;background:#07101dcc;font:850 13px/1 Inter,sans-serif;letter-spacing:.04em;cursor:pointer;backdrop-filter:blur(8px)}
+.points{box-sizing:border-box;position:static;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:10px}
+.point-card{box-sizing:border-box;display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid #ffffff25;border-radius:13px;background:#091321bd;box-shadow:inset 0 1px #ffffff12,0 8px 22px #0004;color:#f8f3e5;font:750 13px/1.25 Inter,sans-serif}
+.point-card i{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid color-mix(in srgb,var(--accent) 70%,transparent);border-radius:50%;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-style:normal;font-size:15px}
+.settings{box-sizing:border-box;position:static;min-width:0;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px;overflow:hidden}
+.settings-scroll{grid-row:1/4;box-sizing:border-box;display:grid;grid-template-rows:auto auto 1fr;align-content:start;gap:10px;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#c7a451 transparent}
+.settings-scroll>.open-bid-settings{box-sizing:border-box;min-width:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.open-bid-settings h2{margin:0;padding:0;font-size:0;line-height:0}
+.open-bid-settings-grid{box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));grid-auto-rows:minmax(70px,auto);align-items:stretch;gap:10px;min-width:0}
+.open-bid-setting{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;min-width:0;min-height:70px;height:100%;padding:8px;border:1px solid #ffffff23;border-radius:11px;background:linear-gradient(145deg,#101c2de8,#111d30d9);box-shadow:inset 0 1px #ffffff10}
+.open-bid-setting>span,.open-bid-setting>label{display:flex;align-items:center;gap:6px;min-height:14px;margin:0;color:#f3d78d;font:850 12px/1.1 Inter,sans-serif;letter-spacing:.08em;white-space:nowrap}
+.settings-major-row{box-sizing:border-box;display:grid;grid-template-columns:35% minmax(0,1fr);align-items:stretch;gap:10px;min-width:0}
+.settings-major-row>.open-bid-setting{min-height:78px}
+.settings-minor-row{box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));grid-auto-rows:minmax(70px,auto);align-items:stretch;gap:10px;min-width:0}
+.settings-minor-row>.open-bid-pools,.settings-minor-row>.open-bid-tournament{grid-column:span 2}
+.open-bid-pools>span::before{content:'◉';font-size:13px}.open-bid-timer>span::before{content:'◷';font-size:14px}.open-bid-purse>span::before{content:'₹';font-size:13px}.open-bid-squad>span::before{content:'▦';font-size:13px}.open-bid-ratings>span::before{content:'◉';font-size:13px}.open-bid-tournament>span::before{content:'♜';font-size:13px}.open-bid-players>span::before{content:'👥';font-size:12px}
+.open-bid-segmented{box-sizing:border-box;display:flex;flex-flow:row nowrap;align-items:stretch;justify-content:stretch;gap:2px;width:100%;min-width:0;overflow:visible;border:1px solid #ffffff24;border-radius:8px;background:#091321a8}
+.open-bid-segmented button{box-sizing:border-box;position:relative;display:inline-flex;flex:1 0 max-content;align-items:center;justify-content:center;min-width:max-content;min-height:32px;height:32px;padding:4px 7px;border:0;border-right:1px solid #ffffff1c;border-radius:0;color:#d6dbe4;background:#111c2bcc;font:750 13px/1 Inter,sans-serif;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,transform .15s,box-shadow .15s}
+.open-bid-segmented button:first-child{border-radius:7px 0 0 7px}.open-bid-segmented button:last-child{border-right:0;border-radius:0 7px 7px 0}.open-bid-segmented button.active{z-index:1;color:#261a04;background:linear-gradient(110deg,#fff0ad,#f3c552 60%,#dc9d36);box-shadow:0 0 12px #f6c84c42,inset 0 1px #fff}.open-bid-segmented button:disabled{opacity:.42;cursor:not-allowed}.open-bid-segmented button.unavailable{opacity:.42}.open-bid-segmented button:active:not(:disabled){transform:scale(.97)}
+.pool-segmented button{flex:1 0 max-content;min-width:max-content}.pool-segmented button i{display:block;margin:0 0 2px;color:var(--accent);font-size:12px;font-style:normal;line-height:1}.pool-segmented button b{font:800 13px/1 Inter,sans-serif;white-space:nowrap}
+.players-stepper{box-sizing:border-box;display:grid;grid-template-columns:38px minmax(0,1fr) 38px;align-items:center;gap:6px;width:100%;height:32px;padding:2px;border:1px solid #ffffff24;border-radius:9px;background:#091321c9}
+.players-stepper>button{box-sizing:border-box;display:grid;place-items:center;width:36px;height:28px;padding:0;border:1px solid #ffffff20;border-radius:7px;color:#f4d98e;background:#172337;font:850 18px/1 Inter,sans-serif;cursor:pointer;touch-action:manipulation}.players-stepper>button:disabled{opacity:.4}
+.players-count-value,.players-count-input{box-sizing:border-box;width:100%;height:28px;min-width:0;padding:0;border:0;border-radius:6px;color:#fff0b7;background:transparent;text-align:center;font:900 17px/1 Inter,sans-serif}.players-count-input{border:1px solid #e8ca72;background:#0a1422}
+.open-bid-purse{min-height:78px!important}.purse-adjust-row{box-sizing:border-box;display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:6px;width:100%;min-width:0}.purse-adjust-row>button:not(.purse-current){box-sizing:border-box;display:grid;place-items:center;width:34px;height:30px;min-height:30px;padding:0;border:1px solid #ffffff22;border-radius:8px;color:#f5d989;background:#172337;font:850 19px/1 Inter,sans-serif;touch-action:manipulation}.purse-adjust-row .purse-current{box-sizing:border-box;min-width:0;width:100%;height:30px;min-height:30px;padding:0;border:0;color:#fff0b7;background:transparent;text-align:center;font:900 18px/1 Inter,sans-serif;white-space:nowrap}.purse-value-input{box-sizing:border-box;width:100%;height:30px;min-width:0;border:1px solid #e9cb73;border-radius:7px;color:#fff0b7;background:#0b1422;text-align:center;font:850 16px Inter,sans-serif}
+.purse-range-wrap{position:relative;box-sizing:border-box;width:100%;height:18px;min-width:0;padding:2px 5px 0;touch-action:pan-x}.purse-slider{position:relative;z-index:2;display:block;width:100%;height:14px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;touch-action:pan-x}.purse-slider::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(90deg,#f2c64f 0,#f2c64f var(--purse-fill),#263246 var(--purse-fill),#263246 100%)}.purse-slider::-moz-range-track{height:4px;border-radius:99px;background:#263246}.purse-slider::-moz-range-progress{height:4px;border-radius:99px;background:#f2c64f}.purse-slider::-webkit-slider-thumb{width:15px;height:15px;margin-top:-5px;appearance:none;-webkit-appearance:none;border:2px solid #fff0b5;border-radius:50%;background:#e9b83e;box-shadow:0 0 8px #f3c64c85}.purse-slider::-moz-range-thumb{width:12px;height:12px;border:2px solid #fff0b5;border-radius:50%;background:#e9b83e;box-shadow:0 0 8px #f3c64c85}.purse-ticks{position:absolute;z-index:1;inset:0 5px;pointer-events:none}.purse-ticks i{position:absolute;top:5px;width:2px;height:6px;transform:translateX(-1px);border-radius:2px;background:#ffe6a4aa}
+.rating-toggle{position:relative;display:block;flex:0 0 44px;width:44px;height:24px;min-height:24px;padding:0;border:1px solid #ffffff30;border-radius:999px;background:#273247;cursor:pointer;transition:background .16s}.rating-toggle i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#d9dde5;transition:transform .16s}.rating-toggle.on{border-color:#f2ce70;background:#a9771e}.rating-toggle.on i{transform:translateX(20px);background:#fff1b3}
+.open-bid-tournament{position:relative}.tournament-info-trigger{margin-left:3px;padding:0;border:0;color:#f5dc97;background:transparent;font:750 14px/1 Inter,sans-serif;cursor:pointer}.tournament-info-popover{position:fixed;z-index:100;top:clamp(12px,12vh,100px);left:clamp(12px,calc(50vw - 160px),calc(100vw - 332px));box-sizing:border-box;width:min(320px,calc(100vw - 24px));max-width:320px;max-height:70dvh;overflow:auto;padding:9px 12px;border:1px solid #e5c96e;border-radius:11px;color:#f6f2e9;background:#091321f5;box-shadow:0 12px 34px #000b;font:13px/1.35 Inter,sans-serif}.tournament-info-popover p{margin:0;padding:6px 0;border-bottom:1px solid #ffffff1a}.tournament-info-popover p:last-child{border-bottom:0}.tournament-option-tip{position:absolute;z-index:101;left:50%;bottom:calc(100% + 5px);width:max-content;max-width:180px;transform:translateX(-50%);padding:6px 8px;border:1px solid #edcf78;border-radius:8px;color:#f9f3e1;background:#07101df5;font:12px/1.2 Inter,sans-serif;white-space:normal;box-shadow:0 6px 18px #0009}
+.squad-rules-anchor{position:absolute;z-index:4;top:5px;right:5px}.rules-info-button{width:24px;height:24px;padding:0;border:0;color:#f4d67e;background:transparent;font-size:16px;cursor:pointer}.rules-popover{position:absolute;right:0;top:26px;width:240px;padding:10px;border:1px solid #f1d17d;border-radius:9px;color:#f5f1e8;background:#0b1422;font:12px/1.4 Inter,sans-serif;box-shadow:0 8px 28px #000a}.mode-status-note,.lobby-error{margin:8px 0 0;color:#f1dcaa;font:12px/1.35 Inter,sans-serif}
+.launch-actions{grid-row:4;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:10px;width:100%;padding:4px 0 0}.launch-actions .lobby-launch-button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:44px;min-height:44px;padding:5px 8px;border:1px solid #ffe291;border-radius:10px;color:#281a05;background:linear-gradient(110deg,#fff0ad,#f3c552 55%,#d8962d);box-shadow:inset 0 1px #fff,0 3px 0 #895816,0 8px 18px #0006;font:950 14px/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.05em;cursor:pointer}.launch-actions .lobby-launch-button.primary{color:#ffe49a;background:#0b1422e8;border-color:#e6cb80;box-shadow:inset 0 1px #fff2,0 5px 15px #0006}.launch-actions .lobby-launch-button:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:1000px),(max-height:500px){
+ .lobby-main.detail-active{height:calc(100dvh - clamp(48px,7dvh,66px));overflow:hidden}
+ .detail{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:10px}
+ .poster{display:none}
+ .points{grid-column:1;grid-row:1;flex-direction:row;align-items:stretch;justify-content:space-between;gap:8px;overflow:hidden}
+ .point-card{flex:1 1 0;gap:6px;min-width:0;padding:6px;font-size:12px;line-height:1.15}
+ .point-card i{flex-basis:22px;width:22px;height:22px;font-size:12px}
+ .settings{grid-column:1;grid-row:2;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0;overflow:hidden}
+ .settings-scroll{min-height:0;overflow-y:auto;scrollbar-width:thin;scroll-behavior:smooth}
+ .launch-actions{position:relative;z-index:3;grid-row:4;padding:8px 0 0;background:linear-gradient(180deg,transparent,#07101af5 24%)}
+ .settings-minor-row{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+}
+.detail--open .open-bid-settings-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+
+/* Compact two-column detail: mode art left, all setup controls right */
+.detail{grid-template-columns:minmax(200px,28%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px 14px;padding:12px}
+.poster{grid-column:1;grid-row:1/3}
+.points{grid-column:2;grid-row:1;flex-direction:row;justify-content:flex-start;align-items:stretch;gap:7px}
+.point-card{flex:1 1 0;gap:7px;padding:7px;font-size:12px}
+.point-card i{flex-basis:24px;width:24px;height:24px;font-size:12px}
+.settings{grid-column:2;grid-row:2;gap:7px}
+.settings-scroll{gap:7px}
+.open-bid-settings-grid,.settings-minor-row{gap:7px}
+.settings-major-row{gap:7px}
+.open-bid-setting{gap:6px;min-height:62px;padding:6px}
+.open-bid-setting>span,.open-bid-setting>label{font-size:11px}
+.settings-minor-row{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.settings-minor-row>.open-bid-pools,.settings-minor-row>.open-bid-tournament{grid-column:span 2}
+.open-bid-segmented button{min-height:28px;height:28px;padding:3px 5px;font-size:12px}
+.pool-segmented button b{font-size:12px}
+.settings-major-row>.open-bid-setting{min-height:70px}
+.players-stepper{height:28px;grid-template-columns:32px minmax(0,1fr) 32px}.players-stepper>button{width:30px;height:24px;font-size:16px}.players-count-value,.players-count-input{height:24px;font-size:15px}
+.purse-adjust-row{grid-template-columns:30px minmax(0,1fr) 30px;gap:4px}.purse-adjust-row>button:not(.purse-current){width:30px;height:26px;min-height:26px;font-size:17px}.purse-adjust-row .purse-current{height:26px;min-height:26px;font-size:16px}.purse-range-wrap{height:15px}
+.launch-actions .lobby-launch-button{height:42px;min-height:42px;font-size:13px}
+@media(max-width:1000px),(max-height:500px){.detail{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:7px;padding:8px}.poster{display:none}.points{grid-column:1;grid-row:1;flex-direction:row;gap:6px}.settings{grid-column:1;grid-row:2;gap:6px}.settings-scroll{gap:6px}}
+
+/* Keep the mode poster on the left at every viewport; compact only the right column. */
+.detail{grid-template-columns:minmax(200px,28%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px 14px;padding:12px}
+.poster{display:grid!important;grid-column:1;grid-row:1/3;min-height:0;height:100%}
+.points{grid-column:2;grid-row:1;flex-direction:row;justify-content:flex-start;align-items:stretch;gap:7px;min-height:0}
+.settings{grid-column:2;grid-row:2;min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto;gap:7px}
+.settings-scroll{min-height:0;overflow-y:auto;scrollbar-width:thin}
+.point-card{flex:1 1 0;min-width:0;padding:6px;gap:6px;font-size:12px}
+.point-card i{flex-basis:22px;width:22px;height:22px;font-size:12px}
+.settings-minor-row{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px}
+.settings-major-row{gap:7px}
+.settings-minor-row>.open-bid-pools,.settings-minor-row>.open-bid-tournament{grid-column:span 2}
+@media(max-width:1000px),(max-height:500px){
+ .detail{grid-template-columns:minmax(150px,25%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:9px}
+ .poster{display:grid!important;grid-column:1;grid-row:1/3}
+ .points{grid-column:2;grid-row:1;flex-direction:row;gap:5px}
+ .point-card{padding:5px;gap:5px;font-size:12px;line-height:1.15}
+ .settings{grid-column:2;grid-row:2;grid-template-rows:auto auto minmax(0,1fr) auto;gap:6px}
+ .settings-scroll{overflow-y:auto;scroll-behavior:smooth}
+ .settings-minor-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+ .settings-minor-row>.open-bid-pools,.settings-minor-row>.open-bid-tournament{grid-column:span 2}
+ .launch-actions{gap:6px;padding-top:6px}
+ .launch-actions .lobby-launch-button{height:42px;min-height:42px;font-size:12px}
+}
+@media(max-width:600px){.detail{grid-template-columns:minmax(92px,20%) minmax(0,1fr);gap:6px;padding:6px}.point-card{flex-direction:column;justify-content:center;text-align:center;font-size:11px}.point-card i{flex-basis:19px;width:19px;height:19px}.settings-minor-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+
+/* Give mode art more presence; make every control tile and action feel deliberate. */
+.detail{grid-template-columns:minmax(260px,36%) minmax(0,1fr);gap:12px 16px;padding:14px}
+.poster{padding:5px;filter:drop-shadow(0 0 28px color-mix(in srgb,var(--accent) 45%,transparent))}
+.poster img{transform:scale(1.06);transform-origin:center}
+.poster-back{margin:12px;min-height:40px;padding:8px 13px;border-radius:10px;font-size:14px}
+.points{gap:9px}
+.point-card{gap:9px;padding:9px 10px;border-color:#ffffff2b;border-radius:13px;background:linear-gradient(140deg,#111f31ee,#0a1423ed);box-shadow:inset 0 1px #ffffff14,0 5px 16px #0005;font-size:13px}
+.point-card i{flex-basis:27px;width:27px;height:27px;border-width:1px;font-size:14px}
+.settings{gap:9px}
+.settings-scroll,.settings-major-row,.settings-minor-row,.open-bid-settings-grid{gap:9px}
+.open-bid-setting{min-height:68px;padding:8px 9px;border-color:#ffffff30;border-radius:12px;background:linear-gradient(145deg,#152337f2,#0c1727f2);box-shadow:inset 0 1px #ffffff13,0 4px 12px #0003}
+.open-bid-setting>span,.open-bid-setting>label{font-size:12px;letter-spacing:.07em}
+.open-bid-segmented{border-color:#ffffff2b;border-radius:9px;background:#07111ed9}
+.open-bid-segmented button{height:31px;min-height:31px;border-radius:5px;font-size:13px}
+.open-bid-segmented button.active{box-shadow:0 2px 8px #f6c84c50,inset 0 1px #fff}
+.players-stepper{height:31px}.players-stepper>button{height:27px}
+.purse-adjust-row>button:not(.purse-current){height:29px;min-height:29px}
+.launch-actions .lobby-launch-button{height:46px;min-height:46px;border-radius:11px;font-size:14px;letter-spacing:.07em;transition:transform .15s,filter .15s,box-shadow .15s}
+.launch-actions .lobby-launch-button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);box-shadow:inset 0 1px #fff,0 4px 0 #895816,0 11px 22px #0007}
+.launch-actions .lobby-launch-button:active:not(:disabled){transform:translateY(1px)}
+@media(max-width:1000px),(max-height:500px){
+ .detail{grid-template-columns:minmax(180px,32%) minmax(0,1fr);gap:8px;padding:9px}
+ .poster img{transform:scale(1.04)}
+ .points{gap:5px}
+ .point-card{padding:5px;gap:5px;font-size:11px}
+ .point-card i{flex-basis:20px;width:20px;height:20px;font-size:11px}
+ .settings-scroll,.settings-major-row,.settings-minor-row,.open-bid-settings-grid{gap:6px}
+ .open-bid-setting{min-height:60px;padding:6px}
+ .open-bid-segmented button{height:27px;min-height:27px;padding:3px 4px;font-size:12px}
+ .launch-actions .lobby-launch-button{height:40px;min-height:40px;font-size:12px}
+}
+@media(max-width:600px){.detail{grid-template-columns:minmax(100px,24%) minmax(0,1fr);gap:5px;padding:5px}.point-card{font-size:10px}.point-card i{flex-basis:18px;width:18px;height:18px}.open-bid-setting{padding:5px}}
+
+/* OPEN BID: allocate its five lower tiles as one tight row instead of spanning empty tracks. */
+.detail--open .settings-minor-row{grid-template-columns:minmax(0,1.05fr) minmax(0,1.9fr) minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.9fr);grid-auto-rows:minmax(70px,auto);align-items:stretch}
+.detail--open .settings-minor-row>.open-bid-pools,.detail--open .settings-minor-row>.open-bid-tournament{grid-column:auto}
+.detail--open .settings-minor-row>.open-bid-setting{min-width:0}
+.detail--open .settings-minor-row .open-bid-segmented{min-width:0}
+.detail--open .settings-minor-row .open-bid-segmented button{padding-inline:5px}
+@media(max-width:1100px){.detail--open .settings-minor-row{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);grid-auto-rows:minmax(66px,auto)}.detail--open .settings-minor-row>.open-bid-pools{grid-column:span 2}.detail--open .settings-minor-row>.open-bid-tournament{grid-column:span 2}}
+@media(max-width:1000px),(max-height:500px){.detail--open .settings-minor-row{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(58px,auto)}.detail--open .settings-minor-row>.open-bid-timer{grid-column:span 1}.detail--open .settings-minor-row>.open-bid-pools{grid-column:span 2}.detail--open .settings-minor-row>.open-bid-squad{grid-column:span 1}.detail--open .settings-minor-row>.open-bid-ratings{grid-column:span 1}.detail--open .settings-minor-row>.open-bid-tournament{grid-column:span 1}}
+
+/* OPEN BID fills the available right-side canvas so the lower settings never float above a blank area. */
+.detail--open .settings-scroll{display:flex;flex-direction:column;min-height:0}
+.detail--open .settings-scroll>.open-bid-settings{display:flex;flex:1 1 auto;flex-direction:column;min-height:0}
+.detail--open .open-bid-settings-grid{display:flex;flex:1 1 auto;flex-direction:column;min-height:0}
+.detail--open .settings-major-row{flex:0 0 auto}
+.detail--open .settings-minor-row{flex:1 1 auto;grid-template-rows:minmax(0,1fr);align-content:stretch;min-height:0}
+.detail--open .settings-minor-row>.open-bid-setting{min-height:100%;height:100%;justify-content:center}
+.detail--open .settings-minor-row>.open-bid-tournament .open-bid-segmented{margin-top:auto}
+@media(max-width:1100px){.detail--open .settings-minor-row{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.detail--open .settings-minor-row>.open-bid-timer{grid-column:1}.detail--open .settings-minor-row>.open-bid-pools{grid-column:2/4}.detail--open .settings-minor-row>.open-bid-squad{grid-column:1}.detail--open .settings-minor-row>.open-bid-ratings{grid-column:2}.detail--open .settings-minor-row>.open-bid-tournament{grid-column:3}}
+@media(max-width:1000px),(max-height:500px){.detail--open .settings-minor-row{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr);}.detail--open .settings-minor-row>.open-bid-timer{grid-column:span 1}.detail--open .settings-minor-row>.open-bid-pools{grid-column:span 2}.detail--open .settings-minor-row>.open-bid-squad{grid-column:span 1}.detail--open .settings-minor-row>.open-bid-ratings{grid-column:span 1}.detail--open .settings-minor-row>.open-bid-tournament{grid-column:span 1}}
+.detail--open .settings-minor-row{grid-template-columns:minmax(0,.8fr) minmax(0,1.65fr) minmax(0,.9fr) minmax(0,.85fr) minmax(0,1.5fr) minmax(0,1.1fr)}
+.detail--open .settings-minor-row>.open-bid-pools,.detail--open .settings-minor-row>.open-bid-tournament{grid-column:auto}
+.detail--open .open-bid-overs .open-bid-segmented button{padding-inline:4px}
+
+/* Match Overs follows the compact, labelled button-group treatment in the reference. */
+.detail--open .open-bid-overs{min-width:0}
+.detail--open .open-bid-overs .open-bid-segmented{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(30px,1fr);gap:5px;min-width:0;border:0;background:transparent}
+.detail--open .open-bid-overs .open-bid-segmented button{box-sizing:border-box;width:100%;min-width:0;min-height:30px;height:100%;padding:4px 3px;border:1px solid #ffffff25;border-radius:7px;font-size:11px;letter-spacing:.01em}
+.detail--open .open-bid-overs .open-bid-segmented button.active{border-color:#ffe49a;background:linear-gradient(110deg,#fff0ad,#f3c552 60%,#dc9d36);box-shadow:0 0 10px #f6c84c42,inset 0 1px #fff}
+
+/* Open Bid setup matches the reference's grouped rows. */
+.detail--open .settings-scroll{display:flex;flex-direction:column;min-height:0}
+.detail--open .settings-scroll>.open-bid-settings{display:flex;flex:1 1 auto;flex-direction:column;min-height:0}
+.detail--open .open-bid-settings-grid{display:flex;flex:1 1 auto;min-height:0}
+.detail--open .open-bid-layout{box-sizing:border-box;display:grid;flex:1 1 auto;grid-template-rows:minmax(70px,.9fr) minmax(76px,1fr) minmax(70px,.9fr) minmax(82px,1fr);gap:8px;min-width:0;min-height:0}
+.detail--open .open-bid-layout-top,.detail--open .open-bid-layout-mid,.detail--open .open-bid-layout-bottom{box-sizing:border-box;display:grid;gap:8px;min-width:0;min-height:0}
+.detail--open .open-bid-layout-top{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.85fr)}
+.detail--open .open-bid-layout-purse{min-width:0;min-height:0}
+.detail--open .open-bid-layout-mid{grid-template-columns:minmax(0,.9fr) minmax(0,2.1fr)}
+.detail--open .open-bid-layout-bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.detail--open .open-bid-layout .open-bid-setting{height:100%;min-height:0;justify-content:space-between}
+.detail--open .open-bid-layout-purse .open-bid-setting{height:100%;min-height:0;justify-content:space-between;padding:8px 12px}
+.detail--open .open-bid-layout-purse .purse-adjust-row{grid-template-columns:42px minmax(0,1fr) 42px}
+.detail--open .open-bid-layout-purse .purse-adjust-row>button:not(.purse-current){width:42px;height:36px;min-height:36px;font-size:21px}
+.detail--open .open-bid-layout-purse .purse-adjust-row .purse-current{height:36px;min-height:36px;font-size:22px}
+.detail--open .open-bid-layout-purse .purse-range-wrap{height:21px}
+.detail--open .open-bid-layout .open-bid-segmented{min-width:0}
+.detail--open .open-bid-layout .open-bid-segmented button{min-width:0;padding-inline:5px}
+.detail--open .open-bid-layout .open-bid-overs .open-bid-segmented{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(28px,1fr));gap:5px;border:0;background:transparent}
+.detail--open .open-bid-layout .open-bid-overs .open-bid-segmented button{height:100%;min-height:28px;border:1px solid #ffffff25;border-radius:7px;padding:4px 3px;font-size:11px}
+.detail--open .open-bid-layout .open-bid-overs .open-bid-segmented button.active{border-color:#ffe49a}
+.detail--open .open-bid-layout .open-bid-tournament .open-bid-segmented{overflow:visible}
+.detail--open .open-bid-layout .open-bid-tournament .open-bid-segmented button{flex:1 1 auto;min-width:max-content;padding-inline:6px}
+@media(max-width:1000px),(max-height:500px){
+ .detail--open .open-bid-layout{grid-template-rows:minmax(54px,.8fr) minmax(60px,.9fr) minmax(54px,.8fr) minmax(64px,1fr);gap:5px}
+ .detail--open .open-bid-layout-top,.detail--open .open-bid-layout-mid,.detail--open .open-bid-layout-bottom{gap:5px}
+ .detail--open .open-bid-layout .open-bid-setting{padding:5px}
+ .detail--open .open-bid-layout-purse .open-bid-setting{padding:5px 8px}
+}
+
+/* Refine inner alignment within the grouped Open Bid tiles: headings stay compact, controls sit level. */
+.detail--open .open-bid-layout .open-bid-setting{box-sizing:border-box;align-items:stretch;justify-content:flex-start;gap:10px;overflow:visible}
+.detail--open .open-bid-layout .open-bid-setting>span{flex:0 0 auto;min-height:16px;line-height:16px}
+.detail--open .open-bid-layout .open-bid-setting>.open-bid-segmented,
+.detail--open .open-bid-layout .open-bid-setting>.players-stepper,
+.detail--open .open-bid-layout .open-bid-setting>.purse-adjust-row,
+.detail--open .open-bid-layout .open-bid-setting>.purse-range-wrap{flex:0 0 auto}
+.detail--open .open-bid-layout-top .open-bid-setting:not(.open-bid-ratings)>.open-bid-segmented,
+.detail--open .open-bid-layout-top .open-bid-setting>.players-stepper{margin-top:auto;margin-bottom:auto}
+.detail--open .open-bid-layout-top .open-bid-ratings{display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;align-items:center}
+.detail--open .open-bid-layout-top .open-bid-ratings>span{align-self:start}
+.detail--open .open-bid-layout-top .rating-toggle{align-self:center;justify-self:center;width:48px;height:26px;flex-basis:48px}
+.detail--open .open-bid-layout-top .rating-toggle i{width:20px;height:20px}
+.detail--open .open-bid-layout-top .rating-toggle.on i{transform:translateX(22px)}
+.detail--open .open-bid-layout-purse .open-bid-setting{display:grid;grid-template-rows:auto minmax(36px,1fr) auto;gap:8px}
+.detail--open .open-bid-layout-purse .open-bid-setting>span{align-self:start}
+.detail--open .open-bid-layout-purse .purse-adjust-row{align-self:center}
+.detail--open .open-bid-layout-purse .purse-range-wrap{align-self:end}
+.detail--open .open-bid-layout-mid .open-bid-setting>.open-bid-segmented{margin-top:auto;margin-bottom:auto}
+.detail--open .open-bid-layout-bottom .open-bid-setting>.open-bid-segmented{margin-top:auto;margin-bottom:auto}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{margin-top:0;margin-bottom:0}
+.detail--open .open-bid-layout-bottom .open-bid-overs{display:grid;grid-template-rows:auto minmax(0,1fr)}
+
+/* Fine controls requested for Open Bid */
+.detail--open .open-bid-layout-purse .purse-adjust-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}
+.detail--open .open-bid-layout-purse .purse-buttons{display:flex;align-items:center;gap:8px}
+.detail--open .open-bid-layout-purse .purse-buttons button{box-sizing:border-box;display:grid;place-items:center;width:40px;height:36px;min-height:36px;padding:0;border:1px solid #ffffff2a;border-radius:9px;color:#f6dc91;background:#172337;font:900 22px/1 Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.detail--open .open-bid-layout-purse .purse-current,.detail--open .open-bid-layout-purse .purse-value-input{justify-self:center}
+.detail--open .open-bid-layout-purse .purse-range-wrap{padding-inline:0}
+.detail--open .open-bid-layout-purse .purse-ticks{display:none!important}
+.detail--open .open-bid-layout-top .open-bid-ratings{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch}
+.detail--open .ratings-choice{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+.detail--open .ratings-choice button{height:32px;min-width:0;padding:4px 6px;border:1px solid #ffffff25;border-radius:7px;color:#d6dbe4;background:#111c2bcc;font:800 12px/1 Inter,sans-serif;white-space:nowrap;cursor:pointer}
+.detail--open .ratings-choice button.active{border-color:#ffe291;color:#281a05;background:linear-gradient(110deg,#fff0ad,#f3c552 60%,#dc9d36);box-shadow:0 0 10px #f6c84c42,inset 0 1px #fff}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{display:flex;flex-flow:row nowrap;align-items:center;justify-content:stretch;gap:5px;overflow:visible;border:0;background:transparent}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented button{flex:1 1 0;min-width:0;height:34px;min-height:34px;padding:4px 3px;border:1px solid #ffffff25;border-radius:7px;font-size:13px;white-space:nowrap}
+@media(max-width:1000px),(max-height:500px){.detail--open .open-bid-layout-purse .purse-buttons button{width:30px;height:28px;min-height:28px;font-size:18px}.detail--open .ratings-choice{gap:4px}.detail--open .ratings-choice button{height:28px;padding-inline:3px;font-size:10px}.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{gap:3px}.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented button{height:28px;min-height:28px;font-size:11px}}
+
+/* Open Bid visual polish requested from the latest screenshots. */
+.detail--open .points{gap:4px}
+.detail--open .point-card{gap:7px;padding-inline:8px}
+.detail--open .point-card i{color:#fff0ac;border-color:#f5d26f;background:linear-gradient(145deg,#e8b83e4d,#bd842622);box-shadow:0 0 10px #ffd45b38,inset 0 1px #fff5;text-shadow:0 0 8px #ffe58c}
+.detail--open .squad-rules-anchor{display:none!important}
+.detail--open .open-bid-layout-top .open-bid-players{gap:6px}
+.detail--open .open-bid-layout-top .players-stepper{grid-template-columns:32px minmax(0,1fr) 32px;gap:3px;padding:2px;height:30px}
+.detail--open .open-bid-layout-top .players-stepper>button{width:30px;height:25px}
+.detail--open .open-bid-layout-top .players-count-value,.detail--open .open-bid-layout-top .players-count-input{height:25px}
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented{gap:1px}
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented button{padding-inline:2px}
+.detail--open .ratings-choice{grid-template-columns:1fr 1fr;gap:4px;max-width:112px;align-self:center}
+.detail--open .ratings-choice button{height:26px;padding:3px 5px;font-size:10px;letter-spacing:.01em}
+.detail--open .open-bid-ratings{align-items:center!important}
+.detail--open .open-bid-ratings>span{align-self:stretch}
+
+/* Keep the player stepper compact inside its card. */
+.detail--open .open-bid-layout-top .players-stepper{width:min(100%,190px);height:28px;grid-template-columns:28px minmax(0,1fr) 28px;gap:3px;padding:2px}
+.detail--open .open-bid-layout-top .players-stepper>button{width:26px;height:22px;font-size:15px}
+.detail--open .open-bid-layout-top .players-count-value,.detail--open .open-bid-layout-top .players-count-input{height:22px;font-size:14px}
+@media(max-width:1000px),(max-height:500px){.detail--open .open-bid-layout-top .players-stepper{width:min(100%,155px);grid-template-columns:25px minmax(0,1fr) 25px}.detail--open .open-bid-layout-top .players-stepper>button{width:23px;height:21px;font-size:14px}}
+
+/* Hard constraint prevents the player stepper from expanding across its card. */
+.detail--open .open-bid-layout-top .open-bid-players{align-items:flex-start!important;overflow:hidden}
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper{box-sizing:border-box!important;width:150px!important;max-width:100%!important;min-width:0!important;height:30px!important;min-height:30px!important;margin:0!important;justify-self:start;grid-template-columns:27px minmax(0,1fr) 27px!important;gap:3px!important;overflow:hidden}
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper>button{box-sizing:border-box!important;width:25px!important;min-width:25px!important;height:24px!important;min-height:24px!important;padding:0!important}
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper .players-count-value,
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper .players-count-input{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:24px!important;min-height:24px!important;padding:0!important}
+
+/* Align the player stepper and squad-size choices on a shared control baseline. */
+.detail--open .open-bid-layout-top{grid-template-columns:minmax(190px,1.05fr) minmax(220px,1.35fr) minmax(145px,.8fr)}
+.detail--open .open-bid-layout-top .open-bid-players,
+.detail--open .open-bid-layout-top .open-bid-squad{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch}
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper,
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented{align-self:center;margin-top:auto;margin-bottom:auto}
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented{width:100%;max-width:100%}
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented button{flex:1 1 0;min-width:0}
+.detail--open .open-bid-layout-top .open-bid-players>span::before{content:'♟';color:#ffe078;font-size:15px;text-shadow:0 0 7px #ffda5b80}
+.detail--open .open-bid-layout-top .open-bid-squad>span::before{content:'▦';color:#ffe078;font-size:15px;text-shadow:0 0 7px #ffda5b80}
+.detail--open .open-bid-layout-top .open-bid-ratings>span::before{content:'✦';color:#ffe078;font-size:14px;text-shadow:0 0 7px #ffda5b80}
+.detail--open .open-bid-layout-top .open-bid-players>span,
+.detail--open .open-bid-layout-top .open-bid-squad>span,
+.detail--open .open-bid-layout-top .open-bid-ratings>span{color:#ffe49a}
+@media(max-width:1000px),(max-height:500px){.detail--open .open-bid-layout-top{grid-template-columns:minmax(145px,1.05fr) minmax(180px,1.35fr) minmax(120px,.8fr)}}
+
+/* Nudge first-row selectors upward and match ratings button height to squad options. */
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper,
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented{transform:translateY(-7px)}
+.detail--open .open-bid-layout-top .ratings-choice button{box-sizing:border-box;height:31px!important;min-height:31px!important;padding:4px 5px;line-height:1}
+
+/* Put the three first-row controls on one baseline and trim excess card height. */
+.detail--open .open-bid-layout{grid-template-rows:minmax(82px,.68fr) minmax(76px,1fr) minmax(70px,.9fr) minmax(82px,1fr)}
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper{transform:translateY(-15px)}
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented{transform:translateY(-7px)}
+.detail--open .open-bid-layout-top .ratings-choice{height:40px;min-height:40px;max-height:40px;align-self:center;transform:translateY(-7px)}
+.detail--open .open-bid-layout-top .ratings-choice button{height:40px!important;min-height:40px!important;max-height:40px!important;align-self:stretch}
+@media(max-width:1000px),(max-height:500px){.detail--open .open-bid-layout{grid-template-rows:minmax(76px,.68fr) minmax(60px,.9fr) minmax(54px,.8fr) minmax(64px,1fr)}}
+
+/* Final baseline lock: identical 40px control rails anchored to each card's bottom. */
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper,
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented,
+.detail--open .open-bid-layout-top .ratings-choice{box-sizing:border-box;height:40px!important;min-height:40px!important;max-height:40px!important;flex:0 0 40px!important;margin-top:auto!important;margin-bottom:0!important;align-self:center;transform:none!important}
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper{width:150px!important;grid-template-columns:30px minmax(0,1fr) 30px!important;align-items:center}
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper>button{height:32px!important;min-height:32px!important;width:28px!important;min-width:28px!important}
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper .players-count-value,
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper .players-count-input{height:32px!important;min-height:32px!important}
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented{width:100%;align-self:stretch;display:flex;align-items:stretch}
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented button{height:40px!important;min-height:40px!important;flex:1 1 0;min-width:0;padding:0 2px}
+.detail--open .open-bid-layout-top .ratings-choice{width:100%;max-width:112px;display:grid;grid-template-columns:1fr 1fr;align-self:center}
+.detail--open .open-bid-layout-top .ratings-choice button{height:40px!important;min-height:40px!important;max-height:40px!important;align-self:stretch}
+
+/* Compact Purse tile: minus, plus, slider and amount share one control line. */
+.detail--open .open-bid-layout-purse .open-bid-purse{box-sizing:border-box;display:grid;grid-template-columns:auto minmax(60px,1fr) auto;grid-template-rows:auto minmax(36px,1fr);align-items:center;column-gap:12px;row-gap:3px;min-height:0;height:100%;padding:7px 10px}
+.detail--open .open-bid-layout-purse .open-bid-purse>span{grid-column:1/-1;grid-row:1;align-self:start}
+.detail--open .open-bid-layout-purse .purse-adjust-row{display:contents}
+.detail--open .open-bid-layout-purse .purse-buttons{grid-column:1;grid-row:2;gap:5px}
+.detail--open .open-bid-layout-purse .purse-buttons button{width:32px;height:30px;min-height:30px;font-size:18px}
+.detail--open .open-bid-layout-purse .purse-current,
+.detail--open .open-bid-layout-purse .purse-value-input{grid-column:3;grid-row:2;min-width:78px;height:32px;min-height:32px;font-size:18px;white-space:nowrap}
+.detail--open .open-bid-layout-purse .purse-range-wrap{grid-column:2;grid-row:2;align-self:center;width:100%;height:18px;min-width:0;margin:0;padding:0}
+.detail--open .open-bid-layout-purse .purse-slider{height:18px}
+.detail--open .open-bid-layout-purse .open-bid-purse{padding:4px 6px;column-gap:8px;row-gap:1px}
+.detail--open .open-bid-layout-purse .purse-buttons{gap:4px}
+.detail--open .open-bid-layout-purse .purse-buttons button{width:30px;height:28px;min-height:28px}
+.detail--open .open-bid-layout-purse .open-bid-purse{column-gap:4px;row-gap:0}
+.detail--open .open-bid-layout-purse .purse-buttons{gap:3px}
+.detail--open .open-bid-layout-purse .purse-range-wrap{margin-top:-2px}
+.detail--open .open-bid-layout-purse .purse-current,.detail--open .open-bid-layout-purse .purse-value-input{min-width:72px}
+.detail--open .open-bid-layout-purse .open-bid-purse{grid-template-rows:18px 36px;align-content:start;row-gap:5px}
+.detail--open .open-bid-layout-purse .open-bid-purse>span{line-height:18px}
+/* Shrink the over-tall purse row so the settings beneath it move upward. */
+.detail--open .open-bid-layout{grid-template-rows:minmax(82px,.68fr) 78px minmax(70px,.9fr) minmax(82px,1fr)}
+.detail--open .open-bid-layout-purse,.detail--open .open-bid-layout-purse .open-bid-purse{height:78px;min-height:78px;max-height:78px}
+/* Compact Timer and Pool rows like Purse; controls sit close beneath their labels. */
+.detail--open .open-bid-layout{grid-template-rows:minmax(82px,.68fr) 78px 78px minmax(82px,1fr)}
+.detail--open .open-bid-layout-mid,.detail--open .open-bid-layout-mid>.open-bid-setting{height:78px;min-height:78px;max-height:78px}
+.detail--open .open-bid-layout-mid>.open-bid-setting{box-sizing:border-box;justify-content:flex-start;gap:4px;padding:6px}
+.detail--open .open-bid-layout-mid>.open-bid-setting>span{line-height:16px;min-height:16px}
+.detail--open .open-bid-layout-mid>.open-bid-setting>.open-bid-segmented{margin:0;align-self:stretch;height:32px;min-height:32px}
+.detail--open .open-bid-layout-mid .open-bid-segmented{gap:0}
+.detail--open .open-bid-layout-mid .open-bid-segmented button{height:32px;min-height:32px;padding:3px 4px}
+.detail--open .open-bid-layout-mid .pool-segmented button{padding-inline:3px}
+
+/* Compact and balance the Tournament / Overs row. */
+.detail--open .open-bid-layout-bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+.detail--open .open-bid-layout-bottom>.open-bid-setting{box-sizing:border-box;justify-content:flex-start;gap:6px;padding:6px;min-width:0}
+.detail--open .open-bid-layout-bottom>.open-bid-setting>span{min-height:16px;line-height:16px}
+.detail--open .open-bid-layout-bottom .open-bid-tournament .open-bid-segmented{display:flex;flex-flow:row nowrap;align-items:stretch;gap:0;width:100%;min-width:0;margin:0}
+.detail--open .open-bid-layout-bottom .open-bid-tournament .open-bid-segmented button{box-sizing:border-box;flex:1 1 0;min-width:0;height:32px;min-height:32px;padding:3px 3px;font-size:11px;white-space:nowrap}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{display:flex;flex-flow:row nowrap;align-items:stretch;justify-content:space-between;gap:6px;width:100%;min-width:0;margin:0}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented button{box-sizing:border-box;flex:1 1 0;min-width:0;height:32px;min-height:32px;padding:4px 6px;font-size:13px;white-space:nowrap}
+.detail--open .tournament-heading-trigger{cursor:pointer}
+.detail--open .tournament-heading-trigger:focus-visible{outline:2px solid #f4d174;outline-offset:2px;border-radius:3px}
+@media(max-width:1000px),(max-height:500px){.detail--open .open-bid-layout-bottom .open-bid-tournament .open-bid-segmented button{padding-inline:2px;font-size:10px}.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{gap:3px}.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented button{padding-inline:3px;font-size:11px}}
+/* Give Tournament more room than Overs, and keep this last settings row compact. */
+.detail--open .open-bid-layout{grid-template-rows:minmax(82px,.68fr) 78px 78px 88px}
+.detail--open .open-bid-layout-bottom{grid-template-columns:minmax(0,1.45fr) minmax(0,.75fr);height:88px;min-height:88px;max-height:88px;align-items:stretch}
+.detail--open .open-bid-layout-bottom>.open-bid-setting{height:88px;min-height:88px;max-height:88px;padding:6px}
+.detail--open .open-bid-layout-bottom .open-bid-tournament .open-bid-segmented{margin-top:auto}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{margin-top:auto;gap:4px}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented button{padding-inline:3px}
+@media(max-width:1000px),(max-height:500px){.detail--open .open-bid-layout{grid-template-rows:minmax(76px,.68fr) 78px 78px 82px}.detail--open .open-bid-layout-bottom{grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);height:82px;min-height:82px;max-height:82px}.detail--open .open-bid-layout-bottom>.open-bid-setting{height:82px;min-height:82px;max-height:82px}}
+/* Tighten label-to-options spacing for both cards; spread the four Overs options. */
+.detail--open .open-bid-layout-bottom>.open-bid-setting{justify-content:flex-start;gap:2px}
+.detail--open .open-bid-layout-bottom .open-bid-tournament .open-bid-segmented,
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{margin-top:0;margin-bottom:0}
+.detail--open .open-bid-layout-bottom .open-bid-tournament .open-bid-segmented{gap:0}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{gap:9px;justify-content:space-between}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented button{padding-inline:5px}
+/* Tight final row: Tournament, Overs and Simulation share the same baseline. */
+.detail--open .open-bid-layout{grid-template-rows:minmax(82px,.68fr) 78px 78px 88px}
+.detail--open .open-bid-layout-bottom{grid-template-columns:minmax(0,1.35fr) minmax(120px,.65fr) minmax(108px,.55fr);gap:6px;height:88px;min-height:88px;max-height:88px}
+.detail--open .open-bid-layout-bottom>.open-bid-setting{height:88px;min-height:88px;max-height:88px;padding:5px;gap:3px}
+.detail--open .open-bid-layout-bottom .open-bid-tournament .open-bid-segmented button{height:29px;min-height:29px;padding:2px;font-size:10px}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{gap:4px}
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented button,
+.detail--open .open-bid-layout-bottom .open-bid-simulation .open-bid-segmented button{height:30px;min-height:30px;padding:3px;font-size:12px}
+.detail--open .open-bid-layout-bottom .open-bid-simulation .open-bid-segmented{display:grid;grid-template-columns:1fr 1fr;gap:4px;border:0;background:transparent}
+@media(max-width:1000px),(max-height:500px){.detail--open .open-bid-layout-bottom{grid-template-columns:minmax(0,1.3fr) minmax(105px,.65fr) minmax(95px,.55fr);height:82px;min-height:82px;max-height:82px}.detail--open .open-bid-layout-bottom>.open-bid-setting{height:82px;min-height:82px;max-height:82px;padding:4px}.detail--open .open-bid-layout-bottom .open-bid-tournament .open-bid-segmented button{font-size:9px;padding:1px}.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented button,.detail--open .open-bid-layout-bottom .open-bid-simulation .open-bid-segmented button{font-size:10px}}
+/* All three bottom controls share one compact 64px row; remove empty card tails. */
+.detail--open .open-bid-layout{grid-template-rows:minmax(82px,.68fr) 78px 78px 64px}
+.detail--open .open-bid-layout-bottom{grid-template-columns:minmax(0,1.35fr) minmax(120px,.65fr) minmax(108px,.55fr);height:64px;min-height:64px;max-height:64px;align-items:stretch}
+.detail--open .open-bid-layout-bottom>.open-bid-setting{height:64px;min-height:64px;max-height:64px;padding:4px 5px;gap:2px;justify-content:flex-start}
+.detail--open .open-bid-layout-bottom>.open-bid-setting>span{height:16px;min-height:16px;line-height:16px}
+.detail--open .open-bid-layout-bottom .open-bid-tournament .open-bid-segmented,
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented,
+.detail--open .open-bid-layout-bottom .open-bid-simulation .open-bid-segmented{margin:0;align-self:stretch}
+.detail--open .open-bid-layout-bottom .open-bid-tournament .open-bid-segmented button,
+.detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented button,
+.detail--open .open-bid-layout-bottom .open-bid-simulation .open-bid-segmented button{height:30px;min-height:30px;max-height:30px}
+@media(max-width:1000px),(max-height:500px){.detail--open .open-bid-layout{grid-template-rows:minmax(76px,.68fr) 78px 78px 64px}.detail--open .open-bid-layout-bottom{height:64px;min-height:64px;max-height:64px}.detail--open .open-bid-layout-bottom>.open-bid-setting{height:64px;min-height:64px;max-height:64px}}
+/* Compact Players / Squad Size / Ratings cards to remove their leftover bottom space. */
+.detail--open .open-bid-layout{grid-template-rows:78px 78px 78px 64px}
+.detail--open .open-bid-layout-top{height:78px;min-height:78px;max-height:78px}
+.detail--open .open-bid-layout-top>.open-bid-setting{box-sizing:border-box;height:78px;min-height:78px;max-height:78px;padding:5px 7px;gap:2px}
+.detail--open .open-bid-layout-top>.open-bid-setting>span{height:16px;min-height:16px;line-height:16px}
+.detail--open .open-bid-layout-top .open-bid-players .players-stepper,
+.detail--open .open-bid-layout-top .open-bid-squad .open-bid-segmented,
+.detail--open .open-bid-layout-top .ratings-choice{margin-top:auto!important;margin-bottom:0!important}
+@media(max-width:1000px),(max-height:500px){.detail--open .open-bid-layout{grid-template-rows:78px 78px 78px 64px}.detail--open .open-bid-layout-top,.detail--open .open-bid-layout-top>.open-bid-setting{height:78px;min-height:78px;max-height:78px}}
+/* Match spacing between the Open Bid control rows to the poster's top/bottom inset. */
+.detail--open{padding-block:12px}
+.detail--open .open-bid-layout{row-gap:12px}
+/* Let the arena backdrop show through inactive Open Bid option buttons. */
+.detail--open .open-bid-layout .open-bid-segmented button:not(.active),
+.detail--open .open-bid-layout .players-stepper>button,
+.detail--open .open-bid-layout .ratings-choice button:not(.active),
+.detail--open .open-bid-layout .purse-buttons button{background:rgba(7,15,28,.48);backdrop-filter:blur(5px)}
+.detail--open .open-bid-layout .open-bid-segmented,
+.detail--open .open-bid-layout .players-stepper{background:rgba(5,12,23,.28)}
+
+/* Blind Bid: independent polished layout, leaving the Open Bid layout untouched. */
+.detail--sealed .open-bid-settings-grid{display:flex;flex:1 1 auto;min-height:0}
+.detail--sealed .sealed-layout{box-sizing:border-box;display:grid;flex:1 1 auto;grid-template-rows:minmax(76px,.9fr) minmax(76px,.9fr) minmax(70px,.8fr) minmax(70px,.8fr);gap:10px;min-width:0;min-height:0}
+.detail--sealed .sealed-major-row,.detail--sealed .sealed-secondary-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px;min-width:0;min-height:0}
+.detail--sealed .sealed-layout>.open-bid-setting,.detail--sealed .sealed-layout .open-bid-setting{box-sizing:border-box;min-width:0;height:100%;min-height:0;justify-content:space-between;padding:9px 11px}
+.detail--sealed .sealed-layout .open-bid-segmented{gap:2px}
+.detail--sealed .sealed-layout .open-bid-segmented button{min-width:0;padding-inline:7px}
+.detail--sealed .sealed-layout .players-stepper{max-width:220px}
+.detail--sealed .sealed-tournament-row .open-bid-tournament .open-bid-segmented{width:100%}
+.detail--sealed .sealed-tournament-row .open-bid-tournament .open-bid-segmented button{flex:1 1 0;min-width:0}
+@media(max-width:1000px),(max-height:500px){.detail--sealed .sealed-layout{grid-template-rows:auto auto auto auto;gap:7px}.detail--sealed .sealed-major-row,.detail--sealed .sealed-secondary-row{gap:7px}.detail--sealed .sealed-layout .open-bid-setting{padding:6px}}
+
+/* Consistent, mode-specific compact grids for Face Off, Keep or Give, and Roulette. */
+.detail--duel .open-bid-settings-grid,
+.detail--draft .open-bid-settings-grid,
+.detail--roulette .open-bid-settings-grid{box-sizing:border-box;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(68px,1fr);align-content:stretch;gap:9px;min-width:0;min-height:0}
+.detail--duel .open-bid-settings-grid>.open-bid-setting,
+.detail--draft .open-bid-settings-grid>.open-bid-setting,
+.detail--roulette .open-bid-settings-grid>.open-bid-setting{box-sizing:border-box;min-width:0;min-height:68px;height:100%;justify-content:space-between;padding:8px 10px}
+.detail--duel .open-bid-settings-grid>.open-bid-ratings{grid-column:span 2}
+.detail--draft .mode-config-settings>.open-bid-pools,
+.detail--roulette .mode-config-settings>.open-bid-pools{box-sizing:border-box;width:100%;min-height:68px;margin-bottom:9px}
+.detail--draft .open-bid-settings-grid>.open-bid-tournament,
+.detail--roulette .open-bid-settings-grid>.open-bid-tournament{grid-column:span 2}
+.detail--draft .open-bid-settings-grid>.open-bid-timer,
+.detail--roulette .open-bid-settings-grid>.roulette-style-setting{grid-column:span 2}
+.detail--duel .open-bid-settings-grid .open-bid-segmented,
+.detail--draft .open-bid-settings-grid .open-bid-segmented,
+.detail--roulette .open-bid-settings-grid .open-bid-segmented{min-width:0;gap:2px}
+.detail--duel .open-bid-settings-grid .open-bid-segmented button,
+.detail--draft .open-bid-settings-grid .open-bid-segmented button,
+.detail--roulette .open-bid-settings-grid .open-bid-segmented button{min-width:0;padding-inline:6px}
+.detail--duel .open-bid-settings-grid .players-stepper{max-width:200px}
+.detail--roulette .open-bid-settings-grid>.open-bid-players{grid-column:1}
+.detail--roulette .open-bid-settings-grid>.open-bid-squad{grid-column:2}
+.detail--roulette .open-bid-settings-grid>.open-bid-ratings{grid-column:1}
+.detail--roulette .open-bid-settings-grid>.open-bid-tournament{grid-column:2}
+@media(max-width:1000px),(max-height:500px){
+ .detail--duel .open-bid-settings-grid,.detail--draft .open-bid-settings-grid,.detail--roulette .open-bid-settings-grid{gap:6px;grid-auto-rows:minmax(60px,auto)}
+ .detail--duel .open-bid-settings-grid>.open-bid-setting,.detail--draft .open-bid-settings-grid>.open-bid-setting,.detail--roulette .open-bid-settings-grid>.open-bid-setting{min-height:60px;padding:6px}
+ .detail--draft .mode-config-settings>.open-bid-pools,.detail--roulette .mode-config-settings>.open-bid-pools{margin-bottom:6px}
+}

@@ -4150,20 +4150,21 @@ test('Drive player-card artwork is bundled for every available player card and a
   for (const name of ['Ayush Mhatre', 'Kartik Sharma', 'Dewald Brevis', 'Prashant Veer', 'Naman Dhir', 'AM Ghazanfar', 'Ashwani Kumar', 'Jitesh Sharma', 'Suyash Sharma', 'Finn Allen', 'Harpreet Brar', 'Shahrukh Khan', 'Rahul Tewatia', 'Ayush Badoni', 'Abdul Samad', 'Digvesh Rathi', 'Pathum Nissanka', 'Vipraj Nigam', 'Auqib Nabi', 'Lhuan-dre Pretorius', 'Tushar Deshpande', 'Nitish Kumar Reddy', 'Aniket Verma', 'Harsh Dubey']) assert.ok(addedNames.includes(name), `Missing rating card data for ${name}`);
 });
 
-test('Roulette review pool has ten role-balanced franchise groups with twelve unique rated players each', async () => {
+test('Roulette pool has ten franchise groups with 15 unique rated players and the requested roster balance each', async () => {
   const fs = await import('node:fs');
   const pool = JSON.parse(fs.readFileSync('data/roulette-pool.json', 'utf8'));
   const additions = JSON.parse(fs.readFileSync('src/data/player-card-additions.json', 'utf8'));
   const base = JSON.parse(fs.readFileSync('src/data/players.json', 'utf8'));
   const available = new Set([...base, ...additions].map(({ name }) => name));
-  assert.equal(pool.length, 120);
-  assert.equal(new Set(pool.map(({ team, name }) => `${team}:${name}`)).size, 120);
+  assert.equal(pool.length, 150);
+  assert.equal(new Set(pool.map(({ team, name }) => `${team}:${name}`)).size, 150);
+  assert.equal(new Set(pool.map(({ name }) => name)).size, 150, 'a player can only appear once across the franchise wheel');
   const teams = [...new Set(pool.map(({ team }) => team))];
   assert.equal(teams.length, 10);
   for (const team of teams) {
     const group = pool.filter((entry) => entry.team === team);
-    assert.equal(group.length, 12, `${team} must have 12 players`);
-    assert.deepEqual(Object.fromEntries(['Wicketkeeper', 'Batter', 'All-rounder', 'Bowler'].map((role) => [role, group.filter((p) => p.role === role).length])), { Wicketkeeper: 1, Batter: 4, 'All-rounder': 3, Bowler: 4 });
+    assert.equal(group.length, 15, `${team} must have 15 players`);
+    assert.deepEqual(Object.fromEntries(['Wicketkeeper', 'Batter', 'All-rounder', 'Bowler'].map((role) => [role, group.filter((p) => p.role === role).length])), { Wicketkeeper: 2, Batter: 5, 'All-rounder': 3, Bowler: 5 });
     for (const player of group) {
       assert.ok(available.has(player.name), `Missing player card data: ${player.name}`);
       assert.ok(Number.isInteger(player.rating) && player.rating >= 1 && player.rating <= 100);
