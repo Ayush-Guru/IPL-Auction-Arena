@@ -893,3 +893,23 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
  .detail--duel .open-bid-settings-grid>.open-bid-setting,.detail--draft .open-bid-settings-grid>.open-bid-setting,.detail--roulette .open-bid-settings-grid>.open-bid-setting{min-height:60px;padding:6px}
  .detail--draft .mode-config-settings>.open-bid-pools,.detail--roulette .mode-config-settings>.open-bid-pools{margin-bottom:6px}
 }
+
+/* Align the Open Bid content area with the poster's contained-art top/bottom inset. */
+@media(min-width:1001px) and (min-height:501px){
+ .detail--open .points{margin-top:52px;margin-bottom:-52px}
+ .detail--open .settings{margin-top:52px;margin-bottom:52px;height:auto;min-height:0}
+ .detail--open .open-bid-layout{grid-template-rows:repeat(4,minmax(68px,1fr));row-gap:12px;align-content:stretch}
+ .detail--open .open-bid-layout-top,.detail--open .open-bid-layout-purse,.detail--open .open-bid-layout-mid,.detail--open .open-bid-layout-bottom{height:auto;min-height:0;max-height:none}
+ .detail--open .open-bid-layout-top>.open-bid-setting,.detail--open .open-bid-layout-mid>.open-bid-setting,.detail--open .open-bid-layout-bottom>.open-bid-setting{height:100%;min-height:0;max-height:none}
+ .detail--open .open-bid-layout-purse,.detail--open .open-bid-layout-purse .open-bid-purse{height:100%;min-height:0;max-height:none}
+ .detail--open .open-bid-layout-bottom .open-bid-overs .open-bid-segmented{gap:12px}
+}
+/* Explicit visual inset: align right-column content with the poster's contained image bounds. */
+@media(min-width:1001px) and (min-height:501px){
+ .detail--open .points{margin:0!important;transform:translateY(52px)}
+ .detail--open .settings{margin:0!important;height:calc(100% - 104px)!important;min-height:0!important;transform:translateY(52px)}
+ .detail--open .settings-scroll{height:100%;min-height:0}
+ .detail--open .open-bid-layout{height:100%;min-height:0;grid-template-rows:repeat(4,minmax(0,1fr));row-gap:12px;align-content:stretch}
+ .detail--open .open-bid-layout-top,.detail--open .open-bid-layout-purse,.detail--open .open-bid-layout-mid,.detail--open .open-bid-layout-bottom{height:100%;min-height:0;max-height:none}
+ .detail--open .open-bid-layout-top>.open-bid-setting,.detail--open .open-bid-layout-mid>.open-bid-setting,.detail--open .open-bid-layout-bottom>.open-bid-setting,.detail--open .open-bid-layout-purse .open-bid-purse{height:100%;min-height:0;max-height:none}
+}
