@@ -1063,3 +1063,69 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
  .detail--sealed .fixed-pool button b,.detail--duel .fixed-pool button b,.detail--draft .fixed-pool button b{font-size:10px}
  .detail--sealed .fixed-pool button small,.detail--duel .fixed-pool button small,.detail--draft .fixed-pool button small{font-size:9px}
 }
+
+/* Roulette: balance each tall settings tile instead of clustering all controls at its top edge. */
+.detail--roulette .roulette-core-row .open-bid-players .players-stepper{align-self:center!important;margin-block:auto!important}
+.detail--roulette .roulette-core-row .open-bid-squad .open-bid-segmented{margin-block:auto!important;align-self:stretch}
+.detail--roulette .roulette-wheel-row .open-bid-wheel{display:grid;grid-template-rows:auto minmax(42px,1fr) auto;align-items:stretch}
+.detail--roulette .roulette-wheel-row .open-bid-wheel .open-bid-segmented{align-self:center;margin:0!important}
+.detail--roulette .roulette-wheel-row .open-bid-wheel small{align-self:end;margin-top:4px}
+.detail--roulette .roulette-wheel-row .open-bid-ratings{display:grid;grid-template-rows:auto minmax(42px,1fr);align-items:stretch}
+.detail--roulette .roulette-wheel-row .open-bid-ratings .ratings-choice{align-self:center;justify-self:center;margin:0!important}
+.detail--roulette .roulette-footer-row>.open-bid-setting{display:grid;grid-template-rows:auto minmax(38px,1fr);align-items:stretch}
+.detail--roulette .roulette-footer-row>.open-bid-setting>.open-bid-segmented{align-self:center;margin:0!important}
+
+/* Final Roulette polish: tight heading/control rhythm and full-width, evenly sized choices. */
+.detail--roulette .roulette-core-row .open-bid-players .players-stepper{margin:10px auto 0!important;align-self:center!important;height:38px!important;min-height:38px!important}
+.detail--roulette .roulette-core-row .open-bid-squad .open-bid-segmented{margin:10px 0 0!important;height:46px;min-height:46px;align-self:stretch}
+.detail--roulette .roulette-core-row .open-bid-squad .fixed-pool button{height:46px;min-height:46px}
+.detail--roulette .roulette-wheel-row .open-bid-wheel{grid-template-rows:auto auto auto;align-content:center;gap:10px!important}
+.detail--roulette .roulette-wheel-row .open-bid-wheel .open-bid-segmented{margin:0!important;height:46px;min-height:46px}
+.detail--roulette .roulette-wheel-row .open-bid-wheel .open-bid-segmented button{height:46px;min-height:46px;padding-inline:8px;font-size:12px}
+.detail--roulette .roulette-wheel-row .open-bid-wheel small{align-self:auto;margin:0!important;line-height:1.3}
+.detail--roulette .roulette-wheel-row .open-bid-ratings .ratings-choice{margin:10px auto 0!important;max-width:190px;width:100%;gap:8px!important}
+.detail--roulette .roulette-wheel-row .open-bid-ratings .ratings-choice button{height:40px!important;min-height:40px!important;font-size:12px!important}
+.detail--roulette .roulette-footer-row>.open-bid-setting{grid-template-rows:auto minmax(46px,auto);align-content:center;gap:12px!important}
+.detail--roulette .roulette-footer-row>.open-bid-setting>.open-bid-segmented{width:100%!important;min-width:0!important;margin:0!important;align-self:stretch;height:46px;min-height:46px;gap:5px!important}
+.detail--roulette .roulette-footer-row .open-bid-tournament .open-bid-segmented button{box-sizing:border-box;flex:1 1 0!important;width:0;min-width:0!important;height:46px;min-height:46px;padding:2px!important;font-size:clamp(8px,.72vw,10px)!important;letter-spacing:-.025em!important;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.detail--roulette .roulette-footer-row .open-bid-overs .open-bid-segmented{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px!important}
+.detail--roulette .roulette-footer-row .open-bid-overs .open-bid-segmented button{width:100%;height:46px;min-height:46px;padding:2px!important}
+.detail--roulette .roulette-footer-row .open-bid-simulation .open-bid-segmented{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}
+.detail--roulette .roulette-footer-row .open-bid-simulation .open-bid-segmented button{width:100%;height:46px;min-height:46px;padding:2px!important}
+@media(max-width:1000px),(max-height:500px){
+ .detail--roulette .roulette-core-row .open-bid-players .players-stepper{height:32px!important;min-height:32px!important}
+ .detail--roulette .roulette-core-row .open-bid-squad .open-bid-segmented,.detail--roulette .roulette-core-row .open-bid-squad .fixed-pool button{height:38px;min-height:38px}
+ .detail--roulette .roulette-wheel-row .open-bid-wheel .open-bid-segmented,.detail--roulette .roulette-wheel-row .open-bid-wheel .open-bid-segmented button{height:38px;min-height:38px}
+ .detail--roulette .roulette-footer-row>.open-bid-setting>.open-bid-segmented{height:38px;min-height:38px}
+ .detail--roulette .roulette-footer-row .open-bid-tournament .open-bid-segmented button,.detail--roulette .roulette-footer-row .open-bid-overs .open-bid-segmented button,.detail--roulette .roulette-footer-row .open-bid-simulation .open-bid-segmented button{height:38px;min-height:38px;font-size:9px!important}
+}
+
+/* Center Roulette core controls in the usable card area below each heading. */
+.detail--roulette .roulette-core-row>.open-bid-setting{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;min-height:0}
+.detail--roulette .roulette-core-row>.open-bid-players>.players-stepper{align-self:center!important;margin: auto!important}
+.detail--roulette .roulette-core-row>.open-bid-squad>.open-bid-segmented{align-self:stretch!important;margin:auto 0!important}
+.detail--roulette .roulette-core-row>.open-bid-squad .fixed-pool button{height:46px;min-height:46px}
+@media(max-width:1000px),(max-height:500px){.detail--roulette .roulette-core-row>.open-bid-squad .fixed-pool button{height:38px;min-height:38px}}
+
+/* Robust core-card layout: reserve a title row, then truly center its control in the remaining cell. */
+.detail--roulette .roulette-core-row>.open-bid-players,
+.detail--roulette .roulette-core-row>.open-bid-squad{display:grid!important;grid-template-rows:16px minmax(0,1fr);align-content:stretch;justify-content:stretch;gap:0!important}
+.detail--roulette .roulette-core-row>.open-bid-players>.players-stepper{grid-row:2;align-self:center!important;justify-self:center!important;margin:0!important}
+.detail--roulette .roulette-core-row>.open-bid-squad>.open-bid-segmented{grid-row:2;align-self:center!important;justify-self:stretch!important;width:100%!important;margin:0!important}
+.detail--roulette .roulette-core-row>.open-bid-squad .fixed-pool button{height:46px!important;min-height:46px!important}
+@media(max-width:1000px),(max-height:500px){.detail--roulette .roulette-core-row>.open-bid-squad .fixed-pool button{height:38px!important;min-height:38px!important}}
+
+/* Keep both Roulette core controls centered horizontally as well as vertically. */
+.detail--roulette .roulette-core-row>.open-bid-players>.players-stepper{width:min(100%,190px)!important;justify-self:center!important;margin-inline:auto!important}
+.detail--roulette .roulette-core-row>.open-bid-squad>.open-bid-segmented{box-sizing:border-box!important;width:100%!important;justify-self:stretch!important;display:flex!important}
+.detail--roulette .roulette-core-row>.open-bid-squad>.open-bid-segmented>button{box-sizing:border-box!important;flex:1 1 100%!important;width:100%!important;max-width:none!important}
+
+/* Definitive Roulette core alignment: anchor controls to each card, below its heading. */
+.detail--roulette .roulette-core-row>.open-bid-players,
+.detail--roulette .roulette-core-row>.open-bid-squad{position:relative!important;display:block!important;}
+.detail--roulette .roulette-core-row>.open-bid-players>.players-stepper,
+.detail--roulette .roulette-core-row>.open-bid-squad>.open-bid-segmented{position:absolute!important;top:calc(16px + (100% - 16px)/2)!important;left:50%!important;transform:translate(-50%,-50%)!important;margin:0!important;}
+.detail--roulette .roulette-core-row>.open-bid-players>.players-stepper{width:min(190px,calc(100% - 20px))!important;}
+.detail--roulette .roulette-core-row>.open-bid-squad>.open-bid-segmented{display:flex!important;width:calc(100% - 20px)!important;min-width:0!important;}
+.detail--roulette .roulette-core-row>.open-bid-squad>.open-bid-segmented>button{flex:1 1 100%!important;width:100%!important;min-width:0!important;height:46px!important;min-height:46px!important;}
+@media(max-width:1000px),(max-height:500px){.detail--roulette .roulette-core-row>.open-bid-squad>.open-bid-segmented>button{height:38px!important;min-height:38px!important}}
