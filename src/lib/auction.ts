@@ -58,7 +58,7 @@ export function createGame(opts: GameOptions): GameState {
     phase: 'auction',
     teams,
     purse: opts.purse,
-    maxSquad: opts.mode === 'roulette' ? 15 : opts.pool === 'goated' || opts.mode === 'duel' || opts.mode === 'draft' ? MIN_SQUAD : opts.maxSquad,
+    maxSquad: opts.mode === 'roulette' ? 15 : opts.mode === 'draft' || (opts.pool === 'goated' && opts.mode !== 'duel') ? MIN_SQUAD : opts.maxSquad,
     mode: opts.mode,
     showRatings: opts.showRatings,
     pool: opts.pool,
