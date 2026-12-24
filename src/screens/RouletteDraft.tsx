@@ -3,9 +3,15 @@ import type { GameState, Role } from '../types';
 import type { Net } from '../lib/room';
 import { rouletteAddPick, rouletteCandidates, rouletteFixedRole, rouletteFranchises, roulettePlayer, rouletteRemaining, rouletteOpenRoles } from '../lib/roulette';
 import { Crest } from '../components/Crest';
+import { Icon } from '../components/Icon';
 import { hashSeed, mulberry32 } from '../lib/rng';
 
-const ROLE_ICONS: Record<Role, string> = { Batter: '🏏', Bowler: '⚡', 'All-rounder': '✦', Wicketkeeper: '🧤' };
+const ROLE_ICONS: Record<Role, React.ReactNode> = {
+  Batter: <Icon name="bat" size={14} />,
+  Bowler: <Icon name="ball" size={14} />,
+  'All-rounder': <Icon name="star" size={14} />,
+  Wicketkeeper: <Icon name="glove" size={14} />,
+};
 
 export function RouletteDraft({ state, update, net, actionBusy = false }: { state: GameState; update: (state: GameState) => void; net?: Net | null; actionBusy?: boolean }) {
   const [franchise, setFranchise] = useState('');

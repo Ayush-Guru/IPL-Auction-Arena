@@ -2022,3 +2022,116 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
  .detail--sealed>.points{transform:translateY(18px)!important}
  .detail--sealed>.settings{transform:translateY(-18px)!important}
 }
+
+/* Background-only night-match ambience. The existing stadium image remains the fixed base layer. */
+.detail--open,.detail--sealed,.detail--duel,.detail--draft,.detail--roulette{
+ position:relative;
+ isolation:isolate;
+ --stadium-hue:242,193,85;
+}
+.detail--sealed{--stadium-hue:174,137,255}
+.detail--duel{--stadium-hue:92,173,255}
+.detail--draft{--stadium-hue:68,219,202}
+.detail--roulette{--stadium-hue:255,203,105}
+.detail--open::before,.detail--sealed::before,.detail--duel::before,.detail--draft::before,.detail--roulette::before{
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:0;
+ pointer-events:none;
+ opacity:.5;
+ background-image:
+  linear-gradient(112deg,transparent 34%,rgba(var(--stadium-hue),.025) 42%,rgba(255,229,168,.09) 46%,rgba(var(--stadium-hue),.035) 50%,transparent 58%),
+  linear-gradient(72deg,transparent 38%,rgba(var(--stadium-hue),.07) 49%,transparent 61%),
+  radial-gradient(ellipse at 20% 85%,rgba(67,180,204,.12),transparent 42%),
+  radial-gradient(ellipse at 78% 88%,rgba(var(--stadium-hue),.09),transparent 37%),
+  linear-gradient(105deg,transparent 40%,rgba(255,212,115,.055) 50%,transparent 60%);
+ background-repeat:no-repeat;
+ background-size:230% 180%,190% 180%,150% 120%,140% 110%,240% 160%;
+ background-position:0% 0%,100% 0%,0% 100%,100% 100%,0% 0%;
+ animation:stadium-floodlight-sweep 27s ease-in-out infinite alternate,stadium-ground-glow 19s ease-in-out infinite alternate;
+}
+.detail--open::after,.detail--sealed::after,.detail--duel::after,.detail--draft::after,.detail--roulette::after{
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:0;
+ pointer-events:none;
+ opacity:.24;
+ background-image:
+  radial-gradient(circle,rgba(255,226,157,.8) 0 1px,transparent 1.8px),
+  radial-gradient(circle,rgba(255,202,106,.48) 0 .8px,transparent 1.6px),
+  radial-gradient(circle at 50% 0%,rgba(255,221,146,.55) 0 1px,transparent 2px),
+  radial-gradient(ellipse at 50% 10%,rgba(255,221,146,.24),transparent 22%),
+  radial-gradient(ellipse at 18% 35%,rgba(var(--stadium-hue),.06),transparent 36%),
+  radial-gradient(ellipse at 84% 40%,rgba(79,202,217,.065),transparent 38%),
+  conic-gradient(from 4deg at 50% 50%,transparent 0deg 10deg,rgba(255,224,158,.34) 10deg 11deg,transparent 11deg 39deg,rgba(255,224,158,.24) 39deg 40deg,transparent 40deg 69deg,rgba(255,224,158,.3) 69deg 70deg,transparent 70deg 99deg,rgba(255,224,158,.22) 99deg 100deg,transparent 100deg 129deg,rgba(255,224,158,.3) 129deg 130deg,transparent 130deg 159deg,rgba(255,224,158,.24) 159deg 160deg,transparent 160deg 189deg,rgba(255,224,158,.32) 189deg 190deg,transparent 190deg 219deg,rgba(255,224,158,.22) 219deg 220deg,transparent 220deg 249deg,rgba(255,224,158,.3) 249deg 250deg,transparent 250deg 279deg,rgba(255,224,158,.24) 279deg 280deg,transparent 280deg 309deg,rgba(255,224,158,.32) 309deg 310deg,transparent 310deg 339deg,rgba(255,224,158,.24) 339deg 340deg,transparent 340deg 360deg),
+  conic-gradient(from 12deg at 50% 50%,transparent 0deg 17deg,rgba(255,224,158,.28) 17deg 18deg,transparent 18deg 47deg,rgba(255,224,158,.22) 47deg 48deg,transparent 48deg 77deg,rgba(255,224,158,.3) 77deg 78deg,transparent 78deg 107deg,rgba(255,224,158,.22) 107deg 108deg,transparent 108deg 137deg,rgba(255,224,158,.28) 137deg 138deg,transparent 138deg 167deg,rgba(255,224,158,.22) 167deg 168deg,transparent 168deg 197deg,rgba(255,224,158,.3) 197deg 198deg,transparent 198deg 227deg,rgba(255,224,158,.22) 227deg 228deg,transparent 228deg 257deg,rgba(255,224,158,.28) 257deg 258deg,transparent 258deg 287deg,rgba(255,224,158,.22) 287deg 288deg,transparent 288deg 317deg,rgba(255,224,158,.28) 317deg 318deg,transparent 318deg 347deg,rgba(255,224,158,.22) 347deg 348deg,transparent 348deg 360deg);
+ background-repeat:repeat,repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat;
+ background-size:97px 83px,151px 127px,100% 100%,100% 100%,120% 120%,130% 120%,52px 52px,44px 44px;
+ background-position:0 0,31px 47px,center top,center top,0 0,100% 100%,25% 22%,76% 15%;
+ animation:stadium-crowd-twinkle 8.7s ease-in-out infinite alternate,stadium-dust-drift 38s linear infinite,stadium-ambient-pulse 13s ease-in-out infinite alternate;
+}
+.detail--open>*,.detail--sealed>*,.detail--duel>*,.detail--draft>*,.detail--roulette>*{z-index:1}
+@keyframes stadium-floodlight-sweep{
+ 0%{background-position:0% 0%,100% 0%,0% 100%,100% 100%,0% 0%}
+ 100%{background-position:100% 5%,0% 8%,18% 100%,82% 100%,100% 10%}
+}
+@keyframes stadium-ground-glow{
+ 0%,100%{filter:brightness(1)}
+ 50%{filter:brightness(1.035)}
+}
+@keyframes stadium-crowd-twinkle{
+ 0%,100%{opacity:.19}
+ 31%{opacity:.26}
+ 68%{opacity:.21}
+}
+@keyframes stadium-dust-drift{
+  0%{background-position:0 0,31px 47px,center top,center top,0 0,100% 100%,25% 22%,76% 15%}
+  100%{background-position:97px 83px,182px 174px,center top,center top,0 0,100% 100%,25% 22%,76% 15%}
+}
+@keyframes stadium-ambient-pulse{
+  0%,100%{filter:brightness(.98)}
+  54%{filter:brightness(1.06)}
+}
+@media(prefers-reduced-motion:reduce){
+ .detail--open::before,.detail--sealed::before,.detail--duel::before,.detail--draft::before,.detail--roulette::before,.detail--open::after,.detail--sealed::after,.detail--duel::after,.detail--draft::after,.detail--roulette::after{animation:none!important}
+}
+
+/* Five-mode finishing pass: appearance-only refinements; no flow, sizing, spacing, or positioning rules. */
+.detail--open .open-bid-setting,.detail--sealed .open-bid-setting,.detail--duel .open-bid-setting,.detail--draft .open-bid-setting,.detail--roulette .open-bid-setting{
+ border-color:color-mix(in srgb,var(--accent) 30%,#ffffff26);
+ border-radius:12px;
+ box-shadow:inset 0 1px #ffffff14,0 5px 14px #0003;
+}
+.detail--open .open-bid-setting>span,.detail--sealed .open-bid-setting>span,.detail--duel .open-bid-setting>span,.detail--draft .open-bid-setting>span,.detail--roulette .open-bid-setting>span,
+.detail--open .open-bid-segmented button,.detail--sealed .open-bid-segmented button,.detail--duel .open-bid-segmented button,.detail--draft .open-bid-segmented button,.detail--roulette .open-bid-segmented button,
+.detail--open .ratings-choice button,.detail--sealed .ratings-choice button,.detail--duel .ratings-choice button,.detail--draft .ratings-choice button,.detail--roulette .ratings-choice button{
+ font-family:var(--font-primary,Inter,sans-serif);
+}
+.detail--open .open-bid-segmented button:hover:not(:disabled),.detail--sealed .open-bid-segmented button:hover:not(:disabled),.detail--duel .open-bid-segmented button:hover:not(:disabled),.detail--draft .open-bid-segmented button:hover:not(:disabled),.detail--roulette .open-bid-segmented button:hover:not(:disabled){
+ box-shadow:inset 0 1px #ffffff24,0 0 10px color-mix(in srgb,var(--accent) 18%,transparent)
+}
+.detail--open .open-bid-segmented button:active:not(:disabled),.detail--sealed .open-bid-segmented button:active:not(:disabled),.detail--duel .open-bid-segmented button:active:not(:disabled),.detail--draft .open-bid-segmented button:active:not(:disabled),.detail--roulette .open-bid-segmented button:active:not(:disabled){filter:brightness(.94)}
+.detail--open .open-bid-pools .pool-segmented button b,.detail--sealed .open-bid-pools .pool-segmented button b,.detail--duel .open-bid-pools .pool-segmented button b,.detail--draft .open-bid-pools .pool-segmented button b,.detail--roulette .open-bid-pools .pool-segmented button b{
+ font-family:var(--font-primary,Inter,sans-serif);font-variant-numeric:tabular-nums
+}
+/* Blind Bid pool labels: preserve their existing slots and keep the label legible within narrow segments. */
+.detail--sealed .sealed-open-bid-layout .open-bid-pools .pool-segmented button b{
+ font-size:clamp(8px,.68vw,10px)!important;letter-spacing:0!important;line-height:1.05!important;text-overflow:clip!important
+}
+.detail--sealed .sealed-open-bid-layout .open-bid-pools .pool-segmented button i{flex:0 0 14px!important;line-height:1!important}
+/* Shared monetary and range rendering for Open Bid and Face Off; keep all controls in their original slots. */
+.detail--open .open-bid-purse .purse-current,.detail--open .open-bid-purse .purse-value-input,.detail--duel .open-bid-purse .purse-current,.detail--duel .open-bid-purse .purse-value-input{
+ font-family:var(--font-primary,Inter,sans-serif);font-variant-numeric:tabular-nums lining-nums
+}
+.detail--open .open-bid-purse .purse-slider::-webkit-slider-thumb,.detail--duel .open-bid-purse .purse-slider::-webkit-slider-thumb{
+ box-shadow:0 0 7px #f3c64c65
+}
+.detail--open .open-bid-purse .purse-slider::-moz-range-thumb,.detail--duel .open-bid-purse .purse-slider::-moz-range-thumb{box-shadow:0 0 7px #f3c64c65}
+/* Roulette artwork stays contained at its existing dimensions; a restrained edge shadow blends it into the stadium. */
+.detail--roulette .poster{background:transparent}
+.detail--roulette .poster img{object-fit:contain;filter:drop-shadow(0 4px 12px #0008)}
+@media(prefers-reduced-motion:reduce){
+ .detail--open .open-bid-segmented button,.detail--sealed .open-bid-segmented button,.detail--duel .open-bid-segmented button,.detail--draft .open-bid-segmented button,.detail--roulette .open-bid-segmented button{transition:none!important}
+}
