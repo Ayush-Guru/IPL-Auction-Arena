@@ -1885,8 +1885,140 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
  .detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-adjust-row{gap:6px!important}
 }
 
+/* Blind Bid final polish from the latest preview: compact footer and centered purse. */
+.detail--sealed .settings{grid-template-rows:auto auto!important;align-content:start!important;gap:4px!important}
+.detail--sealed .settings-scroll{grid-row:1!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;overflow:visible!important}
+.detail--sealed .settings-scroll>.open-bid-settings{flex:0 0 auto!important;height:auto!important;min-height:0!important}
+.detail--sealed .open-bid-settings-grid{flex:0 0 auto!important;height:auto!important;min-height:0!important}
+.detail--sealed .launch-actions{grid-row:2!important;position:static!important;align-self:start!important;margin:0!important;padding:0!important;gap:8px!important;background:transparent!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse{justify-items:stretch!important;align-items:center!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-adjust-row{justify-self:center!important;align-self:center!important;width:min(100%,340px)!important;margin-inline:auto!important;display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:center!important;gap:12px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-buttons{display:contents!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-buttons button{display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;height:32px!important;min-height:32px!important;border:1px solid #ffffff35!important;border-radius:8px!important;color:#f6dc91!important;background:#172337!important;font:900 20px/1 Inter,sans-serif!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-current,.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-value-input{flex:0 1 140px!important;width:140px!important;height:32px!important;min-height:32px!important;color:#fff0b7!important;background:transparent!important;text-align:center!important;font-size:20px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-range-wrap{justify-self:center!important;width:min(82%,560px)!important;height:18px!important;margin-inline:auto!important}
+
 /* Keep launch actions joined to the Tournament / Overs / Simulation footer row. */
 .detail--sealed .settings{grid-template-rows:minmax(0,1fr) auto!important;gap:3px!important}
 .detail--sealed .settings-scroll{grid-row:1!important;min-height:0!important;overflow:hidden!important}
 .detail--sealed .launch-actions{grid-row:2!important;align-self:start!important;margin:0!important;padding:2px 0 0!important;gap:8px!important;background:transparent!important}
 .detail--sealed .launch-actions .lobby-launch-button{margin:0!important}
+
+/* Center Face Off, Keep or Give, and Roulette content vertically in the viewport. */
+@media(min-width:1001px) and (min-height:501px){
+ .detail--duel>.points,.detail--duel>.settings,
+ .detail--draft>.points,.detail--draft>.settings,
+ .detail--roulette>.points,.detail--roulette>.settings{transform:translateY(clamp(36px,9vh,72px))!important}
+}
+@media(max-width:1000px),(max-height:500px){
+ .detail--duel>.points,.detail--duel>.settings,
+ .detail--draft>.points,.detail--draft>.settings,
+ .detail--roulette>.points,.detail--roulette>.settings{transform:translateY(18px)!important}
+}
+
+/* Roulette Players stepper: compact minus / count / plus, on one centered line. */
+.detail--roulette .roulette-core-row>.open-bid-players>.players-stepper{box-sizing:border-box!important;display:grid!important;width:126px!important;min-width:126px!important;height:30px!important;min-height:30px!important;grid-template-columns:28px 38px 28px!important;grid-template-rows:28px!important;align-items:center!important;justify-items:center!important;gap:4px!important;padding:0!important;margin:0 auto!important;overflow:visible!important}
+.detail--roulette .roulette-core-row>.open-bid-players>.players-stepper>button{box-sizing:border-box!important;display:grid!important;place-items:center!important;width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important;padding:0!important;justify-self:center!important;align-self:center!important}
+.detail--roulette .roulette-core-row>.open-bid-players>.players-stepper>.players-count-value,
+.detail--roulette .roulette-core-row>.open-bid-players>.players-stepper>.players-count-input{box-sizing:border-box!important;width:38px!important;min-width:38px!important;height:28px!important;min-height:28px!important;padding:0!important;justify-self:center!important;align-self:center!important;text-align:center!important}
+@media(max-width:1000px),(max-height:500px){
+ .detail--roulette .roulette-core-row>.open-bid-players>.players-stepper{width:118px!important;min-width:118px!important;height:28px!important;min-height:28px!important;grid-template-columns:26px 36px 26px!important;grid-template-rows:26px!important;gap:4px!important}
+ .detail--roulette .roulette-core-row>.open-bid-players>.players-stepper>button{width:24px!important;min-width:24px!important;height:24px!important;min-height:24px!important}
+ .detail--roulette .roulette-core-row>.open-bid-players>.players-stepper>.players-count-value,.detail--roulette .roulette-core-row>.open-bid-players>.players-stepper>.players-count-input{width:36px!important;min-width:36px!important;height:26px!important;min-height:26px!important}
+}
+
+/* Target the Roulette count control directly to prevent its default full-width track. */
+.detail--roulette .roulette-players-stepper{box-sizing:border-box!important;display:grid!important;position:static!important;flex:0 0 30px!important;width:126px!important;min-width:126px!important;max-width:126px!important;height:30px!important;min-height:30px!important;max-height:30px!important;grid-template-columns:28px 38px 28px!important;grid-template-rows:28px!important;align-items:center!important;justify-items:center!important;gap:4px!important;margin:0 auto!important;padding:0!important;overflow:hidden!important;border:1px solid #ffffff24!important;border-radius:8px!important;background:#091321c9!important}
+.detail--roulette .roulette-players-stepper>button{box-sizing:border-box!important;position:static!important;display:grid!important;place-items:center!important;flex:none!important;width:26px!important;min-width:26px!important;max-width:26px!important;height:26px!important;min-height:26px!important;padding:0!important;justify-self:center!important;align-self:center!important}
+.detail--roulette .roulette-players-stepper>.players-count-value,.detail--roulette .roulette-players-stepper>.players-count-input{box-sizing:border-box!important;position:static!important;display:block!important;flex:none!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:28px!important;min-height:28px!important;padding:0!important;justify-self:center!important;align-self:center!important;text-align:center!important}
+@media(max-width:1000px),(max-height:500px){
+ .detail--roulette .roulette-players-stepper{flex:0 0 28px!important;flex-basis:28px!important;width:118px!important;min-width:118px!important;max-width:118px!important;height:28px!important;min-height:28px!important;max-height:28px!important;grid-template-columns:26px 36px 26px!important;grid-template-rows:26px!important;gap:4px!important}
+ .detail--roulette .roulette-players-stepper>button{width:24px!important;min-width:24px!important;max-width:24px!important;height:24px!important;min-height:24px!important}
+ .detail--roulette .roulette-players-stepper>.players-count-value,.detail--roulette .roulette-players-stepper>.players-count-input{width:36px!important;min-width:36px!important;max-width:36px!important;height:26px!important;min-height:26px!important}
+}
+
+/* Blind Bid Players: compact, centered minus / count / plus in one tidy row. */
+.detail--sealed .sealed-players-stepper{box-sizing:border-box!important;display:grid!important;position:static!important;flex:0 0 30px!important;width:126px!important;min-width:126px!important;max-width:126px!important;height:30px!important;min-height:30px!important;max-height:30px!important;grid-template-columns:28px 38px 28px!important;grid-template-rows:28px!important;align-items:center!important;justify-items:center!important;gap:4px!important;align-self:center!important;margin:0 auto!important;padding:0!important;overflow:hidden!important;border:1px solid #ffffff24!important;border-radius:8px!important;background:#091321c9!important}
+.detail--sealed .sealed-players-stepper>button{box-sizing:border-box!important;position:static!important;display:grid!important;place-items:center!important;flex:none!important;width:26px!important;min-width:26px!important;max-width:26px!important;height:26px!important;min-height:26px!important;padding:0!important;justify-self:center!important;align-self:center!important}
+.detail--sealed .sealed-players-stepper>.players-count-value,.detail--sealed .sealed-players-stepper>.players-count-input{box-sizing:border-box!important;position:static!important;display:block!important;flex:none!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:28px!important;min-height:28px!important;padding:0!important;justify-self:center!important;align-self:center!important;text-align:center!important}
+@media(max-width:1000px),(max-height:500px){
+ .detail--sealed .sealed-players-stepper{flex:0 0 28px!important;flex-basis:28px!important;width:118px!important;min-width:118px!important;max-width:118px!important;height:28px!important;min-height:28px!important;max-height:28px!important;grid-template-columns:26px 36px 26px!important;grid-template-rows:26px!important;gap:4px!important}
+ .detail--sealed .sealed-players-stepper>button{width:24px!important;min-width:24px!important;max-width:24px!important;height:24px!important;min-height:24px!important}
+ .detail--sealed .sealed-players-stepper>.players-count-value,.detail--sealed .sealed-players-stepper>.players-count-input{width:36px!important;min-width:36px!important;max-width:36px!important;height:26px!important;min-height:26px!important}
+}
+
+/* High-specificity Blind Bid override: defeat legacy mode stepper width rules. */
+.detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper{box-sizing:border-box!important;display:grid!important;position:static!important;flex:0 0 30px!important;width:126px!important;min-width:126px!important;max-width:126px!important;height:30px!important;min-height:30px!important;max-height:30px!important;grid-template-columns:28px 38px 28px!important;grid-template-rows:28px!important;gap:4px!important;align-items:center!important;justify-items:center!important;align-self:center!important;justify-self:center!important;margin:0 auto!important;padding:0!important;overflow:hidden!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>button{box-sizing:border-box!important;position:static!important;display:grid!important;flex:none!important;width:26px!important;min-width:26px!important;max-width:26px!important;height:26px!important;min-height:26px!important;justify-self:center!important;align-self:center!important;padding:0!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>.players-count-value,.detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>.players-count-input{box-sizing:border-box!important;position:static!important;display:block!important;flex:none!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:28px!important;min-height:28px!important;justify-self:center!important;align-self:center!important;padding:0!important;text-align:center!important}
+@media(max-width:1000px),(max-height:500px){
+ .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper{flex:0 0 28px!important;flex-basis:28px!important;width:118px!important;min-width:118px!important;max-width:118px!important;height:28px!important;min-height:28px!important;max-height:28px!important;grid-template-columns:26px 36px 26px!important;grid-template-rows:26px!important;gap:4px!important}
+ .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>button{width:24px!important;min-width:24px!important;max-width:24px!important;height:24px!important;min-height:24px!important}
+ .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>.players-count-value,.detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>.players-count-input{width:36px!important;min-width:36px!important;max-width:36px!important;height:26px!important;min-height:26px!important}
+}
+
+/* Blind Bid purse: minus at the left, value centered, plus at the right; slider spans below. */
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-adjust-row{box-sizing:border-box!important;display:grid!important;grid-template-columns:42px minmax(0,1fr) 42px!important;grid-template-rows:34px!important;align-items:center!important;justify-items:stretch!important;gap:8px!important;width:100%!important;max-width:none!important;margin:0!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-buttons{display:contents!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-buttons button:first-child{grid-column:1!important;grid-row:1!important;justify-self:start!important;width:42px!important;height:32px!important;min-height:32px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-buttons button:last-child{grid-column:3!important;grid-row:1!important;justify-self:end!important;width:42px!important;height:32px!important;min-height:32px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-current,.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-value-input{grid-column:2!important;grid-row:1!important;justify-self:center!important;width:100%!important;max-width:180px!important;height:34px!important;min-height:34px!important;text-align:center!important;font-size:22px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-range-wrap{box-sizing:border-box!important;width:calc(100% - 12px)!important;max-width:none!important;justify-self:center!important;margin:0!important;padding:0!important}
+@media(max-width:1000px),(max-height:500px){
+ .detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-adjust-row{grid-template-columns:34px minmax(0,1fr) 34px!important;grid-template-rows:30px!important;gap:6px!important}
+ .detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-buttons button:first-child,.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-buttons button:last-child{width:34px!important;height:28px!important;min-height:28px!important}
+ .detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-current,.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-value-input{height:30px!important;min-height:30px!important;font-size:18px!important}
+}
+
+/* Blind Bid: let the purse slider use the whole card; lift pool labels slightly. */
+.detail--sealed .sealed-open-bid-layout .open-bid-purse{box-sizing:border-box!important;display:grid!important;width:100%!important;max-width:none!important;grid-template-columns:minmax(0,1fr)!important;justify-items:stretch!important;align-items:center!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-adjust-row{grid-column:1!important;width:100%!important;max-width:none!important;grid-template-columns:42px minmax(0,1fr) 42px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-range-wrap{grid-column:1!important;justify-self:stretch!important;width:100%!important;max-width:none!important;margin:0!important;padding:0 6px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-purse .purse-slider{box-sizing:border-box!important;display:block!important;width:100%!important;max-width:none!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-pools .pool-segmented button b{position:relative!important;top:-3px!important}
+
+/* Blind Bid footer balance: give Tournament room and tighten the Overs tile. */
+.detail--sealed .sealed-open-bid-layout{grid-template-columns:minmax(0,1.35fr) minmax(0,.75fr) minmax(0,.9fr)!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-pools .pool-segmented{display:flex!important;align-items:stretch!important;gap:5px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-pools .pool-segmented button{box-sizing:border-box!important;display:flex!important;flex:1 1 0!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-width:0!important;padding:3px 2px!important;line-height:1!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-pools .pool-segmented button i{display:grid!important;place-items:center!important;width:14px!important;height:14px!important;margin:0 0 2px!important;font-size:11px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-pools .pool-segmented button b{position:static!important;display:block!important;max-width:100%!important;overflow:hidden!important;font-size:clamp(9px,.72vw,11px)!important;line-height:1!important;text-overflow:clip!important;white-space:nowrap!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-tournament .open-bid-segmented{gap:4px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-tournament .open-bid-segmented button{flex:1 1 0!important;min-width:0!important;padding-inline:4px!important;font-size:clamp(9px,.76vw,11px)!important;letter-spacing:0!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-overs .open-bid-segmented{gap:3px!important}
+.detail--sealed .sealed-open-bid-layout .open-bid-overs .open-bid-segmented button{flex:1 1 0!important;min-width:0!important;padding-inline:2px!important;font-size:10px!important}
+@media(max-width:1000px),(max-height:500px){
+ .detail--sealed .sealed-open-bid-layout{grid-template-columns:minmax(0,1.35fr) minmax(0,.75fr) minmax(0,.9fr)!important}
+ .detail--sealed .sealed-open-bid-layout .open-bid-tournament .open-bid-segmented button{padding-inline:2px!important;font-size:9px!important}
+ .detail--sealed .sealed-open-bid-layout .open-bid-overs .open-bid-segmented button{font-size:9px!important}
+ .detail--sealed .sealed-open-bid-layout .open-bid-pools .pool-segmented button b{font-size:clamp(8px,1.1vw,10px)!important}
+}
+
+/* Remove the vertical seam between Blind Bid's bottom settings row and launch buttons. */
+.detail--sealed .settings{gap:0!important}
+.detail--sealed .settings-scroll{margin:0!important;padding-bottom:0!important}
+.detail--sealed .sealed-open-bid-layout{margin-bottom:0!important;padding-bottom:0!important}
+.detail--sealed .launch-actions{margin:0!important;padding:0!important;gap:8px!important;align-self:start!important}
+
+/* Blind Bid: make controls plus launch buttons one compact, vertically centered stack. */
+.detail--sealed .settings{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;height:100%!important;min-height:0!important;gap:0!important;overflow:hidden!important}
+.detail--sealed .settings-scroll{display:block!important;flex:0 0 auto!important;grid-row:auto!important;height:auto!important;min-height:0!important;overflow:visible!important}
+.detail--sealed .settings-scroll>.open-bid-settings{display:block!important;flex:none!important;height:auto!important;min-height:0!important}
+.detail--sealed .open-bid-settings-grid{display:block!important;flex:none!important;height:auto!important;min-height:0!important}
+.detail--sealed .sealed-open-bid-layout{display:grid!important;flex:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;grid-template-rows:78px 78px 78px 64px!important;align-content:start!important;row-gap:6px!important}
+.detail--sealed .launch-actions{position:static!important;display:grid!important;flex:0 0 auto!important;grid-row:auto!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0!important;transform:none!important;align-self:stretch!important}
+@media(max-width:1000px),(max-height:500px){
+ .detail--sealed .settings{justify-content:center!important}
+ .detail--sealed .sealed-open-bid-layout{grid-template-rows:78px 78px 78px 64px!important;row-gap:5px!important}
+ .detail--sealed .launch-actions{height:40px!important;min-height:40px!important}
+}
+
+/* Close the gap between Blind Bid highlight chips and the Players row without moving the whole cluster. */
+@media(min-width:1001px) and (min-height:501px){
+ .detail--sealed>.points{transform:translateY(clamp(20px,5.5vh,44px))!important}
+ .detail--sealed>.settings{transform:translateY(clamp(-44px,-5.5vh,-20px))!important}
+}
+@media(max-width:1000px),(max-height:500px){
+ .detail--sealed>.points{transform:translateY(18px)!important}
+ .detail--sealed>.settings{transform:translateY(-18px)!important}
+}
