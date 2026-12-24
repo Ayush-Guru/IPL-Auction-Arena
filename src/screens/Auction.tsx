@@ -48,7 +48,7 @@ import { sharedPlayerTransition } from '../components/sharedPlayerTransition';
 import { Crest } from '../components/Crest';
 import { POOL_NAMES, playerById } from '../lib/players';
 import { isOverseas, squadNeeds, squadStats } from '../lib/squad';
-import { INCREMENTS, SEALED_REVEAL_SECONDS } from '../lib/constants';
+import { INCREMENTS } from '../lib/constants';
 import { botBid, botDelay, botSealedBid, botStyle, botTargets } from '../lib/bot';
 import type { Net } from '../lib/room';
 import { loadShortlist, saveShortlist } from '../lib/scouting';
@@ -141,7 +141,7 @@ export function Auction({
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [openDrafts, setOpenDrafts] = useState<Record<number, string>>({});
   const [seconds, setSeconds] = useState(state.bidTimer);
-  const [sealSeconds, setSealSeconds] = useState(SEALED_REVEAL_SECONDS);
+  const [sealSeconds, setSealSeconds] = useState(state.bidTimer);
   const roomPaused = state.roomPausedAt !== undefined;
   const paused = state.mode === 'open' && (roomPaused || state.openClock?.deadlineMs === null);
   const [profile, setProfile] = useState<string | null>(null);
@@ -334,16 +334,16 @@ export function Auction({
   // The host owns the sealed clock too, so reconnecting guests see the same deadline.
   useEffect(() => {
     if (authority && !roomPaused && state.mode === 'sealed' && state.phase === 'auction' && !state.revealed && !state.sealedRevealOrder && state.sealedClock?.lotIndex !== state.lotIndex) {
-      update({ ...state, sealedClock: { lotIndex: state.lotIndex, deadlineMs: Date.now() + SEALED_REVEAL_SECONDS * 1000 } });
+      update({ ...state, sealedClock: { lotIndex: state.lotIndex, deadlineMs: Date.now() + state.bidTimer * 1000 } });
     }
-  }, [authority, state.mode, state.phase, state.lotIndex, state.revealed, state.sealedRevealOrder, state.sealedClock?.lotIndex, roomPaused]);
+  }, [authority, state.mode, state.phase, state.lotIndex, state.revealed, state.sealedRevealOrder, state.sealedClock?.lotIndex, state.bidTimer, roomPaused]);
   useEffect(() => {
-    if (state.mode !== 'sealed' || state.sealedClock?.lotIndex !== state.lotIndex) { setSealSeconds(SEALED_REVEAL_SECONDS); return; }
+    if (state.mode !== 'sealed' || state.sealedClock?.lotIndex !== state.lotIndex) { setSealSeconds(state.bidTimer); return; }
     const tick = () => { const clock = state.sealedClock!; const remaining = clock.deadlineMs === null ? clock.remainingMs ?? 0 : clock.deadlineMs - (state.roomPausedAt ?? Date.now()); setSealSeconds(Math.max(0, Math.ceil(remaining / 1000))); };
     tick();
     const timer = window.setInterval(tick, 250);
     return () => window.clearInterval(timer);
-  }, [state.mode, state.lotIndex, state.sealedClock?.lotIndex, state.sealedClock?.deadlineMs, state.roomPausedAt]);
+  }, [state.mode, state.lotIndex, state.sealedClock?.lotIndex, state.sealedClock?.deadlineMs, state.roomPausedAt, state.bidTimer]);
 
   const allSealed = state.mode === 'sealed' && sealedReady(state);
 
@@ -650,7 +650,7 @@ export function Auction({
           <div className="matchroom-top"><div className="matchroom-live"><i /> {state.pool === 'goated' ? 'GOATED IPL · SEALED' : 'SEALED AUCTION'} <span>/</span> {set?.name ?? 'PLAYER AUCTION'}</div><div className="matchroom-top-actions"><span>LOT {state.lotIndex + 1} / {state.lots.length}</span></div></div>
           <div className="matchroom-arena">
             <AuctionLotCard player={lot} lotNumber={state.lotIndex + 1} showRatings={state.showRatings} onOpen={() => setProfile(lot.id)} />
-            <div className="matchroom-bid-display"><div className={`matchroom-timer ${sealSeconds <= 3 && !isRevealing ? 'urgent' : ''}`} style={{ '--timer-progress': `${Math.max(0, Math.min(100, sealSeconds / SEALED_REVEAL_SECONDS * 100))}%` } as React.CSSProperties} role="timer" aria-label={`${sealSeconds} seconds remaining`}><span>{isRevealing ? 'OPENING' : 'TIME LEFT'}</span><strong>{sealSeconds}<small>s</small></strong><i><b style={{ width: `${Math.max(0, Math.min(100, sealSeconds / SEALED_REVEAL_SECONDS * 100))}%` }} /></i></div><div className="matchroom-price"><span>{state.revealed ? 'WINNING BID' : 'SEALED BIDS'}</span><strong>{state.revealed ? cr(state.bid ?? 0) : 'PRIVATE'}</strong><div>{state.revealed && state.bidder !== null ? `${state.teams[state.bidder].name} wins` : allSealed ? 'Everyone ready · opening shortly' : 'Edit until the reveal starts'}</div></div></div>
+            <div className="matchroom-bid-display"><div className={`matchroom-timer ${sealSeconds <= 3 && !isRevealing ? 'urgent' : ''}`} style={{ '--timer-progress': `${Math.max(0, Math.min(100, sealSeconds / state.bidTimer * 100))}%` } as React.CSSProperties} role="timer" aria-label={`${sealSeconds} seconds remaining`}><span>{isRevealing ? 'OPENING' : 'TIME LEFT'}</span><strong>{sealSeconds}<small>s</small></strong><i><b style={{ width: `${Math.max(0, Math.min(100, sealSeconds / state.bidTimer * 100))}%` }} /></i></div><div className="matchroom-price"><span>{state.revealed ? 'WINNING BID' : 'SEALED BIDS'}</span><strong>{state.revealed ? cr(state.bid ?? 0) : 'PRIVATE'}</strong><div>{state.revealed && state.bidder !== null ? `${state.teams[state.bidder].name} wins` : allSealed ? 'Everyone ready · opening shortly' : 'Edit until the reveal starts'}</div></div></div>
           </div>
           {isRevealing ? <div className="matchroom-reveal" role="status" aria-live="polite"><div className="matchroom-section-head"><span>✦ OPENING THE BIDS</span><small>HIGHEST BID LAST</small></div>{state.sealedRevealOrder?.slice(0, state.sealedRevealCount ?? 0).map((id) => <div className="matchroom-reveal-row" key={id}><span><Crest name={state.teams[id].name} color={state.teams[id].color} size={18} /> {state.teams[id].name}</span><strong>{cr(state.sealedBids[id])}</strong></div>)}{!state.revealed && <p>Opening next bid…</p>}</div> : <div className="matchroom-controls">
             <div className="matchroom-control-title"><div><span>YOUR BID</span>{mine !== undefined && (owned.length > 1 ? <select aria-label="Choose team for bidding" value={mine} onChange={(e) => setQuickTeam(Number(e.target.value))}>{owned.map((id) => <option key={id} value={id}>{state.teams[id].name}</option>)}</select> : <strong>{state.teams[mine].name}</strong>)}</div><div className="matchroom-budget"><span>PURSE <b>{mine === undefined ? '—' : cr(state.purses[mine])}</b></span><span>MAX <b>{mine === undefined ? '—' : cr(max)}</b></span></div></div>
@@ -726,7 +726,7 @@ export function Auction({
           <div className="clock-track">
             <span
               style={{
-                width: `${Math.max(0, Math.min(100, (sealSeconds / SEALED_REVEAL_SECONDS) * 100))}%`,
+                width: `${Math.max(0, Math.min(100, (sealSeconds / state.bidTimer) * 100))}%`,
               }}
             />
           </div>

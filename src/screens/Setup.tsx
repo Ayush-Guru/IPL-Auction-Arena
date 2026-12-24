@@ -515,7 +515,7 @@ export function Setup({
                     {BOT_LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                   </select>
                 </div>
-                {(mode === 'open' || mode === 'duel') && <div className="field rules-setting">
+                {mode !== 'draft' && <div className="field rules-setting">
                   <label htmlFor="auction-timer">{mode === 'duel' ? 'Duel timer' : 'Time after each bid'}</label>
                   {mode === 'duel' ? <select id="auction-timer" value={duelSeconds} onChange={(e) => setDuelSeconds(Number(e.target.value) as 10 | 20 | 30)}>{[10, 20, 30].map(n => <option key={n} value={n}>{n} seconds</option>)}</select> : <select id="auction-timer" value={bidTimer} onChange={(e) => setBidTimer(Number(e.target.value))}>{BID_TIMERS.map(n => <option key={n} value={n}>{n} seconds</option>)}</select>}
                 </div>}
