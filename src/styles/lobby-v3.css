@@ -11,8 +11,9 @@
 /* ---------- panels ---------- */
 .lobby-v3.lobby-v3 .host-lobby-managers,
 .lobby-v3.lobby-v3 .host-lobby-sidebar {
+  position: relative;
   box-sizing: border-box;
-  padding: 14px !important;
+  padding: 16px !important;
   border: 1px solid #26384d !important;
   border-radius: 16px !important;
   background: linear-gradient(180deg, #0d1b28f5, #081320fa) !important;
@@ -47,15 +48,15 @@
 }
 .lobby-v3.lobby-v3 .host-capacity .host-joined-count {
   padding: 8px 13px !important;
-  border: 1px solid #2f7d4a !important;
+  border: 1px solid #4c86d6 !important;
   border-radius: 999px !important;
-  background: linear-gradient(180deg, #123c26, #0d2a1c) !important;
-  color: #7ee2a0 !important;
+  background: linear-gradient(180deg, #23538f, #123a63) !important;
+  color: #e4efff !important;
   font: 800 11.5px/1 Inter, sans-serif !important;
   letter-spacing: .1em;
   text-transform: uppercase;
   white-space: nowrap !important;
-  box-shadow: 0 0 16px #3ddc7424;
+  box-shadow: 0 0 18px #2f80ff38, inset 0 1px #cfe4ff33;
 }
 .lobby-v3.lobby-v3 .host-capacity small {
   margin: 0 2px !important;
@@ -169,10 +170,25 @@
 }
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host .manager-avatar,
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host .manager-avatar-pick { border-color: #c9a227; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar-pick { overflow: hidden; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-avatar,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-avatar-pick {
+  border-color: #c9a227 !important;
+  box-shadow: 0 0 0 1px #c9a22738, 0 6px 18px #0000005c, inset 0 0 12px #0000004d !important;
+}
+/* Claimed seat: the team crest is the circle — full size, clipped by the ring. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-avatar .crest,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-avatar-pick .crest {
+  width: 100% !important;
+  height: 100% !important;
+  transform: scale(1.05);
+  filter: drop-shadow(0 2px 6px #00000059);
+}
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar .crest,
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar-pick .crest {
-  width: 80% !important;
-  height: 80% !important;
+  width: 92% !important;
+  height: 92% !important;
 }
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-question {
   color: #f0c65e;
@@ -372,10 +388,11 @@
   width: 100%;
   min-height: 46px;
   margin: 0 0 12px !important;
-  border: 1px solid #2b4057 !important;
+  border: 1px solid #c9a227 !important;
   border-radius: 11px !important;
-  background: #101e2c !important;
-  color: #cfe0f2 !important;
+  background: linear-gradient(180deg, #241d09, #131c26) !important;
+  color: #f2d489 !important;
+  box-shadow: 0 0 16px #e0b03a26, inset 0 1px #ffe9a01f !important;
   font: 800 12.5px/1 Inter, sans-serif !important;
   letter-spacing: .07em;
   text-transform: uppercase;
@@ -383,9 +400,9 @@
   transition: border-color .16s, background .16s, color .16s;
 }
 .lobby-v3.lobby-v3 .host-copy-invite:hover {
-  border-color: #46617c !important;
-  background: #152a3d !important;
-  color: #fff !important;
+  border-color: #eccb6f !important;
+  background: linear-gradient(180deg, #33280c, #17222d) !important;
+  color: #fff0c2 !important;
 }
 
 /* ---------- room overview ---------- */
@@ -532,6 +549,105 @@
   box-shadow: 0 10px 26px #e0ac3633, inset 0 1px #fff8d7 !important;
 }
 
+/* ---------- gold framing + sci-fi accents (latest mock) ---------- */
+/* chamfered corner brackets around both panels */
+.lobby-v3.lobby-v3 .host-lobby-managers::before,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, transparent calc(50% - 1px), #e8c66a 50%, transparent calc(50% + 1px)) left 0 top 0 / 24px 24px no-repeat,
+    linear-gradient(#e8c66a, #e8c66a) left 30px top 0 / 46px 2px no-repeat,
+    linear-gradient(#e8c66a, #e8c66a) left 0 top 26px / 2px 26px no-repeat,
+    linear-gradient(225deg, transparent calc(50% - 1px), #e8c66a 50%, transparent calc(50% + 1px)) right 0 top 0 / 24px 24px no-repeat,
+    linear-gradient(#e8c66a, #e8c66a) right 30px top 0 / 46px 2px no-repeat,
+    linear-gradient(#e8c66a, #e8c66a) right 0 top 26px / 2px 26px no-repeat,
+    linear-gradient(45deg, transparent calc(50% - 1px), #b08b32 50%, transparent calc(50% + 1px)) left 0 bottom 0 / 24px 24px no-repeat,
+    linear-gradient(315deg, transparent calc(50% - 1px), #b08b32 50%, transparent calc(50% + 1px)) right 0 bottom 0 / 24px 24px no-repeat;
+  opacity: .85;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers::before { border-top-right-radius: 0; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar::before { border-top-left-radius: 0; }
+
+/* header: angled gold beams + gold host badge */
+.brand.brand-host-lobby { position: relative; }
+/* Two angled gold beams, drawn on ::before so the header keeps its own ::after accent. */
+.brand.brand-host-lobby::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(104deg, #e8c66a2e 0 14%, #e8c66a00 46%) left center / min(330px, 27vw) 100% no-repeat,
+    linear-gradient(256deg, #e8c66a2e 0 14%, #e8c66a00 46%) right center / min(330px, 27vw) 100% no-repeat;
+}
+.brand.brand-host-lobby > * { position: relative; z-index: 1; }
+.brand.brand-host-lobby .me-badge-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px !important;
+  border: 1px solid #d9b348 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, #1c2637, #0d1725) !important;
+  color: #f4dd9e !important;
+  max-width: none !important;
+  font: 800 12px/1 Inter, sans-serif !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase;
+  box-shadow: 0 0 18px #e0b03a26, inset 0 1px #ffe9a02e !important;
+  white-space: nowrap;
+}
+.brand.brand-host-lobby .me-badge-host svg { color: #e8c66a; }
+
+/* host seat: gold side bracket */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot { position: relative; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 12px;
+  height: 46px;
+  transform: translateY(-50%);
+  border: 2px solid #d9b348;
+  border-left: 0;
+  border-radius: 0 9px 9px 0;
+  opacity: .75;
+  pointer-events: none;
+}
+
+/* closed seats: faint tech ticks in the corners */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  pointer-events: none;
+  border-radius: 9px;
+  background:
+    linear-gradient(#2e4862, #2e4862) left 0 top 0 / 16px 1px no-repeat,
+    linear-gradient(#2e4862, #2e4862) left 0 top 0 / 1px 16px no-repeat,
+    linear-gradient(#2e4862, #2e4862) right 0 bottom 0 / 16px 1px no-repeat,
+    linear-gradient(#2e4862, #2e4862) right 0 bottom 0 / 1px 16px no-repeat;
+  opacity: .75;
+}
+
+/* gold code tiles + CTA: glossier, deeper embossing */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+  background:
+    radial-gradient(circle at 50% 4%, #6f5210 0, #2a2413 46%, #141a1f 84%) !important;
+  box-shadow: 0 0 18px #e0b03a33, inset 0 2px #ffe9a066, inset 0 -8px 14px #00000073 !important;
+}
+.lobby-v3.lobby-v3 .host-start-auction {
+  background: linear-gradient(180deg, #fff2b6, #edbd45 46%, #cb911d) !important;
+  box-shadow: 0 12px 28px #e0ac3638, inset 0 2px #fffbe6, inset 0 -10px 18px #a86f0f3d !important;
+}
+
 /* ---------- compact viewports (landscape phones / short laptops) ---------- */
 @media (max-width: 1080px), (max-height: 680px) {
   .lobby-v3.lobby-v3 .host-lobby-grid { grid-template-columns: minmax(0, 1.7fr) minmax(258px, 1fr); }
@@ -584,6 +700,8 @@
   .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-blank-avatar,
   .lobby-v3.lobby-v3 .host-lobby-managers .manager-lock { flex: 0 0 38px !important; width: 38px !important; height: 38px !important; }
   .lobby-v3 .manager-seat-note { font-size: 8px !important; }
+  .brand.brand-host-lobby .me-badge-host { padding: 5px 8px !important; font-size: 9.5px !important; gap: 5px; }
+  .brand.brand-host-lobby .me-badge-host svg { width: 12px; height: 12px; }
   .lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span { width: 36px !important; min-width: 36px !important; height: 46px !important; min-height: 46px !important; font-size: 19px !important; border-radius: 9px !important; }
   .lobby-v3.lobby-v3 .lobby-online-pill { padding: 5px 8px; font-size: 8.5px; letter-spacing: .08em; }
 }

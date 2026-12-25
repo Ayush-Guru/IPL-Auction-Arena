@@ -64,3 +64,22 @@ test('the room details rail and seat cards match the approved lobby mock', () =>
   assert.match(v3, /\.lobby-v3\.lobby-v3 \.host-lobby-sidebar \.room-code span \{/);
   assert.match(v3, /\.lobby-v3\.lobby-v3 \.host-start-auction \{/);
 });
+
+test('claimed seats show the team crest at full size inside the avatar ring', () => {
+  const root = postcss.parse(readFileSync('src/styles/lobby-v3.css', 'utf8'));
+  let crest = null;
+  let clipped = false;
+  root.walkRules(rule => {
+    if (/\.manager-slot\.joined \.manager-avatar/.test(rule.selector) && /\.crest/.test(rule.selector)) {
+      crest = {};
+      rule.walkDecls(decl => { crest[decl.prop] = decl.value; });
+    }
+    if (/\.manager-slot \.manager-avatar,/.test(rule.selector)) {
+      rule.walkDecls(decl => { if (decl.prop === 'overflow' && decl.value === 'hidden') clipped = true; });
+    }
+  });
+  assert.ok(crest, 'claimed seat crest rule is missing');
+  assert.equal(crest.width, '100%', 'claimed seat crest fills the circle');
+  assert.equal(crest.height, '100%');
+  assert.ok(clipped, 'the crest is clipped by the ring');
+});

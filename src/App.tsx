@@ -802,7 +802,7 @@ export default function App() {
             {net ? `Room ${net.code} · ${net.role === 'host' ? 'AUCTION ROOM • 2026' : reconnecting ? 'RECONNECTING…' : 'PLAYER • 2026'}` : 'AUCTION ROOM • 2026'}
           </div>
         </div>
-        {headerName && <span className="me-badge">{headerName}{net?.role === 'host' ? ' (HOST)' : ''}</span>}
+        {headerName && <span className={`me-badge ${net?.role === 'host' ? 'me-badge-host' : ''}`}>{net?.role === 'host' && <Icon name="shield" size={15} />}{headerName}{net?.role === 'host' ? ' (HOST)' : ''}</span>}
         {net?.role === 'host' && !state && <button className="btn small ghost host-header-audio" type="button" onClick={() => { const next = !hostLobbyMuted; setHostLobbyMuted(next); setSoundEnabled(!next); }} aria-label={hostLobbyMuted ? 'Enable sound' : 'Mute sound'} title={hostLobbyMuted ? 'Enable sound' : 'Mute sound'}>{hostLobbyMuted ? '🔇' : '🔊'}</button>}
         <button
           className="btn small ghost"
