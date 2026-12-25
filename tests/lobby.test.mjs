@@ -151,3 +151,9 @@ test('bot-reserved seats lead with the robot glyph instead of a dot', () => {
   const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
   assert.match(v3, /\.manager-slot\.bot-reserved \.manager-seat-note svg \{[^}]*width: 12px/, 'the glyph is sized like the copy');
 });
+
+test('seat corners carry the role tag and the ready pill', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  assert.match(v3, /\.manager-slot \.manager-tags \{[^}]*position: absolute;[^}]*top: 7px;[^}]*right: 9px/, 'role tag sits top-right');
+  assert.match(v3, /\.manager-slot \.manager-ready \{[^}]*position: absolute;[^}]*right: 9px;[^}]*bottom: 7px/, 'ready pill sits bottom-right');
+});

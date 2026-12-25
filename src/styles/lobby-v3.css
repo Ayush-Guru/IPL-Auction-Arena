@@ -1245,3 +1245,26 @@
   color: #b7c5d3;
 }
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-seat-note { gap: 5px; }
+
+/* ---------- card corners: role tag top-right, ready pill bottom-right ---------- */
+.lobby-v3 .manager-slot { position: relative; }
+.lobby-v3.lobby-v3 .manager-slot .manager-tags {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  z-index: 2;
+  gap: 4px !important;
+}
+.lobby-v3.lobby-v3 .manager-slot .manager-ready {
+  position: absolute;
+  right: 9px;
+  bottom: 7px;
+  z-index: 2;
+  margin: 0 !important;
+}
+/* keep the name clear of the corner tag */
+.lobby-v3.lobby-v3 .manager-slot:has(.manager-tags i) .manager-name-line { padding-right: 80px; }
+.lobby-v3.lobby-v3 .manager-slot .manager-copy { padding-right: 2px; }
+/* the copy must not clip the corner badges (the card itself still clips) */
+.lobby-v3.lobby-v3 .manager-slot .manager-copy,
+.lobby-v3.lobby-v3 .manager-slot .manager-waiting-copy { overflow: visible; }
