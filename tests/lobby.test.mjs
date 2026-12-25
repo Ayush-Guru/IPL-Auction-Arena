@@ -232,7 +232,7 @@ test('mode emblems replace the mode name in the room overview', () => {
   for (const file of ['mode-open.webp', 'mode-sealed.webp', 'mode-duel.webp', 'mode-draft.webp', 'mode-roulette.webp']) {
     assert.ok(existsSync(`public/images/${file}`), `${file} is missing`);
   }
-  assert.match(app, /className="lobby-mode-logo" src=\{modeLogo\} alt=\{`\$\{modeName\} mode`\}/, 'the overview renders the mode emblem');
+  assert.match(app, /className="lobby-mode-logo" role="img" aria-label=\{`\$\{modeName\} mode`\} style=\{\{ backgroundImage: `url\(\$\{modeLogo\}\)` \}\}/, 'the overview paints the mode emblem');
   for (const logo of ['/images/mode-open.webp', '/images/mode-sealed.webp', '/images/mode-duel.webp', '/images/mode-draft.webp', '/images/mode-roulette.webp']) {
     assert.ok(app.includes(logo), `${logo} should be wired to a mode`);
   }
@@ -240,7 +240,7 @@ test('mode emblems replace the mode name in the room overview', () => {
   assert.equal((app.match(/player pool/g) ?? []).length, 0, 'the player-pool row is gone');
   const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
   assert.match(v3, /\.lobby-mode-logo \{[^}]*filter: drop-shadow/, 'the emblem keeps a glow shadow');
-  assert.match(v3, /\.lobby-mode-logo \{[^}]*opacity: 1/, 'the emblem is plain alpha art (no blend mode)');
+  assert.match(v3, /\.lobby-mode-logo \{[^}]*background-size: contain/, 'the emblem is painted as a plain background layer');
   assert.ok(!/mix-blend-mode: screen/.test(v3), 'no blend mode: it can vanish inside backdrop-filter panels');
 });
 
@@ -252,7 +252,7 @@ test('the room overview emblem avoids the setup picker row', () => {
   assert.match(block, /flex-direction: column !important/, 'emblem sits above the button');
   assert.equal((block.match(/lobby-settings-link/g) ?? []).length >= 2, true, 'View settings is styled under the emblem');
   assert.match(block, /height: auto !important/, 'the setup grid height cannot leak in');
-  assert.match(block, /grid-template-rows: minmax\(0, 1fr\) auto/, 'the logo takes the free space, the button keeps its row');
-  assert.match(block, /max-height: 128px/, 'the emblem is big at rail width');
-  assert.match(block, /display: grid !important/, 'the banner is a two-row grid');
+  assert.match(block, /height: clamp\(104px, 15dvh, 158px\)/, 'the emblem is big and definite');
+  assert.match(block, /flex-direction: column !important/, 'the button stacks under the emblem');
+  assert.match(block, /host-start-auction,\n[\s\S]{0,80}host-close-room \{\n  min-height: 44px/, 'start auction matches close room');
 });

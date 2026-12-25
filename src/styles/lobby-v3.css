@@ -1792,7 +1792,7 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   margin-bottom: 9px !important;
 }
 
-/* mode emblem banner: logo available jagah leta hai, View settings hamesha neeche visible */
+/* mode emblem banner — bada logo, neeche View settings; CTA close-room ke barabar */
 .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
   display: flex !important;
   flex-direction: column !important;
@@ -1800,11 +1800,10 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   scrollbar-width: none !important;
 }
 .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview .host-mode-banner {
-  display: grid !important;
-  grid-template-rows: minmax(0, 1fr) auto;
-  align-items: center;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
   gap: 8px;
-  flex: 1 1 auto !important;
   width: 100%;
   height: auto !important;
   max-height: none !important;
@@ -1815,20 +1814,16 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
 }
 .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo {
   display: block;
-  justify-self: center;
-  align-self: center;
-  width: auto;
-  max-width: 100%;
-  height: 100%;
-  max-height: 128px;
-  object-fit: contain;
-  opacity: 1;
-  filter: drop-shadow(0 8px 18px #00000099);
+  width: 100%;
+  height: clamp(104px, 15dvh, 158px);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: drop-shadow(0 10px 22px #000000a6);
 }
 .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-fallback {
-  justify-self: center;
   color: #ffd970;
-  font: 800 18px/1.1 Inter, sans-serif;
+  font: 800 22px/1.1 Inter, sans-serif;
   letter-spacing: .06em;
   text-transform: uppercase;
   text-align: center;
@@ -1857,7 +1852,21 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   border-color: #e0bd6ab3 !important;
   color: #ffe6ae !important;
 }
+/* START AUCTION == CLOSE ROOM size */
+.lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction,
+.lobby-v3.lobby-v3 .host-lobby-actions .host-close-room {
+  min-height: 44px !important;
+  font-size: 14px !important;
+  border-radius: 11px !important;
+  padding: 0 14px !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction svg {
+  width: 15px !important;
+  height: 15px !important;
+}
 @media (max-height: 720px), (max-width: 1080px) {
-  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { max-height: 92px; }
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { height: clamp(84px, 12dvh, 120px); }
   .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link { min-height: 27px; padding: 6px 10px !important; font-size: 9.5px !important; }
+  .lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction,
+  .lobby-v3.lobby-v3 .host-lobby-actions .host-close-room { min-height: 40px !important; font-size: 13px !important; }
 }
