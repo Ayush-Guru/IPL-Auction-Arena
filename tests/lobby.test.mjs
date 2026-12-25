@@ -139,6 +139,7 @@ test('the room runs frameless: no outer card around the two panels', () => {
   assert.match(block, /\.host-lobby-card \{[^}]*border: 0 !important/, 'the outer frame must be gone');
   assert.match(block, /\.host-lobby-card \{[^}]*background: transparent !important/);
   assert.match(block, /\.host-lobby-card::before,[\s\S]{0,80}content: none !important/, 'the onboard hairline is hidden');
-  // The panels keep their own gold-bracket framing.
-  assert.match(v3, /\.host-lobby-managers::before,[\s\S]{0,60}\.host-lobby-sidebar::before \{/);
+  // The panels wear a full gold frame instead of corner brackets.
+  assert.match(block, /\.host-lobby-managers::before,[\s\S]{0,120}\.host-lobby-sidebar::before \{[^}]*content: none !important/, 'corner brackets are gone');
+  assert.match(v3, /\.host-lobby-managers,\n\.lobby-v3\.lobby-v3 \.host-lobby-sidebar \{[^}]*border: 1px solid #c9a227 !important/, 'both panels keep a gold frame');
 });

@@ -959,3 +959,25 @@
   line-height: 1.25 !important;
 }
 .lobby-v3.lobby-v3 .host-lobby-sidebar .lobby-overview-note { padding: 6px 0 !important; font-size: 11px !important; }
+
+/* ---------- gold-framed panels ---------- */
+/* The four corner brackets are gone: both panels now wear a full gold frame. */
+.lobby-v3.lobby-v3 .host-lobby-managers::before,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::before {
+  content: none !important;
+  background: none !important;
+  border: 0 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  border: 1px solid #c9a227 !important;
+  border-radius: 16px !important;
+  background:
+    linear-gradient(180deg, #c9a2271a, #c9a22700 30%),
+    linear-gradient(180deg, #0e1c2af5, #081320fa) !important;
+  box-shadow:
+    0 0 0 1px #c9a2272e,
+    0 0 26px #c9a2271f,
+    0 18px 44px #02060d8c,
+    inset 0 1px #ffe9a014 !important;
+}
