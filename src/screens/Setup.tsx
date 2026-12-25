@@ -533,7 +533,7 @@ export function Setup({
         <section className={`start-menu setup-arena ${named ? 'name-ready' : ''}`} aria-label="IPL Auction Arena main menu">
           <StartScreenEffects />
           <div className="start-light-effects" aria-hidden="true"><i className="floodlight-beam beam-left" /><i className="floodlight-beam beam-right" /></div>
-          <div className="start-guru-mark" aria-label="GURU logo"><img src="/images/guru-gold-logo.svg" alt="GURU" /></div>
+          <div className="start-guru-mark" aria-label="GURU logo"><img src="/images/guru-gold-logo.png" alt="GURU" /></div>
           <button className="start-settings" type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Settings and how to play" aria-expanded={settingsOpen} title="Settings and how to play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.4 2.4-1.4-.5a7.9 7.9 0 0 1-1.5.9l-.2 1.5h-2.8l-.3-1.5a7.9 7.9 0 0 1-1.5-.9l-1.4.5-1.4-2.4 1.1-.9a7.3 7.3 0 0 1 0-1.8l-1.1-.9 1.4-2.4 1.4.5a7.9 7.9 0 0 1 1.5-.9l.3-1.5H16l.2 1.5a7.9 7.9 0 0 1 1.5.9l1.4-.5 1.4 2.4-1.1.9a7.3 7.3 0 0 1 0 1.8Z"/></svg></button>
           {settingsOpen && <div className="start-tools-menu"><button type="button" onClick={() => { setSettingsOpen(false); onGuide(); }}>HOW TO PLAY</button><button type="button" disabled={!named} onClick={() => { setSettingsOpen(false); playStartImpact(); quickPlay(); }}>QUICK PLAY · VS BOTS</button></div>}
           <button className="start-mute" type="button" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'} title={menuMuted ? 'Sound on' : 'Mute sound'}>
@@ -569,7 +569,7 @@ export function Setup({
         <section className={`fighter-select ${chosen ? 'has-team' : ''} ${locking ? 'locking' : ''}`} style={{ ['--team' as string]: chosen?.color ?? '#62d8ff' }} aria-label="Choose your IPL team">
           <header className="team-select-nav">
             <button type="button" className="fighter-back" aria-label="Back" onClick={() => setStep('name')}>←</button>
-            <span className="team-nav-crown" aria-hidden="true"><img src="/images/guru-gold-logo.svg" alt="" /></span>
+            <span className="team-nav-crown" aria-hidden="true"><img src="/images/guru-gold-logo.png" alt="" /></span>
             <span className="team-nav-brand"><b>IPL AUCTION ARENA</b></span>
             <span className="team-nav-spacer" />
             <button type="button" className="fighter-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d={menuMuted ? "m16 9 5 6m0-6-5 6" : "M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"}/></svg></button>
@@ -622,7 +622,7 @@ export function Setup({
               <button className="lobby-team-chip" type="button" onClick={() => setStep('team')} aria-label={`Change team, current team ${chosen.name}`} title="Change team">
                 <Crest name={chosen.name} color={chosen.color} size={28} /><span>{ARENA_ASSETS.teams[teamIdx].code}</span>
               </button>
-              <span className="lobby-brand-mark" aria-hidden="true"><img src="/images/guru-gold-logo.svg" alt="" /></span>
+              <span className="lobby-brand-mark" aria-hidden="true"><img src="/images/guru-gold-logo.png" alt="" /></span>
               <strong className="lobby-brand-name">IPL AUCTION ARENA</strong>
             </div>
             <div className="lobby-header-actions">
