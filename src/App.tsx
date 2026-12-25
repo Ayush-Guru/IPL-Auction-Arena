@@ -23,6 +23,7 @@ import { setSpeechEnabled } from './lib/speech';
 import { playTick, setSoundEnabled } from './lib/sound';
 import { playersForPool } from './lib/players';
 import { lobbyCounts, seatStatusNote } from './lib/lobby-seats';
+import { copyText, inviteMessage } from './lib/clipboard';
 import { MAX_OVERSEAS_XI, MIN_SQUAD } from './lib/constants';
 import type { GuestRoom, HostRoom, Lobby, LobbyTeam, Net } from './lib/room';
 import {
@@ -124,7 +125,8 @@ export default function App() {
   const [reconnecting, setReconnecting] = useState(false);
   const [actionStatus, setActionStatus] = useState<{ status: 'sending' | 'confirmed' | 'rejected'; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const copied = copyState === 'copied';
   const [starting, setStarting] = useState(false);
   const [fill, setFill] = useState<FillMode>('all');
   const [seatBots, setSeatBots] = useState<Record<number, boolean>>({});
@@ -579,13 +581,12 @@ export default function App() {
     net?.role === 'host' && net.code ? `${window.location.origin}${window.location.pathname}#room=${net.code}&invite=${hostInviteToken}` : '';
 
   const copyInvite = async () => {
-    try {
-      await navigator.clipboard?.writeText(`Join my IPL auction: ${inviteLink} · code ${net?.code ?? ''}`);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
+    const text = inviteMessage(inviteLink, net?.code ?? '');
+    const result = await copyText(text);
+    setCopyState(result);
+    if (result === 'manual') setRoomMsg('Clipboard is blocked here — select the invite link below and copy it.');
+    else setRoomMsg('');
+    setTimeout(() => setCopyState('idle'), result === 'manual' ? 8000 : 1800);
   };
 
   const shareInvite = async () => {
@@ -918,10 +919,20 @@ export default function App() {
                 </div>
                 <div className="lobby-code-label">Room code</div>
                 <div className="room-code">{net.code.split('').map((ch, i) => <span key={i}>{ch}</span>)}</div>
-                <button className={`btn ghost wide host-copy-invite ${copied ? 'is-copied' : ''}`} type="button" onClick={copyInvite} aria-live="polite">
+                <button className={`btn ghost wide host-copy-invite ${copied ? 'is-copied' : ''} ${copyState === 'manual' ? 'is-manual' : ''}`} type="button" onClick={copyInvite} aria-live="polite">
                   <Icon name={copied ? 'check' : 'copy'} size={17} />
-                  <span>{copied ? 'Invite link copied' : 'Copy invite link'}</span>
+                  <span>{copied ? 'Invite link copied' : copyState === 'manual' ? 'Copy the link below' : 'Copy invite link'}</span>
                 </button>
+                {copyState === 'manual' && (
+                  <input
+                    className="host-invite-manual"
+                    value={inviteMessage(inviteLink, net?.code ?? '')}
+                    readOnly
+                    aria-label="Invite link"
+                    onFocus={(event) => event.currentTarget.select()}
+                    onClick={(event) => event.currentTarget.select()}
+                  />
+                )}
                 <section className="host-room-overview">
                   <h3>Room overview</h3>
                   <p className="host-mode-banner">{modeLogo ? <span className="lobby-mode-logo" role="img" aria-label={`${modeName} mode`} style={{ backgroundImage: `url(${modeLogo})` }} /> : <strong className="lobby-mode-fallback">{modeName}</strong>}<button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button></p>

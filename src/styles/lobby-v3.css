@@ -2162,3 +2162,70 @@ body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .bra
 body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby h1 {
   font-size: 18px !important;
 }
+
+/* ---------- lobby header: slimmer still, content back inside the gutters ---------- */
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby {
+  height: 44px !important;
+  min-height: 44px !important;
+  flex: 0 0 44px !important;
+  padding: 0 max(22px, calc(50vw - 318px)) !important;
+  gap: 8px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-back,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby > button:last-child {
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  border-radius: 9px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-back svg,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio svg,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby > button:last-child svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team {
+  flex: 0 0 84px !important;
+  width: 84px !important;
+  min-width: 84px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  border-radius: 9px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team .crest {
+  width: 18px !important;
+  height: 18px !important;
+  flex-basis: 18px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team b {
+  font-size: 12px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .brand-mark {
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby h1 {
+  font-size: 16px !important;
+}
+
+/* invite link the host can copy by hand when the clipboard is blocked */
+.host-invite-manual {
+  width: 100%;
+  box-sizing: border-box;
+  margin: -4px 0 8px;
+  padding: 9px 11px;
+  border: 1px solid #c9a24e59;
+  border-radius: 10px;
+  background: #0b1622;
+  color: #ffdd9a;
+  font: 600 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-overflow: ellipsis;
+}
+.host-invite-manual:focus { outline: 1px solid #ffdd8f; outline-offset: 1px; }
+.host-copy-invite.is-manual { border-color: #e0bd6a !important; color: #ffe6ae !important; }
