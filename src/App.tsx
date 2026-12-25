@@ -20,8 +20,10 @@ import {
   type RoomSession,
 } from './lib/storage';
 import { setSpeechEnabled } from './lib/speech';
-import { setSoundEnabled } from './lib/sound';
-import type { GuestRoom, HostRoom, Lobby, Net } from './lib/room';
+import { playTick, setSoundEnabled } from './lib/sound';
+import { playersForPool } from './lib/players';
+import { MAX_OVERSEAS_XI, MIN_SQUAD } from './lib/constants';
+import type { GuestRoom, HostRoom, Lobby, LobbyTeam, Net } from './lib/room';
 import { Icon } from './components/Icon';
 import { Crest } from './components/Crest';
 import { TEAM_PRESETS } from './data/teams';
@@ -38,14 +40,7 @@ const Results = lazy(() => import('./screens/Results').then((module) => ({ defau
 const NAME_KEY = 'ipl-auction-name';
 const GUIDE_KEY = 'ipl-auction-guide-v1';
 
-/** How the host fills the seats that no friend picked. */
-const FILL_MODES = [
-  { id: 'all', name: 'All bots', note: 'Every open team bids on its own.' },
-  { id: 'some', name: 'Choose bots', note: 'Pick the teams below, one by one.' },
-  { id: 'none', name: 'No bots', note: 'You bid for every open team on this phone.' },
-] as const;
-
-type FillMode = (typeof FILL_MODES)[number]['id'];
+type FillMode = 'all' | 'some' | 'none';
 
 function bestLineupForState(state: GameState, teamId: number): Lineup {
   return state.mode === 'roulette' ? pickRouletteLineup(state.squads[teamId]) : pickLineup(state.squads[teamId]);
@@ -59,9 +54,47 @@ function savedName(): string {
   }
 }
 
+function hashInviteToken(): string {
+  const m = window.location.hash.match(/invite=([a-f0-9]{32})/i);
+  return m ? m[1].toLowerCase() : '';
+}
+
 function hashCode(): string {
   const m = window.location.hash.match(/room=((?:\d{8}|\d{6}|[a-z0-9]{4}))/i);
   return m ? m[1].toUpperCase() : '';
+}
+
+function managerSlotOrder(hostSlot: number, count: number): number[] {
+  const first = Math.max(0, Math.min(count - 1, hostSlot));
+  return [first, ...Array.from({ length: count }, (_, id) => id).filter((id) => id !== first)];
+}
+
+function managerSlotRows(hostSlot: number, count: number): number[][] {
+  const sizesByCount: Record<number, number[]> = { 2: [2], 3: [3], 4: [2, 2], 5: [3, 2], 6: [3, 3], 7: [4, 3], 8: [4, 4], 9: [5, 4], 10: [5, 5] };
+  const order = managerSlotOrder(hostSlot, count);
+  let cursor = 0;
+  return (sizesByCount[count] ?? [count]).map((size) => { const row = order.slice(cursor, cursor + size); cursor += size; return row; });
+}
+
+function managerMaxRow(count: number): number {
+  return count >= 9 ? 5 : count >= 7 ? 4 : count >= 5 ? 3 : count >= 4 ? 2 : count;
+}
+
+function managerSeatGrid(hostSlot: number, count = TEAM_PRESETS.length): number[][] {
+  const order = managerSlotOrder(hostSlot, count);
+  return Array.from({ length: Math.ceil(count / 2) }, (_, row) => order.slice(row * 2, row * 2 + 2));
+}
+
+function getTeamDrawDisplay(lobby: Lobby | null, slot: number, currentTeam: number | undefined, now: number) {
+  const draw = lobby?.draw;
+  const index = draw?.assignments.findIndex((item) => item.slot === slot) ?? -1;
+  if (!draw || index < 0) return { preset: currentTeam, spinning: false };
+  const finalPreset = draw.assignments[index].preset;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return { preset: finalPreset, spinning: false };
+  const stopsAt = draw.startedAt + (index + 1) * 300;
+  if (now >= stopsAt || !draw.pool.length) return { preset: finalPreset, spinning: false };
+  const frame = Math.floor((now - draw.startedAt) / 75) + slot * 3;
+  return { preset: draw.pool[((frame % draw.pool.length) + draw.pool.length) % draw.pool.length], spinning: true };
 }
 
 export default function App() {
@@ -72,6 +105,8 @@ export default function App() {
   const [lobby, setLobby] = useState<Lobby | null>(null);
   const [myName, setMyName] = useState(savedName);
   const [pendingOpts, setPendingOpts] = useState<GameOptions | null>(null);
+  const [returnSetupOpts, setReturnSetupOpts] = useState<GameOptions | null>(null);
+  const [returnSetupTeam, setReturnSetupTeam] = useState(1);
   const [hostTeam, setHostTeam] = useState(0);
   const [roomMsg, setRoomMsg] = useState('');
   const [reconnecting, setReconnecting] = useState(false);
@@ -81,16 +116,24 @@ export default function App() {
   const [fill, setFill] = useState<FillMode>('all');
   const [seatBots, setSeatBots] = useState<Record<number, boolean>>({});
   const [changing, setChanging] = useState(false);
-  const [botSettingsOpen, setBotSettingsOpen] = useState(false);
   const [startCode] = useState(hashCode);
+  const [startInviteToken] = useState(hashInviteToken);
+  const [hostInviteToken, setHostInviteToken] = useState('');
+  const [hostLobbyMuted, setHostLobbyMuted] = useState(false);
   const [guide, setGuide] = useState(false);
+  const [confirmCloseRoom, setConfirmCloseRoom] = useState(false);
+  const [teamPickerSeat, setTeamPickerSeat] = useState<number | null>(null);
+  const [teamDrawBusy, setTeamDrawBusy] = useState(false);
+  const [drawNow, setDrawNow] = useState(() => Date.now());
+  const [flashSeats, setFlashSeats] = useState<number[]>([]);
+  const previousJoinedRef = useRef<Map<number, string> | null>(null);
   const seatsRef = useRef<{ team: number; name: string }[]>([]);
   const hostRef = useRef<HostRoom | null>(null);
   const guestRef = useRef<GuestRoom | null>(null);
   const netRef = useRef<Net | null>(null);
   const hostOfflineRef = useRef(false);
   const approvalPendingRef = useRef(false);
-  const franchiseOverridesRef = useRef<Record<number, number>>({});
+  const franchiseOverridesRef = useRef<Record<number, number | null>>({});
   const pendingTeamPickRef = useRef<{ kind: 'seat' | 'franchise'; id: number } | null>(null);
   const gameSaveQueue = useRef(createPersistenceQueue<GameState>(saveGame));
   const roomSaveQueue = useRef(createPersistenceQueue<RoomSession>(saveRoomSession));
@@ -156,7 +199,6 @@ export default function App() {
   const start = (opts: GameOptions) => setState(createGame(opts));
 
   const leaveHostedLobby = () => {
-    if (!window.confirm('Close this room and return to setup? Anyone connected to this room will be disconnected.')) return;
     hostRef.current?.close();
     hostRef.current = null;
     clearRoomSession();
@@ -197,11 +239,12 @@ export default function App() {
   };
 
   // Lobby claims can arrive just before Start, so retain the latest host-authoritative changes synchronously.
-  const changeLobbyFranchise = (seat: number, preset: number) => {
-    const selected = TEAM_PRESETS[preset];
-    if (!selected) return;
-    franchiseOverridesRef.current = { ...franchiseOverridesRef.current, [seat]: preset };
-    setPendingOpts((previous) => previous ? { ...previous, teams: previous.teams.map((team, i) => i === seat ? { ...team, ...selected, owner: '' } : team) } : previous);
+  const changeLobbyFranchise = (seat: number, preset: number | null) => {
+    const selected = preset === null ? null : TEAM_PRESETS[preset];
+    if (preset !== null && !selected) return;
+    if (preset === null) { const next = { ...franchiseOverridesRef.current }; delete next[seat]; franchiseOverridesRef.current = next; }
+    else franchiseOverridesRef.current = { ...franchiseOverridesRef.current, [seat]: preset };
+    setPendingOpts((previous) => previous ? { ...previous, teams: previous.teams.map((team, i) => i === seat ? { ...team, ...(selected ?? { name: '', city: '', venue: '', pitch: 'Balanced', color: '#718096' }), owner: '' } : team) } : previous);
   };
 
   /** Reopen the host's last room with the same code and the same game state. */
@@ -218,6 +261,7 @@ export default function App() {
         {
           hostTeam: session.team,
           requireApproval: true,
+          clearTeamOnLeave: true,
           hostName: session.name || 'Host',
           onLobby: setLobby,
           onState: setState,
@@ -225,9 +269,10 @@ export default function App() {
           onStatus: hostStatus,
           onFranchiseChange: changeLobbyFranchise,
         },
-        { code: session.code, state: restored, seats: session.seats },
+        { code: session.code, inviteToken: session.inviteToken, state: restored, seats: session.seats },
       );
       hostRef.current = room;
+      setHostInviteToken(room.inviteToken);
       seatsRef.current = session.seats;
       setPendingOpts(session.state ? null : opts);
       if (!session.state) {
@@ -279,6 +324,7 @@ export default function App() {
     if (!opts) { roomSaveQueue.current.clear(); previousRoomSave.current = null; return; }
     const session: RoomSession = {
       code: net.code,
+      inviteToken: hostInviteToken,
       team: net.me,
       name: net.name,
       opts,
@@ -290,7 +336,7 @@ export default function App() {
     };
     roomSaveQueue.current.submit(session, routinePlaybackTick(previousRoomSave.current, state));
     previousRoomSave.current = state;
-  }, [state, net, pendingOpts, lobby, fill, seatBots]);
+  }, [state, net, pendingOpts, lobby, fill, seatBots, hostInviteToken]);
 
   useEffect(() => {
     if (net?.role !== 'host' || !lobby) return;
@@ -312,12 +358,14 @@ export default function App() {
     setRoomMsg('');
     try {
       const hostName = opts.teams[team]?.owner || savedName() || 'Host';
+      const lobbyOpts: GameOptions = { ...opts, teams: opts.teams.map((t, i) => i === team ? { ...t, owner: '' } : { ...t, name: '', city: '', venue: '', pitch: 'Balanced', color: '#718096', owner: '' }) };
       const { createHost } = await import('./lib/room');
       const room = await createHost(
-        opts.teams.map((t, i) => ({ name: t.name || `Team ${i + 1}`, color: t.color, preset: TEAM_PRESETS.findIndex((preset) => preset.city === t.city) })),
+        lobbyOpts.teams.map((t, i) => i === team ? ({ name: t.name, color: t.color, preset: TEAM_PRESETS.findIndex((preset) => preset.city === t.city) }) : ({ name: '', color: '#718096' })),
         {
           hostTeam: team,
           requireApproval: true,
+          clearTeamOnLeave: true,
           hostName,
           onLobby: setLobby,
           onState: setState,
@@ -327,10 +375,15 @@ export default function App() {
         },
       );
       hostRef.current = room;
-      setPendingOpts(opts);
-      configureLobbyBots(opts, team);
+      setPendingOpts(lobbyOpts);
+      const hostPreset = TEAM_PRESETS.findIndex((preset) => preset.city === opts.teams[team]?.city);
+      if (hostPreset >= 0) franchiseOverridesRef.current = { [team]: hostPreset };
+      setReturnSetupOpts(opts);
+      setReturnSetupTeam(Math.max(0, TEAM_PRESETS.findIndex((preset) => preset.city === opts.teams[team]?.city)));
+      configureLobbyBots(lobbyOpts, team);
       setHostTeam(team);
       setNet({ role: 'host', me: team, name: hostName, code: room.code });
+      setHostInviteToken(room.inviteToken);
       return true;
     } catch {
       setRoomMsg((message) => message || 'Could not load or open the online room. Check your connection and try again.');
@@ -340,11 +393,11 @@ export default function App() {
     }
   };
 
-  const joinGame = async (code: string, name: string) => {
+  const joinGame = async (code: string, name: string, inviteToken = '') => {
     if (busy) return;
     const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
     if (!/^(?:\d{8}|\d{6}|[A-Z0-9]{4})$/.test(clean)) {
-      setRoomMsg('Enter the 8-digit room code (or a legacy 4- or 6-character code).');
+      setRoomMsg('Enter the 4-character room code.');
       return;
     }
     guestRef.current?.leave();
@@ -390,7 +443,7 @@ export default function App() {
           guestRef.current = null;
           setState(null);
         },
-      });
+      }, undefined, inviteToken);
       guestRef.current = room;
     } catch {
       setBusy(false);
@@ -424,57 +477,92 @@ export default function App() {
     pendingTeamPickRef.current = { kind: 'seat', id: team };
     guestRef.current?.pick(team);
   };
-  const pickFranchise = (preset: number) => {
-    pendingTeamPickRef.current = { kind: 'franchise', id: preset };
-    guestRef.current?.pickFranchise(preset);
+  const openTeamPicker = (seat: number) => { setConfirmCloseRoom(false); setGuide(false); setTeamPickerSeat(seat); };
+  const openRoomClose = () => { setTeamPickerSeat(null); setGuide(false); setConfirmCloseRoom(true); };
+
+  const pickFranchise = (preset: number | null) => {
+    if (net?.role === 'host' && teamPickerSeat !== null) hostRef.current?.pickFranchise(teamPickerSeat, preset);
+    else if (net?.role === 'guest') guestRef.current?.pickFranchise(preset);
+    setTeamPickerSeat(null);
+    setChanging(false);
   };
 
   const seatBot = (team: number) => seatBots[team] !== false;
 
-  const toggleSeat = (team: number) => {
-    setSeatBots((prev) => {
-      const next = Object.fromEntries((pendingOpts?.teams ?? []).map((_, id) => [id, fill === 'all' ? true : fill === 'none' ? false : prev[id] !== false]));
-      next[team] = !next[team];
-      return next;
-    });
-    setFill('some');
-  };
 
-  const startHosted = () => {
-    if (!pendingOpts || !hostRef.current || hostOfflineRef.current || (lobby?.pending ?? 0) > 0 || !allPlayersReady) return;
-    const claimed = new Map(hostRef.current.seats().map((s) => [s.team, s.name]));
+
+  const startHosted = async () => {
+    if (!pendingOpts || !hostRef.current || hostOfflineRef.current || teamDrawBusy || (lobby?.pending ?? 0) > 0 || !allPlayersPickedTeam) return;
+    const room = hostRef.current;
+    const claimed = new Map(room.seats().map((s) => [s.team, s.name]));
     const name = net?.name || savedName() || 'Host';
-    // Every team gets exactly one controller, so no team is left without a bidder.
     const controllers: ('host' | 'guest' | 'bot')[] = pendingOpts.teams.map((_, i) => {
       if (claimed.has(i)) return 'guest';
       if (i === hostTeam || fill === 'none') return 'host';
       if (fill === 'some') return seatBot(i) ? 'bot' : 'host';
       return 'bot';
     });
-    const teams = pendingOpts.teams.map((t, i) => ({
-      ...t,
-      ...(franchiseOverridesRef.current[i] === undefined ? {} : TEAM_PRESETS[franchiseOverridesRef.current[i]]),
+    const selected = pendingOpts.teams.map((team, slot) => {
+      const stored = franchiseOverridesRef.current[slot];
+      if (typeof stored === 'number') return stored;
+      return TEAM_PRESETS.findIndex((preset) => preset.city === team.city);
+    });
+    const used = new Set(selected.filter((preset) => preset >= 0));
+    const pool = TEAM_PRESETS.map((_, id) => id).filter((id) => !used.has(id));
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    let poolCursor = 0;
+    const assignments: { slot: number; preset: number }[] = [];
+    const finalPresets = [...selected];
+    for (let slot = 0; slot < pendingOpts.teams.length; slot++) {
+      if (finalPresets[slot] >= 0) continue;
+      const preset = pool[poolCursor++];
+      finalPresets[slot] = preset;
+      assignments.push({ slot, preset });
+    }
+    if (assignments.length) {
+      setTeamDrawBusy(true);
+      if (!room.drawTeams(assignments, pool, Date.now())) {
+        setTeamDrawBusy(false);
+        setRoomMsg('A team choice changed at the same time. Check the latest slots and tap Start Auction again.');
+        return;
+      }
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        await new Promise((resolve) => window.setTimeout(resolve, assignments.length * 300 + 450));
+      }
+      if (hostRef.current !== room) { setTeamDrawBusy(false); return; }
+    }
+    const teams = pendingOpts.teams.map((_, i) => ({
+      ...TEAM_PRESETS[finalPresets[i]],
       bot: controllers[i] === 'bot',
       owner: i === hostTeam ? name : claimed.get(i) ?? (controllers[i] === 'host' ? name : ''),
     }));
     const s = { ...createGame({ ...pendingOpts, teams }), controllers };
     setState(s);
-    hostRef.current.broadcast(s);
+    room.broadcast(s);
     setPendingOpts(null);
     setLobby(null);
+    setTeamDrawBusy(false);
   };
 
   const inviteLink =
-    net?.role === 'host' && net.code ? `${window.location.origin}${window.location.pathname}#room=${net.code}` : '';
+    net?.role === 'host' && net.code ? `${window.location.origin}${window.location.pathname}#room=${net.code}&invite=${hostInviteToken}` : '';
 
-  const copyInvite = () => {
+  const copyInvite = async () => {
     try {
-      navigator.clipboard?.writeText(`Join my IPL auction: ${inviteLink} · code ${net?.code ?? ''}`);
+      await navigator.clipboard?.writeText(`Join my IPL auction: ${inviteLink} · code ${net?.code ?? ''}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
     }
+  };
+
+  const shareInvite = async () => {
+    const shareData = { title: 'Join my IPL Auction Arena room', text: `Join my IPL auction with code ${net?.code ?? ''}`, url: inviteLink };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else await copyInvite();
+    } catch { /* User cancelled the share sheet. */ }
   };
 
   const confirmLineup = (teamId: number, lineup: Lineup, editOnly = false) => {
@@ -614,13 +702,46 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!roomMsg.includes('open again')) return;
+    const timer = window.setTimeout(() => setRoomMsg(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [roomMsg]);
+
+  useEffect(() => {
+    if (!lobby?.draw) return;
+    setDrawNow(Date.now());
+    const timer = window.setInterval(() => setDrawNow(Date.now()), 60);
+    return () => window.clearInterval(timer);
+  }, [lobby?.draw?.startedAt]);
+
+  useEffect(() => {
+    if (net?.role === 'guest' && lobby && !lobby.awaitingApproval && lobby.me === null && teamPickerSeat === null && lobby.teams.some((team) => !team.player)) openTeamPicker(-1);
+  }, [net?.role, lobby?.me, lobby?.awaitingApproval, lobby?.teams, teamPickerSeat]);
+
+  useEffect(() => {
+    if (net?.role !== 'host' || !lobby) { previousJoinedRef.current = null; return; }
+    const joined = new Map(lobby.teams.filter((seat) => seat.player && !seat.host).map((seat) => [seat.id, seat.player!]));
+    if (previousJoinedRef.current) {
+      const arrived = [...joined.entries()].filter(([id, name]) => previousJoinedRef.current?.get(id) !== name).map(([id]) => id);
+      if (arrived.length) {
+        playTick();
+        setFlashSeats(arrived);
+        const timer = window.setTimeout(() => setFlashSeats([]), 700);
+        previousJoinedRef.current = joined;
+        return () => window.clearTimeout(timer);
+      }
+    }
+    previousJoinedRef.current = joined;
+  }, [net?.role, lobby?.teams]);
+
+  useEffect(() => {
     if (lobby?.me !== null && lobby?.me !== undefined) {
       setChanging(false);
       setRoomMsg('');
     }
   }, [lobby?.me]);
 
-  const hostSeats = lobby?.teams ??
+  const hostSeats: LobbyTeam[] = lobby?.teams ??
     (pendingOpts
       ? pendingOpts.teams.map((t, id) => ({ id, name: t.name, color: t.color, player: null as string | null, ready: false }))
       : []);
@@ -635,16 +756,43 @@ export default function App() {
   const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || myName;
   const waitingCount = lobby ? lobby.teams.filter((t) => t.player).length : 0;
   const pendingPlayers = lobby?.pending ?? 0;
-  const allPlayersReady = hostSeats.filter((team) => team.player).every((team) => team.ready);
+  const allPlayersReady = hostSeats.filter((team) => team.player && team.id !== hostTeam).every((team) => team.ready);
+  const allPlayersPickedTeam = hostSeats.filter((team) => team.player && team.id !== hostTeam).every((team) => Number.isInteger(team.preset) && (team.preset ?? -1) >= 0);
   const myLobbyTeam = lobby?.me !== null && lobby?.me !== undefined ? lobby.teams[lobby.me] : null;
+  const poolPlayers = pendingOpts ? playersForPool(pendingOpts.pool) : [];
+  const poolTeamLimit = pendingOpts?.mode === 'roulette' ? TEAM_PRESETS.length : Math.min(Math.floor(poolPlayers.length / MIN_SQUAD), Math.floor(poolPlayers.filter((player) => player.country === 'India').length / (11 - MAX_OVERSEAS_XI)));
+  const modeTeamLimit = pendingOpts?.mode === 'duel' ? 3 : pendingOpts?.mode === 'draft' ? 2 : pendingOpts?.mode === 'roulette' ? TEAM_PRESETS.length : pendingOpts?.pool === 'goated' ? 5 : TEAM_PRESETS.length;
+  const finalOnly = pendingOpts?.tournamentFormat === 'final-only';
+  const roomTeamMax = finalOnly ? 2 : Math.min(TEAM_PRESETS.length, modeTeamLimit, poolTeamLimit || modeTeamLimit);
+  const roomTeamMin = finalOnly ? 2 : pendingOpts?.tournamentFormat === 'playoffs' ? 4 : Math.max(2, hostTeam + 1);
+  const changeHostTeamCount = (delta: number) => {
+    if (!pendingOpts || !hostRef.current) return;
+    const nextCount = pendingOpts.teams.length + delta;
+    if (nextCount < roomTeamMin || nextCount > roomTeamMax || nextCount > TEAM_PRESETS.length || (finalOnly && nextCount !== 2)) return;
+    if (delta < 0 && hostSeats.some((seat) => seat.player && seat.id >= nextCount)) return;
+    if (delta < 0) { const retained = { ...franchiseOverridesRef.current }; Object.keys(retained).forEach((key) => { if (Number(key) >= nextCount) delete retained[Number(key)]; }); franchiseOverridesRef.current = retained; }
+    const nextTeams = pendingOpts.teams.slice(0, nextCount);
+    while (nextTeams.length < nextCount) {
+      const preset = TEAM_PRESETS[nextTeams.length];
+      if (!preset) return;
+      nextTeams.push({ ...preset, name: '', city: '', venue: '', pitch: 'Balanced', color: '#718096', owner: '', bot: fill !== 'none' });
+    }
+    const resized = hostRef.current.resizeTeams(nextTeams.map((team, index) => ({ name: team.name, color: team.color, ...(typeof franchiseOverridesRef.current[index] === 'number' ? { preset: franchiseOverridesRef.current[index]! } : {}) })));
+    if (!resized) return;
+    setPendingOpts({ ...pendingOpts, teams: nextTeams });
+    setSeatBots(Object.fromEntries(nextTeams.map((_, index) => [index, index < pendingOpts.teams.length ? seatBot(index) : fill !== 'none'])));
+  };
 
   return (
     <div className={`app ${state?.phase === 'auction' ? 'app-auction' : !state && !net ? 'app-setup' : ''}`}>
       <div className="rotate-landscape-overlay" role="img" aria-label="Rotate your phone to landscape" aria-hidden="true">
         <svg viewBox="0 0 96 96"><path className="rotate-phone-arrow" d="M25 29a31 31 0 0 1 47 2M71 20l2 12-12-1M71 67a31 31 0 0 1-47-2M25 76l-2-12 12 1"/><rect className="rotate-phone-body" x="37" y="25" width="22" height="46" rx="4"/><path className="rotate-phone-detail" d="M45 31h6m-3 33h.1"/></svg>
       </div>
-      <header className="brand">
-        <div className="brand-mark" aria-label="IPL crest"><svg viewBox="0 0 64 48" aria-hidden="true"><path d="M5 8 19 21 32 3l13 18L59 8l-7 32H12L5 8Z"/><path d="M12 35h40"/></svg></div>
+      <header className={`brand ${net?.role === 'host' && !state ? 'brand-host-lobby' : ''}`}>
+        {net?.role === 'host' && !state && <button className="btn small ghost host-header-back" type="button" onClick={openRoomClose} aria-label="Close room" title="Close room">←</button>}
+        {net?.role === 'host' && !state && myTeam && <div className="host-header-team" style={{ ['--team' as string]: myTeam.color }}>{myTeam.name ? <><Crest name={myTeam.name} color={myTeam.color} size={26}/><b>{myTeam.name.split(/\s+/).map((part) => part[0]).join('').slice(0,3).toUpperCase()}</b></> : <b>No team</b>}</div>}
+        {net?.role === 'guest' && !state && lobby && <div className="host-header-team" style={{ ['--team' as string]: myLobbyTeam?.color ?? '#718096' }}>{myLobbyTeam?.preset !== undefined ? <><Crest name={myLobbyTeam.name} color={myLobbyTeam.color} size={26}/><b>{myLobbyTeam.name.split(/\s+/).map((part) => part[0]).join('').slice(0,3).toUpperCase()}</b></> : <b>No team</b>}</div>}
+        <div className="brand-mark" aria-label="IPL crest">{net?.role === 'host' && !state ? <img src="/images/guru-gold-logo.svg" alt="GURU" /> : <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M5 8 19 21 32 3l13 18L59 8l-7 32H12L5 8Z"/><path d="M12 35h40"/></svg>}</div>
         <div className="grow">
           <h1>IPL AUCTION ARENA</h1>
           <div className="sub">
@@ -652,6 +800,7 @@ export default function App() {
           </div>
         </div>
         {headerName && <span className="me-badge">{headerName}{net?.role === 'host' ? ' (HOST)' : ''}</span>}
+        {net?.role === 'host' && !state && <button className="btn small ghost host-header-audio" type="button" onClick={() => { const next = !hostLobbyMuted; setHostLobbyMuted(next); setSoundEnabled(!next); }} aria-label={hostLobbyMuted ? 'Enable sound' : 'Mute sound'} title={hostLobbyMuted ? 'Enable sound' : 'Mute sound'}>{hostLobbyMuted ? '🔇' : '🔊'}</button>}
         <button
           className="btn small ghost"
           onClick={() => setGuide(true)}
@@ -698,252 +847,91 @@ export default function App() {
       )}
 
       {!state && net?.role === 'host' && pendingOpts && (
-        <div className="lobby">
-          <div className="card onboard">
-            <button className="btn ghost" type="button" onClick={leaveHostedLobby} style={{ marginBottom: 12 }} aria-label="Close room and go back to setup">← Back to setup</button>
-            <span className="pill gold">Online room</span>
-            <h2 className="lobby-title">Share this code</h2>
-            <div className="room-code">
-              {net.code.split('').map((ch, i) => (
-                <span key={i} style={{ ['--i' as string]: i }}>
-                  {ch}
-                </span>
-              ))}
-            </div>
-            <p className="small muted">
-              Keep this screen open. Friends open the link, enter their name, tap Join room and pick any unclaimed IPL franchise. Start only after they have picked. {Math.max(0, waitingCount - 1)} player
-              {Math.max(0, waitingCount - 1) === 1 ? '' : 's'} joined.
-            </p>
-            <p className="tiny muted">Share the code only with trusted friends. Names and room codes do not verify identity.</p>
-            <button className="btn ghost wide" style={{ marginTop: 6 }} onClick={copyInvite}>
-              {copied ? 'Invite copied' : 'Copy invite link'}
-            </button>
-
-            {myTeam && (
-              <div className="lobby-mine" style={{ ['--team' as string]: myTeam.color }}>
-                <Crest name={myTeam.name} color={myTeam.color} size={30} />
-                <div>
-                  <div className="tiny muted">Your team</div>
-                  <div className="lm-name">{myTeam.name}</div>
-                </div>
-                <span className="pill gold">Host</span>
-              </div>
-            )}
-
-            <section className="card" aria-label="Auction mode" style={{ margin: '12px 0', padding: 12 }}>
-              <strong>Auction mode</strong>
-              <p className="tiny muted">You can change the mode before starting. Modes with smaller team limits stay unavailable when this room has too many teams.</p>
-              <div className="fill-modes">
-                {([
-                  { id: 'open', label: 'Open Bid', limit: pendingOpts.pool === 'goated' ? 5 : 10 },
-                  { id: 'sealed', label: 'Blind Bid', limit: pendingOpts.pool === 'goated' ? 5 : 10 },
-                  { id: 'duel', label: 'Face Off', limit: 3 },
-                  { id: 'draft', label: 'Keep or Give', limit: 2 },
-                  { id: 'roulette', label: 'Roulette', limit: 10 },
-                ] as const).map((choice) => {
-                  const tooMany = pendingOpts.teams.length > choice.limit;
-                  const disabled = tooMany;
-                  return <button key={choice.id} type="button" className={`fill-mode ${pendingOpts.mode === choice.id ? 'on' : ''}`} disabled={disabled} aria-pressed={pendingOpts.mode === choice.id} title={tooMany ? `This mode supports up to ${choice.limit} teams.` : undefined} onClick={() => setPendingOpts((current) => {
-                    if (!current || disabled) return current;
-                    if (choice.id === 'draft') return { ...current, mode: 'draft', pool: 'goated', maxSquad: 12, tournamentFormat: current.tournamentFormat === 'playoffs' ? 'quick' : current.tournamentFormat };
-                    if (choice.id === 'duel') return { ...current, mode: 'duel', maxSquad: 12, tournamentFormat: 'final-only' };
-                    if (choice.id === 'roulette') return { ...current, mode: 'roulette', pool: 'mixed', maxSquad: 15 };
-                    return { ...current, mode: choice.id as GameOptions['mode'] };
-                  })}>
-                    <b>{choice.label}</b><span>{tooMany ? `Unavailable · max ${choice.limit} teams` : pendingOpts.mode === choice.id ? 'Current mode' : 'Switch to this mode'}</span>
-                  </button>;
-                })}
-              </div>
-            </section>
-
-            <div className={`room-teams host-room-roster roster-count-${hostSeats.length}`}>
-              {hostSeats.map((t) => {
-                const botSeat = !t.player && t.id !== hostTeam && (fill === 'none' ? false : fill === 'all' ? true : seatBot(t.id));
-                return (
-                  <div
-                    key={t.id}
-                    className={`room-team ${t.player ? 'taken' : ''} ${t.id === hostTeam ? 'host' : ''}`}
-                    style={{ ['--team' as string]: t.color }}
-                  >
-                    <Crest name={t.name} color={t.color} size={20} />
-                    <span className="rt-name">{t.name}</span>
-                    <span className={`rt-state ${t.player ? 'ok' : ''}`}>
-                      {t.id === hostTeam ? (t.ready ? 'Your team · READY' : 'Your team · NOT READY') : t.player ? `${t.player} · ${t.ready ? 'READY' : 'NOT READY'}` : botSeat ? 'Open · bot if empty' : 'Open · host if empty'}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <button className="btn ghost wide" type="button" style={{ marginTop: 14 }} onClick={() => setBotSettingsOpen(true)}>Configure bots · {botSeats.length} selected</button>
-            {botSettingsOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setBotSettingsOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'grid', placeItems: 'center', padding: 16, background: '#020611d9', backdropFilter: 'blur(8px)' }}>
-            <section className="card" role="dialog" aria-modal="true" aria-labelledby="bot-settings-title" style={{ width: 'min(100%, 680px)', maxHeight: '90vh', overflow: 'auto' }}>
-              <div className="row"><div className="grow"><span className="eyebrow">SEPARATE ROOM SETUP</span><h2 id="bot-settings-title">Bot teams</h2></div><button className="btn small ghost" type="button" onClick={() => setBotSettingsOpen(false)}>Done</button></div>
-              <div className="fill-box">
-              <div className="eyebrow">Open teams · {openSeats.length}</div>
-              <div className="fill-modes">
-                {FILL_MODES.map((m) => (
-                  <button
-                    key={m.id}
-                    className={`fill-mode ${fill === m.id ? 'on' : ''}`}
-                    onClick={() => setFill(m.id)}
-                    aria-pressed={fill === m.id}
-                  >
-                    <b>{m.name}</b>
-                    <span>{m.note}</span>
+        <div className="lobby host-lobby-layout">
+          <div className="card onboard host-lobby-card">
+            <div className="host-lobby-grid">
+              <aside className="host-lobby-sidebar">
+                <span className="pill gold">Online room</span>
+                <h2 className="lobby-title">Room number</h2>
+                <div className="room-code">{net.code.split('').map((ch, i) => <span key={i}>{ch}</span>)}</div>
+                <button className="btn ghost wide host-copy-invite" type="button" onClick={copyInvite}>{copied ? 'Invite copied' : 'Copy invite link'}</button>
+                <section className="host-room-overview">
+                  <h3>Room overview</h3>
+                  <p><strong>{Math.min(pendingOpts.teams.length, waitingCount + (hostSeats[hostTeam]?.player ? 0 : 1))}</strong> connected</p>
+                  <p><strong>{({ open: 'Open Bid', sealed: 'Blind Bid', duel: 'Face Off', draft: 'Keep or Give', roulette: 'Roulette' } as const)[pendingOpts.mode]}</strong> · selected mode</p>
+                  <p><strong>{pendingOpts.pool === 'goated' ? 'GOATED IPL 60' : pendingOpts.pool === 'current' ? 'Current players' : pendingOpts.pool === 'legends' ? 'Legends' : 'All players'}</strong> · player pool</p>
+                </section>
+                <div className="host-lobby-actions">
+                  <button className="btn primary wide host-start-auction" type="button" onClick={startHosted} disabled={pendingPlayers > 0 || reconnecting || teamDrawBusy || !allPlayersPickedTeam}>
+                    {teamDrawBusy ? 'Drawing teams…' : pendingPlayers > 0 || !allPlayersPickedTeam ? 'Waiting for team picks' : `Start Auction${botSeats.length ? ` · ${botSeats.length} bots` : ''}`}
                   </button>
-                ))}
-              </div>
-              {openSeats.length > 0 && <>
-                <p className="bot-seat-explain">Tap an open team to switch between bot and host. A friend can pick any unclaimed franchise; it replaces an open team slot.</p>
-                <div className="seat-toggles">
-                  {openSeats.map((t) => (
-                    <button
-                      key={t.id}
-                      className={`seat-toggle ${(fill === 'all' || (fill === 'some' && seatBot(t.id))) ? 'bot' : ''}`}
-                      onClick={() => toggleSeat(t.id)}
-                      aria-pressed={fill === 'all' || (fill === 'some' && seatBot(t.id))}
-                    >
-                      <Crest name={t.name} color={t.color} size={18} />
-                      <span>{t.name}</span>
-                      <b>{fill === 'all' || (fill === 'some' && seatBot(t.id)) ? 'Bot' : 'Host'}</b>
-                    </button>
-                  ))}
+                  <button className="btn ghost wide host-close-room" type="button" onClick={openRoomClose}>Close Room</button>
                 </div>
-              </>}
-              <p className="tiny muted">
-                {pendingPlayers > 0
-                  ? 'A friend has joined but has not picked a team yet.'
-                  : fill === 'none'
-                    ? 'You bid for every team that no friend picked. No team is left without a bidder.'
-                    : `${botSeats.length} open team${botSeats.length === 1 ? '' : 's'} will be bot${botSeats.length === 1 ? '' : 's'}.`}
-              </p>
-              </div>
-            </section>
-            </div>}
-
-            <button
-              className="btn ghost wide"
-              style={{ marginTop: 14 }}
-              onClick={() => hostRef.current?.setReady(hostTeam, !hostSeats[hostTeam]?.ready)}
-              disabled={reconnecting}
-              aria-pressed={Boolean(hostSeats[hostTeam]?.ready)}
-            >
-              {hostSeats[hostTeam]?.ready ? '✓ You are ready · tap to undo' : 'Mark yourself ready'}
-            </button>
-            <button
-              className="btn primary wide"
-              style={{ marginTop: 10 }}
-              onClick={startHosted}
-              disabled={pendingPlayers > 0 || reconnecting || !allPlayersReady}
-            >
-              {pendingPlayers > 0
-                ? `Waiting for ${pendingPlayers} player${pendingPlayers === 1 ? '' : 's'} to pick a team`
-                : !allPlayersReady
-                  ? 'Waiting for every player to be ready'
-                  : botSeats.length > 0
-                    ? `Start the auction · ${botSeats.length} bot${botSeats.length === 1 ? '' : 's'}`
-                    : 'Start the auction'}
-            </button>
-            <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={cancelHost}>
-              Cancel room
-            </button>
-            {roomMsg && (
-              <div className="error" style={{ marginTop: 10 }}>
-                {roomMsg}
-              </div>
-            )}
+              </aside>
+              <section className="host-lobby-managers" aria-label="Managers">
+                <div className="host-managers-heading">
+                  <h2>Managers</h2>
+                  {reconnecting && <span className="host-connection-state" role="status">Reconnecting…</span>}
+                  <div className="host-capacity">
+                    <span className="host-joined-count">{Math.min(pendingOpts.teams.length, waitingCount + (hostSeats[hostTeam]?.player ? 0 : 1))} / {pendingOpts.teams.length} joined</span>
+                    <small>PLAYERS</small>
+                    <button type="button" onClick={() => changeHostTeamCount(-1)} disabled={teamDrawBusy || pendingOpts.teams.length <= roomTeamMin || hostSeats.some((seat) => seat.player && seat.id >= pendingOpts.teams.length - 1)} aria-label="Decrease capacity">−</button>
+                    <strong>{pendingOpts.teams.length}</strong>
+                    <button type="button" onClick={() => changeHostTeamCount(1)} disabled={teamDrawBusy || pendingOpts.teams.length >= roomTeamMax} aria-label="Increase capacity">+</button>
+                  </div>
+                </div>
+                <div className="host-manager-slots">
+                  {managerSeatGrid(hostTeam).map((row, rowIndex) => <div className="manager-slot-row" key={rowIndex} style={{ ['--row-count' as string]: row.length, ['--row-max' as string]: 2 }}>
+                  {row.map((id) => {
+                    const seat = hostSeats[id];
+                    const active = id < pendingOpts.teams.length && Boolean(seat);
+                    const isHost = active && id === hostTeam;
+                    const managerName = isHost ? (net.name || 'Host') : seat?.player || '';
+                    const joined = Boolean(managerName);
+                    const name = seat?.name ?? '';
+                    const color = seat?.color ?? '#718096';
+                    const hasTeam = Number.isInteger(seat?.preset) && (seat?.preset ?? -1) >= 0;
+                    const isMine = isHost;
+                    const reveal = getTeamDrawDisplay(lobby, id, seat?.preset, drawNow);
+                    const revealTeam = typeof reveal.preset === 'number' ? TEAM_PRESETS[reveal.preset] : null;
+                    const drawing = Boolean(lobby?.draw?.assignments.some((item) => item.slot === id));
+                    return <article key={id} className={`manager-slot ${!active ? 'closed' : joined ? 'joined' : 'waiting'} ${isHost ? 'is-host' : ''} ${joined && !hasTeam ? 'teamless' : ''} ${flashSeats.includes(id) ? 'manager-arrival' : ''} ${reveal.spinning ? 'revealing' : drawing && hasTeam ? 'revealed' : ''}`} style={{ ['--team' as string]: reveal.spinning && revealTeam ? revealTeam.color : color }}>
+                      {joined ? hasTeam ? <>
+                        {isMine ? <button type="button" className={`manager-avatar manager-avatar-pick ${reveal.spinning ? 'draw-spin' : ''}`} title="Choose another available team" aria-label="Choose another available team" disabled={teamDrawBusy} onClick={() => openTeamPicker(id)}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={52}/></button> : <div className={`manager-avatar ${reveal.spinning ? 'draw-spin' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={52}/></div>}
+                        <div className="manager-copy">
+                          <div className="manager-name-line"><strong>{managerName}</strong><span className="manager-tags">{isHost && <i>YOU · HOST</i>}{!isHost && id === net.me && <i>YOU</i>}</span></div>
+                          <div className={`manager-team-line ${reveal.spinning ? 'drawing-name' : drawing ? 'drawn-name' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={15}/><span>{reveal.spinning ? 'Drawing team…' : revealTeam?.name ?? name}</span></div>
+                          <div className="manager-ready"><b className={isHost || seat?.ready ? 'ready' : 'not-ready'} />{isHost || seat?.ready ? 'Ready' : 'Not ready'}</div>
+                        </div>
+                      </> : <>{isMine ? <button type="button" className={`manager-avatar manager-question manager-avatar-pick ${reveal.spinning ? 'draw-spin' : ''}`} aria-label="Choose an available team" title="Tap to choose a team" disabled={teamDrawBusy} onClick={() => openTeamPicker(id)}>{reveal.spinning && revealTeam ? <Crest name={revealTeam.name} color={revealTeam.color} size={42}/> : '?'}</button> : <div className={`manager-avatar manager-question ${reveal.spinning ? 'draw-spin' : ''}`}>{reveal.spinning && revealTeam ? <Crest name={revealTeam.name} color={revealTeam.color} size={42}/> : '?'}</div>}<div className="manager-copy"><div className="manager-name-line"><strong>{managerName}</strong><span className="manager-tags">{isHost && <i>YOU · HOST</i>}</span></div>{!isMine && <span className="manager-waiting-copy">No team chosen</span>}{isMine && !hasTeam && <small>Tap your slot logo to choose · random at start</small>}<div className="manager-ready"><b className={isHost || seat?.ready ? 'ready' : 'not-ready'} />{isHost || seat?.ready ? 'Ready' : 'Not ready'}</div></div></> : active ? drawing && hasTeam ? <><div className={`manager-avatar ${reveal.spinning ? 'draw-spin' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={42}/></div><div className="manager-copy manager-waiting-copy"><span>Waiting for user</span><div className={`manager-team-line ${reveal.spinning ? 'drawing-name' : 'drawn-name'}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={15}/><span>{reveal.spinning ? 'Drawing team…' : revealTeam?.name ?? name}</span></div></div></> : <><div className="manager-blank-avatar" aria-hidden="true"><img src="/images/guru-gold-logo.svg" alt="" /></div><div className="manager-copy manager-waiting-copy"><span>Waiting for user</span></div></> : <div className="manager-closed-state"><span className="manager-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span>Slot closed</span></div>}
+                    </article>;
+                  })}</div>)}
+                </div>
+                {roomMsg && !roomMsg.includes('open again') && !roomMsg.includes('Could not reopen the last room') && <div className='error' role='alert'>{roomMsg}</div>}
+              </section>
+            </div>
           </div>
         </div>
       )}
 
       {!state && net?.role === 'guest' && (
-        <div className="lobby">
-          {lobby?.awaitingApproval ? (
-            <div className="card onboard">
-              <span className="pill gold">Room {net.code}</span>
-              <h2 className="onboard-title">Waiting for host approval</h2>
-              <p className="small muted">Ask the host to approve {net.name}. The room code and name do not verify identity.</p>
-              <button className="btn ghost wide" onClick={restart}>Leave room</button>
-            </div>
-          ) : lobby && (lobby.me === null || changing) ? (
-            <div className="card onboard">
-              <span className="pill gold">Room {net.code}</span>
-              <h2 className="onboard-title">{changing ? 'Change your team' : 'Choose your team'}</h2>
-              <p className="small muted">
-                {net.name}, pick any IPL team not already taken by a player. A new franchise replaces one open team slot; the total number of teams stays the same.
-              </p>
-              <div className="guest-choice-heading"><strong>Choose your franchise</strong><span>{lobby.teams.filter((t) => !t.player).length} open {lobby.teams.filter((t) => !t.player).length === 1 ? 'slot' : 'slots'}</span></div>
-              {lobby.teams.some((team) => typeof team.preset === 'number' && team.preset >= 0) ? <div className="room-teams pick guest-available">{TEAM_PRESETS.map((preset, id) => {
-                const seat = lobby.teams.find((team) => team.preset === id);
-                const mine = seat?.id === lobby.me;
-                const taken = Boolean(seat?.player && !mine);
-                const full = !seat && lobby.me === null && lobby.teams.every((team) => team.player);
-                return <button key={id} type="button" className={`room-team ${taken || full ? 'taken' : 'free'} ${mine ? 'mine' : ''}`} style={{ '--team': seat?.color ?? preset.color } as React.CSSProperties} disabled={taken || full || reconnecting} onClick={() => mine ? setChanging(false) : pickFranchise(id)}><Crest name={seat?.name ?? preset.name} color={seat?.color ?? preset.color} size={22} /><span className="rt-name">{seat?.name ?? preset.name}</span><span className={`rt-state ${taken || full ? '' : 'ok'}`}>{mine ? 'Yours' : taken ? 'TAKEN' : full ? 'Room full' : 'Choose'}</span></button>;
-              })}{lobby.teams.filter((team) => typeof team.preset !== 'number' || team.preset < 0).map((team) => {
-                const mine = team.id === lobby.me;
-                const taken = Boolean(team.player && !mine);
-                return <button key={`custom-${team.id}`} type="button" className={`room-team ${taken ? 'taken' : 'free'} ${mine ? 'mine' : ''}`} style={{ '--team': team.color } as React.CSSProperties} disabled={taken || reconnecting} onClick={() => mine ? setChanging(false) : pickTeam(team.id)}><Crest name={team.name} color={team.color} size={22} /><span className="rt-name">{team.name}</span><span className={`rt-state ${taken ? '' : 'ok'}`}>{mine ? 'Yours' : taken ? 'TAKEN' : 'Choose'}</span></button>;
-              })}</div> : <div className="room-teams pick guest-available">{lobby.teams.map((t) => {
-                const mine = t.id === lobby.me;
-                return <button key={t.id} type="button" className={`room-team ${t.player && !mine ? 'taken' : 'free'} ${mine ? 'mine' : ''}`} style={{ '--team': t.color } as React.CSSProperties} disabled={Boolean(t.player && !mine) || reconnecting} onClick={() => mine ? setChanging(false) : pickTeam(t.id)}><Crest name={t.name} color={t.color} size={22} /><span className="rt-name">{t.name}</span><span className={`rt-state ${t.player && !mine ? '' : 'ok'}`}>{mine ? 'Yours' : t.player && !mine ? 'TAKEN' : 'Choose'}</span></button>;
-              })}</div>}
-              {changing && (
-                <button className="btn primary wide" style={{ marginTop: 12 }} onClick={() => setChanging(false)}>
-                  Keep my team
-                </button>
-              )}
-              <button className="btn ghost wide" style={{ marginTop: 12 }} onClick={restart}>
-                Leave room
-              </button>
-              {roomMsg && (
-                <div className="error" style={{ marginTop: 10 }}>
-                  {roomMsg}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="card onboard">
-              <span className="pill gold">Room {net.code}</span>
-              {lobby && lobby.me !== null && lobby.teams[lobby.me] ? (
-                <>
-                  <div
-                    className="lobby-crest"
-                    style={{ ['--team' as string]: lobby.teams[lobby.me].color }}
-                  >
-                    <Crest
-                      name={lobby.teams[lobby.me].name}
-                      color={lobby.teams[lobby.me].color}
-                      size={60}
-                    />
-                  </div>
-                  <h2 className="lobby-title">{lobby.teams[lobby.me].name}</h2>
-                  <p className="small muted">You play this team. Mark ready when you are set; the host can start once every player is ready.</p>
-                  <button className={`btn ${myLobbyTeam?.ready ? 'primary' : 'ghost'} wide`} style={{ marginTop: 12 }} onClick={() => guestRef.current?.setReady(!myLobbyTeam?.ready)} aria-pressed={Boolean(myLobbyTeam?.ready)}>
-                    {myLobbyTeam?.ready ? '✓ You are ready · tap to undo' : 'I am ready'}
-                  </button>
-                  <button className="btn ghost wide" style={{ marginTop: 12 }} onClick={() => setChanging(true)}>
-                    Change team
-                  </button>
-                </>
-              ) : (
-                <h2 className="lobby-title">{net.name ? `Welcome, ${net.name}` : 'Joining…'}</h2>
-              )}
-              <div className="lobby-wait" style={{ marginTop: 12 }}>
-                <span className="dot" />
-                Waiting for the host
-              </div>
-              <button className="btn ghost wide" style={{ marginTop: 12 }} onClick={restart}>
-                Leave
-              </button>
-              {roomMsg && (
-                <div className="error" style={{ marginTop: 10 }}>
-                  {roomMsg}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        lobby?.awaitingApproval ? <div className="lobby"><div className="card onboard"><span className="pill gold">Room {net.code}</span><h2 className="onboard-title">Waiting for host approval</h2><p className="small muted">Ask the host to approve {net.name}. The room code and name do not verify identity.</p><button className="btn ghost wide" onClick={restart}>Leave room</button></div></div> : lobby ? (
+          <div className="lobby host-lobby-layout guest-manager-layout">
+            <div className="card onboard host-lobby-card"><div className="host-lobby-grid">
+              <section className="host-lobby-managers" aria-label="Managers">
+                <div className="host-managers-heading"><h2>Managers</h2><div className="host-capacity"><span className="host-joined-count">{lobby.teams.filter((t) => t.player).length} / {lobby.teams.length} joined</span><small>PLAYERS</small><strong>{lobby.teams.length}</strong></div></div>
+                <div className="host-manager-slots">{managerSlotRows(lobby.teams.find((team) => team.host)?.id ?? 0, lobby.teams.length).map((row, rowIndex) => <div className="manager-slot-row" key={rowIndex} style={{ ['--row-count' as string]: row.length, ['--row-max' as string]: managerMaxRow(lobby.teams.length) }}>{row.map((id) => {
+                  const seat = lobby.teams[id]; const active = Boolean(seat); const isMine = id === lobby.me; const isHost = Boolean(seat?.host); const name = seat?.name ?? ''; const color = seat?.color ?? '#718096'; const hasTeam = Number.isInteger(seat?.preset) && (seat?.preset ?? -1) >= 0; const joined = Boolean(seat?.player); const reveal = getTeamDrawDisplay(lobby, id, seat?.preset, drawNow); const revealTeam = typeof reveal.preset === 'number' ? TEAM_PRESETS[reveal.preset] : null; const drawing = Boolean(lobby.draw?.assignments.some((item) => item.slot === id));
+                  return <article key={id} className={`manager-slot ${!active ? 'closed' : joined ? 'joined' : 'waiting'} ${isMine ? 'is-mine' : ''} ${joined && !hasTeam ? 'teamless' : ''} ${reveal.spinning ? 'revealing' : drawing && hasTeam ? 'revealed' : ''}`} style={{ ['--team' as string]: reveal.spinning && revealTeam ? revealTeam.color : color }}>
+                    {!active ? <div className="manager-closed-state"><span className="manager-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span>Slot closed</span></div> : !joined ? drawing && hasTeam ? <><div className={`manager-avatar ${reveal.spinning ? 'draw-spin' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={42}/></div><div className="manager-copy manager-waiting-copy"><span>Waiting for user</span><div className={`manager-team-line ${reveal.spinning ? 'drawing-name' : 'drawn-name'}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={15}/><span>{reveal.spinning ? 'Drawing team…' : revealTeam?.name ?? name}</span></div></div></> : <><div className="manager-blank-avatar" aria-hidden="true"><img src="/images/guru-gold-logo.svg" alt="" /></div><div className="manager-copy manager-waiting-copy"><span>Waiting for user</span></div></> : hasTeam ? <>{isMine ? <button type="button" className={`manager-avatar manager-avatar-pick ${reveal.spinning ? 'draw-spin' : ''}`} title="Choose another available team" aria-label="Choose another available team" disabled={teamDrawBusy} onClick={() => openTeamPicker(id)}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={52}/></button> : <div className={`manager-avatar ${reveal.spinning ? 'draw-spin' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={52}/></div>}<div className="manager-copy"><div className="manager-name-line"><strong>{seat.player}</strong><span className="manager-tags">{isMine && <i>YOU</i>}{isHost && <i>HOST</i>}</span></div><div className={`manager-team-line ${reveal.spinning ? 'drawing-name' : drawing ? 'drawn-name' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={15}/><span>{reveal.spinning ? 'Drawing team…' : revealTeam?.name ?? name}</span></div><div className="manager-ready"><b className={seat.ready ? 'ready' : 'not-ready'}/>{seat.ready ? 'Ready' : 'Not ready'}</div></div></> : <>{isMine ? <button type="button" className={`manager-avatar manager-question manager-avatar-pick ${reveal.spinning ? 'draw-spin' : ''}`} aria-label="Choose an available team" title="Tap to choose a team" disabled={teamDrawBusy} onClick={() => openTeamPicker(id)}>{reveal.spinning && revealTeam ? <Crest name={revealTeam.name} color={revealTeam.color} size={42}/> : '?'}</button> : <div className={`manager-avatar manager-question ${reveal.spinning ? 'draw-spin' : ''}`}>{reveal.spinning && revealTeam ? <Crest name={revealTeam.name} color={revealTeam.color} size={42}/> : '?'}</div>}<div className="manager-copy"><div className="manager-name-line"><strong>{seat.player}</strong><span className="manager-tags">{isMine && <i>YOU</i>}{isHost && <i>HOST</i>}</span></div>{!isMine && <span className="manager-waiting-copy">No team chosen</span>}{isMine && <small>Tap your slot logo to choose · random at start</small>}<div className="manager-ready"><b className={seat.ready ? 'ready' : 'not-ready'}/>{seat.ready ? 'Ready' : 'Not ready'}</div></div></>}
+                  </article>;
+                })}</div>)}</div>
+                {roomMsg && <div className={roomMsg.includes('open again') ? 'host-room-toast' : 'error'} role={roomMsg.includes('open again') ? 'status' : 'alert'}>{roomMsg}</div>}
+              </section>
+              <aside className="host-lobby-sidebar"><span className="pill gold">Online room</span><h2 className="lobby-title">Room number</h2><div className="room-code">{net.code.split('').map((ch, i) => <span key={i}>{ch}</span>)}</div><section className="host-room-overview"><h3>Room overview</h3><p><strong>{lobby.teams.filter((t) => t.player).length}</strong> connected</p><p>Choose a team before the auction, or get one randomly at start.</p></section>{myLobbyTeam && <div className="host-lobby-actions"><button className={`btn ${myLobbyTeam.ready ? 'primary' : 'ghost'} wide`} type="button" onClick={() => guestRef.current?.setReady(!myLobbyTeam.ready)}>{myLobbyTeam.ready ? '✓ Ready · tap to undo' : 'I am ready'}</button><button className="btn ghost wide" type="button" onClick={restart}>Leave Room</button></div>}</aside>
+            </div></div>
+          </div>
+        ) : <div className="card onboard"><span className="pill gold">Room {net.code}</span><h2 className="lobby-title">Joining room…</h2></div>
       )}
 
       {!state && !net && (
@@ -957,12 +945,15 @@ export default function App() {
           busy={busy}
           initialName={myName}
           initialCode={startCode}
+          initialInviteToken={startInviteToken}
+          resumeOptions={returnSetupOpts}
+          resumeTeam={returnSetupTeam}
         />
       )}
 
       {net?.role === 'guest' && (state?.phase === 'auction' || state?.phase === 'squads' || state?.phase === 'season') && actionStatus && !reconnecting && <div className={`bid-feedback ${actionStatus.status}`} role={actionStatus.status === 'rejected' ? 'alert' : 'status'}>{actionStatus.message}</div>}
       {waitingApproval && state && <div className="room-reconnect" role="status">Waiting for the host to approve your rejoin. Actions are paused.</div>}
-      {net && reconnecting && <div className="room-reconnect" role="status">{net.role === 'host' ? 'A room connection dropped. The game is paused until the player reconnects.' : <>Connection interrupted · reconnecting to the host. Actions are not sent while offline. <button type="button" onClick={restart}>Leave room</button></>}</div>}
+      {net && reconnecting && !(net.role === 'host' && !state) && <div className="room-reconnect" role="status">{net.role === 'host' ? 'A room connection dropped. The game is paused until the player reconnects.' : <>Connection interrupted · reconnecting to the host. Actions are not sent while offline. <button type="button" onClick={restart}>Leave room</button></>}</div>}
       <div className="stage" key={state?.phase ?? 'setup'}>
         <Suspense fallback={<div className="card skeleton-card" role="status" aria-label="Loading the arena"><span className="sr-only">Loading the arena…</span><i /><i /><i /></div>}>
         {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'roulette' ? <RouletteDraft state={state} update={update} net={net} actionBusy={actionBusy} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} />)}
@@ -1008,6 +999,33 @@ export default function App() {
         </Suspense>
       </div>
 
+      {teamPickerSeat !== null && !confirmCloseRoom && (
+        <div className="room-confirm-backdrop team-picker-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTeamPickerSeat(null); }}>
+          <section className="room-confirm-dialog team-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="team-picker-title">
+            <h2 id="team-picker-title">{teamPickerSeat < 0 ? 'Choose a team to join' : 'Choose your IPL team'}</h2>
+            <p>Each team can be chosen by only one manager. No choice? You’ll get a random unused team when the auction starts.</p>
+            <div className="team-picker-options">{TEAM_PRESETS.map((preset, presetId) => {
+              const occupied = lobby?.teams.find((team) => team.preset === presetId && team.id !== teamPickerSeat);
+              const selected = lobby?.teams[teamPickerSeat]?.preset === presetId;
+              return <button key={presetId} type="button" className={selected ? 'selected' : ''} disabled={Boolean(occupied) || teamDrawBusy} onClick={() => pickFranchise(presetId)}><Crest name={preset.name} color={preset.color} size={28}/><span>{preset.name}</span>{occupied && <small>TAKEN</small>}</button>;
+            })}</div>
+            <div className="room-confirm-actions">{teamPickerSeat < 0 && net?.role === 'guest' ? <button type="button" className="btn ghost" onClick={restart}>Leave room</button> : <button type="button" className="btn ghost" onClick={() => setTeamPickerSeat(null)}>Cancel</button>}</div>
+          </section>
+        </div>
+      )}
+
+      {confirmCloseRoom && teamPickerSeat === null && (
+        <div className="room-confirm-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmCloseRoom(false); }}>
+          <section className="room-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="room-close-title" aria-describedby="room-close-description">
+            <h2 id="room-close-title">Close this room?</h2>
+            <p id="room-close-description">This room will be closed. Everyone connected will be disconnected.</p>
+            <div className="room-confirm-actions">
+              <button type="button" className="btn ghost" onClick={() => setConfirmCloseRoom(false)}>Cancel</button>
+              <button type="button" className="btn danger" onClick={() => { setConfirmCloseRoom(false); leaveHostedLobby(); }}>Close Room</button>
+            </div>
+          </section>
+        </div>
+      )}
       {guide && <Guide onClose={closeGuide} />}
     </div>
   );

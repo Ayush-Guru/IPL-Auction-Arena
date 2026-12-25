@@ -13,7 +13,7 @@ import { pauseRoomForOutage, resumeRoomAfterOutage } from './room-pause';
 import { TEAM_PRESETS } from '../data/teams';
 
 const PREFIX = 'iplarena26-';
-const CODE_CHARS = '0123456789';
+const CODE_CHARS = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 export interface Net {
   role: 'host' | 'guest';
@@ -33,10 +33,19 @@ export interface LobbyTeam {
   ready?: boolean;
   /** Canonical IPL franchise, when the host supports choosing outside its initial roster. */
   preset?: number;
+  /** The host's permanently occupied manager slot. */
+  host?: boolean;
+}
+
+export interface TeamDraw {
+  assignments: { slot: number; preset: number }[];
+  pool: number[];
+  startedAt: number;
 }
 
 export interface Lobby {
   teams: LobbyTeam[];
+  draw?: TeamDraw;
   /** The team this player owns, or null before a pick. */
   me: number | null;
   /** Players who joined but have not picked a team yet. */
@@ -49,8 +58,12 @@ export interface Lobby {
 export interface HostRoom {
   role: 'host';
   code: string;
+  inviteToken: string;
   broadcast: (state: GameState) => void;
   approve: (peer: string) => void;
+  resizeTeams: (teams: { name: string; color: string; preset?: number }[]) => boolean;
+  pickFranchise: (team: number, preset: number | null) => boolean;
+  drawTeams: (assignments: { slot: number; preset: number }[], pool: number[], startedAt: number) => boolean;
   /** Teams that players picked in the lobby. */
   seats: () => { team: number; name: string }[];
   setReady: (team: number, ready: boolean) => void;
@@ -62,14 +75,19 @@ export interface GuestRoom {
   code: string;
   send: (state: GameState) => void;
   pick: (team: number) => void;
-  pickFranchise: (preset: number) => void;
+  pickFranchise: (preset: number | null) => void;
   setReady: (ready: boolean) => void;
   leave: () => void;
 }
 
+function makeInviteToken(): string {
+  try { const bytes = new Uint8Array(16); crypto.getRandomValues(bytes); return [...bytes].map((value) => value.toString(16).padStart(2, '0')).join(''); }
+  catch { return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); }
+}
+
 function makeCode(): string {
   let code = '';
-  for (let i = 0; i < 8; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  for (let i = 0; i < 4; i++) code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
   return code;
 }
 
@@ -189,17 +207,21 @@ export function createHost(
     hostTeam: number;
     hostName: string;
     requireApproval?: boolean;
+    /** New lobby mode: manager slots are claimed on join before a franchise is selected. */
+    assignSlotsOnJoin?: boolean;
+    clearTeamOnLeave?: boolean;
     onLobby: (l: Lobby) => void;
     onState: (s: GameState) => void;
     onError: (msg: string) => void;
     onStatus?: (status: 'connected' | 'reconnecting') => void;
-    onFranchiseChange?: (seat: number, preset: number) => void;
+    onFranchiseChange?: (seat: number, preset: number | null) => void;
   },
-  session?: { code?: string; state?: GameState | null; seats?: { team: number; name: string }[] },
+  session?: { code?: string; inviteToken?: string; state?: GameState | null; seats?: { team: number; name: string }[] },
   makePeer: (id?: string) => RelayPeer = (id) => new RelayPeer(id!, true),
 ): Promise<HostRoom> {
   return new Promise((resolve, reject) => {
     let attempt = 0;
+    const inviteToken = session?.inviteToken || makeInviteToken();
     const wanted = session?.code && /^(?:\d{8}|\d{6}|[A-Z0-9]{4})$/i.test(session.code) ? session.code.toUpperCase() : '';
 
     const attemptCreate = () => {
@@ -224,6 +246,7 @@ export function createHost(
       const lastSeat = new Map<string, number>((session?.seats ?? []).map((seat) => [seat.name, seat.team]));
       let version = 0;
       let current: GameState | null = session?.state ?? null;
+      let teamDraw: TeamDraw | undefined;
 
       const takenTeams = () => {
         const taken = new Map<number, string>();
@@ -231,17 +254,20 @@ export function createHost(
         claims.forEach((c) => taken.set(c.team, c.name));
         return taken;
       };
+      const takenFranchises = () => new Map<number, number>(teams.flatMap((team, seat) => Number.isInteger(team.preset) && (team.preset as number) >= 0 ? [[team.preset as number, seat] as [number, number]] : []));
 
       const lobbyFor = (peerId: string): Lobby => {
         const taken = takenTeams();
         return {
+          ...(teamDraw ? { draw: teamDraw } : {}),
           teams: teams.map((t, i) => ({
             id: i,
-            name: t.name,
-            color: t.color,
+            name: Number.isInteger(t.preset) && (t.preset as number) >= 0 ? t.name : '',
+            color: Number.isInteger(t.preset) && (t.preset as number) >= 0 ? t.color : '#718096',
             player: taken.get(i) ?? null,
             ready: readyTeams.has(i),
-            preset: t.preset,
+            preset: Number.isInteger(t.preset) && (t.preset as number) >= 0 ? t.preset : undefined,
+            host: i === handlers.hostTeam,
           })),
           me: claims.get(peerId)?.team ?? null,
           pending: [...conns.keys()].filter((id) => !claims.has(id)).length,
@@ -290,6 +316,9 @@ export function createHost(
           if (back !== undefined && back < teams.length && !takenTeams().has(back)) {
             claims.set(conn.peer, { team: back, name: who });
             reclaimedSeat = true;
+          } else if (handlers.assignSlotsOnJoin && !current && !teamDraw) {
+            const free = freeTeam();
+            if (free >= 0) { claims.set(conn.peer, { team: free, name: who }); lastSeat.set(who, free); }
           }
         }
         let sentResumedState = false;
@@ -303,6 +332,8 @@ export function createHost(
         conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
         if (current && !claims.has(conn.peer)) {
           conn.send(JSON.stringify({ t: 'deny', reason: 'The auction has already started. Ask the host to start a new room and wait until you pick a team.', lobby: lobbyFor(conn.peer) }));
+        } else if (teamDraw && !claims.has(conn.peer)) {
+          conn.send(JSON.stringify({ t: 'deny', reason: 'The team draw has started. Wait for the next room to choose a team.', lobby: lobbyFor(conn.peer) }));
         } else if (!current && freeTeam() < 0 && !claims.has(conn.peer)) {
           conn.send(JSON.stringify({ t: 'deny', reason: 'Every team is taken. Ask the host to make room for you.', lobby: lobbyFor(conn.peer) }));
         }
@@ -316,9 +347,48 @@ export function createHost(
         resolve({
           role: 'host',
           code,
+          inviteToken,
           broadcast,
           approve: (id) => { const conn = conns.get(id); if (conn?.open && names.has(id)) { approved.add(id); finishHello(conn); } },
+          resizeTeams: (nextTeams) => {
+            if (current || teamDraw || nextTeams.length < 2 || nextTeams.length > TEAM_PRESETS.length) return false;
+            if ([...claims.values()].some((claim) => claim.team >= nextTeams.length)) return false;
+            teams.splice(0, teams.length, ...nextTeams);
+            readyTeams.forEach((team) => { if (team >= teams.length) readyTeams.delete(team); });
+            pushLobby();
+            return true;
+          },
+          pickFranchise: (seat, preset) => {
+            if (current || teamDraw || !Number.isInteger(seat) || seat < 0 || seat >= teams.length || (seat !== handlers.hostTeam && ![...claims.values()].some((claim) => claim.team === seat))) return false;
+            if (preset !== null && (!Number.isInteger(preset) || preset < 0 || preset >= TEAM_PRESETS.length)) return false;
+            if (preset !== null) {
+              const occupiedBy = takenFranchises().get(preset);
+              if (occupiedBy !== undefined && occupiedBy !== seat) return false;
+              const franchise = TEAM_PRESETS[preset];
+              teams[seat] = { name: franchise.name, color: franchise.color, preset };
+            } else teams[seat] = { name: '', color: '#718096', preset: undefined };
+            handlers.onFranchiseChange?.(seat, preset);
+            pushLobby();
+            return true;
+          },
+          drawTeams: (assignments, pool, startedAt) => {
+            if (current || teamDraw) return false;
+            const slots = new Set<number>();
+            const presets = new Set<number>();
+            const chosen = new Set([...takenFranchises().keys()]);
+            const missing = new Set(teams.flatMap((team, slot) => !Number.isInteger(team.preset) || (team.preset as number) < 0 ? [slot] : []));
+            for (const assignment of assignments) {
+              if (!Number.isInteger(assignment.slot) || assignment.slot < 0 || assignment.slot >= teams.length || !missing.has(assignment.slot) || !Number.isInteger(assignment.preset) || assignment.preset < 0 || assignment.preset >= TEAM_PRESETS.length || chosen.has(assignment.preset) || slots.has(assignment.slot) || presets.has(assignment.preset)) return false;
+              slots.add(assignment.slot); presets.add(assignment.preset);
+            }
+            if (slots.size !== missing.size || !Number.isFinite(startedAt)) return false;
+            teamDraw = { assignments: assignments.map((a) => ({ ...a })), pool: [...pool], startedAt };
+            assignments.forEach(({ slot, preset }) => { const franchise = TEAM_PRESETS[preset]; teams[slot] = { name: franchise.name, color: franchise.color, preset }; handlers.onFranchiseChange?.(slot, preset); });
+            pushLobby();
+            return true;
+          },
           seats: () => [...claims.values()].map((c) => ({ team: c.team, name: c.name })),
+
           setReady: (team, ready) => { if (Number.isInteger(team) && team >= 0 && team < teams.length && (team === handlers.hostTeam || [...claims.values()].some((claim) => claim.team === team))) { if (ready) readyTeams.add(team); else readyTeams.delete(team); pushLobby(); } },
           close: () => peer.destroy(),
         });
@@ -340,8 +410,9 @@ export function createHost(
             t?: string;
             v?: number;
             name?: string;
+            inviteToken?: string;
             team?: number;
-            preset?: number;
+            preset?: number | null;
             ready?: boolean;
             state?: GameState;
             actionId?: number;
@@ -359,6 +430,7 @@ export function createHost(
             // A request is approved for this connection and displayed name only.
             if (names.has(conn.peer) && names.get(conn.peer) !== name) return;
             names.set(conn.peer, name);
+            if (msg.inviteToken && msg.inviteToken === inviteToken) approved.add(conn.peer);
             if (mayEnter(conn.peer)) finishHello(conn);
             else pushLobby();
             return;
@@ -373,29 +445,29 @@ export function createHost(
           }
 
           if (msg?.t === 'pick-franchise') {
-            const requested = Number(msg.preset);
+            const requested = msg.preset === null ? null : Number(msg.preset);
             const deny = (reason: string) => conn.send(JSON.stringify({ t: 'deny', reason, lobby: lobbyFor(conn.peer) }));
-            if (current) { deny('The auction has started. Rejoin using the name you used in the lobby.'); return; }
-            if (!Number.isInteger(requested) || requested < 0 || requested >= TEAM_PRESETS.length) { deny('That franchise cannot be selected in this room.'); return; }
-            const own = claims.get(conn.peer)?.team;
-            const existing = teams.findIndex((team) => team.preset === requested);
-            const taken = takenTeams();
-            if (existing < 0 && !handlers.onFranchiseChange) { deny('This room only supports the teams selected by the host.'); return; }
-            if (existing >= 0 && taken.has(existing) && existing !== own) { deny('Another player already picked that team. Choose a free one.'); return; }
-            const seat = existing >= 0 ? existing : own ?? freeTeam();
-            if (seat < 0 || seat === handlers.hostTeam || (taken.has(seat) && seat !== own)) { deny('Every team is taken. Ask the host to make room.'); return; }
-            if (existing < 0) {
-              const franchise = TEAM_PRESETS[requested];
-              if (teams.some((team, id) => id !== seat && team.name.trim().toLowerCase() === franchise.name.toLowerCase())) { deny('Another team already uses that name. Ask the host to rename it.'); return; }
-              teams[seat] = { name: franchise.name, color: franchise.color, preset: requested };
-              handlers.onFranchiseChange!(seat, requested);
+            if (current || teamDraw) { deny('The team draw has started. Team choices are locked.'); return; }
+            if (requested !== null && (!Number.isInteger(requested) || requested < 0 || requested >= TEAM_PRESETS.length)) { deny('That franchise cannot be selected.'); return; }
+            let seat = claims.get(conn.peer)?.team;
+            if (requested === null) {
+              if (seat === undefined) { deny('No manager slot is assigned to this connection. Rejoin the room.'); return; }
+              teams[seat] = { name: '', color: '#718096', preset: undefined };
+              handlers.onFranchiseChange?.(seat, null);
+              pushLobby();
+              return;
             }
-            const who = names.get(conn.peer) ?? 'Player';
-            const previousSeat = claims.get(conn.peer)?.team;
-            if (previousSeat !== undefined) readyTeams.delete(previousSeat);
-            readyTeams.delete(seat);
-            claims.set(conn.peer, { team: seat, name: who });
-            lastSeat.set(who, seat);
+            const existingSeat = takenFranchises().get(requested);
+            if (existingSeat !== undefined && existingSeat !== seat) {
+              if (!handlers.assignSlotsOnJoin && !takenTeams().has(existingSeat)) seat = existingSeat;
+              else { deny('Another player already picked that team. Choose a free one.'); return; }
+            }
+            if (seat === undefined && !handlers.assignSlotsOnJoin) seat = freeTeam();
+            if (seat === undefined || seat < 0) { deny('No manager slot is available in this room.'); return; }
+            const franchise = TEAM_PRESETS[requested];
+            if (!claims.has(conn.peer)) { const who = names.get(conn.peer) ?? 'Player'; claims.set(conn.peer, { team: seat, name: who }); lastSeat.set(who, seat); }
+            teams[seat] = { name: franchise.name, color: franchise.color, preset: requested };
+            handlers.onFranchiseChange?.(seat, requested);
             conn.send(JSON.stringify({ t: 'lobby', lobby: lobbyFor(conn.peer) }));
             pushLobby();
             return;
@@ -520,6 +592,10 @@ export function createHost(
               broadcast(paused);
               handlers.onState(paused);
               handlers.onStatus?.('reconnecting');
+            } else if (!current && handlers.clearTeamOnLeave && old.team !== handlers.hostTeam) {
+              teams[old.team] = { name: '', color: '#718096', preset: undefined };
+              readyTeams.delete(old.team);
+              handlers.onFranchiseChange?.(old.team, null);
             }
           }
           pushLobby();
@@ -573,6 +649,7 @@ export function joinRoom(
     onActionStatus?: (status: 'sending' | 'confirmed' | 'rejected', message: string) => void;
   },
   makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), false),
+  inviteToken = '',
 ): GuestRoom {
   const peer = makePeer();
   let conn: RelayLink | null = null;
@@ -652,7 +729,7 @@ export function joinRoom(
       // A reloaded host starts a new version sequence; never compare it to the old link.
       version = 0; lastState = null; resyncPending = false;
       if (transportReady) handlers.onStatus?.('connected');
-      link.send(JSON.stringify({ t: 'hello', name: cleanName(name) || 'Player' }));
+      link.send(JSON.stringify({ t: 'hello', name: cleanName(name) || 'Player', inviteToken }));
     });
     link.on('data', (raw) => {
       let msg: { t?: string; v?: number; hostNow?: number; lobby?: Lobby; state?: GameState; playback?: MatchPlayback; reason?: string; actionId?: number; ok?: boolean };

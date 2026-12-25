@@ -1493,6 +1493,40 @@ test("friends can select any untaken franchise, replace only free slots and reco
   again.leave();
   second.leave();
   room.close();
+
+  // New slot-based lobby: the host keeps their chosen franchise, while a guest
+  // must choose before claiming a manager slot; the host draw locks random fills.
+  let stagedLobby;
+  const staged = await createHost(
+    [
+      { name: TEAM_PRESETS[0].name, color: TEAM_PRESETS[0].color, preset: 0 },
+      { name: "", color: "#718096" },
+      { name: "", color: "#718096" },
+    ],
+    { hostTeam: 0, hostName: "Host", onLobby: (l) => (stagedLobby = l), onState: () => {}, onError: (e) => assert.fail(e) },
+    undefined,
+    (id) => new Peer(id),
+  );
+  let stagedGuestLobby, stagedDenials = [];
+  const stagedGuest = joinRoom(staged.code, "Picker", handlers((l) => (stagedGuestLobby = l)), () => new Peer());
+  await tick();
+  assert.equal(stagedGuestLobby.me, null, "guest has no slot before choosing a franchise");
+  stagedGuest.pickFranchise(1);
+  await tick();
+  assert.equal(stagedGuestLobby.me, 1);
+  assert.equal(stagedLobby.teams[1].preset, 1);
+  const lateGuest = joinRoom(staged.code, "Late", { ...handlers((l) => {}), onDeny: (m) => stagedDenials.push(m) }, () => new Peer());
+  await tick();
+  lateGuest.pickFranchise(1);
+  await tick();
+  assert.match(stagedDenials.at(-1), /already picked/i);
+  assert.equal(staged.drawTeams([{ slot: 2, preset: 2 }], [2,3,4,5,6,7,8,9], Date.now()), true);
+  assert.equal(stagedLobby.draw.assignments[0].preset, 2);
+  assert.equal(stagedLobby.teams[2].preset, 2);
+  stagedGuest.pickFranchise(2);
+  await tick();
+  assert.match(denials.at(-1), /draw has started/i);
+  lateGuest.leave(); stagedGuest.leave(); staged.close();
 });
 
 test("guest lineups merge per seat and reject invalid or altered roster data", async () => {
@@ -3948,7 +3982,7 @@ test("encrypted server relay supports simultaneous friends without revealing pri
     undefined,
     (id) => new RelayPeer(id, true, client()),
   );
-  assert.match(host.code, /^\d{8}$/);
+  assert.match(host.code, /^[0-9A-HJ-NP-Z]{4}$/);
   const guests = Array.from({ length: 4 }, (_, i) => {
     let state = { lobby: null, received: [] };
     let room = joinRoom(

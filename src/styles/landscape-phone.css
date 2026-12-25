@@ -2407,3 +2407,273 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .team-reveal-card .reveal-card-front{gap:4px!important}
 .team-reveal-card.you-card .team-reveal-front{gap:20px!important}
 .team-reveal-card.you-card .team-reveal-front{gap:28px!important}
+
+/* Franchise picker: the crest itself is the host's change-team control. */
+.manager-avatar-pick{appearance:none;padding:0;border:0;background:transparent;cursor:pointer;transition:transform .18s,filter .18s}
+.manager-avatar-pick:hover:not(:disabled){transform:scale(1.08);filter:brightness(1.12)}
+.manager-avatar-pick:focus-visible{outline:2px solid #f4ce65;outline-offset:3px;border-radius:50%}
+.manager-avatar-pick:disabled{cursor:wait}
+
+/* Host-room layout checkpoint: manager seats and compact room overview. */
+.lobby.host-lobby-layout{width:min(calc(100% - 48px),1240px);height:calc(100dvh - 90px);margin:10px auto;box-sizing:border-box}
+.host-lobby-card{height:100%;box-sizing:border-box;max-width:none!important;padding:10px!important}
+.host-lobby-grid{height:100%;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,.95fr);gap:12px;align-items:stretch}
+.host-lobby-managers,.host-lobby-sidebar{min-width:0;min-height:0;padding:10px;border:1px solid #526178;border-radius:18px;background:#0d1724eF;display:flex;flex-direction:column;overflow:hidden}
+.host-managers-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.host-managers-heading h2{margin:0;color:#f3cc62;font-size:24px}
+.host-capacity{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #2d3d4e;border-radius:12px}
+.host-capacity .host-joined-count{padding:6px 9px;border:1px solid #756b45;border-radius:99px;font-size:13px;color:#fff}
+.host-capacity small{font-size:13px;letter-spacing:.06em;color:#9daec3}
+.host-capacity button{width:42px;height:42px;border:1px solid #4e7883;border-radius:10px;color:#ffda70;background:#101e2c;font-size:23px;font-weight:900;cursor:pointer}
+.host-capacity strong{min-width:22px;text-align:center;font-size:20px}
+.host-manager-slots{flex:1;min-height:0;display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:0;border:1px solid #455264}
+.manager-slot-row{min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.manager-slot{min-width:0;min-height:0;padding:8px;display:flex;align-items:center;gap:10px;border:0!important;border-right:1px solid #455264!important;border-bottom:1px solid #455264!important;border-radius:0!important;background:#0b1724!important;color:#d8e3f0;overflow:hidden}
+.manager-slot.is-host{box-shadow:inset 5px 0 #e9bd3b!important}
+.manager-slot.waiting{justify-content:flex-start;border-style:solid!important}
+.manager-slot.closed{color:#718297}
+.manager-slot .manager-avatar,.manager-slot .manager-avatar-pick{width:68px!important;height:68px!important;flex:0 0 68px!important}
+.manager-slot .manager-avatar .crest,.manager-slot .manager-avatar-pick .crest{width:100%!important;height:100%!important}
+.manager-slot .manager-blank-avatar{width:68px;height:68px;flex:0 0 68px;border:3px dashed #8290a0;border-radius:50%}
+.manager-slot .manager-open-avatar{display:none}
+.manager-slot .manager-copy{min-width:0}
+.host-lobby-sidebar>.pill{display:flex;justify-content:flex-start;margin:0 0 8px;padding:9px 14px;border:1px solid #887849;border-radius:99px;background:#222434;color:#f2d981;font-size:16px}
+.host-lobby-sidebar .lobby-title{margin:0 0 8px;text-align:center;font-size:21px}
+.host-lobby-sidebar .room-code{justify-content:center;gap:7px;margin:4px 0 12px}
+.host-lobby-sidebar .room-code span{min-width:50px;height:62px;font-size:30px}
+.host-copy-invite{margin-bottom:10px;border-color:#4b788b!important}
+.host-room-overview{flex:1;min-height:0;margin:0 0 10px;padding:12px;border:1px solid #2d3948;border-radius:16px;background:#091522}
+.host-room-overview h3{margin:0 0 8px;color:#f2d477;font-size:15px}
+.host-room-overview p{margin:8px 0;font-size:15px}
+.host-room-overview strong{color:#f3f6fc}
+.host-lobby-sidebar .host-lobby-actions{display:grid;gap:8px;margin-top:auto}
+.host-lobby-sidebar .host-start-auction{min-height:58px;border:0;border-radius:13px;background:linear-gradient(110deg,#81e9ef,#acd5ff 55%,#f2ca63);color:#102334;font-size:18px;font-weight:900}
+.host-lobby-sidebar .host-close-room{min-height:52px;border:1px solid #4d7f91;border-radius:12px;color:#d8f0ff;font-size:17px;font-weight:800}
+@media(max-width:760px){.lobby.host-lobby-layout{width:calc(100% - 14px);height:calc(100dvh - 72px);margin:5px auto}.host-lobby-grid{grid-template-columns:minmax(0,1.5fr) minmax(235px,1fr);gap:6px}.host-lobby-managers,.host-lobby-sidebar{padding:6px}.host-manager-slots{grid-template-rows:repeat(5,minmax(0,1fr))}.manager-slot{gap:5px;padding:4px}.manager-slot .manager-avatar,.manager-slot .manager-avatar-pick,.manager-slot .manager-blank-avatar{width:40px!important;height:40px!important;flex-basis:40px!important}.host-capacity{gap:4px;padding:3px}.host-capacity button{width:32px;height:32px}.host-room-overview p{font-size:13px}.host-lobby-sidebar .room-code span{min-width:36px;height:42px;font-size:22px}.host-lobby-sidebar .host-start-auction{min-height:48px;font-size:14px}.host-lobby-sidebar .host-close-room{min-height:42px;font-size:14px}}
+@media(max-width:520px){.host-lobby-grid{grid-template-columns:minmax(0,1.3fr) minmax(190px,1fr)}.host-managers-heading h2{font-size:18px}.host-capacity .host-joined-count{display:none}.manager-slot{flex-direction:row;text-align:left}.manager-slot .manager-name-line strong,.manager-slot .manager-team-line span{font-size:13px}}
+/* Keep the managers panel on the left, room/invite panel on the right. */
+.host-lobby-grid{grid-template-columns:minmax(0,1.8fr) minmax(300px,.95fr)}
+.host-lobby-managers{grid-column:1;grid-row:1}
+.host-lobby-sidebar{grid-column:2;grid-row:1}
+.host-lobby-managers .manager-slot{min-width:0}
+.host-lobby-managers .manager-copy{overflow:hidden}
+.host-lobby-managers .manager-name-line,.host-lobby-managers .manager-team-line{min-width:0;overflow:hidden}
+.host-lobby-managers .manager-team-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.host-lobby-managers .manager-slot .manager-avatar,.host-lobby-managers .manager-slot .manager-avatar-pick{width:58px!important;height:58px!important;flex-basis:58px!important}
+.host-lobby-managers .manager-slot .manager-blank-avatar{width:58px;height:58px;flex-basis:58px}
+@media(max-width:760px){.host-lobby-grid{grid-template-columns:minmax(0,1.5fr) minmax(235px,1fr)}.host-lobby-managers{grid-column:1;grid-row:1}.host-lobby-sidebar{grid-column:2;grid-row:1}}
+@media(max-width:520px){.host-lobby-grid{grid-template-columns:minmax(0,1.3fr) minmax(190px,1fr)}}
+/* Match the compact two-column seat cards from the earlier room screen. */
+.host-lobby-managers .host-manager-slots{display:flex;flex-direction:column}
+.host-lobby-managers .manager-slot-row{flex:1;grid-template-columns:repeat(2,minmax(0,1fr))}
+.host-lobby-managers .manager-slot{flex-direction:row;justify-content:flex-start;text-align:left}
+.host-lobby-managers .manager-slot .manager-avatar,.host-lobby-managers .manager-slot .manager-avatar-pick{width:68px!important;height:68px!important;flex:0 0 68px!important}
+.host-lobby-managers .manager-slot .manager-blank-avatar{width:68px;height:68px;flex:0 0 68px}
+.host-lobby-managers .manager-waiting-copy{color:#aebdd0;font-size:13px;font-weight:700}
+.host-lobby-managers .manager-ready{font-size:13px}
+
+/* Final lobby fit fixes: keep the capacity controls contained and let compact
+   viewports scroll rather than cropping the fifth manager row. */
+.lobby.host-lobby-layout{height:auto;min-height:calc(100dvh - 90px);overflow:visible}
+.host-lobby-card{height:auto;min-height:calc(100dvh - 90px);overflow:visible}
+.host-lobby-grid{height:auto;min-height:calc(100dvh - 110px);overflow:visible}
+.host-lobby-managers,.host-lobby-sidebar{overflow:visible}
+.host-managers-heading{flex-wrap:wrap}
+.host-capacity{box-sizing:border-box;max-width:100%;min-width:0;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.host-capacity button{box-sizing:border-box;flex:0 0 42px;min-width:0}
+.host-capacity strong{flex:0 0 22px}
+.host-manager-slots{flex:0 0 auto;min-height:0;overflow:visible}
+.host-lobby-managers .manager-slot-row{flex:0 0 auto;min-height:82px}
+.host-lobby-managers .manager-slot{min-height:82px}
+.host-lobby-managers .manager-slot.closed{min-height:82px}
+@media(max-width:760px){
+ .lobby.host-lobby-layout{min-height:calc(100dvh - 72px);height:auto;overflow:visible}
+ .host-lobby-card{min-height:calc(100dvh - 72px);height:auto}
+ .host-lobby-grid{min-height:0;height:auto;overflow:visible}
+ .host-lobby-managers,.host-lobby-sidebar{overflow:visible}
+ .host-capacity{gap:4px;padding:3px 5px}
+ .host-capacity button{flex-basis:32px}
+ .host-capacity strong{flex-basis:18px}
+ .host-lobby-managers .manager-slot-row,.host-lobby-managers .manager-slot{min-height:72px}
+}
+@media(max-width:520px){
+ .host-managers-heading{align-items:flex-start}
+ .host-managers-heading h2{flex:1 0 100%}
+ .host-capacity{margin-left:auto}
+}
+
+/* Synchronized Team Draw feedback. Presets themselves are advanced by the shared
+   room timestamp; these effects only decorate the revealed frames. */
+.manager-slot.revealing{border-color:color-mix(in srgb,var(--team,#d9b85b) 75%,#fff)!important;box-shadow:inset 0 0 24px color-mix(in srgb,var(--team,#d9b85b) 22%,transparent),0 0 14px color-mix(in srgb,var(--team,#d9b85b) 36%,transparent)!important}
+.manager-slot .manager-avatar.draw-spin{animation:team-draw-pulse .24s ease-in-out infinite alternate;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--team,#d9b85b) 72%,transparent))}
+.manager-slot.revealed{border-color:color-mix(in srgb,var(--team,#d9b85b) 70%,#fff)!important;box-shadow:inset 0 0 18px color-mix(in srgb,var(--team,#d9b85b) 16%,transparent),0 0 18px color-mix(in srgb,var(--team,#d9b85b) 36%,transparent)!important}
+.manager-slot .manager-team-line.drawn-name{animation:team-name-arrive .42s ease-out both;color:var(--team,#ffe28a)}
+@keyframes team-draw-pulse{from{transform:scale(.9);opacity:.7}to{transform:scale(1.04);opacity:1}}
+@keyframes team-name-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.manager-slot.revealing .manager-avatar.draw-spin,.manager-slot .manager-team-line.drawn-name{animation:none!important}}
+
+/* Host lobby header: match the compact stadium title strip in the reference. */
+.brand.brand-host-lobby{box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;height:100px;min-height:100px;flex:0 0 100px;margin:0 0 10px;padding:0 14px;border-bottom:1px solid #ffffff18;background:#07111f;overflow:hidden}
+.brand.brand-host-lobby .host-header-back,.brand.brand-host-lobby .host-header-audio,.brand.brand-host-lobby>button:last-child{box-sizing:border-box;display:grid;place-items:center;flex:0 0 60px;width:60px;height:60px;min-width:60px;min-height:60px;padding:0;border:1px solid #3b4659;border-radius:15px;background:#101b2c;color:#e6edf8}
+.brand.brand-host-lobby .host-header-team{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 124px;width:124px;height:60px;padding:0 10px;border:1px solid color-mix(in srgb,var(--team,#d6ad46) 70%,#fff);border-radius:16px;background:color-mix(in srgb,var(--team,#d6ad46) 22%,#111c2a);color:#f3f5f8;white-space:nowrap}
+.brand.brand-host-lobby .host-header-team .crest{width:26px!important;height:26px!important;flex:0 0 26px}
+.brand.brand-host-lobby .host-header-team b{font-size:16px;line-height:1;font-weight:900}
+.brand.brand-host-lobby .brand-mark{box-sizing:border-box;display:grid;place-items:center;flex:0 0 56px;width:56px;height:56px;border-radius:15px;background:linear-gradient(145deg,#ffe89b,#e3ad3b 58%,#a87520);color:#211707;font-size:30px;box-shadow:0 4px 14px #d5a43c35}
+.brand.brand-host-lobby .grow{min-width:0;flex:1;display:flex;align-items:center}
+.brand.brand-host-lobby h1{margin:0;color:#f2f0e9;font-size:22px;line-height:1;letter-spacing:.04em;white-space:nowrap}
+.brand.brand-host-lobby .sub,.brand.brand-host-lobby .me-badge{display:none!important}
+.brand.brand-host-lobby .host-header-audio{margin-left:auto}
+@media(max-width:600px){.brand.brand-host-lobby{height:76px;min-height:76px;flex-basis:76px;gap:7px;padding-inline:8px}.brand.brand-host-lobby .host-header-back,.brand.brand-host-lobby .host-header-audio,.brand.brand-host-lobby>button:last-child{flex-basis:44px;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:12px}.brand.brand-host-lobby .host-header-team{flex-basis:100px;width:100px;height:44px;gap:5px;padding-inline:5px;border-radius:12px}.brand.brand-host-lobby .brand-mark{flex-basis:44px;width:44px;height:44px;border-radius:12px;font-size:24px}.brand.brand-host-lobby .brand-mark span{font-size:25px}.brand.brand-host-lobby h1{font-size:clamp(13px,3.3vw,18px);letter-spacing:.025em}}
+@media(prefers-reduced-motion:reduce){.brand.brand-host-lobby *{transition:none!important}}
+/* Compact the host header controls; keep all controls at a consistent touch size. */
+.brand.brand-host-lobby{height:76px;min-height:76px;flex-basis:76px;gap:9px;padding-inline:10px}
+.brand.brand-host-lobby .host-header-back,.brand.brand-host-lobby .host-header-audio,.brand.brand-host-lobby>button:last-child{flex-basis:44px;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:11px}
+.brand.brand-host-lobby .host-header-team{flex-basis:102px;width:102px;height:44px;gap:5px;padding-inline:6px;border-radius:12px}
+.brand.brand-host-lobby .brand-mark{flex-basis:44px;width:44px;height:44px;border-radius:11px;font-size:24px}
+.brand.brand-host-lobby .brand-mark span{font-size:25px}
+.brand.brand-host-lobby .host-header-team .crest{width:22px!important;height:22px!important;flex-basis:22px}
+.brand.brand-host-lobby .host-header-team b{font-size:14px}
+.brand.brand-host-lobby h1{font-size:19px}
+@media(max-width:600px){.brand.brand-host-lobby{gap:6px;padding-inline:6px}.brand.brand-host-lobby .host-header-back,.brand.brand-host-lobby .host-header-audio,.brand.brand-host-lobby>button:last-child{flex-basis:38px;width:38px;height:38px;min-width:38px;min-height:38px}.brand.brand-host-lobby .host-header-team{flex-basis:88px;width:88px;height:38px}.brand.brand-host-lobby .brand-mark{flex-basis:38px;width:38px;height:38px}.brand.brand-host-lobby h1{font-size:clamp(12px,3.1vw,16px)}}
+
+/* Reference-scale override: consistent compact title bar and a full-height
+   two-panel lobby on desktop; use higher specificity than legacy arena rules. */
+.app:not(.app-setup)>.brand.brand-host-lobby{box-sizing:border-box!important;height:70px!important;min-height:70px!important;max-height:70px!important;flex:0 0 70px!important;margin:0 0 8px!important;padding:0 10px!important;gap:9px!important;overflow:hidden!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .host-header-back,
+.app:not(.app-setup)>.brand.brand-host-lobby .host-header-audio,
+.app:not(.app-setup)>.brand.brand-host-lobby>button:last-child{box-sizing:border-box!important;display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0!important;border-radius:11px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .host-header-team{box-sizing:border-box!important;flex:0 0 94px!important;width:94px!important;min-width:94px!important;height:44px!important;min-height:44px!important;padding:0 5px!important;gap:5px!important;border-radius:12px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .host-header-team .crest{width:22px!important;height:22px!important;flex-basis:22px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .host-header-team b{font-size:14px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .brand-mark{box-sizing:border-box!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;border-radius:10px!important;font-size:22px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .brand-mark span{font-size:22px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby h1{font-size:19px!important;line-height:1!important;letter-spacing:.04em!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .sub,.app:not(.app-setup)>.brand.brand-host-lobby .me-badge{display:none!important}
+.app:not(.app-setup)>.lobby.host-lobby-layout{width:min(calc(100% - 48px),1240px)!important;margin:8px auto!important;overflow:visible!important}
+@media(min-width:761px){
+ .app:not(.app-setup)>.lobby.host-lobby-layout{height:calc(100dvh - 94px)!important;min-height:0!important}
+ .app:not(.app-setup)>.lobby.host-lobby-layout>.host-lobby-card{height:100%!important;min-height:0!important;overflow:hidden!important}
+ .app:not(.app-setup) .host-lobby-grid{height:100%!important;min-height:0!important;grid-template-columns:minmax(0,1.8fr) minmax(300px,.95fr)!important;gap:12px!important}
+ .app:not(.app-setup) .host-lobby-managers,.app:not(.app-setup) .host-lobby-sidebar{min-height:0!important;overflow:hidden!important}
+ .app:not(.app-setup) .host-lobby-managers .host-manager-slots{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+ .app:not(.app-setup) .host-lobby-managers .manager-slot-row{flex:1 1 0!important;min-height:0!important}
+ .app:not(.app-setup) .host-lobby-managers .manager-slot{min-height:0!important}
+}
+.app:not(.app-setup) .host-managers-heading{margin-bottom:8px!important}
+.app:not(.app-setup) .host-managers-heading h2{font-size:22px!important;line-height:1.1!important}
+.app:not(.app-setup) .host-capacity{gap:7px!important;padding:5px 8px!important;overflow:hidden!important}
+.app:not(.app-setup) .host-capacity .host-joined-count{font-size:13px!important;white-space:nowrap!important}
+.app:not(.app-setup) .host-capacity small{font-size:13px!important}
+.app:not(.app-setup) .host-capacity button{flex-basis:42px!important;width:42px!important;height:42px!important;min-height:42px!important;font-size:20px!important}
+.app:not(.app-setup) .host-capacity strong{font-size:18px!important}
+.app:not(.app-setup) .host-lobby-managers .manager-slot{font-size:13px!important;padding:8px!important;gap:10px!important}
+.app:not(.app-setup) .host-lobby-managers .manager-slot .manager-avatar,.app:not(.app-setup) .host-lobby-managers .manager-slot .manager-avatar-pick{width:68px!important;height:68px!important;flex:0 0 68px!important}
+.app:not(.app-setup) .host-lobby-managers .manager-slot .manager-blank-avatar{width:68px!important;height:68px!important;flex:0 0 68px!important}
+.app:not(.app-setup) .host-lobby-managers .manager-name-line strong{font-size:14px!important;line-height:1.2!important}
+.app:not(.app-setup) .host-lobby-managers .manager-team-line,.app:not(.app-setup) .host-lobby-managers .manager-ready,.app:not(.app-setup) .host-lobby-managers .manager-waiting-copy{font-size:13px!important;line-height:1.25!important}
+.app:not(.app-setup) .host-lobby-managers .manager-team-line span{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.app:not(.app-setup) .host-lobby-managers .manager-closed-state{gap:12px!important;font-size:16px!important}
+.app:not(.app-setup) .host-lobby-managers .manager-lock{width:50px!important;height:50px!important;flex:0 0 50px!important}
+.app:not(.app-setup) .host-lobby-sidebar .room-code span{box-sizing:border-box!important;flex:0 0 50px!important;width:50px!important;min-width:50px!important;height:62px!important;min-height:62px!important;font-size:28px!important}
+.app:not(.app-setup) .host-room-overview h3{font-size:15px!important}
+.app:not(.app-setup) .host-room-overview p{font-size:15px!important;line-height:1.4!important}
+.app:not(.app-setup) .host-copy-invite{min-height:50px!important;font-size:16px!important}
+.app:not(.app-setup) .host-lobby-sidebar .host-start-auction{min-height:62px!important;font-size:18px!important}
+.app:not(.app-setup) .host-lobby-sidebar .host-close-room{min-height:60px!important;font-size:17px!important}
+@media(max-width:760px){
+ .app:not(.app-setup)>.brand.brand-host-lobby{height:64px!important;min-height:64px!important;max-height:64px!important;flex-basis:64px!important;padding-inline:6px!important;gap:6px!important}
+ .app:not(.app-setup)>.brand.brand-host-lobby .host-header-back,.app:not(.app-setup)>.brand.brand-host-lobby .host-header-audio,.app:not(.app-setup)>.brand.brand-host-lobby>button:last-child{flex-basis:38px!important;width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important}
+ .app:not(.app-setup)>.brand.brand-host-lobby .host-header-team{flex-basis:84px!important;width:84px!important;min-width:84px!important;height:38px!important;min-height:38px!important}
+ .app:not(.app-setup)>.brand.brand-host-lobby .brand-mark{flex-basis:36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
+ .app:not(.app-setup)>.lobby.host-lobby-layout{width:calc(100% - 16px)!important;height:auto!important;min-height:0!important;margin:6px auto!important}
+ .app:not(.app-setup)>.lobby.host-lobby-layout>.host-lobby-card{height:auto!important;min-height:0!important;overflow:visible!important}
+ .app:not(.app-setup) .host-lobby-grid{height:auto!important;min-height:0!important;grid-template-columns:1fr!important}
+ .app:not(.app-setup) .host-lobby-managers,.app:not(.app-setup) .host-lobby-sidebar{grid-column:1!important;grid-row:auto!important;overflow:visible!important}
+ .app:not(.app-setup) .host-lobby-managers .host-manager-slots{flex:none!important;min-height:0!important}
+ .app:not(.app-setup) .host-lobby-managers .manager-slot-row{flex:0 0 auto!important;min-height:82px!important}
+ .app:not(.app-setup) .host-lobby-managers .manager-slot{min-height:82px!important}
+}
+
+/* Modal surfaces were missing from this bundle; keep picker/confirmation above
+   the lobby and make them mutually readable rather than flowing into the page. */
+.room-confirm-backdrop{position:fixed!important;inset:0!important;z-index:30000!important;display:grid!important;place-items:center!important;box-sizing:border-box;padding:clamp(12px,3vh,28px)!important;background:rgba(2,7,16,.82)!important;backdrop-filter:blur(8px);overflow:auto!important}
+.room-confirm-dialog{box-sizing:border-box;width:min(100%,620px)!important;max-height:calc(100dvh - 32px)!important;margin:auto!important;padding:clamp(18px,3vw,28px)!important;overflow:auto!important;border:1px solid #578096!important;border-radius:18px!important;background:linear-gradient(145deg,#111e30,#081321)!important;color:#edf5ff!important;box-shadow:0 24px 80px #000b,inset 0 1px #ffffff17!important}
+.room-confirm-dialog h2{margin:0 0 12px!important;color:#f6d77a!important;font-size:clamp(20px,3vw,28px)!important;line-height:1.15!important}
+.room-confirm-dialog p{margin:0 0 18px!important;color:#cfdae8!important;font-size:15px!important;line-height:1.5!important}
+.room-confirm-actions{display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:10px!important;margin-top:18px!important}
+.room-confirm-actions .btn{min-width:108px;min-height:42px}
+.team-picker-dialog{width:min(100%,920px)!important}
+.team-picker-dialog .team-picker-options{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))!important;gap:8px!important;max-height:min(52dvh,460px)!important;margin:12px 0!important;overflow:auto!important;padding:2px!important}
+.team-picker-dialog .team-picker-options button{box-sizing:border-box;min-width:0;min-height:54px;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #35485d;border-radius:11px;background:#0b1725;color:#e7effa;text-align:left;cursor:pointer}
+.team-picker-dialog .team-picker-options button:hover:not(:disabled),.team-picker-dialog .team-picker-options button.selected{border-color:#e4bd52;background:#d6aa351c}
+.team-picker-dialog .team-picker-options button:disabled{opacity:.42;cursor:not-allowed}
+.team-picker-dialog .team-picker-options button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.team-picker-dialog .team-picker-options button small{font-size:10px;color:#eabf50;font-weight:900}
+.team-picker-dialog .team-clear-choice{margin-top:8px}
+@media(max-width:600px){.room-confirm-backdrop{padding:10px!important}.room-confirm-dialog{max-height:calc(100dvh - 20px)!important;border-radius:14px!important}.team-picker-dialog .team-picker-options{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:55dvh!important}.team-picker-dialog .team-picker-options button{min-height:46px;padding:5px}.team-picker-dialog .team-picker-options button span{font-size:12px}}
+
+/* Host toolbar compact sizing: target roughly 40px visible controls and retain stadium backdrop. */
+.app:not(.app-setup)>.brand.brand-host-lobby{height:48px!important;min-height:48px!important;max-height:48px!important;flex:0 0 48px!important;margin-bottom:6px!important;padding:0 8px!important;gap:7px!important;background:linear-gradient(90deg,#06101ee0,#07111fc4)!important;backdrop-filter:blur(5px)}
+.app:not(.app-setup)>.brand.brand-host-lobby .host-header-back,.app:not(.app-setup)>.brand.brand-host-lobby .host-header-audio,.app:not(.app-setup)>.brand.brand-host-lobby>button:last-child{flex:0 0 28px!important;width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;max-height:28px!important;padding:0!important;border-radius:8px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .host-header-back svg,.app:not(.app-setup)>.brand.brand-host-lobby .host-header-audio svg,.app:not(.app-setup)>.brand.brand-host-lobby>button:last-child svg{width:16px!important;height:16px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .host-header-team{flex:0 0 68px!important;width:68px!important;min-width:68px!important;height:32px!important;min-height:32px!important;padding:0 4px!important;gap:4px!important;border-radius:9px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .host-header-team .crest{width:18px!important;height:18px!important;flex-basis:18px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .host-header-team b{font-size:11px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .brand-mark{flex:0 0 28px!important;width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;border-radius:8px!important;font-size:16px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby .brand-mark span{font-size:16px!important}
+.app:not(.app-setup)>.brand.brand-host-lobby h1{font-size:14px!important;letter-spacing:.03em!important}
+@media(max-width:600px){.app:not(.app-setup)>.brand.brand-host-lobby{height:44px!important;min-height:44px!important;max-height:44px!important;flex-basis:44px!important;gap:5px!important;padding-inline:5px!important}.app:not(.app-setup)>.brand.brand-host-lobby .host-header-back,.app:not(.app-setup)>.brand.brand-host-lobby .host-header-audio,.app:not(.app-setup)>.brand.brand-host-lobby>button:last-child{flex-basis:26px!important;width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important}.app:not(.app-setup)>.brand.brand-host-lobby .host-header-team{flex-basis:58px!important;width:58px!important;min-width:58px!important;height:28px!important;min-height:28px!important}.app:not(.app-setup)>.brand.brand-host-lobby .brand-mark{flex-basis:26px!important;width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important}.app:not(.app-setup)>.brand.brand-host-lobby h1{font-size:12px!important}}
+
+/* Keep the real stadium artwork behind the host room and translucent header. */
+body:has(.host-lobby-layout) .app:not(.app-setup){background:linear-gradient(180deg,#050b18a8 0%,#06111cc2 48%,#050b18c7 100%),url('/images/arena-stadium-night.jpg') center 48%/cover fixed no-repeat!important}
+body:has(.host-lobby-layout) .brand.brand-host-lobby{background:linear-gradient(90deg,#050b18a6,#06111c78)!important;backdrop-filter:blur(3px)}
+
+/* Lobby correction for compact/high-zoom viewport: remove the extra manager
+   shell, keep each seat row within bounds, and prevent right-panel overlap. */
+.host-lobby-managers{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.host-managers-heading{min-height:44px!important;flex-wrap:nowrap!important;gap:8px!important}
+.host-connection-state{display:inline-flex;align-items:center;max-width:118px;padding:4px 7px;border:1px solid #ba9255;border-radius:99px;background:#302416;color:#ffdc8c;font-size:11px;font-weight:800;white-space:nowrap}
+.host-lobby-managers .manager-slot-row{min-height:52px!important}
+.host-lobby-managers .manager-slot{min-height:52px!important;max-height:72px;padding:4px 7px!important;gap:7px!important}
+.host-lobby-managers .manager-slot .manager-avatar,.host-lobby-managers .manager-slot .manager-avatar-pick{width:48px!important;height:48px!important;flex:0 0 48px!important}
+.host-lobby-managers .manager-slot .manager-blank-avatar{width:44px!important;height:44px!important;flex:0 0 44px!important;border-width:2px!important}
+.host-lobby-managers .manager-waiting-copy{font-size:14px!important;line-height:1.15!important}
+.host-lobby-managers .manager-name-line strong{font-size:13px!important;line-height:1.1!important}
+.host-lobby-managers .manager-team-line,.host-lobby-managers .manager-ready{font-size:11px!important;line-height:1.1!important}
+.host-lobby-managers .manager-copy{min-width:0;overflow:hidden}
+.host-lobby-managers .manager-tags{gap:3px!important}
+.host-lobby-managers .manager-tags i{font-size:10px!important;padding:2px 4px!important}
+.host-lobby-sidebar{min-height:0!important;overflow:hidden!important}
+.host-room-overview{box-sizing:border-box;display:flex!important;flex:1 1 0!important;flex-direction:column;gap:3px;min-height:112px!important;margin:0 0 8px!important;padding:9px!important;overflow:hidden!important}
+.host-room-overview h3{flex:0 0 auto;margin:0 0 3px!important}
+.host-room-overview p{flex:0 0 auto;margin:2px 0!important;font-size:13px!important;line-height:1.22!important}
+.host-lobby-sidebar .host-lobby-actions{flex:0 0 auto!important;gap:6px!important;margin-top:0!important}
+.host-lobby-sidebar .host-start-auction{flex:0 0 auto!important;min-height:48px!important;font-size:15px!important}
+.host-lobby-sidebar .host-close-room{flex:0 0 auto!important;min-height:44px!important;font-size:14px!important}
+.host-lobby-sidebar .room-code{margin:4px 0 8px!important}
+.host-lobby-sidebar .room-code span{height:48px!important;min-height:48px!important;font-size:23px!important}
+.host-copy-invite{min-height:42px!important;margin-bottom:8px!important;font-size:14px!important}
+@media(max-width:760px){.host-lobby-managers{padding:0!important}.host-lobby-managers .manager-slot-row{min-height:58px!important}.host-lobby-managers .manager-slot{min-height:58px!important;max-height:none}.host-lobby-sidebar{overflow:visible!important}.host-room-overview{min-height:100px!important}}
+
+/* Compact manager heading and capacity control. */
+.host-managers-heading{min-height:36px!important;margin-bottom:5px!important;gap:6px!important}
+.host-managers-heading h2{font-size:19px!important;line-height:1!important}
+.host-capacity{gap:5px!important;padding:3px 6px!important;border-radius:10px!important}
+.host-capacity .host-joined-count{padding:4px 7px!important;font-size:11px!important;line-height:1!important}
+.host-capacity small{font-size:11px!important;letter-spacing:.04em!important}
+.host-capacity button{flex:0 0 34px!important;width:34px!important;height:34px!important;min-height:34px!important;font-size:18px!important;border-radius:8px!important}
+.host-capacity strong{flex-basis:18px!important;min-width:18px!important;font-size:16px!important}
+@media(max-width:600px){.host-managers-heading{min-height:32px!important}.host-capacity button{flex-basis:30px!important;width:30px!important;height:30px!important;min-height:30px!important}}
+.manager-blank-avatar{display:grid;place-items:center;color:#f2c451}
+.manager-blank-avatar span{font-family:Georgia,serif;font-size:clamp(20px,2.2vw,30px);line-height:1;text-shadow:0 1px 0 #7b5414,0 0 10px #f3c64b66}
+/* Shared GURU crown mark replaces the temporary Unicode crown glyphs. */
+.brand.brand-host-lobby .brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.manager-blank-avatar img{display:block;width:78%;height:78%;object-fit:contain}
+.team-nav-crown img,.lobby-brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+
+/* Use the transparent GURU mark, not a gold tile, across entry/team/lobby headers. */
+.start-guru-mark{box-sizing:border-box;width:58px!important;height:58px!important;min-width:58px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;filter:drop-shadow(0 1px 5px #ffc53688)!important}
+.start-guru-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.setup-v2 .team-nav-crown,.lobby-brand-mark{box-sizing:border-box!important;width:42px!important;height:42px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.team-nav-crown img,.lobby-brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.app:not(.app-setup)>.brand.brand-host-lobby .brand-mark{background:transparent!important;box-shadow:none!important}
