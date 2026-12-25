@@ -1283,3 +1283,28 @@
   align-self: center;
   transform: translateY(-2px);
 }
+
+/* ---------- corner fix: tags must anchor to the card, never to the copy ---------- */
+/* No transform on the copy: it would turn the copy into the containing block for the corner tag. */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-copy {
+  gap: 5px !important;
+  align-self: center;
+  transform: none !important;
+  margin-top: -2px;
+  padding-right: 0;
+}
+.lobby-v3.lobby-v3 .manager-slot .manager-tags {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 3;
+}
+/* name keeps clear of that corner tag */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot:has(.manager-tags i) .manager-name-line {
+  padding-right: 84px;
+}
+/* ready sits directly under the team line, flush right */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-ready {
+  align-self: flex-end;
+  margin: 3px 0 0 auto !important;
+}

@@ -157,3 +157,13 @@ test('seat corners carry the role tag and the ready pill', () => {
   assert.match(v3, /\.manager-slot \.manager-tags \{[^}]*position: absolute;[^}]*top: 7px;[^}]*right: 9px/, 'role tag sits top-right');
   assert.match(v3, /\.manager-slot \.manager-ready \{[^}]*position: static;[^}]*align-self: flex-end;/ , 'ready pill tucks under the team name, flush right');
 });
+
+test('corner badges anchor to the card, not to the copy block', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('corner fix: tags must anchor'));
+  assert.ok(block.length > 0, 'the corner fix block is missing');
+  assert.match(block, /transform: none !important/, 'the copy must not create a containing block for the tag');
+  assert.match(block, /\.manager-tags \{[^}]*position: absolute;[^}]*top: 8px;[^}]*right: 10px/, 'the role tag stays in the card corner');
+  assert.match(block, /gap: 5px !important/, 'name and team get a little breathing room');
+  assert.match(block, /\.manager-ready \{[^}]*align-self: flex-end/, 'ready tucks under the team line');
+});
