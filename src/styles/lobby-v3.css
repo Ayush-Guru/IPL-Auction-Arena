@@ -2248,3 +2248,18 @@ body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .hos
 @media (max-width: 600px) {
   body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby { padding: 0 8px 0 0 !important; gap: 6px !important; }
 }
+
+/* header back to a left-anchored row: back · team · title ....... mute · settings */
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby {
+  justify-content: flex-start !important;
+  padding: 0 10px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .grow {
+  flex: 1 1 auto !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio {
+  margin-left: auto !important;
+}
+@media (max-width: 600px) {
+  body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby { padding: 0 8px !important; }
+}

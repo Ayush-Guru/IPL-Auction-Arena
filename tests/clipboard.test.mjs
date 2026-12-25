@@ -79,10 +79,11 @@ test('the lobby header is 44px and the content sits back inside the gutters', ()
   assert.match(block, /width: 32px !important/, 'controls shrink with the bar');
 });
 
-test('the header row is right-aligned to the screen edge', () => {
+test('the header row is left-anchored with the icons on the right edge', () => {
   const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
-  const block = v3.slice(v3.indexOf('header content pushed to the right edge'));
-  assert.match(block, /justify-content: flex-end !important/, 'back, team and title sit on the right');
-  assert.match(block, /padding: 0 10px 0 0 !important/, 'the icons end 10px from the edge');
-  assert.match(block, /\.grow \{[\s\S]{0,60}flex: 0 0 auto !important/, 'the title no longer stretches the row');
+  const block = v3.slice(v3.indexOf('header back to a left-anchored row'));
+  assert.match(block, /justify-content: flex-start !important/, 'back, team and title sit on the left');
+  assert.match(block, /padding: 0 10px !important/, 'the back arrow keeps a 10px gutter');
+  assert.match(block, /\.grow \{[\s\S]{0,60}flex: 1 1 auto !important/, 'the title pushes the icons right');
+  assert.match(block, /host-header-audio \{[\s\S]{0,40}margin-left: auto !important/, 'mute and settings head to the right edge');
 });
