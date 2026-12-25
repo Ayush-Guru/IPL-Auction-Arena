@@ -2485,3 +2485,26 @@ body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .hos
 }
 .lobby-team-reveal .reveal-card-inner { transform: rotateY(0deg); }
 .lobby-team-reveal .team-reveal-card.flipped .reveal-card-inner { transform: rotateY(0deg); }
+
+/* 5-second countdown on the reveal stage before the auction opens */
+.lobby-team-reveal .lobby-reveal-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lobby-team-reveal .lobby-reveal-countdown {
+  padding-left: 10px;
+  border-left: 1px solid #c9a24e5c;
+  color: #ffe6ae;
+  font: 800 11px/1.2 Inter, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  animation: lobbyRevealCount 1s ease-in-out infinite;
+}
+@keyframes lobbyRevealCount {
+  0%, 100% { opacity: .72; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-team-reveal .lobby-reveal-countdown { animation: none !important; }
+}

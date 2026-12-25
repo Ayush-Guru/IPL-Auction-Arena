@@ -78,6 +78,9 @@ test('Start opens the reveal page, which starts the auction by itself', () => {
   assert.match(app, /onClick=\{requestLaunch\}/, 'the CTA uses the reveal step');
   assert.match(app, /if \(launchCount <= 0\) \{\s*setLaunchStage\('teams'\);/, 'the timer hands over to the reveal');
   assert.match(app, /setLaunchReveal\(false\);\s*void startHosted\(\);/, 'the auction starts on its own');
+  assert.match(app, /setLaunchStage\('teams'\);\s*setLaunchCount\(5\);/, 'the reveal starts a five second timer');
+  assert.match(app, /if \(launchCount <= 0\) \{\s*setLaunchReveal\(false\);\s*void startHosted\(\);/, 'zero on the reveal stage opens the auction');
+  assert.match(app, /countdown=\{launchCount\}/, 'the countdown is shown on the stage');
   assert.ok(!/launch-reveal[\s\S]{0,400}onClick=\{startHosted\}/.test(app), 'the reveal page has no start button');
   assert.match(app, /launchNote/, 'the seat tally is shown');
   assert.match(app, /className="launch-reveal-cancel"/, 'the host can still back out');
@@ -90,7 +93,7 @@ test('Start opens the reveal page, which starts the auction by itself', () => {
 test('after the timer the lobby shows the copied team reveal, buttons removed', () => {
   const app = readFileSync('src/App.tsx', 'utf8');
   assert.match(app, /setLaunchStage\('teams'\)/, 'the timer hands over to the reveal stage');
-  assert.match(app, /launchStage === 'teams'[\s\S]{0,300}<TeamRevealStage seats=\{launchSeats\} note=\{launchNote\} \/>/, 'the stadium reveal is reused');
+  assert.match(app, /launchStage === 'teams'[\s\S]{0,320}<TeamRevealStage seats=\{launchSeats\} note=\{launchNote\} countdown=\{launchCount\} \/>/, 'the stadium reveal is reused');
   assert.match(app, /if \(launchStage === 'teams'\)[\s\S]{0,200}void startHosted\(\);/, 'it starts itself after the reveal');
   const stage = readFileSync('src/components/TeamRevealStage.tsx', 'utf8');
   assert.match(stage, /className="team-reveal-screen lobby-team-reveal"/, 'same stage classes as setup');

@@ -16,7 +16,7 @@ function shortName(name: string) {
   return TEAM_SHORT_NAMES[name] ?? name.split(/\s+/).map((part) => part[0]).join('').toUpperCase();
 }
 
-export function TeamRevealStage({ seats, note }: { seats: LaunchSeat[]; note: string }) {
+export function TeamRevealStage({ seats, note, countdown }: { seats: LaunchSeat[]; note: string; countdown?: number }) {
   const count = Math.max(1, seats.length);
   const cols = count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5;
   const rows = count <= 3 ? 1 : 2;
@@ -55,7 +55,10 @@ export function TeamRevealStage({ seats, note }: { seats: LaunchSeat[]; note: st
           );
         })}
       </div>
-      <p className="lobby-reveal-note" role="status">{note}</p>
+      <p className="lobby-reveal-note" role="status">
+        <span>{note}</span>
+        {countdown !== undefined && countdown > 0 && <b className="lobby-reveal-countdown" aria-live="polite">Auction starts in {countdown}s</b>}
+      </p>
     </section>
   );
 }

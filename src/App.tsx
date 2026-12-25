@@ -183,15 +183,18 @@ export default function App() {
   useEffect(() => {
     if (!launchReveal) return;
     if (launchStage === 'teams') {
-      // The stadium reveal runs on its own, then the auction starts itself.
-      const timer = window.setTimeout(() => {
+      // Reveal ke baad 5 second ka timer, phir auction khud shuru.
+      if (launchCount <= 0) {
         setLaunchReveal(false);
         void startHosted();
-      }, 2800);
+        return;
+      }
+      const timer = window.setTimeout(() => setLaunchCount((count) => count - 1), 1000);
       return () => window.clearTimeout(timer);
     }
     if (launchCount <= 0) {
       setLaunchStage('teams');
+      setLaunchCount(5);
       return;
     }
     const timer = window.setTimeout(() => setLaunchCount((count) => count - 1), 900);
@@ -1254,7 +1257,7 @@ export default function App() {
       )}
       {launchReveal && launchStage === 'teams' && (
         <div className="launch-reveal-backdrop is-teams" role="presentation">
-          <TeamRevealStage seats={launchSeats} note={launchNote} />
+          <TeamRevealStage seats={launchSeats} note={launchNote} countdown={launchCount} />
         </div>
       )}
       {launchReveal && launchStage === 'timer' && (
