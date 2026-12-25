@@ -171,3 +171,16 @@ test('corner badges anchor to the card, not to the copy block', () => {
   assert.match(last, /\.manager-ready \{[^}]*align-self: flex-start;[^}]*margin: 3px 0 0 15px/, 'ready starts under the team name');
   assert.match(last, /\.manager-name-line strong \{ font-size: 13px !important; \}/, 'seat type steps one size up');
 });
+
+test('panels are glass with ambient motion behind the content', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('glass pass: see-through surfaces'));
+  assert.ok(block.length > 0, 'the glass pass is missing');
+  assert.match(block, /backdrop-filter: blur\(10px\)/, 'panels blur what is behind them');
+  assert.match(block, /#ffffff1c/, 'panels use a hairline edge, not a heavy frame');
+  assert.match(block, /@keyframes lobbyAmbient/, 'the ambient animation is defined');
+  assert.match(block, /animation: lobbyAmbient 22s/, 'the ambient glow keeps drifting');
+  assert.match(block, /> \* \{[\s\S]{0,60}z-index: 1;/, 'content stays above the ambient layer');
+  assert.match(block, /manager-slot\.closed \{[^}]*background: #ffffff05/, 'seat cards are thin glass');
+  assert.match(block, /prefers-reduced-motion: reduce[\s\S]{0,160}animation: none/, 'ambient motion respects reduced motion');
+});
