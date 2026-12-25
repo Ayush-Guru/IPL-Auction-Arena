@@ -40,3 +40,27 @@ test('room capacity is announced as one group', () => {
   assert.match(app, /className="host-capacity" role="group" aria-label=\{`Room capacity: \$\{pendingOpts\.teams\.length\} of \$\{roomTeamMax\} seats`\}/);
   assert.match(app, /className="host-joined-count" aria-live="polite"/);
 });
+
+test('the room details rail and seat cards match the approved lobby mock', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const main = readFileSync('src/main.tsx', 'utf8');
+
+  assert.match(app, /className="lobby host-lobby-layout lobby-v3"/, 'host lobby uses the v3 layout');
+  assert.match(app, /className="lobby host-lobby-layout guest-manager-layout lobby-v3"/, 'guest lobby uses the v3 layout');
+  assert.match(main, /import '\.\/styles\/lobby-v3\.css';/, 'the v3 stylesheet must be imported');
+
+  // Seat copy: open slots advertise the bot fallback, closed slots quote the capacity.
+  assert.equal((app.match(/Open slot · bot if unclaimed/g) ?? []).length, 2, 'host and guest open seats share the copy');
+  assert.match(app, /Locked \(Capacity \{lobbySeatCount\}\/\{lobbySeatMax\}\)/);
+
+  // Rail content.
+  for (const label of ['Room details', 'Room code', 'Copy invite link', 'Room overview', 'Close room']) {
+    assert.ok(app.includes(label), `room details rail is missing "${label}"`);
+  }
+  assert.match(app, /All \$\{pendingOpts\.teams\.length\} slots ready/, 'start button explains when the room is ready');
+
+  // Styles: cards, gold code tiles and the CTA live in the v3 sheet.
+  assert.match(v3, /\.lobby-v3\.lobby-v3 \.host-lobby-managers \.manager-slot \{/);
+  assert.match(v3, /\.lobby-v3\.lobby-v3 \.host-lobby-sidebar \.room-code span \{/);
+  assert.match(v3, /\.lobby-v3\.lobby-v3 \.host-start-auction \{/);
+});
