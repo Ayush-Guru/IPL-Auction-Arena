@@ -1,7 +1,7 @@
 import { readMatchPreferences } from './lib/match-preferences';
 import { createPersistenceQueue, routinePlaybackTick } from './lib/persistence-queue';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { GameState, Lineup, Match, MatchPlayback } from './types';
+import type { GameState, Lineup, Match, MatchPlayback, Team } from './types';
 import { createGame, type GameOptions } from './lib/auction';
 import { pickLineup } from './lib/squad';
 import { pickRouletteLineup } from './lib/roulette';
@@ -24,6 +24,7 @@ import { playTick, setSoundEnabled } from './lib/sound';
 import { playersForPool } from './lib/players';
 import { lobbyCounts, seatStatusNote } from './lib/lobby-seats';
 import { copyText, inviteMessage } from './lib/clipboard';
+import { canTakeOver, takeoverDelay, takeoverNote, takeoverSeat } from './lib/host-takeover';
 import { MAX_OVERSEAS_XI, MIN_SQUAD } from './lib/constants';
 import type { GuestRoom, HostRoom, Lobby, LobbyTeam, Net } from './lib/room';
 import {
@@ -137,6 +138,9 @@ export default function App() {
   const [hostLobbyMuted, setHostLobbyMuted] = useState(false);
   const [guide, setGuide] = useState(false);
   const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
+  const [hostLost, setHostLost] = useState(false);
+  const [takeoverState, setTakeoverState] = useState<'idle' | 'waiting' | 'claiming' | 'failed'>('idle');
+  const takeoverBusyRef = useRef(false);
   const [confirmCloseRoom, setConfirmCloseRoom] = useState(false);
   const [teamPickerSeat, setTeamPickerSeat] = useState<number | null>(null);
   const [teamDrawBusy, setTeamDrawBusy] = useState(false);
@@ -170,6 +174,14 @@ export default function App() {
     window.addEventListener('pagehide', flush);
     return () => { window.removeEventListener('pagehide', flush); flush(); };
   }, []);
+
+  useEffect(() => {
+    if (!hostLost) return;
+    if (!canTakeOver(net?.role, lobby?.me, lobby, Boolean(state))) return;
+    const timer = window.setTimeout(() => { void takeOverRoom(); }, takeoverDelay(lobby?.me ?? 0));
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hostLost, lobby, net, state]);
 
   useEffect(() => {
     if (!roomSettingsOpen) return;
@@ -422,6 +434,78 @@ export default function App() {
     }
   };
 
+  /** Host aap offline ho jaye to room band nahi hota: sabse pehla active seat
+      wahi code claim karke host ban jaata hai. Sirf lobby mein — auction ke beech
+      guests ke paas poora state nahi hota, wahan room host ka intezaar karta hai. */
+  const takeOverRoom = async () => {
+    const snap = lobby;
+    if (takeoverBusyRef.current || !snap || !net || net.role !== 'guest' || state) return;
+    if (snap.me === null || snap.me < 0) return;
+    const settings = snap.settings ?? (returnSetupOpts ? toRoomSettings(returnSetupOpts) : null);
+    if (!settings) {
+      setRoomMsg('This host never shared the room rules, so they cannot be replaced. Ask everyone to start a new room.');
+      return;
+    }
+    takeoverBusyRef.current = true;
+    setTakeoverState('claiming');
+    setRoomMsg('');
+    const seat = snap.me;
+    const teamName = (presetIndex: number | undefined, fallback: string) => {
+      const preset = Number.isInteger(presetIndex) ? TEAM_PRESETS[presetIndex as number] : undefined;
+      return { preset, name: preset?.name ?? fallback };
+    };
+    const teams: Team[] = snap.teams.map((team, index) => {
+      const { preset } = teamName(team.preset, '');
+      return {
+        name: preset?.name ?? '',
+        owner: index === seat ? (net.name || 'Host') : '',
+        city: preset?.city ?? '',
+        venue: preset?.venue ?? '',
+        pitch: preset?.pitch ?? 'Balanced',
+        color: team.color || preset?.color || '#718096',
+        bot: false,
+      };
+    });
+    const takeOverOpts: GameOptions = {
+      ...(returnSetupOpts ?? {}),
+      ...toRoomSettings({ ...(returnSetupOpts ?? {}), ...settings } as GameOptions),
+      teams,
+    } as GameOptions;
+    const seed = takeoverSeat(snap, net.code, seat, net.name || 'Host');
+    try {
+      const { createHost } = await import('./lib/room');
+      guestRef.current?.leave();
+      guestRef.current = null;
+      const room = await createHost(seed.teams, {
+        hostTeam: seat,
+        hostName: seed.hostName,
+        requireApproval: false,
+        clearTeamOnLeave: true,
+        onLobby: setLobby,
+        onState: setState,
+        onError: (message) => setRoomMsg(message),
+        onStatus: hostStatus,
+        onFranchiseChange: changeLobbyFranchise,
+        settings,
+        strictCode: true,
+      }, { code: seed.code, seats: seed.seats });
+      hostRef.current = room;
+      setHostInviteToken(room.inviteToken);
+      setPendingOpts(takeOverOpts);
+      configureLobbyBots(takeOverOpts, seat);
+      setHostTeam(seat);
+      setNet({ role: 'host', me: seat, name: seed.hostName, code: room.code });
+      setHostLost(false);
+      setTakeoverState('idle');
+      setRoomMsg('You are the host now. The room code stayed the same.');
+    } catch {
+      setTakeoverState('failed');
+      setRoomMsg(takeoverNote('failed'));
+    } finally {
+      takeoverBusyRef.current = false;
+    }
+  };
+
   const joinGame = async (code: string, name: string, inviteToken = '') => {
     if (busy) return;
     const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -444,6 +528,8 @@ export default function App() {
             pendingTeamPickRef.current = null; setChanging(false); setRoomMsg('');
           }
           setNet({ role: 'guest', me: l.me ?? -1, name, code: clean });
+          setHostLost(false);
+          setTakeoverState('idle');
           setBusy(false);
         },
         onState: (s) => {
@@ -463,6 +549,7 @@ export default function App() {
         },
         onStatus: (status) => setReconnecting(status === 'reconnecting'),
         onActionStatus: (status, message) => setActionStatus({ status, message }),
+        onHostLost: () => { setHostLost(true); setTakeoverState('waiting'); },
         onClose: () => {
           setBusy(false);
           setReconnecting(false);
@@ -989,6 +1076,22 @@ export default function App() {
               </section>
             </div>
           </div>
+        </div>
+      )}
+
+      {net?.role === 'guest' && hostLost && (
+        <div className={`host-lost-banner ${state ? 'is-paused' : ''}`} role="alert">
+          <div className="host-lost-copy">
+            <strong>{state ? 'Host offline · room paused' : 'Host offline · room stays open'}</strong>
+            <small>{state
+              ? 'The auction waits here. Ask the host to reopen the room — same code, same seats.'
+              : takeoverNote(takeoverState) || 'The next active manager takes over as host.'}</small>
+          </div>
+          {!state && (
+            <button type="button" className="host-lost-action" onClick={() => void takeOverRoom()} disabled={takeoverState === 'claiming'}>
+              {takeoverState === 'claiming' ? 'Taking over…' : 'Become host'}
+            </button>
+          )}
         </div>
       )}
 

@@ -224,6 +224,8 @@ export function createHost(
     onFranchiseChange?: (seat: number, preset: number | null) => void;
     /** Rules to broadcast with every lobby snapshot. */
     settings?: RoomSettings;
+    /** Taking over a live room: keep the code, never open a different room. */
+    strictCode?: boolean;
   },
   session?: { code?: string; inviteToken?: string; state?: GameState | null; seats?: { team: number; name: string }[] },
   makePeer: (id?: string) => RelayPeer = (id) => new RelayPeer(id!, true),
@@ -235,7 +237,8 @@ export function createHost(
 
     const attemptCreate = () => {
       // A host reload keeps the room code. If the old peer still holds it, wait and retry.
-      const code = wanted && attempt <= 4 ? wanted : makeCode();
+      const limit = handlers.strictCode ? 2 : 4;
+      const code = wanted && attempt <= limit ? wanted : makeCode();
       const peer = makePeer(PREFIX + code);
       let opened = false;
       const hostTimer = setTimeout(() => {
@@ -636,11 +639,19 @@ export function createHost(
       peer.on('error', (err) => {
         clearTimeout(hostTimer);
         const type = String((err as { type?: string })?.type ?? err);
-        if (type.includes('unavailable-id') && attempt < 5) {
+        if (type.includes('unavailable-id') && attempt < (handlers.strictCode ? 2 : 5)) {
           attempt++;
           peer.destroy();
           // Give the room server a moment to free the old peer id.
-          setTimeout(attemptCreate, wanted && attempt <= 4 ? 1400 : 500);
+          setTimeout(attemptCreate, wanted && attempt <= limit ? 1400 : 500);
+          return;
+        }
+        if (handlers.strictCode && wanted) {
+          // Someone else already claimed this room. Report it and keep the code free.
+          clearTimeout(hostTimer);
+          peer.destroy();
+          handlers.onError('Another manager already took over this room.');
+          reject(new Error('takeover-lost'));
           return;
         }
         if (!opened) peer.destroy();
@@ -665,6 +676,8 @@ export function joinRoom(
     onClose: () => void;
     onStatus?: (status: 'connected' | 'reconnecting') => void;
     onActionStatus?: (status: 'sending' | 'confirmed' | 'rejected', message: string) => void;
+    /** The host has been unreachable long enough that another manager may take over. */
+    onHostLost?: () => void;
   },
   makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), false),
   inviteToken = '',
@@ -678,6 +691,7 @@ export function joinRoom(
   let stopped = false;
   let joined = false;
   let joinTimer: ReturnType<typeof setTimeout> | null = null;
+  let lostTimer: ReturnType<typeof setTimeout> | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let actionTimer: ReturnType<typeof setTimeout> | null = null;
   let actionId = 0;
@@ -725,6 +739,7 @@ export function joinRoom(
     if (stopped) return;
     stopped = true;
     if (joinTimer) clearTimeout(joinTimer);
+    if (lostTimer) clearTimeout(lostTimer);
     if (retryTimer) clearTimeout(retryTimer);
     if (actionTimer) clearTimeout(actionTimer);
     conn?.close();
@@ -743,6 +758,7 @@ export function joinRoom(
     const link = peer.connect(PREFIX + clean);
     conn = link;
     link.on('open', () => {
+      if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
       tries = 0;
       // A reloaded host starts a new version sequence; never compare it to the old link.
       version = 0; lastState = null; resyncPending = false;
@@ -808,6 +824,13 @@ export function joinRoom(
       tries += 1;
       if (actionTimer) { clearTimeout(actionTimer); actionTimer = null; const message = acceptedVersion !== null ? 'Host accepted, but the room disconnected before syncing. Reconnect and check your action.' : 'Disconnected before confirmation. Reconnect and try again.'; acceptedVersion = null; handlers.onActionStatus?.('rejected', message); }
       handlers.onStatus?.('reconnecting');
+      // The room outlives its host: after a grace period another manager may claim it.
+      if (joined && !lostTimer) {
+        lostTimer = setTimeout(() => {
+          lostTimer = null;
+          if (!stopped && !conn) handlers.onHostLost?.();
+        }, 9000);
+      }
       // An established room must wait for Realtime to reconnect before
       // attempting another handshake. Retrying while the channel is offline
       // exhausted the budget and sent guests back to setup prematurely.
