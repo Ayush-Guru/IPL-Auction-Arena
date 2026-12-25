@@ -55,7 +55,8 @@ test('each mode only shows settings that matter to it', () => {
   assert.ok(keys('roulette').includes('bidTimer'));
   for (const mode of ['open', 'sealed', 'duel', 'draft', 'roulette']) {
     const keys = settingsForMode(mode).map((field) => field.key);
-    assert.ok(keys.includes('purse') && keys.includes('botLevel') && keys.includes('showRatings'), `${mode} keeps the shared fields`);
+    assert.ok(keys.includes('purse') && keys.includes('showRatings'), `${mode} keeps the shared fields`);
+    assert.ok(!keys.includes('botLevel'), 'bot level is not offered in the room sheet');
   }
 });
 

@@ -8,11 +8,6 @@ import type { GameOptions } from './auction';
 /* Kept local so this module stays free of runtime imports (the tests load it directly). */
 const DEFAULT_PURSE = 120;
 const DEFAULT_BID_TIMER = 15;
-const BOT_CHOICES: { id: BotLevel; name: string }[] = [
-  { id: 'easy', name: 'Easy' },
-  { id: 'normal', name: 'Normal' },
-  { id: 'hard', name: 'Hard' },
-];
 
 export interface RoomSettings {
   mode: AuctionMode;
@@ -123,12 +118,6 @@ export const ROOM_SETTING_FIELDS: RoomSettingField[] = [
       value,
       label: FORMAT_LABEL[value],
     })),
-  },
-  {
-    key: 'botLevel',
-    label: 'Bot level',
-    hint: 'How hard the bots fight',
-    choices: BOT_CHOICES.map((level) => ({ value: level.id, label: level.name })),
   },
   {
     key: 'showRatings',
