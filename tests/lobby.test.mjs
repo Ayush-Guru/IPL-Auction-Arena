@@ -208,7 +208,7 @@ test('a light sweep animates behind the room and the copy stays readable', () =>
 
 test('firecracker sparks twinkle behind the room', () => {
   const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
-  const block = v3.slice(v3.indexOf('firecracker sparks behind'));
+  const block = v3.slice(v3.indexOf('background brightness eased back'));
   assert.ok(block.length > 0, 'the firecracker layer is missing');
   assert.match(block, /@keyframes firecrackerTwinkle/, 'the spark animation is defined');
   assert.match(block, /animation: firecrackerTwinkle 5\.4s/, 'warm sparks twinkle');
