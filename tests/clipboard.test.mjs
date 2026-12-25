@@ -78,3 +78,11 @@ test('the lobby header is 44px and the content sits back inside the gutters', ()
   assert.match(block, /padding: 0 max\(22px, calc\(50vw - 318px\)\) !important/, 'content shifts back in from the edges');
   assert.match(block, /width: 32px !important/, 'controls shrink with the bar');
 });
+
+test('the header row is right-aligned to the screen edge', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('header content pushed to the right edge'));
+  assert.match(block, /justify-content: flex-end !important/, 'back, team and title sit on the right');
+  assert.match(block, /padding: 0 10px 0 0 !important/, 'the icons end 10px from the edge');
+  assert.match(block, /\.grow \{[\s\S]{0,60}flex: 0 0 auto !important/, 'the title no longer stretches the row');
+});

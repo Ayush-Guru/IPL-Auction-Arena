@@ -2229,3 +2229,22 @@ body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby h1 {
 }
 .host-invite-manual:focus { outline: 1px solid #ffdd8f; outline-offset: 1px; }
 .host-copy-invite.is-manual { border-color: #e0bd6a !important; color: #ffe6ae !important; }
+
+/* header content pushed to the right edge: back · team · title · mute · settings */
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby {
+  justify-content: flex-end !important;
+  padding: 0 10px 0 0 !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .grow {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio {
+  margin-left: 8px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team {
+  margin-left: 0 !important;
+}
+@media (max-width: 600px) {
+  body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby { padding: 0 8px 0 0 !important; gap: 6px !important; }
+}
