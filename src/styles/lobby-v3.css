@@ -1500,3 +1500,51 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed {
   background: #ffffff0d !important;
 }
+
+/* ---------- no hover reactions, one notch more transparent ---------- */
+/* The seat card never changes on hover; only the pick avatar keeps a tiny press feel. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host:hover {
+  border-color: color-mix(in srgb, var(--team, #c9a227) 70%, #ffffff45) !important;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--team, #c9a227) 38%, transparent),
+      color-mix(in srgb, var(--team, #c9a227) 14%, transparent) 68%),
+    #ffffff12 !important;
+  box-shadow: 0 12px 30px #00000040, inset 0 1px #ffffff26 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host:hover .manager-avatar-pick { transform: none; }
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick:hover { transform: none; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined:hover {
+  border-color: color-mix(in srgb, var(--team, #2b4460) 62%, #ffffff3d) !important;
+  background:
+    linear-gradient(120deg,
+      color-mix(in srgb, var(--team, #2b4460) 30%, transparent),
+      color-mix(in srgb, var(--team, #2b4460) 12%, transparent) 62%),
+    #ffffff0f !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot { transition: none !important; }
+.lobby-v3.lobby-v3 .manager-avatar-pick { transition: transform .14s ease; }
+.lobby-v3.lobby-v3 .manager-avatar-pick:active { transform: scale(.98); }
+
+/* transparency one more notch */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined {
+  background:
+    linear-gradient(120deg,
+      color-mix(in srgb, var(--team, #2b4460) 26%, transparent),
+      color-mix(in srgb, var(--team, #2b4460) 9%, transparent) 62%),
+    #ffffff0f !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host {
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--team, #c9a227) 32%, transparent),
+      color-mix(in srgb, var(--team, #c9a227) 11%, transparent) 68%),
+    #ffffff12 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved { background: #ffffff10 !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed { background: #ffffff08 !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  background: linear-gradient(180deg, #1b2e4378, #101f2e96) !important;
+}

@@ -184,3 +184,13 @@ test('panels are glass with ambient motion behind the content', () => {
   assert.match(block, /manager-slot\.closed \{[^}]*background: #ffffff05/, 'seat cards are thin glass');
   assert.match(block, /prefers-reduced-motion: reduce[\s\S]{0,160}animation: none/, 'ambient motion respects reduced motion');
 });
+
+test('seat cards do not react to hover and stay see-through', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('no hover reactions'));
+  assert.ok(block.length > 0, 'the no-hover block is missing');
+  assert.match(block, /\.manager-slot\.is-host:hover \{[\s\S]{0,320}?#ffffff12 !important/, 'hover keeps the resting fill');
+  assert.match(block, /\.manager-avatar-pick:hover \{ transform: none; \}/, 'the pick avatar stops scaling on hover');
+  assert.match(block, /\.manager-slot \{ transition: none !important; \}/, 'seats no longer animate on hover');
+  assert.match(block, /manager-slot\.waiting,[\s\S]{0,90}background: #ffffff10 !important/, 'waiting seats are lighter glass');
+});
