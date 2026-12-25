@@ -145,3 +145,9 @@ test('the room runs frameless: no outer card around the two panels', () => {
   assert.match(v3, /room-code span \{[\s\S]{0,400}?border: 1px solid #6b5a2f !important/, 'room code tiles use the quiet gold edge');
   assert.match(v3, /\.host-copy-invite \{[^}]*border: 1px solid #2c3a48 !important/, 'copy invite is a neutral button');
 });
+
+test('bot-reserved seats lead with the robot glyph instead of a dot', () => {
+  assert.match(app, /manager-seat-note \$\{botReserved \? 'manager-seat-bot' : 'manager-seat-open'\}`\}>\{botReserved \? <Icon name="bot" size=\{12\} \/> : <b aria-hidden="true" \/>\}/, 'the bot seat shows the robot icon');
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  assert.match(v3, /\.manager-slot\.bot-reserved \.manager-seat-note svg \{[^}]*width: 12px/, 'the glyph is sized like the copy');
+});

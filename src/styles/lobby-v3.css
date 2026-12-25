@@ -1237,3 +1237,11 @@
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot small { font-size: 7.5px !important; }
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-copy,
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-waiting-copy { gap: 1px !important; }
+/* Bot-reserved seat: the robot glyph replaces the plain dot. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-seat-note svg {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  color: #b7c5d3;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-seat-note { gap: 5px; }
