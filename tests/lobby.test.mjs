@@ -66,23 +66,22 @@ test('the room details rail and seat cards match the approved lobby mock', () =>
   assert.match(v3, /\.lobby-v3\.lobby-v3 \.host-start-auction \{/);
 });
 
-test('claimed seats show a full-size crest badge, not a clipped circle', () => {
+test('claimed seats show a bare full-size crest, not a badge or a circle', () => {
   const root = postcss.parse(readFileSync('src/styles/lobby-v3.css', 'utf8'));
-  let badge = null;
+  let bare = null;
   let crest = null;
   root.walkRules(rule => {
-    const joinedAvatar = /\.manager-slot\.joined \.manager-avatar/.test(rule.selector);
-    if (!joinedAvatar) return;
     const decls = {};
     rule.walkDecls(decl => { decls[decl.prop] = decl.value; });
-    if (/\.crest/.test(rule.selector)) crest = decls;
-    else if (decls['border-radius']) badge = decls;
+    if (/article\.manager-slot\.joined \.manager-avatar-pick/.test(rule.selector)) bare = decls;
+    if (/\.manager-slot\.joined \.manager-avatar \.crest/.test(rule.selector) && decls.width) crest = decls;
   });
-  assert.ok(badge, 'the claimed seat badge rule is missing');
-  assert.notEqual(badge['border-radius'], '50%', 'the crest no longer sits inside a circle');
-  assert.match(badge.width ?? '', /^\d+px$/, 'the badge is a real square');
+  assert.ok(bare, 'the bare crest rule is missing');
+  assert.equal(bare.border, '0', 'the crest carries no frame');
+  assert.equal(bare['box-shadow'], 'none', 'the crest carries no ring shadow');
+  assert.equal(bare.background, 'transparent', 'the crest carries no plate');
   assert.ok(crest, 'claimed seat crest rule is missing');
-  assert.equal(crest.width, '100%', 'claimed seat crest fills the whole badge');
+  assert.equal(crest.width, '100%', 'claimed seat crest fills the whole slot');
   assert.equal(crest.height, '100%');
 });
 

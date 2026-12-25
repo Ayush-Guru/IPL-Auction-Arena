@@ -1183,3 +1183,57 @@
   .lobby-v3 .manager-seat-note { font-size: 7px !important; }
   .lobby-v3 .manager-ready { font-size: 7px !important; }
 }
+
+/* ---------- override pass: beat the legacy !important sizes ---------- */
+/* Host seat: the gold side bracket is gone. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host::after { content: none !important; }
+
+/* Joined crest: bare logo, no ring, no plate, no ring shadow. */
+.lobby-v3.lobby-v3.lobby-v3 article.manager-slot.joined .manager-avatar,
+.lobby-v3.lobby-v3.lobby-v3 article.manager-slot.joined .manager-avatar-pick {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+/* Seat type scale — explicit, high-specificity so nothing else wins. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-name-line strong {
+  font-size: 12px !important;
+  line-height: 1.1 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-tags i {
+  padding: 1px 4px !important;
+  font-size: 6.5px !important;
+  letter-spacing: .06em;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line {
+  gap: 4px !important;
+  font-size: 9.5px !important;
+  line-height: 1.15 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line .crest {
+  width: 11px !important;
+  height: 11px !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-title { font-size: 11.5px !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-waiting-copy { font-size: 9.5px !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note {
+  margin-top: 1px;
+  gap: 4px;
+  font-size: 7px !important;
+  letter-spacing: .08em !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note b { flex-basis: 4px; width: 4px; height: 4px; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-ready {
+  gap: 4px;
+  margin-top: 1px !important;
+  padding: 1px 5px !important;
+  font-size: 7px !important;
+  letter-spacing: .08em;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-ready b { flex-basis: 4px; width: 4px; height: 4px; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot small { font-size: 7.5px !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-copy,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-waiting-copy { gap: 1px !important; }
