@@ -25,7 +25,7 @@ import { playersForPool } from './lib/players';
 import { lobbyCounts, seatStatusNote } from './lib/lobby-seats';
 import { copyText, inviteMessage } from './lib/clipboard';
 import { canTakeOver, takeoverDelay, takeoverNote, takeoverSeat } from './lib/host-takeover';
-import { launchSeats as buildLaunchSeats, launchTally } from './lib/launch-reveal';
+import { assignPresets, launchSeats as buildLaunchSeats, launchTally } from './lib/launch-reveal';
 import { MAX_OVERSEAS_XI, MIN_SQUAD } from './lib/constants';
 import type { GuestRoom, HostRoom, Lobby, LobbyTeam, Net } from './lib/room';
 import {
@@ -142,6 +142,7 @@ export default function App() {
   const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
   const [launchReveal, setLaunchReveal] = useState(false);
   const [launchStage, setLaunchStage] = useState<'timer' | 'teams'>('timer');
+  const [launchPresets, setLaunchPresets] = useState<number[] | null>(null);
   const [launchCount, setLaunchCount] = useState(3);
   const [hostLost, setHostLost] = useState(false);
   const [takeoverState, setTakeoverState] = useState<'idle' | 'waiting' | 'claiming' | 'failed'>('idle');
@@ -186,7 +187,8 @@ export default function App() {
       // Reveal ke baad 5 second ka timer, phir auction khud shuru.
       if (launchCount <= 0) {
         setLaunchReveal(false);
-        void startHosted();
+        void startHosted(launchPresets);
+        setLaunchPresets(null);
         return;
       }
       const timer = window.setTimeout(() => setLaunchCount((count) => count - 1), 1000);
@@ -637,12 +639,19 @@ export default function App() {
   /** START dabate hi pehle reveal page: kaun-kaun hai, kaun bot banega — phir khud start. */
   const requestLaunch = () => {
     if (starting || teamDrawBusy || !pendingOpts || !hostRef.current) return;
+    // Franchises decide now, so the reveal can show them and the start keeps them.
+    const selected = pendingOpts.teams.map((team, slot) => {
+      const stored = franchiseOverridesRef.current[slot];
+      return typeof stored === 'number' ? stored : TEAM_PRESETS.findIndex((preset) => preset.city === team.city);
+    });
+    const used = new Set(selected.filter((preset) => preset >= 0));
+    setLaunchPresets(assignPresets(selected, TEAM_PRESETS.map((_, id) => id).filter((id) => !used.has(id))));
     setLaunchStage('timer');
     setLaunchCount(3);
     setLaunchReveal(true);
   };
 
-  const startHosted = async () => {
+  const startHosted = async (presetPlan?: number[] | null) => {
     if (starting) return;
     if (!pendingOpts || !hostRef.current || hostOfflineRef.current || teamDrawBusy || (lobby?.pending ?? 0) > 0 || !allPlayersPickedTeam) return;
     setStarting(true);
@@ -662,15 +671,23 @@ export default function App() {
     });
     const used = new Set(selected.filter((preset) => preset >= 0));
     const pool = TEAM_PRESETS.map((_, id) => id).filter((id) => !used.has(id));
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    let poolCursor = 0;
+    const planned = presetPlan && presetPlan.length === pendingOpts.teams.length ? presetPlan : null;
+    const finalPresets = planned ? [...planned] : [...selected];
     const assignments: { slot: number; preset: number }[] = [];
-    const finalPresets = [...selected];
-    for (let slot = 0; slot < pendingOpts.teams.length; slot++) {
-      if (finalPresets[slot] >= 0) continue;
-      const preset = pool[poolCursor++];
-      finalPresets[slot] = preset;
-      assignments.push({ slot, preset });
+    if (planned) {
+      // The reveal already showed these teams, so the draw just plays them out.
+      for (let slot = 0; slot < finalPresets.length; slot++) {
+        if (selected[slot] < 0 && finalPresets[slot] >= 0) assignments.push({ slot, preset: finalPresets[slot] });
+      }
+    } else {
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      let poolCursor = 0;
+      for (let slot = 0; slot < pendingOpts.teams.length; slot++) {
+        if (finalPresets[slot] >= 0) continue;
+        const preset = pool[poolCursor++];
+        finalPresets[slot] = preset;
+        assignments.push({ slot, preset });
+      }
     }
     if (assignments.length) {
       setTeamDrawBusy(true);
@@ -955,6 +972,10 @@ export default function App() {
     hostName: net?.name || 'Host',
     fill,
     botSeat: seatBot,
+    planned: (seat) => {
+      const preset = launchPresets?.[seat];
+      return typeof preset === 'number' && preset >= 0 ? TEAM_PRESETS[preset] : undefined;
+    },
   });
   const launch = launchTally(launchSeats);
   const launchJoined = launch.joined;

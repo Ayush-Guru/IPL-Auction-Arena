@@ -2508,3 +2508,12 @@ body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .hos
 @media (prefers-reduced-motion: reduce) {
   .lobby-team-reveal .lobby-reveal-countdown { animation: none !important; }
 }
+
+/* reveal note: wrap instead of clipping under the countdown chip */
+.lobby-team-reveal .lobby-reveal-note {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: min(92vw, 760px);
+  margin-bottom: max(8px, env(safe-area-inset-bottom));
+  text-align: center;
+}

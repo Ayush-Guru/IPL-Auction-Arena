@@ -11,6 +11,8 @@ export interface LaunchSeatInput {
   hostName: string;
   fill: LaunchFill;
   botSeat: (seat: number) => boolean;
+  /** The franchise each empty seat will be given at start, so the reveal can show it. */
+  planned?: (seat: number) => { name: string; color: string } | undefined;
 }
 
 export interface LaunchSeat {
@@ -22,21 +24,39 @@ export interface LaunchSeat {
   bot: boolean;
 }
 
-export function launchSeats({ teams, lobbyTeams, hostSeat, hostName, fill, botSeat }: LaunchSeatInput): LaunchSeat[] {
+export function launchSeats({ teams, lobbyTeams, hostSeat, hostName, fill, botSeat, planned }: LaunchSeatInput): LaunchSeat[] {
   return teams.map((team, index) => {
     const seat = lobbyTeams?.[index];
     const player = seat?.player ?? null;
     const isHostSeat = index === hostSeat;
     const bot = !player && !isHostSeat && (fill === 'all' || (fill === 'some' && botSeat(index)));
+    const plan = planned?.(index);
+    const named = seat?.name || team.name;
     return {
       id: index,
-      team: seat?.name || team.name || 'Open seat',
-      color: seat?.color || team.color,
+      team: named || plan?.name || 'Open seat',
+      color: named ? (seat?.name ? seat.color : team.color) : (plan?.color || seat?.color || team.color || '#718096'),
       name: player ?? (isHostSeat ? hostName : ''),
       isHostSeat,
       bot,
     };
   });
+}
+
+/** Hand the unused franchises to the empty seats, exactly once, before the reveal. */
+export function assignPresets(selected: number[], pool: number[], random: () => number = Math.random): number[] {
+  const out = [...selected];
+  const spare = [...pool];
+  for (let i = spare.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [spare[i], spare[j]] = [spare[j], spare[i]];
+  }
+  let cursor = 0;
+  for (let slot = 0; slot < out.length; slot++) {
+    if (out[slot] >= 0) continue;
+    out[slot] = cursor < spare.length ? spare[cursor++] : -1;
+  }
+  return out;
 }
 
 export interface LaunchTally {
