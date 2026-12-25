@@ -1,0 +1,53 @@
+/* Shared application-wide design tokens. Mode accent tokens remain independently overridable. */
+:root{
+  --font-primary:'Inter',ui-sans-serif,system-ui,sans-serif;
+  --font-display:'Barlow Condensed',var(--font-primary);
+  --serif:var(--font-primary);
+  --type-display:clamp(2rem,4vw,3.25rem);
+  --type-page-title:clamp(1.5rem,2.6vw,2rem);
+  --type-section:1.125rem;
+  --type-body:1rem;
+  --type-label:.8125rem;
+  --type-caption:.6875rem;
+  --weight-regular:400;
+  --weight-medium:500;
+  --weight-semibold:600;
+  --weight-bold:700;
+  --line-tight:1.15;
+  --line-normal:1.45;
+  --line-readable:1.6;
+  --tracking-label:.07em;
+  --space-1:.25rem;
+  --space-2:.5rem;
+  --space-3:.75rem;
+  --space-4:1rem;
+  --space-5:1.5rem;
+  --space-6:2rem;
+  --color-bg-primary:var(--navy,#070d24);
+  --color-bg-secondary:var(--navy-2,#0d1533);
+  --color-surface:var(--card,#111c42);
+  --color-surface-raised:var(--card-2,#16224e);
+  --color-accent-primary:var(--gold,#f5c542);
+  --color-accent-secondary:#67d7e5;
+  --color-text-primary:var(--text,#eef2ff);
+  --color-text-muted:var(--muted,#97a4c4);
+  --color-border:var(--line,#253461);
+  --color-success:var(--green,#2fbf71);
+  --color-warning:#edb648;
+  --color-error:var(--red,#e2574c);
+  --radius-control:10px;
+  --radius-card:var(--radius,14px);
+  --border-width:1px;
+  --motion-fast:180ms;
+  --motion-standard:280ms;
+  --motion-slow:420ms;
+}
+
+html,body,#root{font-family:var(--font-primary)}
+button,input,select,textarea{font-family:var(--font-primary)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role="button"]:focus-visible,[role="switch"]:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--color-accent-primary) 82%,white);
+  outline-offset:2px;
+}
+.icon{color:currentColor;flex:0 0 auto}
+

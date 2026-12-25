@@ -10,6 +10,7 @@ const ROOM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export interface RoomSession {
   savedAt?: number;
   code: string;
+  inviteToken?: string;
   team: number;
   name: string;
   opts: GameOptions;

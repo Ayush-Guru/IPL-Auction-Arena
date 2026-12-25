@@ -3,6 +3,7 @@ import type { GameState, Lineup } from '../types';
 import { cr } from '../lib/format';
 import { playerById } from '../lib/players';
 import { autoBattingOrder, isBowlingOption, isOverseas, pickLineup, squadStats } from '../lib/squad';
+import { pickRouletteLineup } from '../lib/roulette';
 import { Crest } from '../components/Crest';
 import { Icon } from '../components/Icon';
 import { PlayerSketch } from '../components/PlayerSketch';
@@ -22,6 +23,10 @@ import {
   maxOverseasFor,
 } from '../lib/constants';
 import { shareSquadPoster } from '../lib/poster';
+
+function bestLineup(state: GameState, teamId: number): Lineup {
+  return state.mode === 'roulette' ? pickRouletteLineup(state.squads[teamId]) : pickLineup(state.squads[teamId]);
+}
 
 export function Squads({
   state,
@@ -94,8 +99,7 @@ function OnlineSquads({
         </span>
         <h2 style={{ marginTop: 10, fontSize: 24 }}>Your XI is ready</h2>
         <p>
-          {state.teams[me].name}: 11 players plus one impact player. Bots pick their own best XI. Unclaimed teams
-          get the best XI when the host starts.
+          {state.teams[me].name}: {state.mode === 'roulette' ? 'Select 11 from your 15-player squad. No impact player.' : '11 players plus one impact player.'} Bots pick their own best XI. Unclaimed teams get the best XI when the host starts.
         </p>
       </div>
 
@@ -119,7 +123,7 @@ function OnlineSquads({
         </div>
       </div>
 
-      <button className="btn ghost wide" style={{ marginTop: 12 }} disabled={roomPaused || actionBusy} onClick={() => setEditing(true)}>Edit XI + impact</button>
+      <button className="btn ghost wide" style={{ marginTop: 12 }} disabled={roomPaused || actionBusy} onClick={() => setEditing(true)}>{state.mode === 'roulette' ? 'Edit XI' : 'Edit XI + impact'}</button>
       {net.role === 'host' ? (
         <button className="btn primary wide" style={{ marginTop: 14 }} disabled={roomPaused} onClick={onStartSeason}>
           Start the season
@@ -157,9 +161,10 @@ function TeamPick({
   const roomPaused = reconnecting || state.roomPausedAt !== undefined;
   const squad = state.squads[teamId];
   const saved = state.lineups[teamId];
-  const best = useMemo(() => pickLineup(squad), [squad]);
+  const best = useMemo(() => state.mode === 'roulette' ? pickRouletteLineup(squad) : pickLineup(squad), [squad, state.mode]);
   const [xi, setXi] = useState<string[]>(saved?.xi ?? best.xi);
-  const [impact, setImpact] = useState<string | null>(saved?.impact ?? best.impact);
+  const [impact, setImpact] = useState<string | null>(state.mode === 'roulette' ? null : saved?.impact ?? best.impact);
+  const roulette = state.mode === 'roulette';
   const [left, setLeft] = useState(PICK_SECONDS);
   const [filter, setFilter] = useState<SquadFilter>('all');
   const [profile, setProfile] = useState<string | null>(null);
@@ -171,10 +176,13 @@ function TeamPick({
   const report = squadStats(xi);
   const impactPlayer = impact ? playerById(impact) : null;
   const impactOverseas = impactPlayer ? isOverseas(impactPlayer) : false;
+  const xiRoles = xi.map(playerById).reduce<Record<string, number>>((counts, player) => { counts[player.role] = (counts[player.role] ?? 0) + 1; return counts; }, {});
 
   const problems: string[] = [];
   if (xi.length !== 11) problems.push(`Pick 11 players. You have ${xi.length}.`);
-  if (!impact) problems.push('Pick one impact player.');
+  if (roulette) {
+    for (const [role, count] of [['Batter', 4], ['Bowler', 4], ['All-rounder', 2], ['Wicketkeeper', 1]] as const) if ((xiRoles[role] ?? 0) !== count) problems.push(`Roulette XI needs ${count} ${role === 'Wicketkeeper' ? 'keeper' : role.toLowerCase() + (count > 1 ? 's' : '')}.`);
+  } else if (!impact) problems.push('Pick one impact player.');
   if (report.keepers < 1) problems.push('Your XI needs a wicketkeeper.');
   if (report.bowling < MIN_BOWLING_OPTIONS) {
     problems.push(`Your XI needs ${MIN_BOWLING_OPTIONS} bowling options. You have ${report.bowling}.`);
@@ -258,14 +266,19 @@ function TeamPick({
       }
       <div className="pick-rules">
         <span className={xi.length === 11 ? 'flag ok' : 'flag'}>XI {xi.length}/11</span>
-        <span className={report.keepers >= 1 ? 'flag ok' : 'flag bad'}>Keeper {report.keepers}</span>
-        <span className={report.bowling >= MIN_BOWLING_OPTIONS ? 'flag ok' : 'flag bad'}>
-          Bowling {report.bowling}/{MIN_BOWLING_OPTIONS}
-        </span>
+        {roulette ? <>
+          <span className={xiRoles.Batter === 4 ? 'flag ok' : 'flag'}>BAT {xiRoles.Batter ?? 0}/4</span>
+          <span className={xiRoles.Bowler === 4 ? 'flag ok' : 'flag'}>BOWL {xiRoles.Bowler ?? 0}/4</span>
+          <span className={xiRoles['All-rounder'] === 2 ? 'flag ok' : 'flag'}>ALL {xiRoles['All-rounder'] ?? 0}/2</span>
+          <span className={xiRoles.Wicketkeeper === 1 ? 'flag ok' : 'flag'}>WK {xiRoles.Wicketkeeper ?? 0}/1</span>
+        </> : <>
+          <span className={report.keepers >= 1 ? 'flag ok' : 'flag bad'}>Keeper {report.keepers}</span>
+          <span className={report.bowling >= MIN_BOWLING_OPTIONS ? 'flag ok' : 'flag bad'}>Bowling {report.bowling}/{MIN_BOWLING_OPTIONS}</span>
+        </>}
         <span className={report.overseas <= MAX_OVERSEAS_XI ? 'flag ok' : 'flag bad'}>
           Overseas {report.overseas}/{MAX_OVERSEAS_XI}
         </span>
-        <span className={impact ? 'flag ok' : 'flag bad'}>Impact {impact ? 'set' : '—'}</span>
+        {!roulette && <span className={impact ? 'flag ok' : 'flag bad'}>Impact {impact ? 'set' : '—'}</span>}
       </div>
 
       <section className="formation" aria-label="Playing eleven formation">
@@ -285,11 +298,11 @@ function TeamPick({
       </section>
       {profile && <PlayerSheet player={playerById(profile)} onClose={() => setProfile(null)} showRatings={state.showRatings} />}
       <p className="tiny muted" style={{ marginBottom: 10 }}>
-        Your XI and batting order are ready automatically. Change the order, XI or impact player only if you want to.
+        {roulette ? 'Choose exactly 4 batters, 4 bowlers, 2 all-rounders and 1 wicketkeeper. No impact player.' : 'Your XI and batting order are ready automatically. Change the order, XI or impact player only if you want to.'}
       </p>
 
       <details className="lineup-editor">
-      <summary><span><b>Change XI &amp; impact</b><small>View squad and edit selections</small></span><span className="lineup-editor-toggle" aria-hidden="true">+</span></summary>
+      <summary><span><b>{roulette ? 'Change XI' : 'Change XI + impact'}</b><small>View squad and edit selections</small></span><span className="lineup-editor-toggle" aria-hidden="true">+</span></summary>
       <div className="lineup-editor-body">
       <div className="squad-browser-heading"><span>SQUAD <b>//</b> {filterName.toUpperCase()}</span><small>{shown.length} / {roster.length} PLAYERS</small></div>
       <SquadFilters players={roster} value={filter} onChange={setFilter} />
@@ -306,7 +319,7 @@ function TeamPick({
                 <div className="nm">
                   {p.name}
                   {inXI ? <span className="tag gold">XI</span> : null}
-                  {isImp ? <span className="tag green">IMPACT</span> : null}
+                  {!roulette && isImp ? <span className="tag green">IMPACT</span> : null}
                 </div>
                 <div className="tiny muted pick-meta">
                   {p.role} · {isOverseas(p) ? p.country : 'India'}{state.showRatings ? ` · OVR ${p.t20}` : ''}
@@ -319,12 +332,12 @@ function TeamPick({
               >
                 XI
               </button>
-              <button
+              {!roulette && <button
                 className={`btn small ${isImp ? 'green' : 'ghost'}`}
                 onClick={() => toggleImpact(id)}
               >
                 IMP
-              </button>
+              </button>}
             </div>
           );
         })}
@@ -333,7 +346,7 @@ function TeamPick({
       </div>
       </details>
 
-      <ImpactSelect xi={xi} impact={impact} squad={squad} onChange={setImpact} />
+      {!roulette && <ImpactSelect xi={xi} impact={impact} squad={squad} onChange={setImpact} />}
       <LineupPlan order={xi} onChange={setXi} />
 
       {problems.length > 0 && <div className="warn">{problems[0]}</div>}
@@ -353,7 +366,7 @@ function TeamPick({
           disabled={roomPaused || actionBusy || problems.length > 0}
           onClick={() => finish({ xi, impact })}
         >
-          Confirm XI + impact
+          {roulette ? 'Confirm XI' : 'Confirm XI + impact'}
         </button>
       </div>
       {onCancel && <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={onCancel}>Cancel editing</button>}
@@ -381,7 +394,7 @@ function LineupSummary({
 
   const share = async (teamId: number) => {
     const team = state.teams[teamId];
-    const lineup = state.lineups[teamId] ?? pickLineup(state.squads[teamId]);
+    const lineup = state.lineups[teamId] ?? bestLineup(state, teamId);
     const squad = state.squads[teamId].map(playerById);
     const xiSet = new Set([...lineup.xi, lineup.impact ?? '']);
     const res = await shareSquadPoster({
@@ -416,7 +429,7 @@ function LineupSummary({
     <div>
       <div className="hero" style={{ paddingTop: 0 }}>
         <span className="pill gold">All teams are ready</span>
-        <h2 style={{ marginTop: 10, fontSize: 24 }}>XIs and impact players</h2>
+        <h2 style={{ marginTop: 10, fontSize: 24 }}>{state.mode === 'roulette' ? 'Final XIs · no impact player' : 'XIs and impact players'}</h2>
         <p>These teams are final. The season starts with a simulated toss in every match.</p>
       </div>
 
@@ -432,7 +445,7 @@ function LineupSummary({
       )}
 
       {state.teams.map((team, i) => {
-        const lineup = state.lineups[i] ?? pickLineup(state.squads[i]);
+        const lineup = state.lineups[i] ?? bestLineup(state, i);
         return (
           <div className="card squad-card" key={i}>
             <div className="squad-head">

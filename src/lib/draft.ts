@@ -28,7 +28,10 @@ export function draftChoose(s: GameState, teamId: number, playerId: string): Gam
   delete n.draftChoice;
   if (n.lotIndex >= n.lots.length) {
     n.phase = 'squads';
+    delete n.draftDeadlineMs;
     n.notices = ['Draft complete: each team selected six times and received 12 players.'];
+  } else {
+    n.draftDeadlineMs = Date.now() + (n.draftPickSeconds ?? 30) * 1000;
   }
   return n;
 }

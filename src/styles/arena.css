@@ -4414,3 +4414,5 @@ button.team-chip:hover .t-open {
 .order-empty { margin-top: 12px; color: #b6cbd1; font-size: 12px; }
 @media (max-width: 360px) { .batting-order { padding: 13px; } .batting-order-head h3 { font-size: 19px; } .batting-order-row { gap: 7px; padding: 7px 6px; } .batting-position { flex-basis: 19px; width: 19px; } }
 @media (prefers-reduced-motion: reduce) { .batting-order-slot { transition: none; } }
+/* Occupied teams are visibly reserved only in the live multiplayer room. */
+.room-team.taken .rt-state{flex:none;max-width:none;padding:3px 6px;border:1px solid #ff9a8c55;border-radius:999px;background:#692c3155;color:#ffb6a8;font-size:8px;font-weight:900;letter-spacing:.08em;line-height:1}

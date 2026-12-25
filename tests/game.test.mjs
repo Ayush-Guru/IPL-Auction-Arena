@@ -30,13 +30,16 @@ test("TEAM_ASSETS resolves all ten exported PNG crests with no missing files", a
   const crestModule = await vite.ssrLoadModule("/src/components/Crest.tsx");
   const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public");
   assert.equal(Object.keys(manifest.TEAM_ASSETS).length, 10);
+  assert.equal(manifest.ARENA_ASSETS.teams[6].code, "SRH");
   for (const assetPath of Object.values(manifest.TEAM_ASSETS)) {
     const file = path.join(publicDir, assetPath.slice(1));
     assert.equal(existsSync(file), true, `${assetPath} exists`);
-    assert.equal(readFileSync(file).subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    const png = readFileSync(file);
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(png[25], 6, `${assetPath} retains alpha transparency for dark-background badges`);
   }
-  assert.equal(crestModule.teamLogoUrl("Sunrisers Hyderabad"), "/assets/teams/sh.png");
-  assert.equal(crestModule.teamLogoUrl("SRH"), "/assets/teams/sh.png");
+  assert.equal(crestModule.teamLogoUrl("Sunrisers Hyderabad"), "/assets/teams/sh-v2.png");
+  assert.equal(crestModule.teamLogoUrl("SRH"), "/assets/teams/sh-v2.png");
   for (const code of ["mi", "csk", "rcb", "kkr", "dc", "rr", "sh", "pk", "gt", "lsg"]) {
     const jersey = path.join(publicDir, "assets", "teams", `${code}-jersey.png`);
     assert.equal(existsSync(jersey), true, `${code} jersey artwork exists`);
@@ -1490,6 +1493,40 @@ test("friends can select any untaken franchise, replace only free slots and reco
   again.leave();
   second.leave();
   room.close();
+
+  // New slot-based lobby: the host keeps their chosen franchise, while a guest
+  // must choose before claiming a manager slot; the host draw locks random fills.
+  let stagedLobby;
+  const staged = await createHost(
+    [
+      { name: TEAM_PRESETS[0].name, color: TEAM_PRESETS[0].color, preset: 0 },
+      { name: "", color: "#718096" },
+      { name: "", color: "#718096" },
+    ],
+    { hostTeam: 0, hostName: "Host", onLobby: (l) => (stagedLobby = l), onState: () => {}, onError: (e) => assert.fail(e) },
+    undefined,
+    (id) => new Peer(id),
+  );
+  let stagedGuestLobby, stagedDenials = [];
+  const stagedGuest = joinRoom(staged.code, "Picker", handlers((l) => (stagedGuestLobby = l)), () => new Peer());
+  await tick();
+  assert.equal(stagedGuestLobby.me, null, "guest has no slot before choosing a franchise");
+  stagedGuest.pickFranchise(1);
+  await tick();
+  assert.equal(stagedGuestLobby.me, 1);
+  assert.equal(stagedLobby.teams[1].preset, 1);
+  const lateGuest = joinRoom(staged.code, "Late", { ...handlers((l) => {}), onDeny: (m) => stagedDenials.push(m) }, () => new Peer());
+  await tick();
+  lateGuest.pickFranchise(1);
+  await tick();
+  assert.match(stagedDenials.at(-1), /already picked/i);
+  assert.equal(staged.drawTeams([{ slot: 2, preset: 2 }], [2,3,4,5,6,7,8,9], Date.now()), true);
+  assert.equal(stagedLobby.draw.assignments[0].preset, 2);
+  assert.equal(stagedLobby.teams[2].preset, 2);
+  stagedGuest.pickFranchise(2);
+  await tick();
+  assert.match(denials.at(-1), /draw has started/i);
+  lateGuest.leave(); stagedGuest.leave(); staged.close();
 });
 
 test("guest lineups merge per seat and reject invalid or altered roster data", async () => {
@@ -3945,7 +3982,7 @@ test("encrypted server relay supports simultaneous friends without revealing pri
     undefined,
     (id) => new RelayPeer(id, true, client()),
   );
-  assert.match(host.code, /^\d{8}$/);
+  assert.match(host.code, /^[0-9A-HJ-NP-Z]{4}$/);
   const guests = Array.from({ length: 4 }, (_, i) => {
     let state = { lobby: null, received: [] };
     let room = joinRoom(
@@ -4141,5 +4178,30 @@ test('Drive player-card artwork is bundled for every available player card and a
   assert.equal(new Set(assets).size, assets.length);
   for (const asset of assets) assert.ok(fs.existsSync(path.join('public', asset.slice(1))), `Missing uploaded card ${asset}`);
   const added = JSON.parse(fs.readFileSync('src/data/player-card-additions.json', 'utf8'));
-  assert.deepEqual(added.map(({ name }) => name), ['Harshit Rana', 'Sai Kishore', 'Shashank Singh', 'Mohit Sharma', 'Ashutosh Sharma', 'Yash Thakur']);
+  const addedNames = added.map(({ name }) => name);
+  assert.deepEqual(addedNames.slice(0, 6), ['Harshit Rana', 'Sai Kishore', 'Shashank Singh', 'Mohit Sharma', 'Ashutosh Sharma', 'Yash Thakur']);
+  assert.equal(new Set(addedNames).size, addedNames.length, 'Added player cards must have unique names');
+  for (const name of ['Ayush Mhatre', 'Kartik Sharma', 'Dewald Brevis', 'Prashant Veer', 'Naman Dhir', 'AM Ghazanfar', 'Ashwani Kumar', 'Jitesh Sharma', 'Suyash Sharma', 'Finn Allen', 'Harpreet Brar', 'Shahrukh Khan', 'Rahul Tewatia', 'Ayush Badoni', 'Abdul Samad', 'Digvesh Rathi', 'Pathum Nissanka', 'Vipraj Nigam', 'Auqib Nabi', 'Lhuan-dre Pretorius', 'Tushar Deshpande', 'Nitish Kumar Reddy', 'Aniket Verma', 'Harsh Dubey']) assert.ok(addedNames.includes(name), `Missing rating card data for ${name}`);
+});
+
+test('Roulette pool has ten franchise groups with 15 unique rated players and the requested roster balance each', async () => {
+  const fs = await import('node:fs');
+  const pool = JSON.parse(fs.readFileSync('data/roulette-pool.json', 'utf8'));
+  const additions = JSON.parse(fs.readFileSync('src/data/player-card-additions.json', 'utf8'));
+  const base = JSON.parse(fs.readFileSync('src/data/players.json', 'utf8'));
+  const available = new Set([...base, ...additions].map(({ name }) => name));
+  assert.equal(pool.length, 150);
+  assert.equal(new Set(pool.map(({ team, name }) => `${team}:${name}`)).size, 150);
+  assert.equal(new Set(pool.map(({ name }) => name)).size, 150, 'a player can only appear once across the franchise wheel');
+  const teams = [...new Set(pool.map(({ team }) => team))];
+  assert.equal(teams.length, 10);
+  for (const team of teams) {
+    const group = pool.filter((entry) => entry.team === team);
+    assert.equal(group.length, 15, `${team} must have 15 players`);
+    assert.deepEqual(Object.fromEntries(['Wicketkeeper', 'Batter', 'All-rounder', 'Bowler'].map((role) => [role, group.filter((p) => p.role === role).length])), { Wicketkeeper: 2, Batter: 5, 'All-rounder': 3, Bowler: 5 });
+    for (const player of group) {
+      assert.ok(available.has(player.name), `Missing player card data: ${player.name}`);
+      assert.ok(Number.isInteger(player.rating) && player.rating >= 1 && player.rating <= 100);
+    }
+  }
 });

@@ -16,12 +16,37 @@ export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMess
   const other = turn === 0 ? 1 : 0;
   const cards = draftCards(state).map(playerById);
   const round = Math.floor(state.lotIndex / 2) + 1;
+  const pickSeconds = state.draftPickSeconds ?? 30;
+  const [timerNow, setTimerNow] = useState(Date.now());
+  const pickRemaining = state.draftDeadlineMs === undefined ? pickSeconds : Math.max(0, Math.ceil((state.draftDeadlineMs - timerNow) / 1000));
   const roomPaused = state.roomPausedAt !== undefined;
   const canChoose = !roomPaused && !state.teams[turn].bot && (!net || (net.role === 'guest' ? net.me === turn : (state.controllers?.[turn] ?? (turn === net.me ? 'host' : 'guest')) === 'host'));
   const [selected, setSelected] = useState<string | null>(null);
   const [profile, setProfile] = useState<string | null>(null);
+  const timedOutLot = useRef(-1);
   const stateRef = useRef(state); stateRef.current = state;
-  useEffect(() => { setSelected(null); }, [state.lotIndex]);
+  useEffect(() => { setSelected(null); timedOutLot.current = -1; }, [state.lotIndex]);
+  useEffect(() => {
+    if (state.mode !== 'draft' || state.phase !== 'auction') return;
+    const timer = window.setInterval(() => setTimerNow(Date.now()), 200);
+    return () => window.clearInterval(timer);
+  }, [state.mode, state.phase]);
+  useEffect(() => {
+    if (!authority || roomPaused || state.mode !== 'draft' || state.phase !== 'auction') return;
+    if (state.draftDeadlineMs === undefined) {
+      const pickSeconds = state.draftPickSeconds ?? 30;
+      update({ ...state, draftPickSeconds: pickSeconds as 15 | 20 | 25 | 30, draftDeadlineMs: Date.now() + pickSeconds * 1000 });
+      return;
+    }
+    if (timerNow < state.draftDeadlineMs || timedOutLot.current === state.lotIndex) return;
+    timedOutLot.current = state.lotIndex;
+    const current = stateRef.current;
+    const currentCards = draftCards(current);
+    if (!currentCards.length) return;
+    const rng = mulberry32(hashSeed(`${current.seed}:keep-give-timeout:${current.lotIndex}:${turn}`));
+    const randomPlayer = currentCards[Math.floor(rng() * currentCards.length)];
+    update(draftChoose(current, turn, randomPlayer));
+  }, [authority, roomPaused, state.mode, state.phase, state.draftDeadlineMs, state.draftPickSeconds, state.lotIndex, timerNow, turn, update]);
   useEffect(() => {
     if (!authority || roomPaused || !state.teams[turn].bot || state.phase !== 'auction') return;
     const index = state.lotIndex;
@@ -46,7 +71,7 @@ export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMess
   const recent = state.history.slice(-2);
   return <main className="duel-arena keep-draft">
     {profile && <PlayerSheet player={playerById(profile)} showRatings={state.showRatings} onClose={() => setProfile(null)} />}
-    <header className="duel-heading"><div><div className="duel-kicker"><i /> GOATED IPL · 1V1</div><h2>KEEP <em>OR GIVE</em><span>✦</span></h2><p>One choice. Two squads. Twelve stars each.</p></div><div className="duel-round"><small>PAIR</small><b>{String(round).padStart(2,'0')}<span> / 12</span></b><small>6 PICKS EACH</small></div></header>
+    <header className="duel-heading"><div><div className="duel-kicker"><i /> GOATED IPL · 1V1</div><h2>KEEP <em>OR GIVE</em><span>✦</span></h2><p>One choice. Two squads. Twelve stars each.</p></div><div className="duel-round"><small>PAIR</small><b>{String(round).padStart(2,'0')}<span> / 12</span></b><small>6 PICKS EACH</small><small className="draft-pick-clock">PICK TIMER · {pickRemaining}s</small></div></header>
     <div className="draft-progress-strip">{state.teams.map((team,i) => <div className={`draft-team ${i === turn ? 'active' : ''}`} key={i}><Crest name={team.name} color={team.color} size={38}/><div><strong>{team.name}</strong><small>{state.squads[i].length}/12 PLAYERS · {Math.floor(state.lotIndex / 4) + (state.lotIndex % 4 === 2 && state.order[0] === i ? 1 : 0)}/6 PICKS</small></div><span>{i === turn ? 'CHOOSING' : 'RECEIVES'}</span></div>)}</div>
     <section className="draft-instructions"><span>PAIR {String(round).padStart(2,'0')} · MATCHED {cards[0]?.role.toUpperCase()}</span><h3>{state.teams[turn].name} chooses</h3><p>{canChoose ? `Keep one player. The other joins ${state.teams[other].name}.` : state.teams[turn].bot ? 'The bot is choosing one player…' : `Waiting for ${state.teams[turn].name} to choose.`}</p></section>
     <div className="duel-cards duel-cards-2 draft-cards" key={state.lotIndex}>

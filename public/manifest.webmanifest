@@ -4,7 +4,8 @@
   "description": "Build your cricket squad, run an auction, and play a season.",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
+  "display": "fullscreen",
+  "orientation": "landscape",
   "background_color": "#0a1230",
   "theme_color": "#0a1230",
   "icons": [

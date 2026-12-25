@@ -6,6 +6,8 @@ import App from './App';
 import './index.css';
 import './styles/arena-redesign.css';
 import './styles/setup-mock.css';
+import './styles/landscape-phone.css';
+import './styles/design-system.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 

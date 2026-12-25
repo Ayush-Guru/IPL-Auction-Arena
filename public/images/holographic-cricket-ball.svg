@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" fill="none">
+  <defs>
+    <radialGradient id="shell" cx="34%" cy="27%" r="72%">
+      <stop offset="0" stop-color="#e7f8ff" stop-opacity=".44"/>
+      <stop offset=".18" stop-color="#55d9ff" stop-opacity=".25"/>
+      <stop offset=".46" stop-color="#123d65" stop-opacity=".62"/>
+      <stop offset=".78" stop-color="#07162c" stop-opacity=".86"/>
+      <stop offset="1" stop-color="#020814" stop-opacity=".96"/>
+    </radialGradient>
+    <radialGradient id="shine" cx="30%" cy="22%" r="68%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".36"/>
+      <stop offset=".35" stop-color="#94edff" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#68dfff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldSeam" x1="235" y1="310" x2="780" y2="720" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff5b7"/><stop offset=".3" stop-color="#e9b841"/><stop offset=".55" stop-color="#fff2a0"/><stop offset="1" stop-color="#bc7827"/>
+    </linearGradient>
+    <linearGradient id="blueSeam" x1="280" y1="260" x2="750" y2="735" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#71efff"/><stop offset=".5" stop-color="#219ed1"/><stop offset="1" stop-color="#a4f7ff"/>
+    </linearGradient>
+    <filter id="outerGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="seamGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+    <clipPath id="ballClip"><circle cx="500" cy="500" r="365"/></clipPath>
+  </defs>
+  <ellipse cx="500" cy="500" rx="420" ry="420" fill="#35caff" opacity=".08" filter="url(#outerGlow)"/>
+  <circle cx="500" cy="500" r="365" fill="url(#shell)" stroke="#79eaff" stroke-opacity=".72" stroke-width="3"/>
+  <circle cx="500" cy="500" r="365" fill="url(#shine)"/>
+  <g clip-path="url(#ballClip)">
+    <ellipse cx="390" cy="304" rx="238" ry="145" fill="#a5f4ff" opacity=".10" filter="url(#outerGlow)"/>
+  </g>
+</svg>

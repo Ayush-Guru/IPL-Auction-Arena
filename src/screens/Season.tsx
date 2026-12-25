@@ -252,7 +252,7 @@ export function Season({
         {editableFinalists.length && finalXI ? <>
           {editableFinalists.length > 1 && <label className="final-team-select">YOUR FINALIST <select aria-label="Choose finalist team" value={selectedFinalTeam} onChange={(event) => setFinalTeam(Number(event.target.value))}>{editableFinalists.map((id) => <option value={id} key={id}>{names[id]}</option>)}</select></label>}
           <div className="final-prep-note">{names[selectedFinalTeam]} · Your XI is ready. {net?.role === 'guest' ? 'Wait for the host to confirm each change.' : 'Changes are saved as you make them.'}</div>
-          <ImpactSelect xi={finalXI} impact={season.teams.find((team) => team.id === selectedFinalTeam)?.impact ?? null} squad={state.squads[selectedFinalTeam] ?? []} onChange={(impact) => onFinalImpact(selectedFinalTeam, impact)} />
+          {state.mode !== 'roulette' && <ImpactSelect xi={finalXI} impact={season.teams.find((team) => team.id === selectedFinalTeam)?.impact ?? null} squad={state.squads[selectedFinalTeam] ?? []} onChange={(impact) => onFinalImpact(selectedFinalTeam, impact)} />}
           <LineupPlan key={selectedFinalTeam} order={finalXI} onChange={(order) => onFinalOrder(selectedFinalTeam, order)} />
         </> : <div className="final-prep-note">The finalists are preparing their batting orders. Simulation resumes automatically.</div>}
       </section>}
