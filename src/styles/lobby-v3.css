@@ -1548,3 +1548,44 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
 .lobby-v3.lobby-v3 .host-lobby-sidebar {
   background: linear-gradient(180deg, #1b2e4378, #101f2e96) !important;
 }
+
+/* ---------- let the stadium through ---------- */
+/* Light wash instead of a dark scrim, so the photo itself stays visible. */
+body:has(.host-lobby-layout) .app:not(.app-setup) {
+  background:
+    linear-gradient(180deg, #93aac42e, #6d829926 46%, #93aac426),
+    url('/images/arena-stadium-night.jpg') center 48% / cover fixed no-repeat !important;
+}
+/* Panels: barely-there glass, almost no blur (blur was flattening the photo). */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  background: linear-gradient(180deg, #08131f3d, #06101c52) !important;
+  backdrop-filter: blur(2px) saturate(1.15);
+  border-color: #ffffff33 !important;
+  box-shadow: 0 22px 50px #02060d4d, inset 0 1px #ffffff1f !important;
+}
+/* Seat cards: whisper glass. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved { background: #ffffff0f !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed { background: #ffffff08 !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined:hover {
+  background:
+    linear-gradient(120deg,
+      color-mix(in srgb, var(--team, #2b4460) 30%, transparent),
+      color-mix(in srgb, var(--team, #2b4460) 8%, transparent) 62%),
+    #ffffff08 !important;
+  backdrop-filter: none;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host:hover {
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--team, #c9a227) 36%, transparent),
+      color-mix(in srgb, var(--team, #c9a227) 10%, transparent) 68%),
+    #ffffff0a !important;
+  backdrop-filter: none;
+}
+/* The ambient light drops back so it cannot wash the view out. */
+.lobby-v3.lobby-v3 .host-lobby-managers::after,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::after { opacity: .45; }
