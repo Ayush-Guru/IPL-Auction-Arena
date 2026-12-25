@@ -331,8 +331,10 @@ export default function App() {
       configureLobbyBots(opts, team);
       setHostTeam(team);
       setNet({ role: 'host', me: team, name: hostName, code: room.code });
+      return true;
     } catch {
       setRoomMsg((message) => message || 'Could not load or open the online room. Check your connection and try again.');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -754,7 +756,7 @@ export default function App() {
               </div>
             </section>
 
-            <div className="room-teams">
+            <div className={`room-teams host-room-roster roster-count-${hostSeats.length}`}>
               {hostSeats.map((t) => {
                 const botSeat = !t.player && t.id !== hostTeam && (fill === 'none' ? false : fill === 'all' ? true : seatBot(t.id));
                 return (

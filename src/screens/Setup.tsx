@@ -21,6 +21,12 @@ import {
 } from '../lib/constants';
 
 const NAME_KEY = 'ipl-auction-name';
+const TEAM_SHORT_NAMES: Record<string, string> = {
+  'Mumbai Indians': 'MI', 'Chennai Super Kings': 'CSK', 'Royal Challengers Bengaluru': 'RCB',
+  'Kolkata Knight Riders': 'KKR', 'Delhi Capitals': 'DC', 'Rajasthan Royals': 'RR',
+  'Sunrisers Hyderabad': 'SRH', 'Punjab Kings': 'PBKS', 'Gujarat Titans': 'GT', 'Lucknow Super Giants': 'LSG',
+};
+function revealTeamLabel(name: string) { return TEAM_SHORT_NAMES[name] ?? name.split(/\s+/).map((part) => part[0]).join('').toUpperCase(); }
 
 /** Decorative navigation mark; button labels remain clear to screen readers. */
 function ActionArrow() {
@@ -89,7 +95,7 @@ export function Setup({
   onGuide,
 }: {
   onStart: (opts: GameOptions) => void;
-  onHost: (opts: GameOptions, hostTeam: number) => void;
+  onHost: (opts: GameOptions, hostTeam: number) => void | boolean | Promise<void | boolean>;
   onJoin: (code: string, name: string) => void;
   joinError: string;
   busy: boolean;
@@ -106,7 +112,7 @@ export function Setup({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
-  const pendingLaunch = useRef<(() => void) | null>(null);
+  const pendingLaunch = useRef<(() => void | boolean | Promise<void | boolean>) | null>(null);
   const [menuMuted, setMenuMuted] = useState(() => { try { return localStorage.getItem('ipl-menu-muted') === '1'; } catch { return false; } });
   const menuAudio = useRef<AudioContext | null>(null);
   const [teamIdx, setTeamIdx] = useState<number | null>(1);
@@ -122,6 +128,8 @@ export function Setup({
   const countRepeat = useRef<number | null>(null);
   const [revealedBots, setRevealedBots] = useState<number[]>([]);
   const [revealOpen, setRevealOpen] = useState(false);
+  const [revealError, setRevealError] = useState('');
+  const [revealHostRetry, setRevealHostRetry] = useState(false);
   const [reshuffleKey, setReshuffleKey] = useState(0);
   const [teams, setTeams] = useState<Team[]>(makeTeams);
   const [rosterOrder, setRosterOrder] = useState<number[]>(() => TEAM_PRESETS.map((_, i) => i));
@@ -272,11 +280,23 @@ export function Setup({
     if (countdown === null) return;
     if (countdown === 0) {
       playStartImpact();
-      const timer = window.setTimeout(() => {
-        setCountdown(null);
+      const timer = window.setTimeout(async () => {
         const launch = pendingLaunch.current;
         pendingLaunch.current = null;
-        launch?.();
+        try {
+          const started = await launch?.();
+          if (started === false) {
+            setRevealError('Could not open the room. Try again.');
+            setRevealHostRetry(true);
+            setRevealOpen(true);
+          }
+        } catch {
+          setRevealError('Could not start. Try again.');
+          setRevealHostRetry(false);
+          setRevealOpen(true);
+        } finally {
+          setCountdown(null);
+        }
       }, 460);
       return () => window.clearTimeout(timer);
     }
@@ -284,8 +304,9 @@ export function Setup({
     return () => window.clearTimeout(timer);
   }, [countdown]);
 
-  const launchWithCountdown = (launch: () => void) => {
+  const launchWithCountdown = (launch: () => void | boolean | Promise<void | boolean>) => {
     if (countdown !== null) return;
+    setRevealError('');
     pendingLaunch.current = launch;
     setCountdown(3);
   };
@@ -456,19 +477,20 @@ export function Setup({
     return { teams: active, purse, maxSquad: effectiveMaxSquad, mode, showRatings, pool, bidTimer, matchOvers, duelSeconds, draftPickSeconds, rouletteStyle, botLevel, tournamentFormat };
   };
 
-  const shuffleRevealTeams = () => {
+  const shuffleRevealTeams = (keepRevealed = false) => {
     if (teamIdx === null) return;
+    setRevealError('');
     const pool = TEAM_PRESETS.map((_, index) => index).filter(index => index !== teamIdx);
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     const order = [teamIdx, ...pool.slice(0, count - 1)];
     setRosterOrder([...order, ...TEAM_PRESETS.map((_, index) => index).filter(index => !order.includes(index))]);
     setVacancies(0);
-    setRevealedBots([]);
+    setRevealedBots(keepRevealed ? Array.from({ length: Math.max(0, count - 1) }, (_, slot) => slot) : []);
     setReshuffleKey(key => key + 1);
   };
 
   const start = () => {
-    if (!revealOpen) { shuffleRevealTeams(); setRevealOpen(true); return; }
+    if (!revealOpen) { setRevealHostRetry(false); shuffleRevealTeams(); setRevealOpen(true); return; }
     if (teamIdx === null) return;
     const opts = build();
     if (!opts) return;
@@ -720,7 +742,12 @@ export function Setup({
           </div>
 
           {countToast && <div className="players-count-toast" role="status">{countToast}</div>}
-          {revealOpen && teamIdx !== null && <section className="team-reveal-screen" style={{ ['--team' as string]: teams[teamIdx].color }} aria-label="Team reveal"><header><button type="button" className="reveal-back" onClick={()=>setRevealOpen(false)}>‹ BACK</button><div><small>AUCTION LOBBY</small><h1>TEAM REVEAL</h1></div><span>{count} TEAMS</span></header><div className="team-reveal-cards"><article className="team-reveal-card you-card"><div className="team-reveal-crest"><Crest name={teams[teamIdx].name} color={teams[teamIdx].color} size={62}/></div><b>{teams[teamIdx].name}</b><span className="you-tag">YOU</span></article>{rosterOrder.slice(0,count).filter(index=>index!==teamIdx).map((index,slot)=>{const revealed=revealedBots.includes(slot);return <article key={`${reshuffleKey}-${slot}`} className={`team-reveal-card ${revealed?'flipped':''}`}><div className="reveal-card-inner"><div className="reveal-card-back">✦</div><div className="reveal-card-front"><Crest name={teams[index].name} color={teams[index].color} size={48}/><b>{teams[index].name}</b></div></div></article>})}</div><footer><button type="button" className="reveal-reshuffle" onClick={shuffleRevealTeams}>RESHUFFLE</button><button type="button" className="reveal-start" disabled={revealedBots.length<count-1||busy||countdown!==null} onClick={start}>{busy?'STARTING…':'START AUCTION'}</button></footer></section>}
+          {revealOpen && teamIdx !== null && <section className="team-reveal-screen" style={{ ['--team' as string]: teams[teamIdx].color }} aria-label="Team reveal">
+            <StartScreenEffects />
+            <header><button type="button" className="reveal-back" onClick={()=>setRevealOpen(false)} aria-label="Back to setup">←</button><div><small>AUCTION LOBBY</small><h1>TEAM REVEAL</h1>{(error||revealError||joinError)&&<p className="team-reveal-error" role="alert">{revealError||error||(joinError?'Could not start. Try again.':'')}</p>}</div><span className="reveal-team-count">{count} TEAMS</span></header>
+            <div className={`team-reveal-cards roster-size-${count}`} style={{ ['--cols' as string]: String(count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5), ['--rows' as string]: String(count <= 3 ? 1 : 2) }}><>{(() => { const cols = count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5; const rowSizes = count <= 3 ? [count] : count <= 6 ? [Math.ceil(count / 2), Math.floor(count / 2)] : [cols, count - cols]; const indices = [teamIdx, ...rosterOrder.slice(0,count).filter(index=>index!==teamIdx)]; let position = 0; return indices.map((index,slot) => { const row = rowSizes.findIndex((size, i) => position < rowSizes.slice(0,i+1).reduce((a,b)=>a+b,0)); const before = rowSizes.slice(0,row).reduce((a,b)=>a+b,0); const col = Math.floor((cols-rowSizes[row])/2) + position-before + 1; position++; const revealed = slot === 0 || revealedBots.includes(slot-1); return <article key={`${reshuffleKey}-${slot}`} className={`team-reveal-card ${slot===0?'you-card':''} ${revealed?'flipped':''}`} style={{ ['--team' as string]: teams[index].color, gridColumn: col, gridRow: row+1 }}><div className={slot===0?'team-reveal-front':'reveal-card-inner'}>{slot!==0&&<div className="reveal-card-back">✦</div>}<div className={slot===0?'team-reveal-crest':'reveal-card-front'}><Crest name={teams[index].name} color={teams[index].color} size={68}/><b>{revealTeamLabel(teams[index].name)}</b></div>{slot===0&&<span className="you-tag">YOU</span>}</div></article>}) })()}</></div>
+            <footer><button type="button" className="reveal-reshuffle" onClick={()=>shuffleRevealTeams(true)}>RESHUFFLE</button><button type="button" className="reveal-start" disabled={revealedBots.length<count-1||busy||countdown!==null} onClick={revealHostRetry?host:start}>{busy?(revealHostRetry?'OPENING…':'STARTING…'):revealHostRetry?'RETRY HOST':'START AUCTION'}</button></footer>
+          </section>}
 
           {customizeOpen && <div className="customize-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setCustomizeOpen(false); }}>
             <section className="customize-sheet" role="dialog" aria-modal="true" aria-labelledby="customize-title">
@@ -759,7 +786,7 @@ export function Setup({
             </section>
           </div>}
 
-          {countdown !== null && <div className="lobby-countdown" aria-live="assertive" aria-label={countdown > 0 ? `${countdown}` : 'Start'}><span key={countdown}>{countdown > 0 ? countdown : '⚒'}</span></div>}
+          {countdown !== null && <div className="lobby-countdown" aria-live="assertive" aria-label={countdown === 0 ? 'Hammer strike. Starting auction' : `${countdown}`}><span key={countdown} className={countdown === 0 ? 'countdown-hammer' : ''}>{countdown === 0 ? '🔨' : countdown}</span></div>}
         </section>
       )}
     </div>

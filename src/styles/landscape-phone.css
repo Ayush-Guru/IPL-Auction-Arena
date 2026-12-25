@@ -2179,3 +2179,231 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
  #root .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>.players-count-value,
  #root .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>.players-count-input{width:44px!important;min-width:44px!important;max-width:44px!important;height:28px!important;min-height:28px!important;max-height:28px!important}
 }
+
+/* Final auction countdown strike: keep the same overlay geometry, animate only the hammer glyph. */
+.lobby-countdown span.countdown-hammer{
+ font-family:system-ui,sans-serif;
+ font-size:clamp(76px,18vw,160px);
+ text-shadow:0 4px 0 #8b5e19,0 0 20px #ffd76d,0 0 44px #f4b847;
+ transform-origin:72% 78%;
+ animation:countdown-hammer-strike .46s cubic-bezier(.18,.72,.22,1) both;
+}
+@keyframes countdown-hammer-strike{
+ 0%{transform:rotate(-48deg) scale(.72);filter:brightness(.82);box-shadow:0 0 0 10px #ffe49a10,0 0 22px #f6c65355}
+ 56%{transform:rotate(13deg) scale(1.08);filter:brightness(1.22);box-shadow:0 0 0 16px #ffe49a28,0 0 95px #f6c653d9}
+ 73%{transform:rotate(-6deg) scale(.97);filter:brightness(1.08);box-shadow:0 0 0 23px #ffe49a12,0 0 58px #f6c653a0}
+ 100%{transform:rotate(0) scale(1);filter:brightness(1);box-shadow:0 0 0 10px #ffe49a16,0 0 70px #f6c6539a}
+}
+@media(prefers-reduced-motion:reduce){.lobby-countdown span.countdown-hammer{animation:none!important}}
+
+/* Opaque reveal/countdown surfaces: blur the stadium image itself so setup UI cannot ghost through. */
+.team-reveal-screen,.lobby-countdown{isolation:isolate;background:#040916!important}
+.team-reveal-screen::before,.lobby-countdown::before{
+ content:"";position:absolute;inset:-18px;z-index:0;pointer-events:none;
+ background:linear-gradient(135deg,rgba(4,9,20,.72),rgba(4,9,20,.58)),url('/images/arena-stadium-night.jpg') center/cover no-repeat;
+ filter:blur(9px);transform:scale(1.04)
+}
+.team-reveal-screen::before{background-image:radial-gradient(ellipse at 50% 82%,color-mix(in srgb,var(--team) 15%,transparent),transparent 50%),linear-gradient(135deg,rgba(4,9,20,.73),rgba(4,9,20,.58)),url('/images/arena-stadium-night.jpg');background-size:auto,auto,cover;background-position:center,center,center;background-repeat:no-repeat}
+.team-reveal-screen>* ,.lobby-countdown>span{position:relative;z-index:1}
+
+/* Team reveal: centered 5-by-2 roster, with the existing card order and interactions intact. */
+.team-reveal-screen{padding:14px 24px;gap:12px;overflow:hidden}
+.team-reveal-screen>header{flex:0 0 auto;min-height:42px;justify-content:center}
+.team-reveal-screen>header>div{min-width:0}
+.team-reveal-screen>header h1{font:850 18px/1.1 var(--font-primary,Inter,sans-serif);letter-spacing:.12em;color:#fff0c0}
+.team-reveal-screen .reveal-back{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+.team-reveal-error{margin-top:5px;color:#ffd0b4;font:600 12px/1.25 var(--font-primary,Inter,sans-serif);text-align:center}
+.team-reveal-cards{
+ box-sizing:border-box;display:grid;flex:1 1 auto;align-content:center;justify-content:center;justify-items:stretch;align-items:center;
+ grid-template-columns:repeat(5,minmax(0,140px));grid-template-rows:repeat(2,clamp(118px,17vh,150px));gap:12px;
+ width:100%;max-width:748px;min-width:0;margin:0 auto;overflow:visible
+}
+.team-reveal-card{box-sizing:border-box;width:100%;max-width:140px;height:100%;min-width:0;border-radius:14px;background:linear-gradient(145deg,#17243a,#091321);transition:border-color .28s ease,box-shadow .3s ease,filter .28s ease}
+.team-reveal-card.you-card{z-index:2;gap:7px;border:2px solid #f1cc70;background:linear-gradient(145deg,#4a391d,#131b2a 72%);box-shadow:0 0 0 2px #f3d07c22,0 0 24px #e9bd5a50,inset 0 1px #fff4;transform:scale(1.035)}
+.team-reveal-card.you-card>b,.reveal-card-front>b{font:750 14px/1.12 var(--font-primary,Inter,sans-serif);text-wrap:balance}
+.team-reveal-card.flipped{border-color:color-mix(in srgb,var(--team) 82%,white);box-shadow:0 0 0 1px color-mix(in srgb,var(--team) 35%,transparent),0 0 22px color-mix(in srgb,var(--team) 40%,transparent),inset 0 0 16px color-mix(in srgb,var(--team) 12%,transparent);animation:reveal-team-glow .58s ease-out both}
+.reveal-card-front{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 19%,#17243a),#091321 78%)}
+.reveal-card-back{background:radial-gradient(circle at center,color-mix(in srgb,var(--team) 34%,#17243a),#091321 72%);text-shadow:0 0 16px var(--team)}
+.team-reveal-crest :is(svg,img){width:clamp(30px,7vw,68px)!important;height:clamp(30px,7vw,68px)!important;object-fit:contain!important}
+.team-reveal-card.you-card .team-reveal-crest :is(svg,img){width:clamp(34px,8vw,76px)!important;height:clamp(34px,8vw,76px)!important}
+.you-tag{border:1px solid #fff0b7;padding:3px 9px}
+.team-reveal-screen>footer{flex:0 0 auto;min-height:48px;justify-content:center;gap:12px;padding:0 0 max(2px,env(safe-area-inset-bottom))}
+.lobby-countdown{background:#030814!important;backdrop-filter:none}
+.lobby-countdown::before{background-image:linear-gradient(135deg,rgba(3,8,20,.68),rgba(3,8,20,.52)),url('/images/arena-stadium-night.jpg');background-size:auto,cover;background-position:center;background-repeat:no-repeat}
+@keyframes reveal-team-glow{0%{filter:brightness(1.28)}100%{filter:brightness(1)}}
+@media(max-width:900px){
+ .team-reveal-screen{inset:52px 0 0;padding:8px 14px;gap:6px}
+ .team-reveal-screen>header{min-height:34px}
+ .team-reveal-screen>header h1{font-size:16px}
+ .team-reveal-cards{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,clamp(92px,16vh,132px));gap:8px 7px;max-width:748px}
+ .team-reveal-card{max-width:140px}
+ .team-reveal-card.you-card>b,.reveal-card-front>b{font-size:clamp(9px,2.5vw,14px)}
+ .team-reveal-screen>footer{min-height:44px;gap:9px}
+ .reveal-start{min-height:42px}
+}
+@media(max-width:480px){
+ .team-reveal-screen{padding-inline:12px}
+ .team-reveal-cards{grid-template-rows:repeat(2,clamp(82px,14vh,112px));gap:6px 5px}
+ .team-reveal-card.you-card{transform:scale(1.015)}
+ .team-reveal-card.you-card>b,.reveal-card-front>b{font-size:clamp(8px,2.5vw,11px)}
+ .team-reveal-screen .reveal-back{min-height:30px;padding:4px 7px;font-size:10px}
+}
+@media(max-height:480px){
+ .team-reveal-screen{padding-block:5px;gap:4px}
+ .team-reveal-cards{grid-template-rows:repeat(2,minmax(74px,1fr));gap:5px}
+ .team-reveal-screen>header{min-height:28px}
+ .team-reveal-screen>footer{min-height:38px}
+ .team-reveal-card.you-card>b,.reveal-card-front>b{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.team-reveal-card.flipped{animation:none!important}}
+.team-reveal-screen>header{position:relative}
+
+/* Mockup-aligned Team Reveal layout: explicit centered rows, sized to the live viewport. */
+.team-reveal-screen{inset:0;padding:12px 24px 18px;gap:8px;background:#050b16!important}
+.team-reveal-screen>header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:54px}
+.team-reveal-screen>header>div{grid-column:2;grid-row:1;text-align:center}
+.team-reveal-screen>header small{display:block;color:#d8c58d;font:700 9px/1 Inter,sans-serif;letter-spacing:.16em}
+.team-reveal-screen>header h1{margin:2px 0 0;font-size:20px;letter-spacing:.1em}
+.team-reveal-screen .reveal-back{grid-column:1;grid-row:1;position:static;justify-self:start;transform:none}
+.reveal-team-count{grid-column:3;grid-row:1;justify-self:end;padding:7px 11px;border:1px solid #e7c66b55;border-radius:99px;background:#d3a84218;color:#f7dda0;font:800 11px Inter,sans-serif;letter-spacing:.08em}
+.team-reveal-cards{--gap:clamp(6px,1.3vw,18px);display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:var(--gap);width:min(100%,calc((100dvh - 150px) * .75 * var(--cols)));max-width:none;height:100%;max-height:calc(100dvh - 150px);padding:0 24px;align-content:center;justify-content:center;transition:width .25s ease,height .25s ease;overflow:visible}
+.team-reveal-card{width:auto;max-width:none;aspect-ratio:3/4;height:auto;min-height:0;border:2px solid color-mix(in srgb,var(--team) 62%,white);border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--team) 74%,#17243a),color-mix(in srgb,var(--team) 26%,#08111f) 58%,#091321);box-shadow:inset 0 1px #ffffff36;overflow:hidden}
+.team-reveal-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,transparent 26%,#ffffff1e 42%,transparent 54%);z-index:2}
+.team-reveal-card.you-card{position:relative;transform:none;border:2px solid #ffda74;box-shadow:0 0 0 1px #ffe49d66,0 0 28px #f2c14d70,inset 0 1px #fff8}
+.reveal-card-inner,.team-reveal-front{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+.reveal-card-front{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+.reveal-card-front,.reveal-card-back{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden}
+.reveal-card-front{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 80%,#fff 7%),color-mix(in srgb,var(--team) 28%,#101b2b) 72%)}
+.reveal-card-back{display:grid;place-items:center;background:#081222;color:#f8d87b;font-size:clamp(26px,4vw,54px)}
+.team-reveal-card.flipped .reveal-card-front{transform:rotateY(0)}
+.team-reveal-card.flipped .reveal-card-back{transform:rotateY(-180deg)}
+.team-reveal-card.you-card .team-reveal-crest,.team-reveal-card .reveal-card-front>svg{width:55%;height:auto}
+.team-reveal-card b{max-width:90%;color:white;font-weight:850;font-size:clamp(11px,1vw,28px);line-height:1.08;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.you-tag{position:absolute;bottom:7px;background:#f0c85b;color:#231a08;border:0;border-radius:99px;font-size:10px;font-weight:900;letter-spacing:.1em}
+.team-reveal-screen>footer{padding:0;min-height:52px}
+.team-reveal-screen .reveal-reshuffle{border:1px solid #e8c66c;color:#f5d986;background:#111a28}
+.team-reveal-screen .reveal-reshuffle::before{content:'⤨ ';font-size:16px}
+.team-reveal-screen .reveal-start{background:linear-gradient(180deg,#f8d77b,#dcae43);color:#1e1708}
+@media(max-width:900px){.team-reveal-screen{inset:0;padding:5px 24px 8px;gap:4px}.team-reveal-screen>header{min-height:34px}.team-reveal-screen>header h1{font-size:16px}.team-reveal-cards{max-height:calc(100dvh - 102px);width:min(100%,calc((100dvh - 102px) * .75 * var(--cols)));padding:0;gap:7px}.team-reveal-screen>footer{min-height:38px}.team-reveal-card b{font-size:clamp(11px,1vw,18px)}}
+@media(max-width:480px){.reveal-team-count{font-size:9px;padding:5px 7px}.team-reveal-screen>header small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.team-reveal-cards,.team-reveal-card{transition:none!important}}
+.host-room-roster{display:grid!important;grid-template-columns:repeat(var(--roster-cols,5),minmax(0,1fr));gap:10px!important;align-content:center}
+.host-room-roster .room-team{min-width:0}
+.roster-count-2,.roster-count-3{--roster-cols:3}.roster-count-4,.roster-count-5,.roster-count-6{--roster-cols:6}.roster-count-7,.roster-count-8{--roster-cols:8}.roster-count-9,.roster-count-10{--roster-cols:10}
+.roster-count-2 .room-team:nth-child(1){grid-column:1}.roster-count-2 .room-team:nth-child(2){grid-column:3}
+.roster-count-3 .room-team:nth-child(1){grid-column:1}.roster-count-3 .room-team:nth-child(2){grid-column:2}.roster-count-3 .room-team:nth-child(3){grid-column:3}
+.roster-count-4 .room-team:nth-child(1),.roster-count-4 .room-team:nth-child(2){grid-row:1}.roster-count-4 .room-team:nth-child(3),.roster-count-4 .room-team:nth-child(4){grid-row:2}
+.roster-count-5 .room-team:nth-child(1),.roster-count-5 .room-team:nth-child(2),.roster-count-5 .room-team:nth-child(3){grid-row:1}.roster-count-5 .room-team:nth-child(4),.roster-count-5 .room-team:nth-child(5){grid-row:2}
+.team-reveal-cards{grid-template-rows:repeat(var(--rows),minmax(0,1fr));padding:0;max-height:calc(100dvh - 150px);width:min(100%,calc((100dvh - 150px)*.75*var(--cols)))}
+@media(max-width:900px){.team-reveal-cards{grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));max-height:calc(100dvh - 102px);width:min(100%,calc((100dvh - 102px)*.75*var(--cols)));padding:0}}
+
+/* Screenshot correction: portrait cards, compact centered rows, visible stadium. */
+.team-reveal-screen{justify-content:stretch;gap:8px}
+.team-reveal-screen::before{background-image:radial-gradient(ellipse at 50% 82%,color-mix(in srgb,var(--team) 10%,transparent),transparent 50%),linear-gradient(135deg,rgba(4,9,20,.46),rgba(4,9,20,.43)),url('/images/arena-stadium-night.jpg');background-size:auto,auto,cover;background-position:center,center,center;background-repeat:no-repeat}
+.team-reveal-cards{box-sizing:border-box;flex:1 1 auto;align-self:center;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;align-content:center;justify-content:center;justify-items:center;align-items:center;gap:clamp(8px,1.2vw,16px);width:100%;max-width:1280px;height:auto;max-height:none;min-height:0;padding:0;margin:0 auto;overflow:visible}
+.team-reveal-card{position:relative;align-self:center;width:100%;max-width:min(100%,300px);height:auto;max-height:45dvh;aspect-ratio:3/4;min-height:0;border-radius:16px;overflow:hidden}
+.team-reveal-card.you-card{width:100%;max-width:min(100%,300px);height:auto;aspect-ratio:3/4;transform:none}
+.team-reveal-card.you-card .team-reveal-front{padding:10px 6px 27px;box-sizing:border-box}
+.team-reveal-card.you-card .team-reveal-crest{width:55%;height:55%;display:grid;place-items:center}
+.team-reveal-card.you-card .team-reveal-crest svg{width:100%!important;height:100%!important;object-fit:contain}
+.team-reveal-card.you-card b{font-size:clamp(12px,1.2vw,18px);line-height:1.12}
+.team-reveal-card .reveal-card-inner{position:absolute;inset:0}
+.team-reveal-card .reveal-card-front{padding:10px 5px;box-sizing:border-box;background:linear-gradient(145deg,color-mix(in srgb,var(--team) 72%,#fff 5%),color-mix(in srgb,var(--team) 24%,#0b1424) 78%)}
+.team-reveal-card .reveal-card-front svg{width:55%!important;height:auto!important;max-height:55%;object-fit:contain}
+.team-reveal-card .reveal-card-front b{font-size:clamp(12px,1vw,18px);line-height:1.1}
+.you-tag{bottom:7px}
+.team-reveal-screen>footer{margin-top:0}
+@media(max-width:900px){.team-reveal-cards{width:100%;max-width:100%;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;gap:7px}.team-reveal-card,.team-reveal-card.you-card{width:100%;max-width:min(100%,210px);height:auto;max-height:42dvh;aspect-ratio:3/4}.team-reveal-card b,.team-reveal-card .reveal-card-front b{font-size:clamp(11px,1.4vw,15px)}.team-reveal-card.you-card b{font-size:clamp(11px,1.4vw,15px)}}
+@media(max-height:480px){.team-reveal-cards{max-height:none}.team-reveal-card,.team-reveal-card.you-card{max-height:38dvh}.team-reveal-screen{padding-block:5px}}
+
+/* Use the actual PNG crest elements (Crest renders img, not svg) and let each
+   franchise colour read clearly behind its mark, as in the reference mockup. */
+.team-reveal-screen::before{background-image:radial-gradient(ellipse at 50% 80%,color-mix(in srgb,var(--team) 12%,transparent),transparent 52%),linear-gradient(135deg,rgba(4,9,20,.32),rgba(4,9,20,.34)),url('/images/arena-stadium-night.jpg')!important;filter:blur(5px) brightness(1.1)!important}
+.team-reveal-card .reveal-card-front{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 76%,white 8%),color-mix(in srgb,var(--team) 56%,#111827) 50%,color-mix(in srgb,var(--team) 35%,#091321) 100%)!important}
+.team-reveal-card .reveal-card-front img,.team-reveal-card .reveal-card-front .crest-fallback{display:block;width:55%!important;height:auto!important;max-height:55%;object-fit:contain;filter:drop-shadow(0 4px 7px #0009)}
+.team-reveal-card.you-card .team-reveal-crest img,.team-reveal-card.you-card .team-reveal-crest .crest-fallback{display:block;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain}
+.team-reveal-card .reveal-card-front b{color:#fff!important;text-shadow:0 2px 4px #000c}
+
+/* Make the stadium readable behind the cards and reduce the overall card footprint. */
+.team-reveal-screen::before{filter:none!important;background-image:radial-gradient(ellipse at 50% 80%,color-mix(in srgb,var(--team) 8%,transparent),transparent 52%),linear-gradient(135deg,rgba(4,9,20,.46),rgba(4,9,20,.44)),url('/images/arena-stadium-night.jpg')!important}
+.team-reveal-cards{max-width:1160px!important;gap:clamp(7px,1vw,12px)!important}
+.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,260px)!important;max-height:40dvh!important}
+@media(max-width:900px){.team-reveal-cards{max-width:100%!important;gap:6px!important}.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,190px)!important;max-height:38dvh!important}}
+
+/* Subtle 3D stadium atmosphere only; the interface cards stay steady and crisp. */
+.team-reveal-screen::before{transform-origin:50% 55%;will-change:transform;background-size:auto,auto,106% 106%;animation:reveal-stadium-depth 24s ease-in-out infinite alternate}
+.team-reveal-screen::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.24;mix-blend-mode:screen;background:linear-gradient(112deg,transparent 0%,#d9f3ff00 34%,#e8f4ff55 38%,#fff3c422 40%,transparent 45%,transparent 58%,#b9e5ff33 63%,transparent 69%);transform:translateX(-16%) perspective(900px) rotateY(-4deg);animation:reveal-stadium-lights 18s ease-in-out infinite alternate}
+@keyframes reveal-stadium-depth{0%{transform:perspective(1100px) scale(1.035) rotateX(.25deg) translate3d(-.35%,.15%,0)}50%{transform:perspective(1100px) scale(1.07) rotateX(-.3deg) translate3d(.25%,-.2%,0)}100%{transform:perspective(1100px) scale(1.045) rotateX(.2deg) translate3d(.4%,.1%,0)}}
+@keyframes reveal-stadium-lights{0%{transform:translateX(-18%) perspective(900px) rotateY(-5deg);opacity:.14}100%{transform:translateX(18%) perspective(900px) rotateY(5deg);opacity:.3}}
+@media(prefers-reduced-motion:reduce){.team-reveal-screen::before,.team-reveal-screen::after{animation:none!important;will-change:auto}}
+
+.team-reveal-screen>.start-confetti-canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1!important;pointer-events:none!important}
+.team-reveal-card.you-card>b,.team-reveal-card .reveal-card-front>b{display:-webkit-box;width:90%;max-width:90%;white-space:normal;overflow:hidden;text-overflow:clip;overflow-wrap:anywhere;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-wrap:balance;font-size:clamp(11px,1vw,16px)!important}
+.team-reveal-cards{max-width:1060px!important;gap:clamp(6px,.8vw,10px)!important}
+.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,235px)!important;max-height:36dvh!important}
+@media(max-width:900px){.team-reveal-cards{max-width:100%!important;gap:5px!important}.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,175px)!important;max-height:35dvh!important}}
+.team-reveal-cards{max-width:960px!important;gap:clamp(5px,.7vw,9px)!important}
+.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,215px)!important;max-height:34dvh!important}
+@media(max-width:900px){.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,160px)!important;max-height:33dvh!important}}
+/* Correct two-sided card geometry: reveal front faces camera after inner flip. */
+.team-reveal-card .reveal-card-front{transform:rotateY(180deg)}
+.team-reveal-card.flipped .reveal-card-front{transform:rotateY(180deg)!important}
+.team-reveal-card.flipped .reveal-card-back{transform:rotateY(0deg)!important}
+
+/* Team-tinted translucent card backs let the stadium remain visible underneath. */
+.team-reveal-cards{max-width:850px!important;gap:clamp(5px,.65vw,8px)!important}
+.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,190px)!important;max-height:31dvh!important}
+.team-reveal-card:not(.you-card){background:linear-gradient(145deg,color-mix(in srgb,var(--team) 24%,rgba(9,17,31,.72)),rgba(5,12,24,.70))!important;backdrop-filter:blur(1.5px)}
+.team-reveal-card:not(.you-card) .reveal-card-back{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 32%,rgba(7,15,29,.68)),color-mix(in srgb,var(--team) 17%,rgba(5,12,24,.7)) 75%)!important;backdrop-filter:blur(1.5px)}
+.team-reveal-card.you-card{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 28%,rgba(28,24,19,.8)),rgba(13,22,36,.78))!important}
+.team-reveal-card .reveal-card-front{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 55%,rgba(255,255,255,.12)),color-mix(in srgb,var(--team) 44%,rgba(8,16,30,.32)) 56%,color-mix(in srgb,var(--team) 30%,rgba(5,12,24,.45)))!important;backdrop-filter:blur(1px)}
+@media(max-width:900px){.team-reveal-cards{max-width:100%!important}.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,150px)!important;max-height:30dvh!important}}
+
+/* Equalize all revealed team faces to a lighter translucent tint so the stadium
+   remains visible through every card, including the host's YOU card. */
+.team-reveal-card .reveal-card-front{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 40%,transparent),color-mix(in srgb,var(--team) 30%,rgba(6,12,22,.18)) 56%,color-mix(in srgb,var(--team) 24%,rgba(5,11,20,.24)))!important;backdrop-filter:blur(0)!important}
+.team-reveal-card.you-card{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 28%,rgba(15,18,25,.4)),color-mix(in srgb,var(--team) 22%,rgba(8,15,25,.38)))!important;backdrop-filter:blur(0)!important}
+.team-reveal-card:not(.you-card) .reveal-card-back{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 24%,rgba(5,12,24,.34)),color-mix(in srgb,var(--team) 16%,rgba(5,12,24,.45)))!important;backdrop-filter:blur(0)!important}
+
+/* Final transparency pass: team hue is only a light glass tint; stadium photo
+   passes through the entire card face while crest and lettering stay opaque. */
+.team-reveal-card:not(.you-card),.team-reveal-card.you-card{background:rgba(6,12,24,.24)!important;backdrop-filter:none!important}
+.team-reveal-card:not(.you-card) .reveal-card-back,.team-reveal-card .reveal-card-front,.team-reveal-card.you-card .team-reveal-front{background-color:rgba(5,11,22,.18)!important;background-image:linear-gradient(145deg,color-mix(in srgb,var(--team) 32%,transparent),color-mix(in srgb,var(--team) 20%,transparent) 56%,color-mix(in srgb,var(--team) 12%,transparent))!important;backdrop-filter:none!important}
+.team-reveal-card .reveal-card-front b,.team-reveal-card.you-card b{color:#fff!important;text-shadow:0 2px 5px #000d}
+/* Nine-team layout: move the four-card second row by half a track to center it under five. */
+.team-reveal-cards.roster-size-9>.team-reveal-card:nth-child(n+6){transform:translateX(calc(50% + var(--gap, 8px)/2))}
+.team-reveal-cards.roster-size-7>.team-reveal-card:nth-child(n+5),
+.team-reveal-cards.roster-size-5>.team-reveal-card:nth-child(n+4){transform:translateX(calc(50% + var(--gap, 8px)/2))}
+.team-reveal-cards.roster-size-4>.team-reveal-card{transform:translateX(calc(50% + var(--gap, 8px)/2))}
+
+/* Fixed card pitch for every team count: the grid shrink-wraps its columns,
+   while half-track offsets center shorter rows instead of stretching gaps. */
+.team-reveal-cards{--gap:8px!important;gap:8px!important;grid-template-columns:repeat(var(--cols),minmax(0,1fr));width:min(100%,982px)!important;max-width:982px!important}
+.team-reveal-cards.roster-size-2{width:min(100%,388px)!important;max-width:388px!important}
+.team-reveal-cards.roster-size-3,.team-reveal-cards.roster-size-4,.team-reveal-cards.roster-size-5,.team-reveal-cards.roster-size-6{width:min(100%,586px)!important;max-width:586px!important}
+.team-reveal-cards.roster-size-7,.team-reveal-cards.roster-size-8{width:min(100%,784px)!important;max-width:784px!important}
+.team-reveal-cards.roster-size-9,.team-reveal-cards.roster-size-10{width:min(100%,982px)!important;max-width:982px!important}
+@media(max-width:900px){.team-reveal-cards{width:min(100%,982px)!important;max-width:982px!important;gap:8px!important}.team-reveal-cards.roster-size-2{width:min(100%,388px)!important}.team-reveal-cards.roster-size-3,.team-reveal-cards.roster-size-4,.team-reveal-cards.roster-size-5,.team-reveal-cards.roster-size-6{width:min(100%,586px)!important}.team-reveal-cards.roster-size-7,.team-reveal-cards.roster-size-8{width:min(100%,784px)!important}.team-reveal-cards.roster-size-9,.team-reveal-cards.roster-size-10{width:min(100%,982px)!important}}
+.team-reveal-cards{--gap:4px!important;gap:4px!important}
+.team-reveal-card .reveal-card-inner,.team-reveal-card .team-reveal-front{gap:4px!important}
+.team-reveal-card .reveal-card-front b,.team-reveal-card.you-card b{color:var(--team)!important;font-weight:950!important;font-size:clamp(14px,1.25vw,20px)!important;letter-spacing:.04em;text-shadow:0 1px 3px #050a12,0 0 8px color-mix(in srgb,var(--team) 32%,transparent)}
+.team-reveal-card .reveal-card-front img,.team-reveal-card.you-card .team-reveal-crest img{width:64%!important;max-height:64%!important}
+@media(max-width:900px){.team-reveal-cards{gap:4px!important}.team-reveal-card .reveal-card-front b,.team-reveal-card.you-card b{font-size:clamp(12px,1.7vw,16px)!important}}
+.team-reveal-cards{column-gap:4px!important;row-gap:14px!important}
+.team-reveal-card.you-card .team-reveal-crest{width:76%!important;height:66%!important;display:grid;place-items:center}
+.team-reveal-card.you-card .team-reveal-crest img,.team-reveal-card.you-card .team-reveal-crest .crest-fallback{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain}
+@media(max-width:900px){.team-reveal-cards{column-gap:4px!important;row-gap:12px!important}}
+.team-reveal-card.you-card .you-tag{top:8px!important;bottom:auto!important;z-index:4}
+.team-reveal-card.you-card .team-reveal-front{padding:30px 6px 10px!important}
+.team-reveal-card.you-card .team-reveal-crest{height:58%!important}
+.team-reveal-card.you-card .team-reveal-crest{width:64%!important;height:64%!important}
+.team-reveal-card.you-card .team-reveal-crest img,.team-reveal-card.you-card .team-reveal-crest .crest-fallback{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain}
+.team-reveal-card.you-card .team-reveal-crest{transform:translateY(-18px)}
+.team-reveal-card.you-card>.team-reveal-front>b{transform:translateY(-18px)}
+.team-reveal-screen .reveal-back{width:42px;min-width:42px;height:38px;padding:0;display:grid;place-items:center;font-size:24px;line-height:1}
+.team-reveal-card .reveal-card-front,.team-reveal-card.you-card .team-reveal-front{gap:12px!important}
+.team-reveal-card.you-card .team-reveal-front{background-color:rgba(5,11,22,.18)!important;background-image:linear-gradient(145deg,color-mix(in srgb,var(--team) 32%,transparent),color-mix(in srgb,var(--team) 20%,transparent) 56%,color-mix(in srgb,var(--team) 12%,transparent))!important}
+.team-reveal-card .reveal-card-front,.team-reveal-card.you-card .team-reveal-front{gap:20px!important}
+.team-reveal-card .reveal-card-front{gap:4px!important}
+.team-reveal-card.you-card .team-reveal-front{gap:20px!important}
+.team-reveal-card.you-card .team-reveal-front{gap:28px!important}
