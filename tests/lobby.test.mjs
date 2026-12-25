@@ -49,8 +49,9 @@ test('the room details rail and seat cards match the approved lobby mock', () =>
   assert.match(app, /className="lobby host-lobby-layout guest-manager-layout lobby-v3"/, 'guest lobby uses the v3 layout');
   assert.match(main, /import '\.\/styles\/lobby-v3\.css';/, 'the v3 stylesheet must be imported');
 
-  // Seat copy: open slots advertise the bot fallback, closed slots quote the capacity.
-  assert.equal((app.match(/Open slot · bot if unclaimed/g) ?? []).length, 2, 'host and guest open seats share the copy');
+  // Seat copy: bot-reserved seats are labelled from the shared helper, closed slots quote capacity.
+  assert.match(app, /seatStatusNote\(botReserved \? 'bot' : 'waiting', botReserved\)/, 'host seats use the shared seat copy');
+  assert.match(app, /seatStatusNote\('waiting'\)/, 'guest seats use the neutral copy');
   assert.match(app, /Locked \(Capacity \{lobbySeatCount\}\/\{lobbySeatMax\}\)/);
 
   // Rail content.
@@ -82,4 +83,39 @@ test('claimed seats show the team crest at full size inside the avatar ring', ()
   assert.equal(crest.width, '100%', 'claimed seat crest fills the circle');
   assert.equal(crest.height, '100%');
   assert.ok(clipped, 'the crest is clipped by the ring');
+});
+
+test('lobby status stays wired to real room data', () => {
+  const seats = readFileSync('src/lib/lobby-seats.ts', 'utf8');
+
+  // Counts are derived once and reused by the pill, the overview and the start button.
+  assert.match(app, /const seatCounts = lobbyCounts\(\{/);
+  assert.match(app, /\{seatCounts\.joined\} \/ \{pendingOpts\.teams\.length\} joined/);
+  assert.match(app, /\{seatCounts\.joined\} connected/);
+  assert.match(app, /\{seatCounts\.bots\} bot/);
+  assert.match(app, /\{seatCounts\.bots \? ` · \$\{seatCounts\.bots\} bot/);
+  assert.match(seats, /export function lobbyCounts/);
+
+  // Bot seats come from the real bot plan, never a static value.
+  assert.match(app, /const hostBotIds = net\?\.role === 'host' \? botSeats\.map\(\(seat\) => seat\.id\) : \[\]/);
+  assert.match(app, /botIds: hostBotIds/);
+});
+
+test('start auction shows readiness, a busy state and blocks double clicks', () => {
+  assert.match(app, /const \[starting, setStarting\] = useState\(false\)/);
+  assert.match(app, /if \(starting\) return;/);
+  assert.match(app, /className=\{`btn primary wide host-start-auction \$\{auctionReady \? 'is-ready' : ''\}`\}/);
+  assert.match(app, /disabled=\{starting \|\| pendingPlayers > 0/);
+  assert.match(app, /aria-busy=\{starting\}/);
+  assert.match(app, /All \$\{pendingOpts\.teams\.length\} slots ready/);
+});
+
+test('the refinement styles cover seat states, copy feedback and ready glow', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  assert.match(v3, /\.manager-slot\.bot-reserved \{/);
+  assert.match(v3, /\.seat-bot-chip \{/);
+  assert.match(v3, /\.host-copy-invite\.is-copied \{/);
+  assert.match(v3, /\.host-start-auction\.is-ready:not\(:disabled\)::before/);
+  assert.match(v3, /prefers-reduced-motion: reduce/, 'glow and pulse respect reduced motion');
+  assert.match(v3, /\.host-room-overview > \* \{ flex: 0 0 auto; \}/, 'overview rows never clip');
 });
