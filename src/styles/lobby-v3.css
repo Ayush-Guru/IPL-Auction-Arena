@@ -1268,3 +1268,18 @@
 /* the copy must not clip the corner badges (the card itself still clips) */
 .lobby-v3.lobby-v3 .manager-slot .manager-copy,
 .lobby-v3.lobby-v3 .manager-slot .manager-waiting-copy { overflow: visible; }
+
+/* ready pill rides under the team name, flush right — the copy block stays tight */
+.lobby-v3.lobby-v3 .manager-slot .manager-ready {
+  position: static;
+  right: auto;
+  bottom: auto;
+  align-self: flex-end;
+  margin: 2px 0 0 auto !important;
+}
+.lobby-v3.lobby-v3 .manager-slot .manager-name-line { align-items: center; }
+/* nudge the copy block a touch above centre so the name rides high */
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-copy {
+  align-self: center;
+  transform: translateY(-2px);
+}

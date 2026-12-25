@@ -155,5 +155,5 @@ test('bot-reserved seats lead with the robot glyph instead of a dot', () => {
 test('seat corners carry the role tag and the ready pill', () => {
   const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
   assert.match(v3, /\.manager-slot \.manager-tags \{[^}]*position: absolute;[^}]*top: 7px;[^}]*right: 9px/, 'role tag sits top-right');
-  assert.match(v3, /\.manager-slot \.manager-ready \{[^}]*position: absolute;[^}]*right: 9px;[^}]*bottom: 7px/, 'ready pill sits bottom-right');
+  assert.match(v3, /\.manager-slot \.manager-ready \{[^}]*position: static;[^}]*align-self: flex-end;/ , 'ready pill tucks under the team name, flush right');
 });
