@@ -2135,3 +2135,47 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 @media(prefers-reduced-motion:reduce){
  .detail--open .open-bid-segmented button,.detail--sealed .open-bid-segmented button,.detail--duel .open-bid-segmented button,.detail--draft .open-bid-segmented button,.detail--roulette .open-bid-segmented button{transition:none!important}
 }
+
+/* Roulette Players: close the empty right-hand rail by sizing the frame to its three centered controls. */
+#root .detail--roulette .roulette-layout .roulette-core-row .open-bid-players .players-stepper.roulette-players-stepper{
+ box-sizing:border-box!important;display:grid!important;grid-template-columns:36px 52px 36px!important;grid-template-rows:34px!important;gap:6px!important;
+ width:138px!important;min-width:138px!important;max-width:138px!important;height:36px!important;min-height:36px!important;max-height:36px!important;
+ padding:0!important;justify-self:center!important;align-self:center!important;justify-content:center!important;overflow:hidden!important
+}
+#root .detail--roulette .roulette-layout .roulette-core-row .open-bid-players .players-stepper.roulette-players-stepper>button{
+ box-sizing:border-box!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:32px!important;min-height:32px!important;max-height:32px!important
+}
+#root .detail--roulette .roulette-layout .roulette-core-row .open-bid-players .players-stepper.roulette-players-stepper>.players-count-value,
+#root .detail--roulette .roulette-layout .roulette-core-row .open-bid-players .players-stepper.roulette-players-stepper>.players-count-input{
+ box-sizing:border-box!important;width:52px!important;min-width:52px!important;max-width:52px!important;height:34px!important;min-height:34px!important;max-height:34px!important
+}
+@media(max-width:1000px),(max-height:500px){
+ #root .detail--roulette .roulette-layout .roulette-core-row .open-bid-players .players-stepper.roulette-players-stepper{
+  grid-template-columns:32px 44px 32px!important;grid-template-rows:28px!important;gap:5px!important;width:120px!important;min-width:120px!important;max-width:120px!important;height:30px!important;min-height:30px!important;max-height:30px!important
+ }
+ #root .detail--roulette .roulette-layout .roulette-core-row .open-bid-players .players-stepper.roulette-players-stepper>button{width:32px!important;min-width:32px!important;max-width:32px!important;height:26px!important;min-height:26px!important;max-height:26px!important}
+ #root .detail--roulette .roulette-layout .roulette-core-row .open-bid-players .players-stepper.roulette-players-stepper>.players-count-value,
+ #root .detail--roulette .roulette-layout .roulette-core-row .open-bid-players .players-stepper.roulette-players-stepper>.players-count-input{width:44px!important;min-width:44px!important;max-width:44px!important;height:28px!important;min-height:28px!important;max-height:28px!important}
+}
+
+/* Blind Bid Players: same compact content-fit stepper as Roulette, centered inside its unchanged tile. */
+#root .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper{
+ box-sizing:border-box!important;display:grid!important;grid-template-columns:36px 52px 36px!important;grid-template-rows:34px!important;gap:6px!important;
+ width:138px!important;min-width:138px!important;max-width:138px!important;height:36px!important;min-height:36px!important;max-height:36px!important;
+ padding:0!important;justify-self:center!important;align-self:center!important;justify-content:center!important;overflow:hidden!important
+}
+#root .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>button{
+ box-sizing:border-box!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:32px!important;min-height:32px!important;max-height:32px!important
+}
+#root .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>.players-count-value,
+#root .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>.players-count-input{
+ box-sizing:border-box!important;width:52px!important;min-width:52px!important;max-width:52px!important;height:34px!important;min-height:34px!important;max-height:34px!important
+}
+@media(max-width:1000px),(max-height:500px){
+ #root .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper{
+  grid-template-columns:32px 44px 32px!important;grid-template-rows:28px!important;gap:5px!important;width:120px!important;min-width:120px!important;max-width:120px!important;height:30px!important;min-height:30px!important;max-height:30px!important
+ }
+ #root .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>button{width:32px!important;min-width:32px!important;max-width:32px!important;height:26px!important;min-height:26px!important;max-height:26px!important}
+ #root .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>.players-count-value,
+ #root .detail--sealed .sealed-open-bid-layout .open-bid-players .players-stepper.sealed-players-stepper>.players-count-input{width:44px!important;min-width:44px!important;max-width:44px!important;height:28px!important;min-height:28px!important;max-height:28px!important}
+}
