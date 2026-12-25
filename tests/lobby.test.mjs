@@ -66,23 +66,35 @@ test('the room details rail and seat cards match the approved lobby mock', () =>
   assert.match(v3, /\.lobby-v3\.lobby-v3 \.host-start-auction \{/);
 });
 
-test('claimed seats show the team crest at full size inside the avatar ring', () => {
+test('claimed seats show a full-size crest badge, not a clipped circle', () => {
   const root = postcss.parse(readFileSync('src/styles/lobby-v3.css', 'utf8'));
+  let badge = null;
   let crest = null;
-  let clipped = false;
   root.walkRules(rule => {
-    if (/\.manager-slot\.joined \.manager-avatar/.test(rule.selector) && /\.crest/.test(rule.selector)) {
-      crest = {};
-      rule.walkDecls(decl => { crest[decl.prop] = decl.value; });
-    }
-    if (/\.manager-slot \.manager-avatar,/.test(rule.selector)) {
-      rule.walkDecls(decl => { if (decl.prop === 'overflow' && decl.value === 'hidden') clipped = true; });
-    }
+    const joinedAvatar = /\.manager-slot\.joined \.manager-avatar/.test(rule.selector);
+    if (!joinedAvatar) return;
+    const decls = {};
+    rule.walkDecls(decl => { decls[decl.prop] = decl.value; });
+    if (/\.crest/.test(rule.selector)) crest = decls;
+    else if (decls['border-radius']) badge = decls;
   });
+  assert.ok(badge, 'the claimed seat badge rule is missing');
+  assert.notEqual(badge['border-radius'], '50%', 'the crest no longer sits inside a circle');
+  assert.match(badge.width ?? '', /^\d+px$/, 'the badge is a real square');
   assert.ok(crest, 'claimed seat crest rule is missing');
-  assert.equal(crest.width, '100%', 'claimed seat crest fills the circle');
+  assert.equal(crest.width, '100%', 'claimed seat crest fills the whole badge');
   assert.equal(crest.height, '100%');
-  assert.ok(clipped, 'the crest is clipped by the ring');
+});
+
+test('seat copy is small enough to stay on one line', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('Type scale: every seat line stays on a single clean line'));
+  assert.ok(block.length > 0, 'the seat type scale block is missing');
+  assert.match(block, /\.manager-name-line strong \{[^}]*font-size: 14px !important/, 'player names step down a size');
+  assert.match(block, /\.manager-team-line \{[^}]*font-size: 11\.5px !important/);
+  assert.match(block, /\.manager-seat-note \{[^}]*font-size: 8px !important/);
+  assert.match(block, /\.manager-ready \{[^}]*font-size: 8px !important/);
+  assert.match(block, /white-space: nowrap/, 'seat lines never wrap');
 });
 
 test('lobby status stays wired to real room data', () => {
