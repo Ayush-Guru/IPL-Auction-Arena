@@ -205,3 +205,15 @@ test('a light sweep animates behind the room and the copy stays readable', () =>
   assert.match(block, /manager-name-line strong \{ color: #d7e2ef !important/, 'player names step down from pure white');
   assert.match(block, /manager-team-line \{ font-size: 11\.5px !important/, 'the team name grows one size');
 });
+
+test('firecracker sparks twinkle behind the room', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('firecracker sparks behind'));
+  assert.ok(block.length > 0, 'the firecracker layer is missing');
+  assert.match(block, /@keyframes firecrackerTwinkle/, 'the spark animation is defined');
+  assert.match(block, /animation: firecrackerTwinkle 5\.4s/, 'warm sparks twinkle');
+  assert.match(block, /firecrackerTwinkle 7\.1s ease-in-out infinite -2\.3s/, 'cool sparks run on their own rhythm');
+  assert.match(block, /manager-slot \{ position: relative; z-index: 1; \}/, 'seats sit above the sparks');
+  assert.match(block, /linear-gradient\(180deg, #0a16265c, #0711206b/, 'the stage dims a notch');
+  assert.match(block, /prefers-reduced-motion: reduce[\s\S]{0,220}animation: none/, 'sparks respect reduced motion');
+});

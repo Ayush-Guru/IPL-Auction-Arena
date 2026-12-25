@@ -1634,3 +1634,72 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   .lobby-v3.lobby-v3 .host-lobby-managers::before,
   .lobby-v3.lobby-v3 .host-lobby-sidebar::before { animation: none !important; opacity: .35; }
 }
+
+/* ---------- background brightness eased back a touch ---------- */
+body:has(.host-lobby-layout) .app:not(.app-setup) {
+  background:
+    linear-gradient(180deg, #0a16265c, #0711206b 48%, #0a16265c),
+    url('/images/arena-stadium-night.jpg') center 48% / cover fixed no-repeat !important;
+}
+
+/* ---------- firecracker sparks behind the room ---------- */
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots,
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview { position: relative; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot { position: relative; z-index: 1; }
+
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots::before,
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots::after,
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::after {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+/* layer one: warm gold sparks */
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots::before {
+  background-image:
+    radial-gradient(circle 2px at 9% 20%, #fff3c4 0 40%, transparent 72%),
+    radial-gradient(circle 1.6px at 27% 68%, #ffe08a 0 40%, transparent 72%),
+    radial-gradient(circle 2.4px at 46% 12%, #fff8dc 0 40%, transparent 72%),
+    radial-gradient(circle 1.4px at 64% 54%, #ffd98a 0 40%, transparent 72%),
+    radial-gradient(circle 2px at 80% 28%, #ffe08a 0 40%, transparent 72%),
+    radial-gradient(circle 1.8px at 92% 74%, #fff3c4 0 40%, transparent 72%);
+  animation: firecrackerTwinkle 5.4s ease-in-out infinite;
+}
+/* layer two: cool sparks, offset rhythm */
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots::after {
+  background-image:
+    radial-gradient(circle 1.6px at 18% 46%, #9fe8ff 0 40%, transparent 72%),
+    radial-gradient(circle 2.2px at 36% 86%, #fff3c4 0 40%, transparent 72%),
+    radial-gradient(circle 1.5px at 55% 34%, #ffd1f2 0 40%, transparent 72%),
+    radial-gradient(circle 2px at 72% 78%, #9fe8ff 0 40%, transparent 72%),
+    radial-gradient(circle 1.6px at 88% 48%, #fff8dc 0 40%, transparent 72%),
+    radial-gradient(circle 2px at 12% 90%, #ffe08a 0 40%, transparent 72%);
+  animation: firecrackerTwinkle 7.1s ease-in-out infinite -2.3s;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::after {
+  background-image:
+    radial-gradient(circle 2px at 22% 22%, #ffe08a 0 40%, transparent 72%),
+    radial-gradient(circle 1.6px at 74% 38%, #fff8dc 0 40%, transparent 72%),
+    radial-gradient(circle 1.8px at 44% 74%, #9fe8ff 0 40%, transparent 72%),
+    radial-gradient(circle 1.4px at 88% 84%, #ffd1f2 0 40%, transparent 72%);
+  animation: firecrackerTwinkle 6.2s ease-in-out infinite -3.4s;
+}
+
+@keyframes firecrackerTwinkle {
+  0%, 100% { opacity: .12; transform: scale(.97); }
+  7% { opacity: 1; transform: scale(1.03); }
+  16% { opacity: .18; transform: scale(.99); }
+  42% { opacity: .95; transform: scale(1.04); }
+  55% { opacity: .15; transform: scale(.98); }
+  76% { opacity: .8; transform: scale(1.01); }
+  88% { opacity: .2; transform: scale(.99); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-v3.lobby-v3 .host-manager-slots::before,
+  .lobby-v3.lobby-v3 .host-manager-slots::after,
+  .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::after { animation: none !important; opacity: .25; }
+}
