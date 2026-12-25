@@ -1779,3 +1779,15 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
 @media (max-height: 700px), (max-width: 1080px) {
   .lobby-v3.lobby-v3 .host-start-auction { min-height: 44px !important; font-size: 15px !important; }
 }
+
+/* room code letters back to gold; the label goes white and a size up */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+  color: #ffd970 !important;
+  text-shadow: 0 2px 10px #ffd9704d !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .lobby-code-label {
+  color: #eef4fb !important;
+  font-size: 12.5px !important;
+  letter-spacing: .2em !important;
+  margin-bottom: 9px !important;
+}

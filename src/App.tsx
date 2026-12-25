@@ -885,8 +885,6 @@ export default function App() {
                 </button>
                 <section className="host-room-overview">
                   <h3>Room overview</h3>
-                  <p><Icon name="users" size={16} /><span><strong>{seatCounts.joined} connected</strong> · {seatCounts.open} open</span></p>
-                  <p><Icon name="bot" size={16} /><span><strong>{seatCounts.bots} bot{seatCounts.bots === 1 ? '' : 's'}</strong> reserved</span></p>
                   <p><Icon name="ball" size={16} /><span><strong>{({ open: 'Open Bid', sealed: 'Blind Bid', duel: 'Face Off', draft: 'Keep or Give', roulette: 'Roulette' } as const)[pendingOpts.mode]}</strong> mode</span><button type="button" className="lobby-settings-link" onClick={() => setGuide(true)}>View settings</button></p>
                   <p><Icon name="bat" size={16} /><span><strong>{pendingOpts.pool === 'goated' ? 'GOATED IPL 60' : pendingOpts.pool === 'current' ? 'Current players' : pendingOpts.pool === 'legends' ? 'Legends' : 'All players'}</strong> · player pool</span></p>
                 </section>

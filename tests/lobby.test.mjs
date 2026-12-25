@@ -102,8 +102,8 @@ test('lobby status stays wired to real room data', () => {
   // Counts are derived once and reused by the pill, the overview and the start button.
   assert.match(app, /const seatCounts = lobbyCounts\(\{/);
   assert.match(app, /\{seatCounts\.joined\} \/ \{pendingOpts\.teams\.length\} joined/);
-  assert.match(app, /\{seatCounts\.joined\} connected/);
-  assert.match(app, /\{seatCounts\.bots\} bot/);
+  assert.equal((app.match(/\{seatCounts\.joined\} connected/g) ?? []).length, 1, 'the host overview no longer repeats the join counts');
+  assert.equal((app.match(/\{seatCounts\.bots\} bot/g) ?? []).length, 0, 'bot counts live in the seats, not the overview');
   assert.ok(!/seatCounts\.bots \? ` · /.test(app), 'the CTA no longer repeats the bot count');
   assert.match(seats, /export function lobbyCounts/);
 
