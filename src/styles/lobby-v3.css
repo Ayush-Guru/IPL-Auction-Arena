@@ -1710,3 +1710,11 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   background: #b8923f1c !important;
   color: #c9a24e !important;
 }
+
+/* YOU · HOST: black chip, yellow type stays */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-tags i {
+  border-color: #c9a24e8c !important;
+  background: #0a1120 !important;
+  color: #e6c163 !important;
+  box-shadow: inset 0 1px #ffffff12 !important;
+}
