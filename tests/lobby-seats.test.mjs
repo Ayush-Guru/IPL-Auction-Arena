@@ -50,7 +50,7 @@ test('seat kinds separate host, joined, waiting, bot-reserved and locked slots',
   assert.equal(seatKind({ active: true, joined: false, isHost: false, botReserved: true }), 'bot');
   assert.equal(seatKind({ active: false, joined: false, isHost: false, botReserved: true }), 'locked');
 
-  assert.equal(seatStatusNote('bot', true), 'Bot reserved · joins at start');
+  assert.equal(seatStatusNote('bot', true), 'Bot reserved');
   assert.equal(seatStatusNote('waiting', true), 'Open slot · bot if unclaimed');
   assert.equal(seatStatusNote('waiting', false), 'Open slot · no bots');
   assert.equal(seatStatusNote('waiting'), 'Open slot');

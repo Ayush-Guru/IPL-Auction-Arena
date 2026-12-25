@@ -54,7 +54,7 @@ export function lobbyCounts(args: {
 }
 
 export function seatStatusNote(kind: SeatKind, botsEnabled?: boolean): string {
-  if (kind === 'bot') return 'Bot reserved · joins at start';
+  if (kind === 'bot') return 'Bot reserved';
   if (kind !== 'waiting') return '';
   if (botsEnabled === undefined) return 'Open slot';
   return botsEnabled ? 'Open slot · bot if unclaimed' : 'Open slot · no bots';

@@ -684,22 +684,6 @@
   border-color: #3f8fa8 !important;
 }
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-seat-note { color: #7fdcef !important; }
-.seat-bot-chip {
-  position: absolute;
-  top: 9px;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
-  border: 1px solid #2f8fa8;
-  border-radius: 6px;
-  background: #0a2b36;
-  color: #7fdcef;
-  font: 800 8.5px/1 Inter, sans-serif;
-  letter-spacing: .12em;
-}
-.seat-bot-chip svg { width: 11px; height: 11px; }
 .lobby-v3 .manager-seat-note svg { flex: 0 0 auto; }
 .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host:hover {
   border-color: #ffe08a !important;
@@ -1036,18 +1020,6 @@
   box-shadow: inset 0 1px #ffffff08 !important;
 }
 
-/* bot chip: neutral, not cyan */
-.seat-bot-chip {
-  top: 8px;
-  right: 9px;
-  padding: 3px 7px;
-  border: 1px solid #33414f !important;
-  border-radius: 6px !important;
-  background: #1a242e !important;
-  color: #c9d4e0 !important;
-  font: 800 9px/1 Inter, sans-serif !important;
-  letter-spacing: .06em;
-}
 
 /* room code: quieter gold tiles */
 .lobby-v3.lobby-v3 .host-lobby-sidebar .room-code { gap: 9px; margin-bottom: 14px !important; }
@@ -1162,4 +1134,52 @@
   .lobby-v3.lobby-v3 .host-start-auction small { font-size: 8.5px; }
   .lobby-v3.lobby-v3 .host-close-room { min-height: 44px !important; font-size: 13px !important; }
   .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p { padding: 8px 0 !important; font-size: 12px !important; }
+}
+
+/* ---------- final pass: bare crest for joined seats, team-coloured names ---------- */
+/* A real player's crest is just the logo — no badge, no frame, a touch bigger. */
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar,
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick {
+  flex: 0 0 72px !important;
+  width: 72px !important;
+  height: 72px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  filter: drop-shadow(0 6px 14px #00000073);
+}
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar .crest,
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick .crest {
+  width: 100% !important;
+  height: 100% !important;
+  transform: none;
+}
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick:hover { transform: scale(1.05); }
+
+/* Team names wear their own franchise colour. */
+.lobby-v3 .manager-team-line span {
+  color: color-mix(in srgb, var(--team, #c3d2e2) 78%, #ffffff) !important;
+  font-weight: 700;
+}
+
+/* Inner copy steps down one more notch. */
+.lobby-v3 .manager-name-line strong { font-size: 12.5px !important; }
+.lobby-v3 .manager-tags i { font-size: 7px !important; }
+.lobby-v3 .manager-team-line { font-size: 10.5px !important; gap: 4px !important; }
+.lobby-v3 .manager-team-line .crest { width: 12px !important; height: 12px !important; }
+.lobby-v3 .manager-seat-title { font-size: 12.5px !important; }
+.lobby-v3 .manager-seat-note { font-size: 7.5px !important; letter-spacing: .09em !important; }
+.lobby-v3 .manager-ready { font-size: 7.5px !important; padding: 2px 6px !important; }
+.lobby-v3 .manager-slot small { font-size: 8px !important; }
+
+@media (max-width: 1080px), (max-height: 700px) {
+  .lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar,
+  .lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick { flex: 0 0 56px !important; width: 56px !important; height: 56px !important; }
+  .lobby-v3 .manager-name-line strong { font-size: 12px !important; }
+  .lobby-v3 .manager-seat-title { font-size: 12px !important; }
+  .lobby-v3 .manager-team-line { font-size: 10px !important; }
+  .lobby-v3 .manager-seat-note { font-size: 7px !important; }
+  .lobby-v3 .manager-ready { font-size: 7px !important; }
 }

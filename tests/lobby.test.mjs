@@ -125,7 +125,7 @@ test('start auction shows readiness, a busy state and blocks double clicks', () 
 test('the refinement styles cover seat states, copy feedback and ready glow', () => {
   const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
   assert.match(v3, /\.manager-slot\.bot-reserved \{/);
-  assert.match(v3, /\.seat-bot-chip \{/);
+  assert.ok(!/\.seat-bot-chip/.test(v3 + app), 'the bot chip is gone');
   assert.match(v3, /\.host-copy-invite\.is-copied \{/);
   assert.match(v3, /\.host-start-auction\.is-ready:not\(:disabled\)::before/);
   assert.match(v3, /prefers-reduced-motion: reduce/, 'glow and pulse respect reduced motion');
