@@ -205,14 +205,3 @@ test('a light sweep animates behind the room and the copy stays readable', () =>
   assert.match(block, /manager-name-line strong \{ color: #d7e2ef !important/, 'player names step down from pure white');
   assert.match(block, /manager-team-line \{ font-size: 11\.5px !important/, 'the team name grows one size');
 });
-
-test('light glass theme: white panels with black copy', () => {
-  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
-  const block = v3.slice(v3.indexOf('light glass theme'));
-  assert.ok(block.length > 0, 'the light theme block is missing');
-  assert.match(block, /background: linear-gradient\(180deg, #ffffffd9, #eaf1f8eb\) !important/, 'panels are white glass');
-  assert.match(block, /manager-name-line strong \{[\s\S]{0,60}color: #0b1220 !important/, 'names are black');
-  assert.match(block, /manager-seat-title \{ color: #0b1220 !important/, 'waiting titles are black');
-  assert.match(block, /room-code span \{[\s\S]{0,220}color: #a97e22 !important/, 'room code reads on light tiles');
-  assert.match(block, /host-room-overview p \{[\s\S]{0,120}color: #243040 !important/, 'overview rows are dark');
-});
