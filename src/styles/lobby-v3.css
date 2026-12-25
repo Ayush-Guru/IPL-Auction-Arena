@@ -1338,3 +1338,10 @@
   .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note,
   .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-ready { font-size: 7.5px !important; }
 }
+
+/* nudges: role tag a touch higher, ready a little further left */
+.lobby-v3.lobby-v3.lobby-v3 .manager-slot .manager-tags { top: 3px; right: 7px; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-ready {
+  align-self: flex-start;
+  margin: 3px 0 0 7px !important;
+}
