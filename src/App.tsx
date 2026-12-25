@@ -25,6 +25,7 @@ import { playersForPool } from './lib/players';
 import { lobbyCounts, seatStatusNote } from './lib/lobby-seats';
 import { copyText, inviteMessage } from './lib/clipboard';
 import { canTakeOver, takeoverDelay, takeoverNote, takeoverSeat } from './lib/host-takeover';
+import { launchSeats as buildLaunchSeats, launchTally } from './lib/launch-reveal';
 import { MAX_OVERSEAS_XI, MIN_SQUAD } from './lib/constants';
 import type { GuestRoom, HostRoom, Lobby, LobbyTeam, Net } from './lib/room';
 import {
@@ -138,6 +139,8 @@ export default function App() {
   const [hostLobbyMuted, setHostLobbyMuted] = useState(false);
   const [guide, setGuide] = useState(false);
   const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
+  const [launchReveal, setLaunchReveal] = useState(false);
+  const [launchCount, setLaunchCount] = useState(3);
   const [hostLost, setHostLost] = useState(false);
   const [takeoverState, setTakeoverState] = useState<'idle' | 'waiting' | 'claiming' | 'failed'>('idle');
   const takeoverBusyRef = useRef(false);
@@ -174,6 +177,18 @@ export default function App() {
     window.addEventListener('pagehide', flush);
     return () => { window.removeEventListener('pagehide', flush); flush(); };
   }, []);
+
+  useEffect(() => {
+    if (!launchReveal) return;
+    if (launchCount <= 0) {
+      setLaunchReveal(false);
+      void startHosted();
+      return;
+    }
+    const timer = window.setTimeout(() => setLaunchCount((count) => count - 1), 900);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [launchReveal, launchCount]);
 
   useEffect(() => {
     if (!hostLost) return;
@@ -607,6 +622,13 @@ export default function App() {
 
 
 
+  /** START dabate hi pehle reveal page: kaun-kaun hai, kaun bot banega — phir khud start. */
+  const requestLaunch = () => {
+    if (starting || teamDrawBusy || !pendingOpts || !hostRef.current) return;
+    setLaunchCount(3);
+    setLaunchReveal(true);
+  };
+
   const startHosted = async () => {
     if (starting) return;
     if (!pendingOpts || !hostRef.current || hostOfflineRef.current || teamDrawBusy || (lobby?.pending ?? 0) > 0 || !allPlayersPickedTeam) return;
@@ -913,6 +935,18 @@ export default function App() {
     botIds: hostBotIds,
     readyIds: hostSeats.filter((seat) => Boolean(seat.player) && seat.ready).map((seat) => seat.id),
   });
+  const launchSeats = buildLaunchSeats({
+    teams: pendingOpts?.teams ?? [],
+    lobbyTeams: lobby?.teams ?? null,
+    hostSeat: hostTeam,
+    hostName: net?.name || 'Host',
+    fill,
+    botSeat: seatBot,
+  });
+  const launch = launchTally(launchSeats);
+  const launchJoined = launch.joined;
+  const launchBots = launch.bots;
+  const launchNote = launch.note;
   const auctionReady = Boolean(pendingOpts) && !starting && !pendingPlayers && !reconnecting && !teamDrawBusy && allPlayersPickedTeam;
   const changeHostTeamCount = (delta: number) => {
     if (!pendingOpts || !hostRef.current) return;
@@ -1025,7 +1059,7 @@ export default function App() {
                   <p className="host-mode-banner">{modeLogo ? <span className="lobby-mode-logo" role="img" aria-label={`${modeName} mode`} style={{ backgroundImage: `url(${modeLogo})` }} /> : <strong className="lobby-mode-fallback">{modeName}</strong>}<button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button></p>
                 </section>
                 <div className="host-lobby-actions">
-                  <button className={`btn primary wide host-start-auction ${auctionReady ? 'is-ready' : ''}`} type="button" onClick={startHosted} disabled={starting || pendingPlayers > 0 || reconnecting || teamDrawBusy || !allPlayersPickedTeam} aria-busy={starting}>
+                  <button className={`btn primary wide host-start-auction ${auctionReady ? 'is-ready' : ''}`} type="button" onClick={requestLaunch} disabled={starting || pendingPlayers > 0 || reconnecting || teamDrawBusy || !allPlayersPickedTeam} aria-busy={starting}>
                     <svg className="host-start-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8 20 12 8 19.2Z" /></svg>
                     <span>{starting ? 'Opening the auction…' : teamDrawBusy ? 'Drawing teams…' : pendingPlayers > 0 || !allPlayersPickedTeam ? 'Waiting for team picks' : 'Start auction'}</span>
                   </button>
@@ -1205,6 +1239,43 @@ export default function App() {
               <button type="button" className="btn ghost" onClick={() => setConfirmCloseRoom(false)}>Cancel</button>
               <button type="button" className="btn danger" onClick={() => { setConfirmCloseRoom(false); leaveHostedLobby(); }}>Close Room</button>
             </div>
+          </section>
+        </div>
+      )}
+      {launchReveal && (
+        <div className="launch-reveal-backdrop" role="presentation">
+          <section className="launch-reveal-card" role="dialog" aria-modal="true" aria-labelledby="launch-reveal-title">
+            <div className="launch-reveal-head">
+              <div>
+                <span className="launch-reveal-kicker">Room {net?.code ?? ''}</span>
+                <h2 id="launch-reveal-title">Managers walk in</h2>
+              </div>
+              <span className="launch-reveal-count" aria-live="polite">{Math.max(0, launchCount)}</span>
+            </div>
+            <p className={`launch-reveal-note ${launchBots ? 'has-bots' : ''}`}>
+              {launchBots && <Icon name="bot" size={14} />}
+              <span>{launchNote}</span>
+            </p>
+            <div className="launch-reveal-grid">
+              {launchSeats.map((seat, index) => (
+                <article
+                  key={seat.id}
+                  className={`launch-reveal-seat ${seat.bot ? 'is-bot' : seat.name ? 'is-human' : 'is-open'} ${seat.isHostSeat ? 'is-host-seat' : ''}`}
+                  style={{ ['--seat' as string]: seat.color, animationDelay: `${index * 140}ms` }}
+                >
+                  <span className="launch-reveal-crest"><Crest name={seat.team} color={seat.color} size={26} /></span>
+                  <div className="launch-reveal-copy">
+                    <strong>{seat.team}</strong>
+                    <small>
+                      {seat.bot ? <><Icon name="bot" size={11} /> Bot joins at start</> : seat.name ? seat.name : 'Open seat'}
+                    </small>
+                  </div>
+                  {seat.isHostSeat && <span className="launch-reveal-tag">HOST</span>}
+                  {seat.bot && <span className="launch-reveal-tag is-bot">BOT</span>}
+                </article>
+              ))}
+            </div>
+            <button type="button" className="launch-reveal-cancel" onClick={() => setLaunchReveal(false)}>Cancel</button>
           </section>
         </div>
       )}
