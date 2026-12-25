@@ -887,7 +887,7 @@ export default function App() {
                 </button>
                 <section className="host-room-overview">
                   <h3>Room overview</h3>
-                  <p className="host-mode-banner"><img className="lobby-mode-logo" src={modeLogo} alt={`${modeName} mode`} /><button type="button" className="lobby-settings-link" onClick={() => setGuide(true)}>View settings</button></p>
+                  <p className="host-mode-banner">{modeLogo ? <img className="lobby-mode-logo" src={modeLogo} alt={`${modeName} mode`} /> : <strong className="lobby-mode-fallback">{modeName}</strong>}<button type="button" className="lobby-settings-link" onClick={() => setGuide(true)}>View settings</button></p>
                 </section>
                 <div className="host-lobby-actions">
                   <button className={`btn primary wide host-start-auction ${auctionReady ? 'is-ready' : ''}`} type="button" onClick={startHosted} disabled={starting || pendingPlayers > 0 || reconnecting || teamDrawBusy || !allPlayersPickedTeam} aria-busy={starting}>

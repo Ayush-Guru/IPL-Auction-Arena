@@ -1811,9 +1811,9 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   width: 100%;
   max-width: 100%;
   height: auto;
-  max-height: clamp(74px, 17dvh, 152px);
+  max-height: clamp(84px, 18dvh, 168px);
   object-fit: contain;
-  mix-blend-mode: screen;
+  opacity: 1;
   filter: drop-shadow(0 8px 18px #00000099);
 }
 .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link {
@@ -1841,10 +1841,17 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   color: #ffe6ae !important;
 }
 @media (max-height: 720px), (max-width: 1080px) {
-  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { max-height: clamp(60px, 15dvh, 96px); }
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { max-height: clamp(64px, 15dvh, 104px); }
   .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link { min-height: 28px; padding: 6px 10px !important; font-size: 9.5px !important; }
 }
 .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
   overflow-y: auto !important;
   scrollbar-width: none !important;
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-fallback {
+  color: #ffd970;
+  font: 800 18px/1.1 Inter, sans-serif;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  text-align: center;
 }

@@ -240,7 +240,8 @@ test('mode emblems replace the mode name in the room overview', () => {
   assert.equal((app.match(/player pool/g) ?? []).length, 0, 'the player-pool row is gone');
   const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
   assert.match(v3, /\.lobby-mode-logo \{[^}]*filter: drop-shadow/, 'the emblem keeps a glow shadow');
-  assert.match(v3, /\.lobby-mode-logo \{[^}]*mix-blend-mode: screen/, 'the artwork sits on a screened black plate');
+  assert.match(v3, /\.lobby-mode-logo \{[^}]*opacity: 1/, 'the emblem is plain alpha art (no blend mode)');
+  assert.ok(!/mix-blend-mode: screen/.test(v3), 'no blend mode: it can vanish inside backdrop-filter panels');
 });
 
 test('the room overview emblem avoids the setup picker row', () => {
@@ -251,5 +252,5 @@ test('the room overview emblem avoids the setup picker row', () => {
   assert.match(block, /flex-direction: column !important/, 'emblem sits above the button');
   assert.equal((block.match(/lobby-settings-link/g) ?? []).length >= 2, true, 'View settings is styled under the emblem');
   assert.match(block, /height: auto !important/, 'the setup grid height cannot leak in');
-  assert.match(block, /max-height: clamp\(74px/, 'the emblem is visible at rail width');
+  assert.match(block, /max-height: clamp\(84px/, 'the emblem is visible at rail width');
 });
