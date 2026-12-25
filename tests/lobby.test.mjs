@@ -52,7 +52,7 @@ test('the room details rail and seat cards match the approved lobby mock', () =>
   // Seat copy: bot-reserved seats are labelled from the shared helper, closed slots quote capacity.
   assert.match(app, /seatStatusNote\(botReserved \? 'bot' : 'waiting', botReserved\)/, 'host seats use the shared seat copy');
   assert.match(app, /seatStatusNote\('waiting'\)/, 'guest seats use the neutral copy');
-  assert.match(app, /manager-seat-note">Locked<\/span>/, 'closed seats simply say Locked');
+  assert.match(app, /Locked \(Capacity \{lobbySeatCount\}\/\{lobbySeatMax\}\)/);
 
   // Rail content.
   for (const label of ['Room details', 'Room code', 'Copy invite link', 'Room overview', 'Close room']) {
