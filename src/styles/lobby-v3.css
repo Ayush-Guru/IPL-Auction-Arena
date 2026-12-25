@@ -1791,3 +1791,22 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   letter-spacing: .2em !important;
   margin-bottom: 9px !important;
 }
+
+/* mode emblem instead of the mode name */
+.lobby-v3.lobby-v3 .host-room-overview .lobby-mode-row {
+  gap: 10px;
+  padding: 8px 0 !important;
+  align-items: center;
+}
+.lobby-mode-logo {
+  flex: 0 1 auto;
+  height: 38px;
+  width: auto;
+  max-width: 62%;
+  object-fit: contain;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 3px 8px #00000080);
+}
+@media (max-height: 700px), (max-width: 1080px) {
+  .lobby-mode-logo { height: 32px; }
+}

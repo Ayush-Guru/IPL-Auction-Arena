@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import postcss from 'postcss';
 
 const css = postcss.parse(readFileSync('src/styles/landscape-phone.css', 'utf8'));
@@ -226,4 +226,18 @@ test('the room shows no scrollbars', () => {
   assert.match(block, /host-manager-slots::-webkit-scrollbar[\s\S]{0,400}display: none !important/, 'seat grid scrollbar is hidden');
   assert.match(block, /host-room-overview::-webkit-scrollbar[\s\S]{0,400}display: none !important/, 'overview scrollbar is hidden');
   assert.match(block, /host-manager-slots \{ overflow: hidden !important; \}/, 'the seat grid fits the room exactly');
+});
+
+test('mode emblems replace the mode name in the room overview', () => {
+  for (const file of ['mode-open.jpg', 'mode-sealed.jpg', 'mode-duel.jpg', 'mode-draft.jpg', 'mode-roulette.jpg']) {
+    assert.ok(existsSync(`public/images/${file}`), `${file} is missing`);
+  }
+  assert.match(app, /className="lobby-mode-logo" src=\{modeLogo\} alt=\{`\$\{modeName\} mode`\}/, 'the overview renders the mode emblem');
+  for (const logo of ['/images/mode-open.jpg', '/images/mode-sealed.jpg', '/images/mode-duel.jpg', '/images/mode-draft.jpg', '/images/mode-roulette.jpg']) {
+    assert.ok(app.includes(logo), `${logo} should be wired to a mode`);
+  }
+  assert.ok(!/\{seatCounts\.bots\} bot/.test(app), 'the bot row is gone');
+  assert.equal((app.match(/player pool/g) ?? []).length, 0, 'the player-pool row is gone');
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  assert.match(v3, /\.lobby-mode-logo \{[^}]*mix-blend-mode: screen/, 'the black plate of the emblem is blended away');
 });

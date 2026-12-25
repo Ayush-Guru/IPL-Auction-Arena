@@ -770,6 +770,8 @@ export default function App() {
   const modeTeamLimit = pendingOpts?.mode === 'duel' ? 3 : pendingOpts?.mode === 'draft' ? 2 : pendingOpts?.mode === 'roulette' ? TEAM_PRESETS.length : pendingOpts?.pool === 'goated' ? 5 : TEAM_PRESETS.length;
   const finalOnly = pendingOpts?.tournamentFormat === 'final-only';
   const roomTeamMax = finalOnly ? 2 : Math.min(TEAM_PRESETS.length, modeTeamLimit, poolTeamLimit || modeTeamLimit);
+  const modeName = pendingOpts ? ({ open: 'Open Bid', sealed: 'Blind Bid', duel: 'Face Off', draft: 'Keep or Give', roulette: 'Roulette' } as const)[pendingOpts.mode] : '';
+  const modeLogo = pendingOpts ? ({ open: '/images/mode-open.jpg', sealed: '/images/mode-sealed.jpg', duel: '/images/mode-duel.jpg', draft: '/images/mode-draft.jpg', roulette: '/images/mode-roulette.jpg' } as const)[pendingOpts.mode] : '';
   const roomTeamMin = finalOnly ? 2 : pendingOpts?.tournamentFormat === 'playoffs' ? 4 : Math.max(2, hostTeam + 1);
   // Seat copy that works for both the host lobby and the guest lobby.
   const lobbySeatCount = pendingOpts?.teams.length ?? lobby?.teams.length ?? 0;
@@ -885,8 +887,7 @@ export default function App() {
                 </button>
                 <section className="host-room-overview">
                   <h3>Room overview</h3>
-                  <p><Icon name="ball" size={16} /><span><strong>{({ open: 'Open Bid', sealed: 'Blind Bid', duel: 'Face Off', draft: 'Keep or Give', roulette: 'Roulette' } as const)[pendingOpts.mode]}</strong> mode</span><button type="button" className="lobby-settings-link" onClick={() => setGuide(true)}>View settings</button></p>
-                  <p><Icon name="bat" size={16} /><span><strong>{pendingOpts.pool === 'goated' ? 'GOATED IPL 60' : pendingOpts.pool === 'current' ? 'Current players' : pendingOpts.pool === 'legends' ? 'Legends' : 'All players'}</strong> · player pool</span></p>
+                  <p className="lobby-mode-row"><img className="lobby-mode-logo" src={modeLogo} alt={`${modeName} mode`} /><button type="button" className="lobby-settings-link" onClick={() => setGuide(true)}>View settings</button></p>
                 </section>
                 <div className="host-lobby-actions">
                   <button className={`btn primary wide host-start-auction ${auctionReady ? 'is-ready' : ''}`} type="button" onClick={startHosted} disabled={starting || pendingPlayers > 0 || reconnecting || teamDrawBusy || !allPlayersPickedTeam} aria-busy={starting}>
