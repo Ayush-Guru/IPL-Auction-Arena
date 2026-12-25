@@ -194,3 +194,14 @@ test('seat cards do not react to hover and stay see-through', () => {
   assert.match(block, /\.manager-slot \{ transition: none !important; \}/, 'seats no longer animate on hover');
   assert.match(block, /manager-slot\.waiting,[\s\S]{0,90}background: #ffffff10 !important/, 'waiting seats are lighter glass');
 });
+
+test('a light sweep animates behind the room and the copy stays readable', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('moving light behind the room'));
+  assert.ok(block.length > 0, 'the moving-light block is missing');
+  assert.match(block, /@keyframes lobbySweep/, 'the sweep animation is defined');
+  assert.match(block, /animation: lobbySweep 11s linear infinite/, 'the sweep runs continuously');
+  assert.match(block, /prefers-reduced-motion: reduce[\s\S]{0,200}animation: none/, 'the sweep respects reduced motion');
+  assert.match(block, /manager-name-line strong \{ color: #d7e2ef !important/, 'player names step down from pure white');
+  assert.match(block, /manager-team-line \{ font-size: 11\.5px !important/, 'the team name grows one size');
+});
