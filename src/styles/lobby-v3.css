@@ -1792,37 +1792,53 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   margin-bottom: 9px !important;
 }
 
-/* mode emblem banner: exact art (black plate screened away), View settings neeche */
-.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview .host-mode-banner {
+/* mode emblem banner: logo available jagah leta hai, View settings hamesha neeche visible */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
   display: flex !important;
   flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 10px;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview .host-mode-banner {
+  display: grid !important;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto !important;
   width: 100%;
   height: auto !important;
   max-height: none !important;
   min-height: 0 !important;
   margin: 0 !important;
-  padding: 8px 0 12px !important;
+  padding: 6px 0 8px !important;
   border-top: 1px solid #16273a !important;
 }
 .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo {
   display: block;
+  justify-self: center;
+  align-self: center;
   width: auto;
   max-width: 100%;
-  height: clamp(62px, 13dvh, 124px);
-  max-height: none;
+  height: 100%;
+  max-height: 128px;
   object-fit: contain;
-  margin-inline: auto;
   opacity: 1;
   filter: drop-shadow(0 8px 18px #00000099);
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-fallback {
+  justify-self: center;
+  color: #ffd970;
+  font: 800 18px/1.1 Inter, sans-serif;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  text-align: center;
 }
 .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 32px;
+  min-height: 30px;
   margin: 0 !important;
   padding: 8px 12px !important;
   border: 1px solid #c9a24e73 !important;
@@ -1842,17 +1858,6 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   color: #ffe6ae !important;
 }
 @media (max-height: 720px), (max-width: 1080px) {
-  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { height: clamp(52px, 10dvh, 86px); }
-  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link { min-height: 28px; padding: 6px 10px !important; font-size: 9.5px !important; }
-}
-.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
-  overflow-y: auto !important;
-  scrollbar-width: none !important;
-}
-.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-fallback {
-  color: #ffd970;
-  font: 800 18px/1.1 Inter, sans-serif;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  text-align: center;
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { max-height: 92px; }
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link { min-height: 27px; padding: 6px 10px !important; font-size: 9.5px !important; }
 }

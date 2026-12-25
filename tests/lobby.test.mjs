@@ -252,7 +252,7 @@ test('the room overview emblem avoids the setup picker row', () => {
   assert.match(block, /flex-direction: column !important/, 'emblem sits above the button');
   assert.equal((block.match(/lobby-settings-link/g) ?? []).length >= 2, true, 'View settings is styled under the emblem');
   assert.match(block, /height: auto !important/, 'the setup grid height cannot leak in');
-  assert.match(block, /height: clamp\(62px, 13dvh, 124px\)/, 'the emblem is sized by height, never letterboxed');
-  const logoBlock = block.slice(block.indexOf('.lobby-mode-logo'));
-  assert.match(logoBlock.slice(0, 220), /width: auto/, 'width must stay auto so the art is never letterboxed');
+  assert.match(block, /grid-template-rows: minmax\(0, 1fr\) auto/, 'the logo takes the free space, the button keeps its row');
+  assert.match(block, /max-height: 128px/, 'the emblem is big at rail width');
+  assert.match(block, /display: grid !important/, 'the banner is a two-row grid');
 });
