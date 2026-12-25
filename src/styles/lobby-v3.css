@@ -508,6 +508,30 @@
 }
 .lobby-v3.lobby-v3 .host-close-room:hover { background: #35151c !important; border-color: #8a3742 !important; }
 
+/* ---------- guest rail: "I am ready" CTA + leave room reuse the same buttons ---------- */
+.lobby-v3.lobby-v3 .host-lobby-actions > .btn.ghost.wide:last-child,
+.lobby-v3.lobby-v3 .host-lobby-actions > .btn.primary.wide:only-of-type {
+  min-height: 46px !important;
+  border: 1px solid #6d2b34 !important;
+  border-radius: 11px !important;
+  background: #2a1116 !important;
+  color: #ff9aa5 !important;
+  font: 800 12.5px/1 Inter, sans-serif !important;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.lobby-v3.lobby-v3 .host-lobby-actions > .btn:first-child:not(.host-start-auction) {
+  min-height: 54px !important;
+  border: 1px solid #ffe08a !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, #ffe491, #e0ac36 58%, #c98f1c) !important;
+  color: #241604 !important;
+  font: 800 15px/1.15 'Barlow Condensed', Inter, sans-serif !important;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 26px #e0ac3633, inset 0 1px #fff8d7 !important;
+}
+
 /* ---------- compact viewports (landscape phones / short laptops) ---------- */
 @media (max-width: 1080px), (max-height: 680px) {
   .lobby-v3.lobby-v3 .host-lobby-grid { grid-template-columns: minmax(0, 1.7fr) minmax(258px, 1fr); }
@@ -564,26 +588,3 @@
   .lobby-v3.lobby-v3 .lobby-online-pill { padding: 5px 8px; font-size: 8.5px; letter-spacing: .08em; }
 }
 
-/* ---------- guest rail: "I am ready" CTA + leave room reuse the same buttons ---------- */
-.lobby-v3.lobby-v3 .host-lobby-actions > .btn.ghost.wide:last-child,
-.lobby-v3.lobby-v3 .host-lobby-actions > .btn.primary.wide:only-of-type {
-  min-height: 46px !important;
-  border: 1px solid #6d2b34 !important;
-  border-radius: 11px !important;
-  background: #2a1116 !important;
-  color: #ff9aa5 !important;
-  font: 800 12.5px/1 Inter, sans-serif !important;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-}
-.lobby-v3.lobby-v3 .host-lobby-actions > .btn:first-child:not(.host-start-auction) {
-  min-height: 54px !important;
-  border: 1px solid #ffe08a !important;
-  border-radius: 12px !important;
-  background: linear-gradient(180deg, #ffe491, #e0ac36 58%, #c98f1c) !important;
-  color: #241604 !important;
-  font: 800 15px/1.15 'Barlow Condensed', Inter, sans-serif !important;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  box-shadow: 0 10px 26px #e0ac3633, inset 0 1px #fff8d7 !important;
-}
