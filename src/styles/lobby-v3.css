@@ -1459,3 +1459,44 @@
 /* the ambient light leans back so it never clouds the view */
 .lobby-v3.lobby-v3 .host-lobby-managers::after,
 .lobby-v3.lobby-v3 .host-lobby-sidebar::after { opacity: .62; }
+
+/* ---------- team-tinted, brighter glass ---------- */
+/* Brighter stage behind the room. */
+body:has(.host-lobby-layout) .app:not(.app-setup) {
+  background:
+    linear-gradient(180deg, #0c1c2d80, #08172a8a 52%, #0c1c2d8a),
+    url('/images/arena-stadium-night.jpg') center 48% / cover fixed no-repeat !important;
+}
+/* Panels: a lighter navy so the whole room reads brighter. */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  background: linear-gradient(180deg, #1b2e43a6, #101f2eba) !important;
+  border-color: #ffffff2e !important;
+}
+/* Joined seat wears its franchise colour as a tint. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined {
+  border-color: color-mix(in srgb, var(--team, #2b4460) 62%, #ffffff3d) !important;
+  background:
+    linear-gradient(120deg,
+      color-mix(in srgb, var(--team, #2b4460) 30%, transparent),
+      color-mix(in srgb, var(--team, #2b4460) 12%, transparent) 62%),
+    #ffffff14 !important;
+  backdrop-filter: blur(6px) saturate(1.25);
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host {
+  border-color: color-mix(in srgb, var(--team, #c9a227) 70%, #ffffff45) !important;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--team, #c9a227) 38%, transparent),
+      color-mix(in srgb, var(--team, #c9a227) 14%, transparent) 68%),
+    #ffffff16 !important;
+  box-shadow: 0 12px 30px #00000040, inset 0 1px #ffffff26 !important;
+}
+/* Free + closed seats stay neutral but lighter. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved {
+  background: #ffffff17 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed {
+  background: #ffffff0d !important;
+}
