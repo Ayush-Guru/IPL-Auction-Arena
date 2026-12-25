@@ -2431,7 +2431,11 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .manager-slot{min-width:0;min-height:0;padding:8px;display:flex;align-items:center;gap:10px;border:0!important;border-right:1px solid #455264!important;border-bottom:1px solid #455264!important;border-radius:0!important;background:#0b1724!important;color:#d8e3f0;overflow:hidden}
 .manager-slot.is-host{box-shadow:inset 5px 0 #e9bd3b!important}
 .manager-slot.waiting{justify-content:flex-start;border-style:solid!important}
-.manager-slot.closed{color:#718297}
+.manager-slot.closed{color:#8296ad}
+/* Closed seats read as a quiet locked placeholder, not a broken artwork block. */
+.manager-closed-state{display:flex;align-items:center;gap:10px;min-width:0;font-size:13px;font-weight:700;letter-spacing:.02em;color:#8296ad}
+.manager-lock{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:2px dashed #4f6376;border-radius:50%;color:#8ba0b6}
+.manager-lock svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .manager-slot .manager-avatar,.manager-slot .manager-avatar-pick{width:68px!important;height:68px!important;flex:0 0 68px!important}
 .manager-slot .manager-avatar .crest,.manager-slot .manager-avatar-pick .crest{width:100%!important;height:100%!important}
 .manager-slot .manager-blank-avatar{width:68px;height:68px;flex:0 0 68px;border:3px dashed #8290a0;border-radius:50%}
@@ -2572,8 +2576,8 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .app:not(.app-setup) .host-lobby-managers .manager-name-line strong{font-size:14px!important;line-height:1.2!important}
 .app:not(.app-setup) .host-lobby-managers .manager-team-line,.app:not(.app-setup) .host-lobby-managers .manager-ready,.app:not(.app-setup) .host-lobby-managers .manager-waiting-copy{font-size:13px!important;line-height:1.25!important}
 .app:not(.app-setup) .host-lobby-managers .manager-team-line span{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-.app:not(.app-setup) .host-lobby-managers .manager-closed-state{gap:12px!important;font-size:16px!important}
-.app:not(.app-setup) .host-lobby-managers .manager-lock{width:50px!important;height:50px!important;flex:0 0 50px!important}
+.app:not(.app-setup) .host-lobby-managers .manager-closed-state{gap:10px!important;font-size:13px!important;opacity:.8!important}
+.app:not(.app-setup) .host-lobby-managers .manager-lock{width:44px!important;height:44px!important;flex:0 0 44px!important}
 .app:not(.app-setup) .host-lobby-sidebar .room-code span{box-sizing:border-box!important;flex:0 0 50px!important;width:50px!important;min-width:50px!important;height:62px!important;min-height:62px!important;font-size:28px!important}
 .app:not(.app-setup) .host-room-overview h3{font-size:15px!important}
 .app:not(.app-setup) .host-room-overview p{font-size:15px!important;line-height:1.4!important}
@@ -2668,7 +2672,7 @@ body:has(.host-lobby-layout) .brand.brand-host-lobby{background:linear-gradient(
 .manager-blank-avatar span{font-family:Georgia,serif;font-size:clamp(20px,2.2vw,30px);line-height:1;text-shadow:0 1px 0 #7b5414,0 0 10px #f3c64b66}
 /* Shared GURU crown mark replaces the temporary Unicode crown glyphs. */
 .brand.brand-host-lobby .brand-mark img{width:100%;height:100%;object-fit:contain;border-radius:inherit}
-.manager-blank-avatar img{display:block;width:78%;height:78%;object-fit:contain}
+.manager-blank-avatar img{display:block;width:66%;height:66%;object-fit:contain}
 .team-nav-crown img,.lobby-brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
 
 /* Use the transparent GURU mark, not a gold tile, across entry/team/lobby headers. */

@@ -872,12 +872,12 @@ export default function App() {
                 <div className="host-managers-heading">
                   <h2>Managers</h2>
                   {reconnecting && <span className="host-connection-state" role="status">Reconnecting…</span>}
-                  <div className="host-capacity">
-                    <span className="host-joined-count">{Math.min(pendingOpts.teams.length, waitingCount + (hostSeats[hostTeam]?.player ? 0 : 1))} / {pendingOpts.teams.length} joined</span>
-                    <small>PLAYERS</small>
-                    <button type="button" onClick={() => changeHostTeamCount(-1)} disabled={teamDrawBusy || pendingOpts.teams.length <= roomTeamMin || hostSeats.some((seat) => seat.player && seat.id >= pendingOpts.teams.length - 1)} aria-label="Decrease capacity">−</button>
-                    <strong>{pendingOpts.teams.length}</strong>
-                    <button type="button" onClick={() => changeHostTeamCount(1)} disabled={teamDrawBusy || pendingOpts.teams.length >= roomTeamMax} aria-label="Increase capacity">+</button>
+                  <div className="host-capacity" role="group" aria-label={`Room capacity: ${pendingOpts.teams.length} of ${roomTeamMax} seats`}>
+                    <span className="host-joined-count" aria-live="polite">{Math.min(pendingOpts.teams.length, waitingCount + (hostSeats[hostTeam]?.player ? 0 : 1))} / {pendingOpts.teams.length} joined</span>
+                    <small aria-hidden="true">PLAYERS</small>
+                    <button type="button" onClick={() => changeHostTeamCount(-1)} disabled={teamDrawBusy || pendingOpts.teams.length <= roomTeamMin || hostSeats.some((seat) => seat.player && seat.id >= pendingOpts.teams.length - 1)} aria-label="Decrease capacity" title={`Remove a seat · min ${roomTeamMin}`}>−</button>
+                    <strong aria-hidden="true">{pendingOpts.teams.length}</strong>
+                    <button type="button" onClick={() => changeHostTeamCount(1)} disabled={teamDrawBusy || pendingOpts.teams.length >= roomTeamMax} aria-label="Increase capacity" title={`Add a seat · max ${roomTeamMax}`}>+</button>
                   </div>
                 </div>
                 <div className="host-manager-slots">
