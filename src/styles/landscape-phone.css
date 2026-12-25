@@ -2681,3 +2681,5 @@ body:has(.host-lobby-layout) .brand.brand-host-lobby{background:linear-gradient(
 .setup-v2 .team-nav-crown,.lobby-brand-mark{box-sizing:border-box!important;width:42px!important;height:42px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 .team-nav-crown img,.lobby-brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
 .app:not(.app-setup)>.brand.brand-host-lobby .brand-mark{background:transparent!important;box-shadow:none!important}
+/* The GURU crest sits straight on the header — no cyan ring, plate or frame around it. */
+.app:not(.app-setup)>.brand.brand-host-lobby .brand-mark:has(img){box-sizing:border-box;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;filter:drop-shadow(0 1px 6px #ffc5368c)}

@@ -42,6 +42,13 @@ test('crown surfaces keep transparent backgrounds instead of gold tiles', () => 
     assert.match(rule, /border:0(?![\d.])?!?important/, `${selector} must not draw a tile border`);
   }
   assert.match(block, /\.brand\.brand-host-lobby \.brand-mark\{background:transparent!important/, 'room header mark must stay transparent');
+
+  // The room header crest carries no decorative ring or plate around the PNG.
+  const roomMark = block.match(/\.app:not\(\.app-setup\)>\.brand\.brand-host-lobby \.brand-mark:has\(img\)\{[^}]*\}/)?.[0] ?? '';
+  assert.ok(roomMark, 'the room header crest override is missing');
+  assert.match(roomMark, /border:0!important/, 'the room header crest must not draw a ring');
+  assert.match(roomMark, /background:transparent!important/, 'the room header crest must not draw a plate');
+  assert.ok(!/#86edff/i.test(roomMark), 'no cyan hologram border around the crest');
 });
 
 function int(buffer, offset) {
