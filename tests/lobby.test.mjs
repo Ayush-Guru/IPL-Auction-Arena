@@ -166,4 +166,8 @@ test('corner badges anchor to the card, not to the copy block', () => {
   assert.match(block, /\.manager-tags \{[^}]*position: absolute;[^}]*top: 8px;[^}]*right: 10px/, 'the role tag stays in the card corner');
   assert.match(block, /gap: 5px !important/, 'name and team get a little breathing room');
   assert.match(block, /\.manager-ready \{[^}]*align-self: flex-end/, 'ready tucks under the team line');
+  const last = v3.slice(v3.indexOf('final placement + one size up'));
+  assert.match(last, /\.manager-tags \{[^}]*top: 6px;[^}]*right: 7px/, 'role tag tucks into the corner');
+  assert.match(last, /\.manager-ready \{[^}]*align-self: flex-start;[^}]*margin: 3px 0 0 15px/, 'ready starts under the team name');
+  assert.match(last, /\.manager-name-line strong \{ font-size: 13px !important; \}/, 'seat type steps one size up');
 });

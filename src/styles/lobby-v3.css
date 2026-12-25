@@ -1308,3 +1308,33 @@
   align-self: flex-end;
   margin: 3px 0 0 auto !important;
 }
+
+/* ---------- final placement + one size up ---------- */
+/* Role tag tucked tighter into the top-right corner. */
+.lobby-v3.lobby-v3.lobby-v3 .manager-slot .manager-tags {
+  top: 6px;
+  right: 7px;
+}
+/* Ready sits under the start of the team name, left aligned with the copy. */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-ready {
+  align-self: flex-start;
+  margin: 3px 0 0 15px !important;
+}
+/* Every seat label goes up one step. */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-name-line strong { font-size: 13px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-title { font-size: 12.5px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line { font-size: 10.5px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line .crest { width: 12px !important; height: 12px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note { font-size: 8px !important; gap: 5px; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-ready { font-size: 8px !important; padding: 2px 7px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-tags i { font-size: 7.5px !important; padding: 2px 6px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot small { font-size: 8.5px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-waiting-copy { font-size: 10.5px !important; }
+
+@media (max-width: 1080px), (max-height: 700px) {
+  .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-name-line strong { font-size: 12px !important; }
+  .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-title { font-size: 12px !important; }
+  .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line { font-size: 9.5px !important; }
+  .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note,
+  .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-ready { font-size: 7.5px !important; }
+}
