@@ -16,7 +16,14 @@ function shortName(name: string) {
   return TEAM_SHORT_NAMES[name] ?? name.split(/\s+/).map((part) => part[0]).join('').toUpperCase();
 }
 
-export function TeamRevealStage({ seats, note, countdown }: { seats: LaunchSeat[]; note: string; countdown?: number }) {
+export function TeamRevealStage({ seats, note, countdown, revealed, onCancel }: {
+  seats: LaunchSeat[];
+  note: string;
+  countdown?: number;
+  /** Seats already shown. Omit to show everything at once. */
+  revealed?: Set<number>;
+  onCancel?: () => void;
+}) {
   const count = Math.max(1, seats.length);
   const cols = count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5;
   const rows = count <= 3 ? 1 : 2;
@@ -40,16 +47,17 @@ export function TeamRevealStage({ seats, note, countdown }: { seats: LaunchSeat[
           return (
             <article
               key={seat.id}
-              className={`team-reveal-card ${seat.isHostSeat ? 'you-card' : ''} flipped`}
+              className={`team-reveal-card ${seat.isHostSeat ? 'you-card' : ''} ${revealed ? (revealed.has(seat.id) ? 'flipped' : '') : 'flipped'}`}
               style={{ ['--team' as string]: seat.color, gridColumn: column, gridRow: row + 1 }}
             >
               <div className="reveal-card-inner">
+                {(revealed ? !revealed.has(seat.id) : false) && <div className="reveal-card-back">✦</div>}
                 <div className={seat.isHostSeat ? 'team-reveal-crest' : 'reveal-card-front'}>
                   <Crest name={seat.team} color={seat.color} size={68} />
                   <b>{shortName(seat.team)}</b>
                 </div>
-                {seat.isHostSeat && <span className="you-tag">YOU</span>}
-                {seat.bot && <span className="reveal-bot-tag">BOT</span>}
+                {seat.isHostSeat && (!revealed || revealed.has(seat.id)) && <span className="you-tag">YOU</span>}
+                {seat.bot && (!revealed || revealed.has(seat.id)) && <span className="reveal-bot-tag">BOT</span>}
               </div>
             </article>
           );
@@ -59,6 +67,7 @@ export function TeamRevealStage({ seats, note, countdown }: { seats: LaunchSeat[
         <span>{note}</span>
         {countdown !== undefined && countdown > 0 && <b className="lobby-reveal-countdown" aria-live="polite">Auction starts in {countdown}s</b>}
       </p>
+      {onCancel && <button type="button" className="launch-reveal-cancel" onClick={onCancel}>Cancel</button>}
     </section>
   );
 }

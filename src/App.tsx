@@ -141,9 +141,9 @@ export default function App() {
   const [guide, setGuide] = useState(false);
   const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
   const [launchReveal, setLaunchReveal] = useState(false);
-  const [launchStage, setLaunchStage] = useState<'timer' | 'teams'>('timer');
+  const [launchRevealed, setLaunchRevealed] = useState(0);
   const [launchPresets, setLaunchPresets] = useState<number[] | null>(null);
-  const [launchCount, setLaunchCount] = useState(3);
+  const [launchCount, setLaunchCount] = useState(5);
   const [hostLost, setHostLost] = useState(false);
   const [takeoverState, setTakeoverState] = useState<'idle' | 'waiting' | 'claiming' | 'failed'>('idle');
   const takeoverBusyRef = useRef(false);
@@ -183,26 +183,23 @@ export default function App() {
 
   useEffect(() => {
     if (!launchReveal) return;
-    if (launchStage === 'teams') {
-      // Reveal ke baad 5 second ka timer, phir auction khud shuru.
-      if (launchCount <= 0) {
-        setLaunchReveal(false);
-        void startHosted(launchPresets);
-        setLaunchPresets(null);
-        return;
-      }
-      const timer = window.setTimeout(() => setLaunchCount((count) => count - 1), 1000);
+    // Pehle saare real managers, phir bots — ek-ek karke.
+    const total = pendingOpts?.teams.length ?? 0;
+    if (launchRevealed < total) {
+      const timer = window.setTimeout(() => setLaunchRevealed((count) => count + 1), 420);
       return () => window.clearTimeout(timer);
     }
+    // Sab reveal ho gaye: 5 second, phir chuna hua mode khud shuru.
     if (launchCount <= 0) {
-      setLaunchStage('teams');
-      setLaunchCount(5);
+      setLaunchReveal(false);
+      void startHosted(launchPresets);
+      setLaunchPresets(null);
       return;
     }
-    const timer = window.setTimeout(() => setLaunchCount((count) => count - 1), 900);
+    const timer = window.setTimeout(() => setLaunchCount((count) => count - 1), 1000);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [launchReveal, launchStage, launchCount]);
+  }, [launchReveal, launchRevealed, launchCount, pendingOpts]);
 
   useEffect(() => {
     if (!hostLost) return;
@@ -646,8 +643,8 @@ export default function App() {
     });
     const used = new Set(selected.filter((preset) => preset >= 0));
     setLaunchPresets(assignPresets(selected, TEAM_PRESETS.map((_, id) => id).filter((id) => !used.has(id))));
-    setLaunchStage('timer');
-    setLaunchCount(3);
+    setLaunchRevealed(0);
+    setLaunchCount(5);
     setLaunchReveal(true);
   };
 
@@ -978,6 +975,9 @@ export default function App() {
     },
   });
   const launch = launchTally(launchSeats);
+  const launchOrder = [...launchSeats.filter((seat) => !seat.bot).map((seat) => seat.id), ...launchSeats.filter((seat) => seat.bot).map((seat) => seat.id)];
+  const launchRevealedIds = new Set(launchOrder.slice(0, launchRevealed));
+  const launchDone = launchOrder.length > 0 && launchRevealed >= launchOrder.length;
   const launchJoined = launch.joined;
   const launchBots = launch.bots;
   const launchNote = launch.note;
@@ -1276,46 +1276,15 @@ export default function App() {
           </section>
         </div>
       )}
-      {launchReveal && launchStage === 'teams' && (
+      {launchReveal && (
         <div className="launch-reveal-backdrop is-teams" role="presentation">
-          <TeamRevealStage seats={launchSeats} note={launchNote} countdown={launchCount} />
-        </div>
-      )}
-      {launchReveal && launchStage === 'timer' && (
-        <div className="launch-reveal-backdrop" role="presentation">
-          <section className="launch-reveal-card" role="dialog" aria-modal="true" aria-labelledby="launch-reveal-title">
-            <div className="launch-reveal-head">
-              <div>
-                <span className="launch-reveal-kicker">Room {net?.code ?? ''}</span>
-                <h2 id="launch-reveal-title">Managers walk in</h2>
-              </div>
-              <span className="launch-reveal-count" aria-live="polite">{Math.max(0, launchCount)}</span>
-            </div>
-            <p className={`launch-reveal-note ${launchBots ? 'has-bots' : ''}`}>
-              {launchBots && <Icon name="bot" size={14} />}
-              <span>{launchNote}</span>
-            </p>
-            <div className="launch-reveal-grid">
-              {launchSeats.map((seat, index) => (
-                <article
-                  key={seat.id}
-                  className={`launch-reveal-seat ${seat.bot ? 'is-bot' : seat.name ? 'is-human' : 'is-open'} ${seat.isHostSeat ? 'is-host-seat' : ''}`}
-                  style={{ ['--seat' as string]: seat.color, animationDelay: `${index * 140}ms` }}
-                >
-                  <span className="launch-reveal-crest"><Crest name={seat.team} color={seat.color} size={26} /></span>
-                  <div className="launch-reveal-copy">
-                    <strong>{seat.team}</strong>
-                    <small>
-                      {seat.bot ? <><Icon name="bot" size={11} /> Bot joins at start</> : seat.name ? seat.name : 'Open seat'}
-                    </small>
-                  </div>
-                  {seat.isHostSeat && <span className="launch-reveal-tag">HOST</span>}
-                  {seat.bot && <span className="launch-reveal-tag is-bot">BOT</span>}
-                </article>
-              ))}
-            </div>
-            <button type="button" className="launch-reveal-cancel" onClick={() => setLaunchReveal(false)}>Cancel</button>
-          </section>
+          <TeamRevealStage
+            seats={launchSeats}
+            note={launchDone ? launchNote : 'Managers walking in…'}
+            revealed={launchRevealedIds}
+            countdown={launchDone ? launchCount : undefined}
+            onCancel={() => setLaunchReveal(false)}
+          />
         </div>
       )}
       {roomSettingsOpen && (

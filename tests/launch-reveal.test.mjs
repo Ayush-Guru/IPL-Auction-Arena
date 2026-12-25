@@ -76,25 +76,25 @@ test('Start opens the reveal page, which starts the auction by itself', () => {
   const app = readFileSync('src/App.tsx', 'utf8');
   assert.match(app, /const requestLaunch = \(\) => \{[\s\S]{0,900}setLaunchReveal\(true\);/, 'Start opens the reveal page');
   assert.match(app, /onClick=\{requestLaunch\}/, 'the CTA uses the reveal step');
-  assert.match(app, /if \(launchCount <= 0\) \{\s*setLaunchStage\('teams'\);/, 'the timer hands over to the reveal');
   assert.match(app, /setLaunchReveal\(false\);\s*void startHosted\(launchPresets\);/, 'the auction starts on its own');
-  assert.match(app, /setLaunchStage\('teams'\);\s*setLaunchCount\(5\);/, 'the reveal starts a five second timer');
+  assert.match(app, /setLaunchRevealed\(0\);\s*setLaunchCount\(5\);/, 'the reveal starts with a five second timer');
   assert.match(app, /if \(launchCount <= 0\) \{\s*setLaunchReveal\(false\);\s*void startHosted\(launchPresets\);/, 'zero on the reveal stage opens the auction');
-  assert.match(app, /countdown=\{launchCount\}/, 'the countdown is shown on the stage');
+  assert.match(app, /countdown=\{launchDone \? launchCount : undefined\}/, 'the countdown only runs once everyone is revealed');
   assert.ok(!/launch-reveal[\s\S]{0,400}onClick=\{startHosted\}/.test(app), 'the reveal page has no start button');
   assert.match(app, /launchNote/, 'the seat tally is shown');
-  assert.match(app, /className="launch-reveal-cancel"/, 'the host can still back out');
+  assert.match(app, /onCancel=\{\(\) => setLaunchReveal\(false\)\}/, 'the host can still back out');
+  assert.match(readFileSync('src/components/TeamRevealStage.tsx', 'utf8'), /className="launch-reveal-cancel"/, 'the cancel sits on the reveal stage');
   const css = readFileSync('src/styles/lobby-v3.css', 'utf8');
-  assert.match(css, /@keyframes launchSeatIn/, 'seats reveal one by one');
-  assert.match(css, /\.launch-reveal-seat\.is-bot/, 'bot seats read differently');
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]{0,120}launch-reveal-seat/, 'motion is respected');
+  assert.match(css, /\.lobby-team-reveal \.team-reveal-card:not\(\.flipped\)/, 'unrevealed cards stay hidden');
+  assert.match(css, /\.lobby-team-reveal \.reveal-bot-tag/, 'bot cards are tagged');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]{0,120}lobby-reveal-countdown/, 'motion is respected');
 });
 
 test('after the timer the lobby shows the copied team reveal, buttons removed', () => {
   const app = readFileSync('src/App.tsx', 'utf8');
-  assert.match(app, /setLaunchStage\('teams'\)/, 'the timer hands over to the reveal stage');
-  assert.match(app, /launchStage === 'teams'[\s\S]{0,320}<TeamRevealStage seats=\{launchSeats\} note=\{launchNote\} countdown=\{launchCount\} \/>/, 'the stadium reveal is reused');
-  assert.match(app, /if \(launchStage === 'teams'\)[\s\S]{0,200}void startHosted\(launchPresets\);/, 'it starts itself after the reveal');
+  assert.match(app, /setLaunchRevealed\(\(count\) => count \+ 1\), 420/, 'seats reveal one at a time');
+  assert.match(app, /<TeamRevealStage[\s\S]{0,260}revealed=\{launchRevealedIds\}/, 'the stadium reveal gets the reveal set');
+  assert.match(app, /launchRevealed < total[\s\S]{0,420}void startHosted\(launchPresets\);/, 'it starts itself once the reveal and timer are done');
   const stage = readFileSync('src/components/TeamRevealStage.tsx', 'utf8');
   assert.match(stage, /className="team-reveal-screen lobby-team-reveal"/, 'same stage classes as setup');
   assert.match(stage, /className=\{`team-reveal-card/, 'same card markup');
@@ -139,4 +139,16 @@ test('the planned franchises are the ones the auction starts with', () => {
   assert.match(app, /const finalPresets = planned \? \[\.\.\.planned\] : \[\.\.\.selected\];/, 'the plan wins over a fresh draw');
   assert.match(app, /void startHosted\(launchPresets\);/, 'the reveal plan is handed to the start');
   assert.match(app, /planned: \(seat\) => \{[\s\S]{0,160}TEAM_PRESETS\[preset\]/, 'the reveal paints the planned crest');
+});
+
+test('real managers reveal first, bots after them', () => {
+  const lib = readFileSync('src/lib/launch-reveal.ts', 'utf8');
+  assert.ok(lib.includes('planned'), 'the planned franchise feeds the reveal');
+  const app = readFileSync('src/App.tsx', 'utf8');
+  assert.match(app, /const launchOrder = \[\.\.\.launchSeats\.filter\(\(seat\) => !seat\.bot\)\.map\(\(seat\) => seat\.id\), \.\.\.launchSeats\.filter\(\(seat\) => seat\.bot\)\.map\(\(seat\) => seat\.id\)\];/, 'humans first, bots after');
+  assert.match(app, /launchRevealedIds = new Set\(launchOrder\.slice\(0, launchRevealed\)\)/, 'one card per tick');
+  const stage = readFileSync('src/components/TeamRevealStage.tsx', 'utf8');
+  assert.match(stage, /revealed\.has\(seat\.id\) \? 'flipped' : ''/, 'a card flips only on its turn');
+  assert.match(stage, /reveal-card-back/, 'unrevealed cards keep the back face');
+  assert.ok(!/launchStage/.test(app), 'the old two-stage page is gone');
 });
