@@ -1426,3 +1426,36 @@
 @media (prefers-reduced-motion: reduce) {
   .lobby-v3.lobby-v3 .host-start-auction.is-ready:not(:disabled)::after { animation: none !important; opacity: .6; }
 }
+
+/* ---------- extra clear glass: aar-paar see-through ---------- */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  border-color: #ffffff26 !important;
+  background: linear-gradient(180deg, #0a142447, #06101a63) !important;
+  backdrop-filter: blur(14px) saturate(1.25);
+  box-shadow: 0 26px 60px #02060d66, inset 0 1px #ffffff1f !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved {
+  border-color: #ffffff24 !important;
+  background: #ffffff0d !important;
+  backdrop-filter: blur(6px) saturate(1.15);
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host {
+  border-color: #e8c66a8c !important;
+  background: linear-gradient(135deg, #ffd9702b, #ffffff0d 65%) !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed {
+  border-color: #ffffff17 !important;
+  background: #ffffff08 !important;
+}
+/* a whisper of shadow so the copy stays crisp over the bright backdrop */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-name-line strong,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-title,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line span {
+  text-shadow: 0 1px 3px #0000008c;
+}
+/* the ambient light leans back so it never clouds the view */
+.lobby-v3.lobby-v3 .host-lobby-managers::after,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::after { opacity: .62; }
