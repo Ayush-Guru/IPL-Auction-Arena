@@ -1634,13 +1634,3 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   .lobby-v3.lobby-v3 .host-lobby-managers::before,
   .lobby-v3.lobby-v3 .host-lobby-sidebar::before { animation: none !important; opacity: .35; }
 }
-
-/* ---------- black copy pass (seat + rail labels) ---------- */
-.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-name-line strong { color: #0b1220 !important; }
-.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-title { color: #0b1220 !important; }
-.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed .manager-seat-title { color: #0b1220 !important; }
-.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note { color: #0b1220 !important; }
-.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-seat-note { color: #0b1220 !important; }
-.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview h3 { color: #0b1220 !important; }
-.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p { color: #0b1220 !important; }
-.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p strong { color: #0b1220 !important; }
