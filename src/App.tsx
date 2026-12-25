@@ -43,6 +43,7 @@ import { Icon } from './components/Icon';
 import { Crest } from './components/Crest';
 import { TEAM_PRESETS } from './data/teams';
 import { Guide } from './components/Guide';
+import { TeamRevealStage } from './components/TeamRevealStage';
 import { Setup } from './screens/Setup';
 const KeepGiveDraft = lazy(() => import('./screens/KeepGiveDraft').then((module) => ({ default: module.KeepGiveDraft })));
 const RouletteDraft = lazy(() => import('./screens/RouletteDraft').then((module) => ({ default: module.RouletteDraft })));
@@ -140,6 +141,7 @@ export default function App() {
   const [guide, setGuide] = useState(false);
   const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
   const [launchReveal, setLaunchReveal] = useState(false);
+  const [launchStage, setLaunchStage] = useState<'timer' | 'teams'>('timer');
   const [launchCount, setLaunchCount] = useState(3);
   const [hostLost, setHostLost] = useState(false);
   const [takeoverState, setTakeoverState] = useState<'idle' | 'waiting' | 'claiming' | 'failed'>('idle');
@@ -180,15 +182,22 @@ export default function App() {
 
   useEffect(() => {
     if (!launchReveal) return;
+    if (launchStage === 'teams') {
+      // The stadium reveal runs on its own, then the auction starts itself.
+      const timer = window.setTimeout(() => {
+        setLaunchReveal(false);
+        void startHosted();
+      }, 2800);
+      return () => window.clearTimeout(timer);
+    }
     if (launchCount <= 0) {
-      setLaunchReveal(false);
-      void startHosted();
+      setLaunchStage('teams');
       return;
     }
     const timer = window.setTimeout(() => setLaunchCount((count) => count - 1), 900);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [launchReveal, launchCount]);
+  }, [launchReveal, launchStage, launchCount]);
 
   useEffect(() => {
     if (!hostLost) return;
@@ -625,6 +634,7 @@ export default function App() {
   /** START dabate hi pehle reveal page: kaun-kaun hai, kaun bot banega — phir khud start. */
   const requestLaunch = () => {
     if (starting || teamDrawBusy || !pendingOpts || !hostRef.current) return;
+    setLaunchStage('timer');
     setLaunchCount(3);
     setLaunchReveal(true);
   };
@@ -1242,7 +1252,12 @@ export default function App() {
           </section>
         </div>
       )}
-      {launchReveal && (
+      {launchReveal && launchStage === 'teams' && (
+        <div className="launch-reveal-backdrop is-teams" role="presentation">
+          <TeamRevealStage seats={launchSeats} note={launchNote} />
+        </div>
+      )}
+      {launchReveal && launchStage === 'timer' && (
         <div className="launch-reveal-backdrop" role="presentation">
           <section className="launch-reveal-card" role="dialog" aria-modal="true" aria-labelledby="launch-reveal-title">
             <div className="launch-reveal-head">

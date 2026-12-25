@@ -76,7 +76,8 @@ test('Start opens the reveal page, which starts the auction by itself', () => {
   const app = readFileSync('src/App.tsx', 'utf8');
   assert.match(app, /const requestLaunch = \(\) => \{[\s\S]{0,220}setLaunchReveal\(true\);/, 'Start opens the reveal page');
   assert.match(app, /onClick=\{requestLaunch\}/, 'the CTA uses the reveal step');
-  assert.match(app, /if \(launchCount <= 0\) \{\s*setLaunchReveal\(false\);\s*void startHosted\(\);/, 'the auction starts on its own');
+  assert.match(app, /if \(launchCount <= 0\) \{\s*setLaunchStage\('teams'\);/, 'the timer hands over to the reveal');
+  assert.match(app, /setLaunchReveal\(false\);\s*void startHosted\(\);/, 'the auction starts on its own');
   assert.ok(!/launch-reveal[\s\S]{0,400}onClick=\{startHosted\}/.test(app), 'the reveal page has no start button');
   assert.match(app, /launchNote/, 'the seat tally is shown');
   assert.match(app, /className="launch-reveal-cancel"/, 'the host can still back out');
@@ -84,4 +85,19 @@ test('Start opens the reveal page, which starts the auction by itself', () => {
   assert.match(css, /@keyframes launchSeatIn/, 'seats reveal one by one');
   assert.match(css, /\.launch-reveal-seat\.is-bot/, 'bot seats read differently');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]{0,120}launch-reveal-seat/, 'motion is respected');
+});
+
+test('after the timer the lobby shows the copied team reveal, buttons removed', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  assert.match(app, /setLaunchStage\('teams'\)/, 'the timer hands over to the reveal stage');
+  assert.match(app, /launchStage === 'teams'[\s\S]{0,300}<TeamRevealStage seats=\{launchSeats\} note=\{launchNote\} \/>/, 'the stadium reveal is reused');
+  assert.match(app, /if \(launchStage === 'teams'\)[\s\S]{0,200}void startHosted\(\);/, 'it starts itself after the reveal');
+  const stage = readFileSync('src/components/TeamRevealStage.tsx', 'utf8');
+  assert.match(stage, /className="team-reveal-screen lobby-team-reveal"/, 'same stage classes as setup');
+  assert.match(stage, /className=\{`team-reveal-card/, 'same card markup');
+  assert.match(stage, /you-tag/, 'the host seat keeps the YOU badge');
+  assert.ok(!/reveal-start|START AUCTION|RESHUFFLE/.test(stage), 'no buttons on the reveal page');
+  const css = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  assert.match(css, /\.launch-reveal-backdrop\.is-teams/, 'the reveal fills the screen');
+  assert.match(css, /\.lobby-reveal-note/, 'the seat tally stays readable over the stadium');
 });
