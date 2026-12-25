@@ -131,3 +131,14 @@ test('the refinement styles cover seat states, copy feedback and ready glow', ()
   assert.match(v3, /prefers-reduced-motion: reduce/, 'glow and pulse respect reduced motion');
   assert.match(v3, /\.host-room-overview > \* \{ flex: 0 0 auto; \}/, 'overview rows never clip');
 });
+
+test('the room runs frameless: no outer card around the two panels', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('frameless room'));
+  assert.ok(block.length > 0, 'the frameless room block is missing');
+  assert.match(block, /\.host-lobby-card \{[^}]*border: 0 !important/, 'the outer frame must be gone');
+  assert.match(block, /\.host-lobby-card \{[^}]*background: transparent !important/);
+  assert.match(block, /\.host-lobby-card::before,[\s\S]{0,80}content: none !important/, 'the onboard hairline is hidden');
+  // The panels keep their own gold-bracket framing.
+  assert.match(v3, /\.host-lobby-managers::before,[\s\S]{0,60}\.host-lobby-sidebar::before \{/);
+});

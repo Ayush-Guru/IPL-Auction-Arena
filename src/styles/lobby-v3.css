@@ -938,3 +938,24 @@
   .lobby-v3 .manager-team-line { font-size: 10px !important; }
   .lobby-v3 .manager-slot small { font-size: 8px !important; }
 }
+
+/* ---------- frameless room ---------- */
+/* The two panels sit straight on the stadium backdrop: no outer card frame, no top hairline. */
+.lobby-v3.lobby-v3 .host-lobby-card {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-card::before,
+.lobby-v3.lobby-v3 .host-lobby-card::after { content: none !important; display: none !important; }
+
+/* Overview rows breathe less so all four stay visible without clipping. */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview h3 { margin: 8px 0 0 !important; padding-bottom: 7px !important; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p {
+  gap: 8px;
+  padding: 6px 0 !important;
+  font-size: 12.5px !important;
+  line-height: 1.25 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .lobby-overview-note { padding: 6px 0 !important; font-size: 11px !important; }
