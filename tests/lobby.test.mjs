@@ -141,5 +141,8 @@ test('the room runs frameless: no outer card around the two panels', () => {
   assert.match(block, /\.host-lobby-card::before,[\s\S]{0,80}content: none !important/, 'the onboard hairline is hidden');
   // The panels wear a full gold frame instead of corner brackets.
   assert.match(block, /\.host-lobby-managers::before,[\s\S]{0,120}\.host-lobby-sidebar::before \{[^}]*content: none !important/, 'corner brackets are gone');
-  assert.match(v3, /\.host-lobby-managers,\n\.lobby-v3\.lobby-v3 \.host-lobby-sidebar \{[^}]*border: 1px solid #c9a227 !important/, 'both panels keep a gold frame');
+  // The mock pass flattens the panels: hairline slate border, gold only in the type and CTAs.
+  assert.match(v3, /mock pass[\s\S]*?\.host-lobby-managers,\n\.lobby-v3\.lobby-v3 \.host-lobby-sidebar \{[^}]*border: 1px solid #ffffff12 !important/, 'panels wear a hairline slate border');
+  assert.match(v3, /room-code span \{[\s\S]{0,400}?border: 1px solid #6b5a2f !important/, 'room code tiles use the quiet gold edge');
+  assert.match(v3, /\.host-copy-invite \{[^}]*border: 1px solid #2c3a48 !important/, 'copy invite is a neutral button');
 });
