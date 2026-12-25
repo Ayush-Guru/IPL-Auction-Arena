@@ -217,3 +217,13 @@ test('firecracker sparks twinkle behind the room', () => {
   assert.match(block, /linear-gradient\(180deg, #0a16265c, #0711206b/, 'the stage dims a notch');
   assert.match(block, /prefers-reduced-motion: reduce[\s\S]{0,220}animation: none/, 'sparks respect reduced motion');
 });
+
+test('the room shows no scrollbars', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('no visible scrollbars'));
+  assert.ok(block.length > 0, 'the scrollbar reset is missing');
+  assert.match(block, /scrollbar-width: none/, 'firefox scrollbars are hidden');
+  assert.match(block, /host-manager-slots::-webkit-scrollbar[\s\S]{0,400}display: none !important/, 'seat grid scrollbar is hidden');
+  assert.match(block, /host-room-overview::-webkit-scrollbar[\s\S]{0,400}display: none !important/, 'overview scrollbar is hidden');
+  assert.match(block, /host-manager-slots \{ overflow: hidden !important; \}/, 'the seat grid fits the room exactly');
+});

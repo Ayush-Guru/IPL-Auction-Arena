@@ -1718,3 +1718,24 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   color: #e6c163 !important;
   box-shadow: inset 0 1px #ffffff12 !important;
 }
+
+/* ---------- no visible scrollbars anywhere in the room ---------- */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar,
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots,
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview,
+.lobby-v3.lobby-v3 .host-lobby-card {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers::-webkit-scrollbar,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::-webkit-scrollbar,
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots::-webkit-scrollbar,
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::-webkit-scrollbar,
+.lobby-v3.lobby-v3 .host-lobby-card::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+/* the grid is sized to the room, so the track has nothing to do anyway */
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots { overflow: hidden !important; }
