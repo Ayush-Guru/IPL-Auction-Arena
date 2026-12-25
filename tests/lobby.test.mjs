@@ -266,3 +266,12 @@ test('rail polish: centred CTA copy, bigger emblem higher up, smaller close room
   assert.match(block, /host-mode-banner \{[\s\S]{0,80}margin-top: -14px/, 'the emblem block shifts up');
   assert.match(block, /lobby-settings-link \{[\s\S]{0,80}margin-top: -8px/, 'View settings sits a touch higher');
 });
+
+test('the emblem fills the overview and never hides View settings', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('final emblem layout'));
+  assert.match(block, /grid-template-rows: minmax\(0, 1fr\) auto/, 'logo row + button row');
+  assert.match(block, /max-height: 320px/, 'the emblem can grow to 320px');
+  assert.match(block, /overflow: hidden !important/, 'nothing spills over the CTA');
+  assert.match(block, /lobby-settings-link \{[\s\S]{0,60}margin: 0 !important/, 'View settings keeps its own row');
+});
