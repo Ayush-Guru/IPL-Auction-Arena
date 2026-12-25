@@ -771,7 +771,7 @@ export default function App() {
   const finalOnly = pendingOpts?.tournamentFormat === 'final-only';
   const roomTeamMax = finalOnly ? 2 : Math.min(TEAM_PRESETS.length, modeTeamLimit, poolTeamLimit || modeTeamLimit);
   const modeName = pendingOpts ? ({ open: 'Open Bid', sealed: 'Blind Bid', duel: 'Face Off', draft: 'Keep or Give', roulette: 'Roulette' } as const)[pendingOpts.mode] : '';
-  const modeLogo = pendingOpts ? ({ open: '/images/mode-open.jpg', sealed: '/images/mode-sealed.jpg', duel: '/images/mode-duel.jpg', draft: '/images/mode-draft.jpg', roulette: '/images/mode-roulette.jpg' } as const)[pendingOpts.mode] : '';
+  const modeLogo = pendingOpts ? ({ open: '/images/mode-open.webp', sealed: '/images/mode-sealed.webp', duel: '/images/mode-duel.webp', draft: '/images/mode-draft.webp', roulette: '/images/mode-roulette.webp' } as const)[pendingOpts.mode] : '';
   const roomTeamMin = finalOnly ? 2 : pendingOpts?.tournamentFormat === 'playoffs' ? 4 : Math.max(2, hostTeam + 1);
   // Seat copy that works for both the host lobby and the guest lobby.
   const lobbySeatCount = pendingOpts?.teams.length ?? lobby?.teams.length ?? 0;
@@ -887,7 +887,7 @@ export default function App() {
                 </button>
                 <section className="host-room-overview">
                   <h3>Room overview</h3>
-                  <p className="lobby-mode-row"><img className="lobby-mode-logo" src={modeLogo} alt={`${modeName} mode`} /><button type="button" className="lobby-settings-link" onClick={() => setGuide(true)}>View settings</button></p>
+                  <p className="host-mode-banner"><img className="lobby-mode-logo" src={modeLogo} alt={`${modeName} mode`} /><button type="button" className="lobby-settings-link" onClick={() => setGuide(true)}>View settings</button></p>
                 </section>
                 <div className="host-lobby-actions">
                   <button className={`btn primary wide host-start-auction ${auctionReady ? 'is-ready' : ''}`} type="button" onClick={startHosted} disabled={starting || pendingPlayers > 0 || reconnecting || teamDrawBusy || !allPlayersPickedTeam} aria-busy={starting}>

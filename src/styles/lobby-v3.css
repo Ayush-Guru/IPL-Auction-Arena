@@ -1792,21 +1792,38 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   margin-bottom: 9px !important;
 }
 
-/* mode emblem instead of the mode name */
-.lobby-v3.lobby-v3 .host-room-overview .lobby-mode-row {
-  gap: 10px;
-  padding: 8px 0 !important;
-  align-items: center;
+/* mode emblem banner: har mode ka apna logo, neeche View settings */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview .host-mode-banner {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 9px;
+  width: 100%;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 10px 0 12px !important;
+  border-top: 1px solid #16273a !important;
 }
-.lobby-mode-logo {
-  flex: 0 1 auto;
-  height: 38px;
-  width: auto;
-  max-width: 62%;
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 104px;
   object-fit: contain;
-  mix-blend-mode: screen;
-  filter: drop-shadow(0 3px 8px #00000080);
+  filter: drop-shadow(0 6px 16px #000000a6);
 }
-@media (max-height: 700px), (max-width: 1080px) {
-  .lobby-mode-logo { height: 32px; }
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link {
+  width: 100%;
+  margin-left: 0;
+  padding: 9px 10px !important;
+  font-size: 9.5px !important;
+  text-align: center;
+  justify-content: center;
+}
+@media (max-height: 720px), (max-width: 1080px) {
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { max-height: 82px; }
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link { padding: 7px 9px !important; font-size: 9px !important; }
 }

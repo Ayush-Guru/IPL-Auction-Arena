@@ -229,15 +229,26 @@ test('the room shows no scrollbars', () => {
 });
 
 test('mode emblems replace the mode name in the room overview', () => {
-  for (const file of ['mode-open.jpg', 'mode-sealed.jpg', 'mode-duel.jpg', 'mode-draft.jpg', 'mode-roulette.jpg']) {
+  for (const file of ['mode-open.webp', 'mode-sealed.webp', 'mode-duel.webp', 'mode-draft.webp', 'mode-roulette.webp']) {
     assert.ok(existsSync(`public/images/${file}`), `${file} is missing`);
   }
   assert.match(app, /className="lobby-mode-logo" src=\{modeLogo\} alt=\{`\$\{modeName\} mode`\}/, 'the overview renders the mode emblem');
-  for (const logo of ['/images/mode-open.jpg', '/images/mode-sealed.jpg', '/images/mode-duel.jpg', '/images/mode-draft.jpg', '/images/mode-roulette.jpg']) {
+  for (const logo of ['/images/mode-open.webp', '/images/mode-sealed.webp', '/images/mode-duel.webp', '/images/mode-draft.webp', '/images/mode-roulette.webp']) {
     assert.ok(app.includes(logo), `${logo} should be wired to a mode`);
   }
   assert.ok(!/\{seatCounts\.bots\} bot/.test(app), 'the bot row is gone');
   assert.equal((app.match(/player pool/g) ?? []).length, 0, 'the player-pool row is gone');
   const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
-  assert.match(v3, /\.lobby-mode-logo \{[^}]*mix-blend-mode: screen/, 'the black plate of the emblem is blended away');
+  assert.match(v3, /\.lobby-mode-logo \{[^}]*filter: drop-shadow/, 'the emblem keeps a glow shadow');
+  assert.ok(!/mix-blend-mode: screen/.test(v3), 'the emblems are transparent files, no blend needed');
+});
+
+test('the room overview emblem avoids the setup picker row', () => {
+  assert.match(app, /className="host-mode-banner"/, 'the emblem uses its own class');
+  assert.ok(!/className="lobby-mode-row"/.test(app), 'the setup grid class is not reused in the rail');
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('mode emblem banner'));
+  assert.match(block, /flex-direction: column !important/, 'emblem sits above the button');
+  assert.match(block, /height: auto !important/, 'the setup grid height cannot leak in');
+  assert.match(block, /max-height: 104px/, 'the emblem is visible at rail width');
 });
