@@ -887,14 +887,13 @@ export default function App() {
                   <h3>Room overview</h3>
                   <p><Icon name="users" size={16} /><span><strong>{seatCounts.joined} connected</strong> · {seatCounts.open} open</span></p>
                   <p><Icon name="bot" size={16} /><span><strong>{seatCounts.bots} bot{seatCounts.bots === 1 ? '' : 's'}</strong> reserved</span></p>
-                  <p><Icon name="ball" size={16} /><span><strong>{({ open: 'Open Bid', sealed: 'Blind Bid', duel: 'Face Off', draft: 'Keep or Give', roulette: 'Roulette' } as const)[pendingOpts.mode]}</strong> · selected mode</span></p>
+                  <p><Icon name="ball" size={16} /><span><strong>{({ open: 'Open Bid', sealed: 'Blind Bid', duel: 'Face Off', draft: 'Keep or Give', roulette: 'Roulette' } as const)[pendingOpts.mode]}</strong> mode</span><button type="button" className="lobby-settings-link" onClick={() => setGuide(true)}>View settings</button></p>
                   <p><Icon name="bat" size={16} /><span><strong>{pendingOpts.pool === 'goated' ? 'GOATED IPL 60' : pendingOpts.pool === 'current' ? 'Current players' : pendingOpts.pool === 'legends' ? 'Legends' : 'All players'}</strong> · player pool</span></p>
                 </section>
                 <div className="host-lobby-actions">
                   <button className={`btn primary wide host-start-auction ${auctionReady ? 'is-ready' : ''}`} type="button" onClick={startHosted} disabled={starting || pendingPlayers > 0 || reconnecting || teamDrawBusy || !allPlayersPickedTeam} aria-busy={starting}>
                     <svg className="host-start-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8 20 12 8 19.2Z" /></svg>
-                    <span>{starting ? 'Opening the auction…' : teamDrawBusy ? 'Drawing teams…' : pendingPlayers > 0 || !allPlayersPickedTeam ? 'Waiting for team picks' : `Start auction${seatCounts.bots ? ` · ${seatCounts.bots} bot${seatCounts.bots === 1 ? '' : 's'}` : ''}`}</span>
-                    <small>{starting ? 'Please wait' : teamDrawBusy ? 'Shuffling the franchises' : pendingPlayers > 0 ? `${pendingPlayers} player${pendingPlayers === 1 ? '' : 's'} joining` : !allPlayersPickedTeam ? 'Waiting for team picks' : `All ${pendingOpts.teams.length} slots ready`}</small>
+                    <span>{starting ? 'Opening the auction…' : teamDrawBusy ? 'Drawing teams…' : pendingPlayers > 0 || !allPlayersPickedTeam ? 'Waiting for team picks' : 'Start auction'}</span>
                   </button>
                   <button className="btn ghost wide host-close-room" type="button" onClick={openRoomClose}>Close room</button>
                 </div>

@@ -58,7 +58,7 @@ test('the room details rail and seat cards match the approved lobby mock', () =>
   for (const label of ['Room details', 'Room code', 'Copy invite link', 'Room overview', 'Close room']) {
     assert.ok(app.includes(label), `room details rail is missing "${label}"`);
   }
-  assert.match(app, /All \$\{pendingOpts\.teams\.length\} slots ready/, 'start button explains when the room is ready');
+  assert.ok(!/slots ready/.test(app), 'the start button no longer carries a subtitle');
 
   // Styles: cards, gold code tiles and the CTA live in the v3 sheet.
   assert.match(v3, /\.lobby-v3\.lobby-v3 \.host-lobby-managers \.manager-slot \{/);
@@ -104,7 +104,7 @@ test('lobby status stays wired to real room data', () => {
   assert.match(app, /\{seatCounts\.joined\} \/ \{pendingOpts\.teams\.length\} joined/);
   assert.match(app, /\{seatCounts\.joined\} connected/);
   assert.match(app, /\{seatCounts\.bots\} bot/);
-  assert.match(app, /\{seatCounts\.bots \? ` · \$\{seatCounts\.bots\} bot/);
+  assert.ok(!/seatCounts\.bots \? ` · /.test(app), 'the CTA no longer repeats the bot count');
   assert.match(seats, /export function lobbyCounts/);
 
   // Bot seats come from the real bot plan, never a static value.
@@ -118,7 +118,7 @@ test('start auction shows readiness, a busy state and blocks double clicks', () 
   assert.match(app, /className=\{`btn primary wide host-start-auction \$\{auctionReady \? 'is-ready' : ''\}`\}/);
   assert.match(app, /disabled=\{starting \|\| pendingPlayers > 0/);
   assert.match(app, /aria-busy=\{starting\}/);
-  assert.match(app, /All \$\{pendingOpts\.teams\.length\} slots ready/);
+  assert.match(app, /lobby-settings-link/, 'the overview links to the mode settings');
 });
 
 test('the refinement styles cover seat states, copy feedback and ready glow', () => {

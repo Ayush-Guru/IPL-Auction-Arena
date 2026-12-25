@@ -1739,3 +1739,43 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
 }
 /* the grid is sized to the room, so the track has nothing to do anyway */
 .lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots { overflow: hidden !important; }
+
+/* ---------- rail clean-up: white room code, settings link, slimmer CTA ---------- */
+/* Room code letters go white. */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+  color: #f4f8fd !important;
+  text-shadow: 0 0 14px #ffffff2e !important;
+}
+/* View settings link inside the overview. */
+.lobby-v3.lobby-v3 .host-room-overview p { position: relative; }
+.lobby-settings-link {
+  margin-left: auto;
+  padding: 3px 8px !important;
+  border: 1px solid #c9a24e59 !important;
+  border-radius: 7px !important;
+  background: #c9a24e14 !important;
+  color: #e2c073 !important;
+  font: 800 8.5px/1 Inter, sans-serif !important;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .16s, border-color .16s;
+}
+.lobby-settings-link:hover { background: #c9a24e26 !important; border-color: #c9a24e99 !important; }
+/* Start auction: same place, smaller body. */
+.lobby-v3.lobby-v3 .host-start-auction {
+  min-height: 48px !important;
+  padding: 8px 14px !important;
+  font-size: 16px !important;
+  gap: 8px;
+}
+.lobby-v3.lobby-v3 .host-start-auction svg {
+  grid-row: auto !important;
+  width: 17px;
+  height: 17px;
+}
+.lobby-v3.lobby-v3 .host-start-auction small { display: none !important; }
+@media (max-height: 700px), (max-width: 1080px) {
+  .lobby-v3.lobby-v3 .host-start-auction { min-height: 44px !important; font-size: 15px !important; }
+}
