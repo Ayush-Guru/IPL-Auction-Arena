@@ -275,3 +275,12 @@ test('the emblem fills the overview and never hides View settings', () => {
   assert.match(block, /overflow: hidden !important/, 'nothing spills over the CTA');
   assert.match(block, /lobby-settings-link \{[\s\S]{0,60}margin: 0 !important/, 'View settings keeps its own row');
 });
+
+test('the lobby header is full-bleed and a touch shorter', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('lobby header: full-bleed'));
+  assert.match(block, /height: 56px !important/, 'the bar is 56px tall');
+  assert.match(block, /margin: 0 calc\(50% - 50vw\) 8px !important/, 'it bleeds to both screen edges');
+  assert.match(block, /border-radius: 0 !important/, 'no rounded corners against the edges');
+  assert.match(block, /width: 38px !important/, 'the header controls shrink with it');
+});

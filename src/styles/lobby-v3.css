@@ -2094,3 +2094,71 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   .room-settings-row { flex-direction: column; align-items: flex-start; gap: 8px; }
   .room-settings-choices { justify-content: flex-start; }
 }
+
+/* ---------- lobby header: full-bleed left to right, a touch shorter ---------- */
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby {
+  box-sizing: border-box !important;
+  width: auto !important;
+  max-width: none !important;
+  height: 56px !important;
+  min-height: 56px !important;
+  max-height: none !important;
+  flex: 0 0 56px !important;
+  margin: 0 calc(50% - 50vw) 8px !important;
+  padding: 0 max(14px, calc(50vw - 326px)) !important;
+  border: 0 !important;
+  border-bottom: 1px solid #ffffff1a !important;
+  border-radius: 0 !important;
+  gap: 10px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-back,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby > button:last-child {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  border-radius: 10px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-back svg,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio svg,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby > button:last-child svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team {
+  flex: 0 0 92px !important;
+  width: 92px !important;
+  min-width: 92px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  gap: 5px !important;
+  border-radius: 11px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team .crest {
+  width: 20px !important;
+  height: 20px !important;
+  flex-basis: 20px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team b {
+  font-size: 13px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .brand-mark {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby h1 {
+  font-size: 18px !important;
+}
