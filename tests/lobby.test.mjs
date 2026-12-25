@@ -256,3 +256,13 @@ test('the room overview emblem avoids the setup picker row', () => {
   assert.match(block, /flex-direction: column !important/, 'the button stacks under the emblem');
   assert.match(block, /host-start-auction,\n[\s\S]{0,80}host-close-room \{\n  min-height: 44px/, 'start auction matches close room');
 });
+
+test('rail polish: centred CTA copy, bigger emblem higher up, smaller close room', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('rail polish round'));
+  assert.match(block, /host-start-auction \{[\s\S]{0,260}justify-content: center/, 'start auction copy is centred');
+  assert.match(block, /host-close-room \{[\s\S]{0,120}min-height: 36px/, 'close room is smaller than start');
+  assert.match(block, /lobby-mode-logo \{[\s\S]{0,120}height: clamp\(180px, 32dvh, 300px\)/, 'the emblem is ~2x and up to 300px');
+  assert.match(block, /host-mode-banner \{[\s\S]{0,80}margin-top: -14px/, 'the emblem block shifts up');
+  assert.match(block, /lobby-settings-link \{[\s\S]{0,80}margin-top: -8px/, 'View settings sits a touch higher');
+});
