@@ -1792,18 +1792,18 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   margin-bottom: 9px !important;
 }
 
-/* mode emblem banner: har mode ka apna logo, neeche View settings */
+/* mode emblem banner: exact art (black plate screened away), View settings neeche */
 .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview .host-mode-banner {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
   height: auto !important;
   max-height: none !important;
   min-height: 0 !important;
   margin: 0 !important;
-  padding: 10px 0 12px !important;
+  padding: 8px 0 12px !important;
   border-top: 1px solid #16273a !important;
 }
 .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo {
@@ -1811,19 +1811,40 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   width: 100%;
   max-width: 100%;
   height: auto;
-  max-height: 104px;
+  max-height: clamp(74px, 17dvh, 152px);
   object-fit: contain;
-  filter: drop-shadow(0 6px 16px #000000a6);
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 8px 18px #00000099);
 }
 .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link {
-  width: 100%;
-  margin-left: 0;
-  padding: 9px 10px !important;
-  font-size: 9.5px !important;
-  text-align: center;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  width: 100%;
+  min-height: 32px;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  border: 1px solid #c9a24e73 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, #c9a24e26, #c9a24e12) !important;
+  color: #f0d390 !important;
+  font: 800 10px/1 Inter, sans-serif !important;
+  letter-spacing: .12em;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s, border-color .16s, color .16s;
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link:hover {
+  background: linear-gradient(180deg, #c9a24e3d, #c9a24e1f) !important;
+  border-color: #e0bd6ab3 !important;
+  color: #ffe6ae !important;
 }
 @media (max-height: 720px), (max-width: 1080px) {
-  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { max-height: 82px; }
-  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link { padding: 7px 9px !important; font-size: 9px !important; }
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { max-height: clamp(60px, 15dvh, 96px); }
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link { min-height: 28px; padding: 6px 10px !important; font-size: 9.5px !important; }
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
 }
