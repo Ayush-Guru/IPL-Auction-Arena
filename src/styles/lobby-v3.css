@@ -1703,3 +1703,10 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   .lobby-v3.lobby-v3 .host-manager-slots::after,
   .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::after { animation: none !important; opacity: .25; }
 }
+
+/* YOU · HOST tag: one shade deeper */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-tags i {
+  border-color: #b8923f7a !important;
+  background: #b8923f1c !important;
+  color: #c9a24e !important;
+}
