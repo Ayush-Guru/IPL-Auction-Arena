@@ -25,6 +25,17 @@ import { playersForPool } from './lib/players';
 import { lobbyCounts, seatStatusNote } from './lib/lobby-seats';
 import { MAX_OVERSEAS_XI, MIN_SQUAD } from './lib/constants';
 import type { GuestRoom, HostRoom, Lobby, LobbyTeam, Net } from './lib/room';
+import {
+  MODE_LABEL,
+  applyRoomSettings,
+  choiceBlocked,
+  settingsForMode,
+  settingsSummary,
+  toRoomSettings,
+  type RoomSettingKey,
+  type RoomSettingValue,
+  type RoomSettings,
+} from './lib/room-settings';
 import { Icon } from './components/Icon';
 import { Crest } from './components/Crest';
 import { TEAM_PRESETS } from './data/teams';
@@ -123,6 +134,7 @@ export default function App() {
   const [hostInviteToken, setHostInviteToken] = useState('');
   const [hostLobbyMuted, setHostLobbyMuted] = useState(false);
   const [guide, setGuide] = useState(false);
+  const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
   const [confirmCloseRoom, setConfirmCloseRoom] = useState(false);
   const [teamPickerSeat, setTeamPickerSeat] = useState<number | null>(null);
   const [teamDrawBusy, setTeamDrawBusy] = useState(false);
@@ -156,6 +168,17 @@ export default function App() {
     window.addEventListener('pagehide', flush);
     return () => { window.removeEventListener('pagehide', flush); flush(); };
   }, []);
+
+  useEffect(() => {
+    if (!roomSettingsOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setRoomSettingsOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [roomSettingsOpen]);
+
+  useEffect(() => {
+    if (state) setRoomSettingsOpen(false);
+  }, [state]);
 
   useEffect(() => {
     setSpeechEnabled(!(state?.muted ?? false));
@@ -270,6 +293,7 @@ export default function App() {
           onError: (m) => setRoomMsg(m),
           onStatus: hostStatus,
           onFranchiseChange: changeLobbyFranchise,
+          settings: toRoomSettings(opts),
         },
         { code: session.code, inviteToken: session.inviteToken, state: restored, seats: session.seats },
       );
@@ -374,6 +398,7 @@ export default function App() {
           onError: (m) => setRoomMsg(m),
           onStatus: hostStatus,
           onFranchiseChange: changeLobbyFranchise,
+          settings: toRoomSettings(lobbyOpts),
         },
       );
       hostRef.current = room;
@@ -772,6 +797,18 @@ export default function App() {
   const roomTeamMax = finalOnly ? 2 : Math.min(TEAM_PRESETS.length, modeTeamLimit, poolTeamLimit || modeTeamLimit);
   const modeName = pendingOpts ? ({ open: 'Open Bid', sealed: 'Blind Bid', duel: 'Face Off', draft: 'Keep or Give', roulette: 'Roulette' } as const)[pendingOpts.mode] : '';
   const modeLogo = pendingOpts ? ({ open: '/images/mode-open.webp', sealed: '/images/mode-sealed.webp', duel: '/images/mode-duel.webp', draft: '/images/mode-draft.webp', roulette: '/images/mode-roulette.webp' } as const)[pendingOpts.mode] : '';
+  const hostView = net?.role === 'host';
+  const sharedSettings: RoomSettings | null = hostView
+    ? (pendingOpts ? toRoomSettings(pendingOpts) : null)
+    : (lobby?.settings ?? null);
+  const settingsMode = sharedSettings?.mode ?? null;
+  const settingsTeams = lobby?.teams.length ?? pendingOpts?.teams.length ?? 0;
+  const changeRoomSetting = (key: RoomSettingKey, value: RoomSettingValue) => {
+    if (!hostView) return;
+    const patch = { [key]: value } as Partial<RoomSettings>;
+    setPendingOpts((previous) => (previous ? applyRoomSettings(previous, patch) : previous));
+    hostRef.current?.updateSettings(patch);
+  };
   const roomTeamMin = finalOnly ? 2 : pendingOpts?.tournamentFormat === 'playoffs' ? 4 : Math.max(2, hostTeam + 1);
   // Seat copy that works for both the host lobby and the guest lobby.
   const lobbySeatCount = pendingOpts?.teams.length ?? lobby?.teams.length ?? 0;
@@ -887,7 +924,7 @@ export default function App() {
                 </button>
                 <section className="host-room-overview">
                   <h3>Room overview</h3>
-                  <p className="host-mode-banner">{modeLogo ? <span className="lobby-mode-logo" role="img" aria-label={`${modeName} mode`} style={{ backgroundImage: `url(${modeLogo})` }} /> : <strong className="lobby-mode-fallback">{modeName}</strong>}<button type="button" className="lobby-settings-link" onClick={() => setGuide(true)}>View settings</button></p>
+                  <p className="host-mode-banner">{modeLogo ? <span className="lobby-mode-logo" role="img" aria-label={`${modeName} mode`} style={{ backgroundImage: `url(${modeLogo})` }} /> : <strong className="lobby-mode-fallback">{modeName}</strong>}<button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button></p>
                 </section>
                 <div className="host-lobby-actions">
                   <button className={`btn primary wide host-start-auction ${auctionReady ? 'is-ready' : ''}`} type="button" onClick={startHosted} disabled={starting || pendingPlayers > 0 || reconnecting || teamDrawBusy || !allPlayersPickedTeam} aria-busy={starting}>
@@ -958,7 +995,8 @@ export default function App() {
                 })}</div>)}</div>
                 {roomMsg && <div className={roomMsg.includes('open again') ? 'host-room-toast' : 'error'} role={roomMsg.includes('open again') ? 'status' : 'alert'}>{roomMsg}</div>}
               </section>
-              <aside className="host-lobby-sidebar"><div className="lobby-details-head"><h2>Room details</h2><span className="lobby-online-pill"><b aria-hidden="true" />Online room</span></div><div className="lobby-code-label">Room code</div><div className="room-code">{net.code.split('').map((ch, i) => <span key={i}>{ch}</span>)}</div><section className="host-room-overview"><h3>Room overview</h3><p><Icon name="users" size={16} /><span><strong>{seatCounts.joined} connected</strong> · {seatCounts.open} open</span></p><p><Icon name="check" size={16} /><span><strong>{seatCounts.ready + 1} / {Math.max(1, seatCounts.joined)} ready</strong> · host is ready</span></p><p className="lobby-overview-note">Choose a team before the auction, or get one randomly at start.</p></section>{myLobbyTeam && <div className="host-lobby-actions"><button className={`btn ${myLobbyTeam.ready ? 'primary' : 'ghost'} wide`} type="button" onClick={() => guestRef.current?.setReady(!myLobbyTeam.ready)}>{myLobbyTeam.ready ? 'Ready · tap to undo' : 'Get ready'}</button><button className="btn ghost wide" type="button" onClick={restart}>Leave Room</button></div>}</aside>
+              <aside className="host-lobby-sidebar"><div className="lobby-details-head"><h2>Room details</h2><span className="lobby-online-pill"><b aria-hidden="true" />Online room</span></div><div className="lobby-code-label">Room code</div><div className="room-code">{net.code.split('').map((ch, i) => <span key={i}>{ch}</span>)}</div><section className="host-room-overview"><h3>Room overview</h3><p><Icon name="users" size={16} /><span><strong>{seatCounts.joined} connected</strong> · {seatCounts.open} open</span></p><p><Icon name="check" size={16} /><span><strong>{seatCounts.ready + 1} / {Math.max(1, seatCounts.joined)} ready</strong> · host is ready</span></p><p className="lobby-overview-row"><Icon name="ball" size={16} /><span><strong>{lobby.settings ? MODE_LABEL[lobby.settings.mode] : 'Room rules'}</strong> · {settingsSummary(lobby.settings)}</span><button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button></p>
+                    <p className="lobby-overview-note">Choose a team before the auction, or get one randomly at start.</p></section>{myLobbyTeam && <div className="host-lobby-actions"><button className={`btn ${myLobbyTeam.ready ? 'primary' : 'ghost'} wide`} type="button" onClick={() => guestRef.current?.setReady(!myLobbyTeam.ready)}>{myLobbyTeam.ready ? 'Ready · tap to undo' : 'Get ready'}</button><button className="btn ghost wide" type="button" onClick={restart}>Leave Room</button></div>}</aside>
             </div></div>
           </div>
         ) : <div className="card onboard"><span className="pill gold">Room {net.code}</span><h2 className="lobby-title">Joining room…</h2></div>
@@ -1053,6 +1091,65 @@ export default function App() {
               <button type="button" className="btn ghost" onClick={() => setConfirmCloseRoom(false)}>Cancel</button>
               <button type="button" className="btn danger" onClick={() => { setConfirmCloseRoom(false); leaveHostedLobby(); }}>Close Room</button>
             </div>
+          </section>
+        </div>
+      )}
+      {roomSettingsOpen && (
+        <div
+          className="room-settings-backdrop"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setRoomSettingsOpen(false); }}
+        >
+          <section className="room-settings-sheet" role="dialog" aria-modal="true" aria-labelledby="room-settings-title">
+            <header className="room-settings-head">
+              <div>
+                <span className="room-settings-kicker">Room settings</span>
+                <h2 id="room-settings-title">{settingsMode ? MODE_LABEL[settingsMode] : 'Room rules'}</h2>
+              </div>
+              <button type="button" className="room-settings-close" onClick={() => setRoomSettingsOpen(false)} aria-label="Close room settings">×</button>
+            </header>
+            <p className={`room-settings-note ${hostView ? 'is-host' : ''}`} role="status">
+              {hostView
+                ? 'Change anything here — the whole room updates instantly.'
+                : settingsMode
+                  ? 'Read only. Only the host can change room settings.'
+                  : 'Waiting for the host to share the room rules.'}
+            </p>
+            {settingsMode && sharedSettings && (
+              <div className="room-settings-list">
+                {settingsForMode(settingsMode).map((field) => (
+                  <div className="room-settings-row" key={field.key}>
+                    <div className="room-settings-copy">
+                      <strong>{field.label}</strong>
+                      <small>{field.hint}</small>
+                    </div>
+                    <div className="room-settings-choices" role="group" aria-label={field.label}>
+                      {field.choices.map((choice) => {
+                        const active = sharedSettings[field.key] === choice.value;
+                        const blocked = hostView && choiceBlocked(field, choice.value, settingsMode, settingsTeams);
+                        return (
+                          <button
+                            key={String(choice.value)}
+                            type="button"
+                            className={`room-settings-choice ${active ? 'on' : ''}`}
+                            aria-pressed={active}
+                            disabled={!hostView || blocked}
+                            title={blocked ? 'Not with this many teams' : undefined}
+                            onClick={() => changeRoomSetting(field.key, choice.value)}
+                          >
+                            {choice.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <footer className="room-settings-foot">
+              <span>{hostView ? `Host controls · ${settingsTeams} teams` : settingsMode ? settingsSummary(sharedSettings) : 'Read-only'}</span>
+              <button type="button" className="btn primary" onClick={() => setRoomSettingsOpen(false)}>Done</button>
+            </footer>
           </section>
         </div>
       )}

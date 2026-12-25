@@ -11,6 +11,7 @@ import { squadStats, isOverseas } from './squad';
 import { playerById } from './players';
 import { pauseRoomForOutage, resumeRoomAfterOutage } from './room-pause';
 import { TEAM_PRESETS } from '../data/teams';
+import type { RoomSettings } from './room-settings';
 
 const PREFIX = 'iplarena26-';
 const CODE_CHARS = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -45,6 +46,8 @@ export interface TeamDraw {
 
 export interface Lobby {
   teams: LobbyTeam[];
+  /** Room rules the host set. Every guest sees them; only the host writes. */
+  settings?: RoomSettings;
   draw?: TeamDraw;
   /** The team this player owns, or null before a pick. */
   me: number | null;
@@ -62,6 +65,10 @@ export interface HostRoom {
   broadcast: (state: GameState) => void;
   approve: (peer: string) => void;
   resizeTeams: (teams: { name: string; color: string; preset?: number }[]) => boolean;
+  /** Current shared room rules. */
+  settings: () => RoomSettings | undefined;
+  /** Host-only: change the rules for the whole room before the auction starts. */
+  updateSettings: (patch: Partial<RoomSettings>) => boolean;
   pickFranchise: (team: number, preset: number | null) => boolean;
   drawTeams: (assignments: { slot: number; preset: number }[], pool: number[], startedAt: number) => boolean;
   /** Teams that players picked in the lobby. */
@@ -215,6 +222,8 @@ export function createHost(
     onError: (msg: string) => void;
     onStatus?: (status: 'connected' | 'reconnecting') => void;
     onFranchiseChange?: (seat: number, preset: number | null) => void;
+    /** Rules to broadcast with every lobby snapshot. */
+    settings?: RoomSettings;
   },
   session?: { code?: string; inviteToken?: string; state?: GameState | null; seats?: { team: number; name: string }[] },
   makePeer: (id?: string) => RelayPeer = (id) => new RelayPeer(id!, true),
@@ -247,6 +256,7 @@ export function createHost(
       let version = 0;
       let current: GameState | null = session?.state ?? null;
       let teamDraw: TeamDraw | undefined;
+      let roomSettings: RoomSettings | undefined = handlers.settings ? { ...handlers.settings } : undefined;
 
       const takenTeams = () => {
         const taken = new Map<number, string>();
@@ -260,6 +270,7 @@ export function createHost(
         const taken = takenTeams();
         return {
           ...(teamDraw ? { draw: teamDraw } : {}),
+          ...(roomSettings ? { settings: roomSettings } : {}),
           teams: teams.map((t, i) => ({
             id: i,
             name: Number.isInteger(t.preset) && (t.preset as number) >= 0 ? t.name : '',
@@ -350,6 +361,13 @@ export function createHost(
           inviteToken,
           broadcast,
           approve: (id) => { const conn = conns.get(id); if (conn?.open && names.has(id)) { approved.add(id); finishHello(conn); } },
+          settings: () => (roomSettings ? { ...roomSettings } : undefined),
+          updateSettings: (patch) => {
+            if (current || teamDraw) return false;
+            roomSettings = { ...(roomSettings ?? ({} as RoomSettings)), ...patch };
+            pushLobby();
+            return true;
+          },
           resizeTeams: (nextTeams) => {
             if (current || teamDraw || nextTeams.length < 2 || nextTeams.length > TEAM_PRESETS.length) return false;
             if ([...claims.values()].some((claim) => claim.team >= nextTeams.length)) return false;
