@@ -424,3 +424,109 @@
 .host-lobby-layout .host-managers-heading {
   flex: 0 0 auto !important;
 }
+
+/* ======================================================================
+   6. SURGICAL FIXES (round 3)
+   Sab selectors verified: .lobby-mode-art position:absolute z-index:-2 hota
+   hai, isliye usko KABHI touch nahi karna. Blanket `> *` rules yahin ban.
+   ====================================================================== */
+
+/* --- Mode card: art ke upar kaali plate ki jagah neeche soft scrim ------
+   .lobby-mode-copy hover par fade-in hota tha aur art ko dhak deta tha.
+   Scrim z-index:-1 par hai -> art(-2) ke upar, copy ke NEECHE. */
+.lobby-setup-screen .lobby-mode-card::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 42%;
+  background: linear-gradient(180deg, transparent, #040a13cc 52%, #02070ef2);
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.lobby-setup-screen .lobby-mode-card:is(:hover, :focus-visible, .selected)::after {
+  opacity: 1;
+}
+
+/* --- ROULETTE gold segment khaali dikh raha tha -------------------------
+   Uske andar <b> + <small> hain; dono lines visible karo (text-only). */
+.lobby-setup-screen .open-bid-segmented.fixed-pool > button {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  height: auto !important;
+  min-height: clamp(30px, 4.6dvh, 44px) !important;
+  padding: 2px 8px !important;
+  line-height: 1.15 !important;
+}
+
+.lobby-setup-screen .open-bid-segmented.fixed-pool > button > b,
+.lobby-setup-screen .open-bid-segmented.fixed-pool > button > small {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: inherit !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.15 !important;
+}
+
+/* --- Highlights pills: narrow width par 2-line ho rahe the ------------- */
+.lobby-setup-screen .point-card {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 0.45rem !important;
+  min-height: clamp(32px, 4.4dvh, 46px) !important;
+  overflow: hidden !important;
+}
+
+.lobby-setup-screen .point-card > span {
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* --- Team select: venue/pitch line ek height media query me hidden thi -- */
+.app.app-setup .fighter-select .team-showcase-venue {
+  display: grid !important;
+  grid-template-columns: 18px 1fr !important;
+  column-gap: 6px !important;
+  align-items: center !important;
+  margin-top: 4px !important;
+  padding: 4px 8px !important;
+}
+
+.app.app-setup .fighter-select .team-showcase-venue svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+/* --- ROULETTE: PLAYERS card me label aur − 2 + ~700px door the -------- */
+.detail--roulette .open-bid-players {
+  justify-content: flex-start !important;
+  gap: clamp(6px, 0.7vw, 14px) !important;
+}
+
+.detail--roulette .open-bid-players .players-stepper {
+  margin-left: 0 !important;
+  flex: 0 0 auto !important;
+}
+
+/* --- Header inset: team select aur lobby same ---------------------------------- */
+.app.app-setup .lobby-header,
+.app.app-setup .team-select-nav {
+  padding-left: max(clamp(10px, 1.4vw, 26px), env(safe-area-inset-left)) !important;
+  padding-right: max(clamp(10px, 1.4vw, 26px), env(safe-area-inset-right)) !important;
+}
+
+/* --- Tap floor: segments thode bade ------------------------------------ */
+.lobby-setup-screen .open-bid-segmented > button {
+  min-height: clamp(28px, 4.2dvh, 40px) !important;
+}
