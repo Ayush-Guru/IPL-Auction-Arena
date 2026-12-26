@@ -87,12 +87,8 @@
   align-content: center;
 }
 
-/* Carousel ke crest cards ke peeche se nikal rahe the. */
-.lobby-setup-screen .mode-ball-stage,
-.lobby-setup-screen .mode-ball-logos {
-  max-height: clamp(110px, 22dvh, 240px);
-  overflow: hidden;
-}
+/* Carousel: band clip intentionally nahi lagaya — crests ko beech se kaat
+   deta tha. Dead band ka fix scale-ladder (section 6) se aata hai. */
 
 /* ===================================================== 3. FIVE MODE SCREENS */
 
@@ -423,4 +419,190 @@
 
 .host-lobby-layout .host-managers-heading {
   flex: 0 0 auto !important;
+}
+
+/* ================================================== 6. SCALE LADDER (zoom) */
+/* Baaki sab px me designed hai (1693x843). Chhoti window par layout scale
+   hone ke bajaye clip hota tha. Yahan poora screen ek unit ki tarah scale
+   hota hai — kuch cut nahi hota, kuch overlap nahi hota.
+   Design size par --ui-z:1 hai, isliye desktop pixel-identical rehta hai. */
+
+.lobby-setup-screen {
+  --ui-z: 1;
+  zoom: var(--ui-z);
+  width: calc(100% / var(--ui-z));
+  height: calc(100dvh / var(--ui-z));
+  min-height: 0;
+}
+
+.app.app-setup .fighter-select {
+  --ui-z: 1;
+  zoom: var(--ui-z);
+  width: calc(100% / var(--ui-z));
+  height: calc(100dvh / var(--ui-z));
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 1500px), (max-height: 780px) {
+  .lobby-setup-screen, .app.app-setup .fighter-select { --ui-z: 0.9; }
+}
+@media (max-width: 1320px), (max-height: 700px) {
+  .lobby-setup-screen, .app.app-setup .fighter-select { --ui-z: 0.8; }
+}
+@media (max-width: 1120px), (max-height: 620px) {
+  .lobby-setup-screen, .app.app-setup .fighter-select { --ui-z: 0.68; }
+}
+@media (max-width: 940px), (max-height: 540px) {
+  .lobby-setup-screen, .app.app-setup .fighter-select { --ui-z: 0.56; }
+}
+@media (max-width: 780px), (max-height: 460px) {
+  .lobby-setup-screen, .app.app-setup .fighter-select { --ui-z: 0.48; }
+}
+@media (max-width: 620px), (max-height: 400px) {
+  .lobby-setup-screen, .app.app-setup .fighter-select { --ui-z: 0.4; }
+}
+
+/* ============================================== 7. FIXED-VALUE CONTROLS */
+/* ROULETTE ka gold "active" button bilkul khaali dikh raha tha — uske andar
+   <b> + <small> hain, jo render nahi ho rahe the. Ab dono lines visible. */
+.lobby-setup-screen .open-bid-segmented.fixed-pool > button {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  height: auto !important;
+  min-height: clamp(30px, 4.6dvh, 44px) !important;
+  padding: 2px 8px !important;
+  line-height: 1.1 !important;
+}
+
+.lobby-setup-screen .open-bid-segmented.fixed-pool > button > b,
+.lobby-setup-screen .open-bid-segmented.fixed-pool > button > small {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: inherit !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+  line-height: 1.15 !important;
+}
+
+.lobby-setup-screen .open-bid-segmented.fixed-pool > button > small {
+  font-size: clamp(8px, 0.62vw, 10px) !important;
+  opacity: 0.85 !important;
+}
+
+/* ============================================ 8. HIGHLIGHTS (pills) ROW */
+/* Narrow width par teen pills 2-line ho jate the (icon upar, label neeche)
+   aur row ki height badh jaati thi. Ab hamesha ek line. */
+.lobby-setup-screen .points {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: var(--setup-gap) !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.lobby-setup-screen .point-card {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0.45rem !important;
+  min-height: clamp(32px, 4.4dvh, 46px) !important;
+  padding: 0 clamp(6px, 0.7vw, 14px) !important;
+  overflow: hidden !important;
+}
+
+.lobby-setup-screen .point-card > span {
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* ========================================== 9. TEAM SELECT: venue wapas */
+/* Venue/pitch line height-based media query me display:none thi. */
+.app.app-setup .fighter-select .team-showcase-venue {
+  display: grid !important;
+  grid-template-columns: 18px 1fr !important;
+  column-gap: 6px !important;
+  align-items: center !important;
+  margin-top: 4px !important;
+  padding: 4px 8px !important;
+}
+
+.app.app-setup .fighter-select .team-showcase-venue svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+/* ============================== 10. ROULETTE: players card ka 700px gap */
+/* Label ek kinare, stepper doosre kinare — beech me khaali. */
+.detail--roulette .open-bid-players {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: clamp(6px, 0.7vw, 14px) !important;
+}
+
+.detail--roulette .open-bid-players > .players-stepper,
+.detail--roulette .open-bid-players > .open-bid-team-stepper {
+  margin-left: 0 !important;
+  width: auto !important;
+  flex: 0 0 auto !important;
+}
+
+.detail--roulette .open-bid-players > span {
+  flex: 0 0 auto !important;
+}
+
+/* ============================ 11. MODE CARDS: solid plate ki jagah scrim */
+/* Hover/selected par kaali plate art dhak leti thi. Ab neeche halka
+   gradient scrim, taaki art dikhe aur text padha ja sake. */
+.lobby-setup-screen .lobby-mode-card {
+  overflow: hidden !important;
+}
+
+.lobby-setup-screen .lobby-mode-card::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 38%;
+  background: linear-gradient(180deg, transparent, #040a13e6 62%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  z-index: 0;
+}
+
+.lobby-setup-screen .lobby-mode-card:is(:hover, .selected)::after {
+  opacity: 1;
+}
+
+.lobby-setup-screen .lobby-mode-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ================================ 12. HEADER: ek hi inset sab screens par */
+.app.app-setup .lobby-header,
+.app.app-setup .team-select-nav,
+.app.app-setup .fighter-select .fighter-topbar {
+  padding-left: max(clamp(10px, 1.4vw, 26px), env(safe-area-inset-left)) !important;
+  padding-right: max(clamp(10px, 1.4vw, 26px), env(safe-area-inset-right)) !important;
+}
+
+/* ============================= 13. TAP FLOOR (contract ke kareeb) */
+.lobby-setup-screen .open-bid-segmented > button {
+  min-height: clamp(28px, 4.2dvh, 40px) !important;
+}
+
+.lobby-setup-screen .lobby-launch-button {
+  min-height: clamp(42px, 5.2dvh, 50px) !important;
 }
