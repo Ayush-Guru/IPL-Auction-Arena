@@ -19,6 +19,7 @@ function shortName(name: string) {
 export function TeamRevealStage({ seats, note, countdown, revealed, onCancel }: {
   seats: LaunchSeat[];
   note: string;
+  /** Andar ka timer. Screen par number nahi dikhaya jaata. */
   countdown?: number;
   /** Seats already shown. Omit to show everything at once. */
   revealed?: Set<number>;
@@ -52,12 +53,16 @@ export function TeamRevealStage({ seats, note, countdown, revealed, onCancel }: 
             >
               <div className="reveal-card-inner">
                 {(revealed ? !revealed.has(seat.id) : false) && <div className="reveal-card-back">✦</div>}
-                <div className={seat.isHostSeat ? 'team-reveal-crest' : 'reveal-card-front'}>
-                  <Crest name={seat.team} color={seat.color} size={68} />
-                  <b>{shortName(seat.team)}</b>
+                <div className="reveal-card-front">
+                  {/* corner cluster: manager ka naam + YOU + crest, sab top-right */}
+                  <span className="reveal-card-badges">
+                    {seat.name && !seat.bot && <span className="reveal-card-manager">{seat.name}</span>}
+                    {seat.isHostSeat && <span className="you-tag">YOU</span>}
+                    {seat.bot && <span className="reveal-bot-tag">BOT</span>}
+                    <Crest name={seat.team} color={seat.color} size={26} />
+                  </span>
+                  <b className="reveal-card-code">{shortName(seat.team)}</b>
                 </div>
-                {seat.isHostSeat && (!revealed || revealed.has(seat.id)) && <span className="you-tag">YOU</span>}
-                {seat.bot && (!revealed || revealed.has(seat.id)) && <span className="reveal-bot-tag">BOT</span>}
               </div>
             </article>
           );
@@ -65,7 +70,6 @@ export function TeamRevealStage({ seats, note, countdown, revealed, onCancel }: 
       </div>
       <p className="lobby-reveal-note" role="status">
         <span>{note}</span>
-        {countdown !== undefined && countdown > 0 && <b className="lobby-reveal-countdown" aria-live="polite">Auction starts in {countdown}s</b>}
       </p>
       {onCancel && <button type="button" className="launch-reveal-cancel" onClick={onCancel}>Cancel</button>}
     </section>

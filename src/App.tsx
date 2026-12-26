@@ -1282,7 +1282,6 @@ export default function App() {
             seats={launchSeats}
             note={launchDone ? launchNote : 'Managers walking in…'}
             revealed={launchRevealedIds}
-            countdown={launchDone ? launchCount : undefined}
             onCancel={() => setLaunchReveal(false)}
           />
         </div>

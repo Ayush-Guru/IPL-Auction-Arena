@@ -79,7 +79,8 @@ test('Start opens the reveal page, which starts the auction by itself', () => {
   assert.match(app, /setLaunchReveal\(false\);\s*void startHosted\(launchPresets\);/, 'the auction starts on its own');
   assert.match(app, /setLaunchRevealed\(0\);\s*setLaunchCount\(5\);/, 'the reveal starts with a five second timer');
   assert.match(app, /if \(launchCount <= 0\) \{\s*setLaunchReveal\(false\);\s*void startHosted\(launchPresets\);/, 'zero on the reveal stage opens the auction');
-  assert.match(app, /countdown=\{launchDone \? launchCount : undefined\}/, 'the countdown only runs once everyone is revealed');
+  assert.ok(!/countdown=\{/.test(app), 'no timer number on the stage');
+  assert.match(app, /setLaunchCount\(\(count\) => count - 1\)/, 'the five second handover still ticks');
   assert.ok(!/launch-reveal[\s\S]{0,400}onClick=\{startHosted\}/.test(app), 'the reveal page has no start button');
   assert.match(app, /launchNote/, 'the seat tally is shown');
   assert.match(app, /onCancel=\{\(\) => setLaunchReveal\(false\)\}/, 'the host can still back out');
@@ -87,6 +88,11 @@ test('Start opens the reveal page, which starts the auction by itself', () => {
   const css = readFileSync('src/styles/lobby-v3.css', 'utf8');
   assert.match(css, /\.lobby-team-reveal \.team-reveal-card:not\(\.flipped\)/, 'unrevealed cards stay hidden');
   assert.match(css, /\.lobby-team-reveal \.reveal-bot-tag/, 'bot cards are tagged');
+  const head = css.indexOf('naam + YOU + crest ek hi corner cluster');
+  assert.ok(head > -1, 'the corner cluster block exists');
+  assert.match(css.slice(head, head + 1400), /reveal-card-badges[\s\S]{0,220}top: 6px;\s*right: 6px;/, 'crest and YOU sit top-right');
+  assert.match(css.slice(head, head + 2200), /reveal-card-manager[\s\S]{0,400}text-transform: uppercase/, 'player names show in the corner');
+  assert.ok(!/Auction starts in/.test(readFileSync('src/components/TeamRevealStage.tsx', 'utf8')), 'no start-in timer under the cards');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]{0,120}lobby-reveal-countdown/, 'motion is respected');
 });
 
