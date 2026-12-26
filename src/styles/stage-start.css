@@ -258,3 +258,15 @@ html.stage-active body.start-screen-active .stage-host-bg::after {
     #03060b85 100%
   );
 }
+
+/* Chrome ka autofill naam wale field ko safed kar deta tha (screenshot me white box).
+   Stage ke andar field dark hi rahe aur text gold-white. */
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-name-input:-webkit-autofill,
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-name-input:-webkit-autofill:hover,
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-name-input:-webkit-autofill:focus,
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-name-input:autofill {
+  -webkit-text-fill-color: #fff8e8;
+  caret-color: #fff8e8;
+  transition: background-color 6000s ease-in-out 0s;
+  box-shadow: inset 0 0 0 20rem #0a1220;
+}
