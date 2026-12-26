@@ -738,7 +738,7 @@ export function Setup({
                     setModeDetailsOpen(true);
                     playMenuClick();
                   }}>
-                    <img className="lobby-mode-art" src={item.art} alt="" aria-hidden="true" />
+                    <img className="lobby-mode-art" src={item.art} alt="" aria-hidden="true" style={{ ["--mode-art" as string]: `url(${item.art})` } as React.CSSProperties} />
                     <span className="lobby-mode-copy"><span className="lobby-mode-title">{item.title}</span><span className="lobby-mode-tagline">{item.tagline}</span></span>
                   </button>
                 ))}

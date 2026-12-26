@@ -78,13 +78,20 @@
 
 /* ======================================================== 2. MODE SELECTION */
 
-/* D: cards screen ki 60% height lete the, neeche khaali band reh jata tha. */
-.lobby-setup-screen .lobby-main {
-  justify-content: center !important;
+/* D: mode cards ko poori available height do (neeche khaali band na rahe) */
+.lobby-setup-screen .lobby-mode-row {
+  height: 100% !important;
+  max-height: none !important;
+  min-height: 0 !important;
 }
 
+/* D: mode cards ko poori height do.
+   Galti jo yahan hui thi: `align-content:center` lagane se grid ka default
+   `stretch` khatam ho gaya aur auto row content-height (82px) par atak gaya —
+   cards patti ban gaye. Ab explicit 1fr track, stretch default ke saath. */
 .lobby-setup-screen .lobby-mode-row {
-  align-content: center;
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
 }
 
 /* Carousel ke crest cards ke peeche se nikal rahe the. */
@@ -434,20 +441,16 @@
 /* --- Mode card: art ke upar kaali plate ki jagah neeche soft scrim ------
    .lobby-mode-copy hover par fade-in hota tha aur art ko dhak deta tha.
    Scrim z-index:-1 par hai -> art(-2) ke upar, copy ke NEECHE. */
+/* Copy ab hamesha visible hai, isliye hover plate ki zaroorat nahi.
+   ::after ek permanent colour glow hai (per-mode var se). */
 .lobby-setup-screen .lobby-mode-card::after {
   content: '';
   position: absolute;
-  inset: auto 0 0 0;
-  height: 42%;
-  background: linear-gradient(180deg, transparent, #040a13cc 52%, #02070ef2);
+  inset: 0;
+  background: var(--mode-glow, none);
   z-index: -1;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-
-.lobby-setup-screen .lobby-mode-card:is(:hover, :focus-visible, .selected)::after {
   opacity: 1;
+  pointer-events: none;
 }
 
 /* --- ROULETTE gold segment khaali dikh raha tha -------------------------
@@ -529,4 +532,205 @@
 /* --- Tap floor: segments thode bade ------------------------------------ */
 .lobby-setup-screen .open-bid-segmented > button {
   min-height: clamp(28px, 4.2dvh, 40px) !important;
+}
+
+/* Mode cards track se bahar nahi jayein (header ke neeche se shuru hon) */
+.lobby-setup-screen .lobby-mode-row > .lobby-mode-card {
+  box-sizing: border-box !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+
+/* --- Mode card: art crop nahi, label neeche ---------------------------------
+   Pehle art poore card par `cover` tha -> tall card me title kat raha tha.
+   Ab art apne natural 2:3 par, aur neeche ka space copy (title + tagline)
+   ka — hover plate ki zaroorat nahi, isliye plate bhi gayab. */
+.lobby-setup-screen .lobby-mode-card {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-end !important;
+  padding: 0 !important;
+}
+
+.lobby-setup-screen .lobby-mode-card .lobby-mode-art {
+  inset: 0 0 auto 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 2 / 3 !important;
+  object-fit: cover !important;
+  border-radius: inherit !important;
+}
+
+.lobby-setup-screen .lobby-mode-card .lobby-mode-copy {
+  opacity: 1 !important;
+  transform: none !important;
+  min-height: 0 !important;
+  margin-top: auto !important;
+  width: 100% !important;
+  gap: 2px !important;
+  padding: clamp(8px, 1vw, 16px) !important;
+  background: none !important;
+  border: 0 !important;
+}
+
+/* Har mode ka apna colour wash — art ke neeche ka hissa flat black na lage */
+.lobby-setup-screen .lobby-mode-card.mode-card--open { --mode-glow: radial-gradient(130% 60% at 50% 25%, #f1cf7459, transparent 68%); }
+.lobby-setup-screen .lobby-mode-card.mode-card--blind { --mode-glow: radial-gradient(130% 60% at 50% 25%, #9b7ce866, transparent 68%); }
+.lobby-setup-screen .lobby-mode-card.mode-card--duel { --mode-glow: radial-gradient(130% 60% at 50% 25%, #5fa8f55c, transparent 68%); }
+.lobby-setup-screen .lobby-mode-card.mode-card--draft { --mode-glow: radial-gradient(130% 60% at 50% 25%, #4fd0d85c, transparent 68%); }
+.lobby-setup-screen .lobby-mode-card.mode-card--roulette { --mode-glow: radial-gradient(130% 60% at 50% 25%, #e8b65166, transparent 68%); }
+
+.lobby-setup-screen .lobby-mode-card .lobby-mode-copy {
+  border-top: 1px solid #ffffff14 !important;
+  backdrop-filter: blur(2px);
+}
+
+/* Card ke bache hue hisse me art ka blur copy — poster card jaisa look */
+.lobby-setup-screen .lobby-mode-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--mode-art);
+  background-size: cover;
+  background-position: center;
+  filter: blur(22px) saturate(1.35) brightness(0.5);
+  transform: scale(1.12);
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: -3;
+}
+
+/* --- FINAL: card = art (2:3) + label, row vertically centered ------------
+   Poori height bharne se card ke andar ~330px khaali reh jata tha. Ab card
+   apne content ke size par hai, aur row screen ke beech me centered hai. */
+.lobby-setup-screen .lobby-main {
+  align-content: center !important;
+}
+
+.lobby-setup-screen .lobby-mode-row {
+  height: auto !important;
+  max-height: none !important;
+  grid-template-rows: auto !important;
+  align-content: center !important;
+}
+
+.lobby-setup-screen .lobby-mode-row > .lobby-mode-card {
+  height: auto !important;
+  max-height: none !important;
+}
+
+.lobby-setup-screen .lobby-mode-card .lobby-mode-art {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 2 / 3 !important;
+  object-fit: cover !important;
+}
+
+.lobby-setup-screen .lobby-main {
+  align-items: center !important;
+}
+
+/* --- PURSE: value aur slider ek doosre se chipak rahe the --------------- */
+.lobby-setup-screen .open-bid-purse {
+  grid-template-columns: minmax(118px, auto) minmax(0, 1fr) !important;
+  column-gap: clamp(8px, 1vw, 16px) !important;
+  align-items: center !important;
+}
+
+.lobby-setup-screen .open-bid-purse .purse-adjust-row {
+  min-width: 0 !important;
+  white-space: nowrap !important;
+}
+
+.lobby-setup-screen .open-bid-purse .purse-range-wrap {
+  min-width: 96px !important;
+  margin: 0 !important;
+}
+
+/* --- Mode screen CTA ko viewport ke andar rakho -------------------------- */
+/* .detail apne parent se 24px bada ho raha tha (rows content par sized),
+   isliye launch row viewport ke bahar chala jata tha. */
+.lobby-setup-screen .detail {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+}
+
+.lobby-setup-screen .detail .settings {
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+}
+
+/* --- Segment labels: narrow par text kat raha tha ----------------------- */
+.lobby-setup-screen .open-bid-segmented.split > button,
+.lobby-setup-screen .open-bid-segmented.pool-segmented > button,
+.lobby-setup-screen .open-bid-tournament .open-bid-segmented > button {
+  font-size: clamp(9px, 1.02vw, 12.5px) !important;
+  letter-spacing: 0.01em !important;
+  padding-inline: 2px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* content-box ki wajah se 24px overflow (padding add ho raha tha) */
+.lobby-setup-screen .detail,
+.lobby-setup-screen .detail .settings,
+.lobby-setup-screen .detail .settings-scroll {
+  box-sizing: border-box !important;
+}
+
+/* height:100% se settings stretch ho ke CTA viewport ke bahar chala jaata tha */
+.lobby-setup-screen .detail .settings {
+  height: auto !important;
+}
+
+/* Chhoti height par padding/gap kam karke CTA andar rakho */
+@media (max-height: 560px) {
+  .lobby-setup-screen .detail .settings {
+    padding-block: 0 !important;
+    row-gap: 5px !important;
+  }
+  .lobby-setup-screen .detail .settings-scroll {
+    row-gap: 5px !important;
+  }
+  .lobby-setup-screen .detail .launch-actions {
+    height: auto !important;
+    min-height: 34px !important;
+  }
+}
+
+/* grid stretch ki wajah se settings poore area me phail ke CTA neeche chala
+   jaata tha — content size par rakho */
+.lobby-setup-screen .detail .settings {
+  align-self: start !important;
+  max-height: 100% !important;
+}
+
+/* PURSE: slider ka track value ke upar aa raha tha (value column chhoti thi) */
+.lobby-setup-screen .open-bid-purse {
+  grid-template-columns: minmax(186px, auto) minmax(0, 1fr) !important;
+  column-gap: clamp(10px, 1.2vw, 18px) !important;
+}
+
+.lobby-setup-screen .open-bid-purse .purse-adjust-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: max-content !important;
+  max-width: 100% !important;
+}
+
+.lobby-setup-screen .open-bid-purse .purse-adjust-row > * {
+  flex: 0 0 auto !important;
+}
+
+.lobby-setup-screen .open-bid-purse .purse-range-wrap {
+  margin-left: 10px !important;
 }
