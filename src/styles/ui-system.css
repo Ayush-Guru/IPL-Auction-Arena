@@ -1110,3 +1110,34 @@ body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-pane
     min-height: var(--control-h-md) !important;
   }
 }
+
+/* ==========================================================================
+   12. FINAL QA FIXES
+   ========================================================================== */
+
+/* 12.1 Steppers: the purse/players − and + were 38px tall with a 9px radius
+        while their peers are 36px / 8px (border-box was missing, so the 36px
+        token plus 2px of border rendered 38). */
+.lobby-setup-screen .detail .purse-buttons button,
+.lobby-setup-screen .detail .players-stepper button,
+.lobby-setup-screen .detail .ratings-choice > button {
+  box-sizing: border-box !important;
+  height: var(--control-h-md) !important;
+  min-height: var(--control-h-md) !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+/* 12.2 Segmented labels fell to 9px on phones (TOURNAMENT: CLASSIC / QUICK /
+        PLAYOFFS / FINAL). Floor them at 10px, desktop size untouched. */
+@media (max-width: 720px) {
+  .lobby-setup-screen .detail .open-bid-segmented > button {
+    font-size: clamp(0.625rem, 2.2vw, var(--text-meta)) !important;
+  }
+}
+
+/* 12.3 Decorative orbit graphics bled 4-11px past the viewport edge on
+        phones. `clip` (not `hidden`) contains them without creating a scroll
+        container or shifting anything. */
+.lobby-setup-screen .detail {
+  overflow-x: clip;
+}
