@@ -51,3 +51,14 @@ test('height calculation fail ho to bhi seats collapse na hon', () => {
   assert.match(landscape, /height:calc\(100vh - 90px\);height:calc\(100svh - 90px\)/, 'svh se pehle vh fallback');
   assert.ok(!/(^|[;{])\s*height:calc\(100svh[^;]*\)(?![^;{}]*100vh)/.test(''), 'sanity');
 });
+
+test('desktop room card: purane min-height:0 rules ko override karta hai', () => {
+  const css = read('src/styles/responsive-fit.css');
+  const at = css.indexOf('@media (min-width: 761px)');
+  assert.ok(at > -1, 'desktop breakpoint hai');
+  const block = css.slice(at, at + 1200);
+  assert.match(block, /host-manager-slots \{[\s\S]{0,120}min-height: 300px !important/, 'slots force kiye');
+  assert.match(block, /manager-slot-row \{ min-height: 60px !important/, 'har row ki minimum height');
+  assert.match(block, /host-lobby-managers,[\s\S]{0,140}min-height: 360px !important/, 'panel minimum height');
+  assert.match(block, /align-self: stretch !important/, 'panels grid ke saath stretch');
+});

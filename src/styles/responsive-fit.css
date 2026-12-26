@@ -25,6 +25,33 @@
 .host-manager-slots { min-height: 280px; }
 .host-manager-slots > * { min-height: 56px; }
 
+/* 1c. Room card (desktop/tablet): purane rules min-height:0 !important se seats ko
+       0 height par collapse kar dete the. Yahan wahi cheezein higher specificity
+       ke saath wapas set ki hain, warna MANAGERS panel bikhra dikhta hai. */
+@media (min-width: 761px) {
+  .app:not(.app-setup) .host-lobby-grid {
+    align-items: stretch !important;
+    min-height: 420px !important;
+  }
+  .app:not(.app-setup) .host-lobby-managers,
+  .app:not(.app-setup) .host-lobby-sidebar {
+    align-self: stretch !important;
+    min-height: 360px !important;
+    overflow-y: auto !important;
+    scrollbar-width: none;
+  }
+  .app:not(.app-setup) .host-lobby-managers::-webkit-scrollbar,
+  .app:not(.app-setup) .host-lobby-sidebar::-webkit-scrollbar { display: none; }
+  .app:not(.app-setup) .host-lobby-managers .host-manager-slots {
+    min-height: 300px !important;
+    overflow-y: auto !important;
+    scrollbar-width: none;
+  }
+  .app:not(.app-setup) .host-lobby-managers .host-manager-slots::-webkit-scrollbar { display: none; }
+  .app:not(.app-setup) .host-lobby-managers .manager-slot-row { min-height: 60px !important; }
+  .app:not(.app-setup) .host-lobby-managers .manager-slot { min-height: 60px !important; }
+}
+
 /* 2. Room page: narrow width par do column ki jagah ek column + page scroll. */
 @media (max-width: 900px) {
   .lobby.host-lobby-layout {
