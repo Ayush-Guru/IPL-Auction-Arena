@@ -11,6 +11,7 @@ import './styles/design-system.css';
 import './styles/lobby-v3.css';
 import './styles/stage.css';
 import './styles/stage-start.css';
+import './styles/setup-align.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 
