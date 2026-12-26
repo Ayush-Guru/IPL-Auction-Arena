@@ -25,7 +25,7 @@ import { playersForPool } from './lib/players';
 import { lobbyCounts, seatStatusNote } from './lib/lobby-seats';
 import { copyText, inviteMessage } from './lib/clipboard';
 import { canTakeOver, takeoverDelay, takeoverNote, takeoverSeat } from './lib/host-takeover';
-import { assignPresets, launchSeats as buildLaunchSeats, launchTally } from './lib/launch-reveal';
+import { assignPresets, launchSeats as buildLaunchSeats } from './lib/launch-reveal';
 import type { LaunchSeat } from './lib/launch-reveal';
 import { MAX_OVERSEAS_XI, MIN_SQUAD } from './lib/constants';
 import type { GuestRoom, HostRoom, Lobby, LobbyTeam, Net } from './lib/room';
@@ -996,17 +996,11 @@ export default function App() {
   });
   launchSeatsRef.current = launchSeats;
   const stageSeats = launchFrozen ?? launchSeats;
-  const launch = launchTally(launchSeats);
   const launchOrder = [...launchSeats.filter((seat) => !seat.bot).map((seat) => seat.id), ...launchSeats.filter((seat) => seat.bot).map((seat) => seat.id)];
   const launchRevealedIds = launchFrozen
     ? new Set(launchFrozen.map((seat) => seat.id))
     : new Set(launchOrder.slice(0, launchRevealed));
   const launchDone = launchOrder.length > 0 && launchRevealed >= launchOrder.length;
-  const stageNote = launchFrozen
-    ? launchTally(launchFrozen).note
-    : launchDone ? launch.note : 'Managers walking in…';
-  const launchJoined = launch.joined;
-  const launchBots = launch.bots;
   const auctionReady = Boolean(pendingOpts) && !starting && !pendingPlayers && !reconnecting && !teamDrawBusy && allPlayersPickedTeam;
   const changeHostTeamCount = (delta: number) => {
     if (!pendingOpts || !hostRef.current) return;
@@ -1306,7 +1300,6 @@ export default function App() {
         <div className="launch-reveal-backdrop is-teams" role="presentation">
           <TeamRevealStage
             seats={stageSeats}
-            note={stageNote}
             revealed={launchRevealedIds}
             onCancel={launchFrozen ? undefined : () => setLaunchReveal(false)}
           />

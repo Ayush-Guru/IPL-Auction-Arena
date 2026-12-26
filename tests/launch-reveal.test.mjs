@@ -82,7 +82,8 @@ test('Start opens the reveal page, which starts the auction by itself', () => {
   assert.ok(!/countdown=\{/.test(app), 'no timer number on the stage');
   assert.match(app, /setLaunchCount\(\(count\) => count - 1\)/, 'the five second handover still ticks');
   assert.ok(!/launch-reveal[\s\S]{0,400}onClick=\{startHosted\}/.test(app), 'the reveal page has no start button');
-  assert.match(app, /stageNote/, 'the seat tally is shown');
+  assert.ok(!/note=\{/.test(app), 'the seat tally pill is gone from the reveal page');
+  assert.ok(!/lobby-reveal-note/.test(readFileSync('src/components/TeamRevealStage.tsx', 'utf8')), 'no note pill under the cards');
   assert.match(app, /setLaunchFrozen\(launchSeatsRef\.current\)/, 'the stage freezes for the handover');
   assert.match(app, /launchFrozen \? undefined : \(\) => setLaunchReveal\(false\)/, 'no cancel once the auction is opening');
   assert.match(app, /if \(launchFrozen && state\)|if \(!launchFrozen\) return;\s*if \(state\)/, 'the overlay clears when the auction opens');

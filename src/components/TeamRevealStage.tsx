@@ -16,11 +16,8 @@ function shortName(name: string) {
   return TEAM_SHORT_NAMES[name] ?? name.split(/\s+/).map((part) => part[0]).join('').toUpperCase();
 }
 
-export function TeamRevealStage({ seats, note, countdown, revealed, onCancel }: {
+export function TeamRevealStage({ seats, revealed, onCancel }: {
   seats: LaunchSeat[];
-  note: string;
-  /** Andar ka timer. Screen par number nahi dikhaya jaata. */
-  countdown?: number;
   /** Seats already shown. Omit to show everything at once. */
   revealed?: Set<number>;
   onCancel?: () => void;
@@ -68,9 +65,6 @@ export function TeamRevealStage({ seats, note, countdown, revealed, onCancel }: 
           );
         })}
       </div>
-      <p className="lobby-reveal-note" role="status">
-        <span>{note}</span>
-      </p>
       {onCancel && <button type="button" className="launch-reveal-cancel" onClick={onCancel}>Cancel</button>}
     </section>
   );
