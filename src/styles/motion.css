@@ -1,0 +1,333 @@
+/* ==========================================================================
+   GURU IPL AUCTION ARENA — MOTION LAYER
+   --------------------------------------------------------------------------
+   One cinematic motion language for the whole app, built on the tokens in
+   design-system.css. Rules followed throughout:
+
+   - Only `transform` and `opacity` are animated (GPU friendly, no layout).
+   - Ambient/idle motion runs on two decorative layers only — never on every
+     element at once — with very long cycles (18-72s) and low opacity so it
+     never competes with text.
+   - Hover/selection never moves a neighbour: elevation uses transform on the
+     element itself, and selection adds border/glow only.
+   - Everything is opt-in for users who allow motion; `prefers-reduced-motion:
+     reduce` switches the whole layer off below.
+   - No new JavaScript animation loops: the particle canvas in
+     StartScreenEffects stays the single JS-driven effect.
+   ========================================================================== */
+
+/* ------------------------------------------------------------- keyframes */
+@keyframes mt-nebula {
+  0%   { transform: translate3d(-1.6%, -1.2%, 0) scale(1.06); opacity: .55; }
+  50%  { transform: translate3d(1.6%, 1.4%, 0) scale(1.12);   opacity: .8; }
+  100% { transform: translate3d(-1.6%, -1.2%, 0) scale(1.06); opacity: .55; }
+}
+
+@keyframes mt-sheensweep {
+  0%   { transform: translate3d(-60%, 0, 0) rotate(9deg); opacity: 0; }
+  12%  { opacity: .5; }
+  55%  { opacity: .28; }
+  100% { transform: translate3d(220%, 0, 0) rotate(9deg); opacity: 0; }
+}
+
+@keyframes mt-rise {
+  from { opacity: 0; transform: translate3d(0, 0.75rem, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes mt-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes mt-card-in {
+  from { opacity: 0; transform: translate3d(0, 0.9rem, 0) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes mt-badge-pop {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes mt-crest-glow {
+  0%, 100% { filter: drop-shadow(0 0 0.25rem rgba(245, 197, 66, .28)); }
+  50%      { filter: drop-shadow(0 0 0.75rem rgba(245, 197, 66, .55)); }
+}
+
+/* ------------------------------------------------- 1. cosmic ambience -----
+   Two decorative layers only: a drifting nebula and one slow light sweep.
+   Both live inside .start-light-effects, which is already absolute,
+   overflow:hidden and pointer-events:none. */
+@media (prefers-reduced-motion: no-preference) {
+  .start-light-effects::before,
+  .start-light-effects::after {
+    content: '';
+    position: absolute;
+    inset: -12%;
+    pointer-events: none;
+  }
+
+  /* soft nebula: gold core, blue and purple edges */
+  .start-light-effects::before {
+    background:
+      radial-gradient(38% 32% at 28% 22%, rgba(103, 215, 229, .13), transparent 70%),
+      radial-gradient(42% 36% at 74% 30%, rgba(160, 107, 255, .12), transparent 72%),
+      radial-gradient(46% 40% at 50% 78%, rgba(245, 197, 66, .10), transparent 74%);
+    animation: mt-nebula 72s var(--ease-standard) infinite;
+    will-change: transform, opacity;
+  }
+
+  /* one slow golden floodlight sweep */
+  .start-light-effects::after {
+    background: linear-gradient(
+      100deg,
+      transparent 32%,
+      rgba(255, 240, 173, .10) 46%,
+      rgba(245, 197, 66, .07) 52%,
+      transparent 66%
+    );
+    animation: mt-sheensweep 18s var(--ease-standard) infinite;
+    animation-delay: 4s;
+    will-change: transform, opacity;
+  }
+}
+
+/* ---------------------------------------------- 2. stadium light depth ----
+   The reveal screen already ships its own backdrop animation; this only adds
+   a restrained golden rim so revealed cards feel lit from above. */
+@media (prefers-reduced-motion: no-preference) {
+  .team-reveal-card.you-card .team-reveal-crest > .crest,
+  .team-reveal-card.you-card .reveal-card-front > .crest {
+    animation: mt-crest-glow 6.5s var(--ease-standard) infinite;
+  }
+}
+
+/* ---------------------------------------------------- 3. card motion ----- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Interactive cards: elevation on hover, never a neighbour shift. */
+  .lobby-mode-card,
+  .fighter-badge,
+  .team-reveal-card,
+  .open-bid-setting,
+  .point-card {
+    transition:
+      transform var(--motion-fast) var(--ease-standard),
+      box-shadow var(--motion-fast) var(--ease-standard),
+      border-color var(--motion-fast) var(--ease-standard),
+      background-color var(--motion-fast) var(--ease-standard);
+  }
+
+  .lobby-mode-card:hover,
+  .fighter-badge:hover,
+  .team-reveal-card:hover {
+    transform: translate3d(0, -0.1875rem, 0);
+  }
+
+  /* selection: border + glow only (mode cards already handle their own) */
+  .fighter-badge.selected {
+    animation: mt-badge-pop var(--motion-standard) var(--ease-emphasis);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--team, var(--gold-300)) 76%, white),
+      0 0 1.5rem color-mix(in srgb, var(--team, var(--gold-300)) 34%, transparent);
+  }
+
+  .open-bid-setting:hover,
+  .point-card:hover {
+    border-color: var(--border-gold);
+    box-shadow: var(--glow-gold);
+  }
+
+  /* holographic sheen that only runs while hovered */
+  .lobby-mode-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 38%,
+      rgba(255, 255, 255, .16) 50%,
+      transparent 62%
+    );
+    transition: opacity var(--motion-fast) var(--ease-standard);
+  }
+  .lobby-mode-card:hover::after {
+    opacity: 1;
+    animation: mt-sheensweep 1.1s var(--ease-standard);
+  }
+}
+
+/* ------------------------------------------- 4. entrance / transitions ---
+   Card entrances are staggered 60ms apart, capped at five so the grid never
+   feels slow. Page roots fade only — no transform, so no containing block is
+   created for their absolutely positioned decorations. */
+@media (prefers-reduced-motion: no-preference) {
+  .start-menu,
+  .fighter-select,
+  .lobby-main,
+  .detail,
+  .team-reveal-screen {
+    animation: mt-fade var(--motion-standard) var(--ease-standard) both;
+  }
+
+  .lobby-mode-row > .lobby-mode-card {
+    animation: mt-card-in 420ms var(--ease-emphasis) both;
+  }
+  .lobby-mode-row > .lobby-mode-card:nth-child(1) { animation-delay: 0ms; }
+  .lobby-mode-row > .lobby-mode-card:nth-child(2) { animation-delay: 60ms; }
+  .lobby-mode-row > .lobby-mode-card:nth-child(3) { animation-delay: 120ms; }
+  .lobby-mode-row > .lobby-mode-card:nth-child(4) { animation-delay: 180ms; }
+  .lobby-mode-row > .lobby-mode-card:nth-child(5) { animation-delay: 240ms; }
+
+  .fighter-badges > .fighter-badge {
+    animation: mt-rise 320ms var(--ease-emphasis) both;
+  }
+  .fighter-badges > .fighter-badge:nth-child(-n + 5) { animation-delay: 40ms; }
+  .fighter-badges > .fighter-badge:nth-child(n + 6) { animation-delay: 100ms; }
+
+  .team-reveal-cards > .team-reveal-card {
+    animation: mt-card-in 380ms var(--ease-emphasis) both;
+  }
+}
+
+/* ------------------------------------------------ 5. buttons & presses -- */
+@media (prefers-reduced-motion: no-preference) {
+  .ds-btn,
+  .lobby-launch-button,
+  .reveal-start,
+  .reveal-reshuffle,
+  .lock-in,
+  .start-action,
+  .open-bid-segmented > button,
+  .start-settings,
+  .start-mute,
+  .reveal-back {
+    transition:
+      transform var(--motion-fast) var(--ease-standard),
+      box-shadow var(--motion-fast) var(--ease-standard),
+      background-color var(--motion-fast) var(--ease-standard),
+      border-color var(--motion-fast) var(--ease-standard),
+      color var(--motion-fast) var(--ease-standard),
+      filter var(--motion-fast) var(--ease-standard);
+  }
+
+  .ds-btn:not(:disabled):hover,
+  .lobby-launch-button:not(:disabled):hover,
+  .reveal-start:not(:disabled):hover,
+  .reveal-reshuffle:not(:disabled):hover,
+  .start-action:not(:disabled):hover {
+    transform: translate3d(0, -1px, 0);
+  }
+
+  .ds-btn:not(:disabled):active,
+  .lobby-launch-button:not(:disabled):active,
+  .reveal-start:not(:disabled):active,
+  .reveal-reshuffle:not(:disabled):active,
+  .lock-in:not(:disabled):active,
+  .start-action:not(:disabled):active,
+  .open-bid-segmented > button:not(:disabled):active {
+    transform: translate3d(0, 1px, 0) scale(.995);
+  }
+
+  /* icon buttons: a small confident nudge, no endless pulsing */
+  .start-settings:not(:disabled):hover,
+  .start-mute:not(:disabled):hover,
+  .reveal-back:not(:disabled):hover {
+    transform: scale(1.06);
+    border-color: var(--border-gold);
+  }
+
+  .open-bid-segmented > button:not(:disabled):not(.active):hover {
+    background: var(--state-hover);
+    color: var(--fg-primary);
+  }
+}
+
+/* ------------------------------------------- 6. micro-interactions ------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* fields: focus lifts the surface and warms the border */
+  .start-name-input,
+  .start-room-code,
+  .purse-value-input {
+    transition:
+      border-color var(--motion-fast) var(--ease-standard),
+      box-shadow var(--motion-fast) var(--ease-standard),
+      transform var(--motion-fast) var(--ease-standard);
+  }
+  .start-name-input:focus,
+  .start-room-code:focus,
+  .purse-value-input:focus {
+    border-color: var(--border-gold);
+    box-shadow: var(--glow-gold);
+  }
+
+  /* sliders: the thumb responds, the track never jumps */
+  .purse-slider::-webkit-slider-thumb {
+    transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
+  }
+  .purse-slider:hover::-webkit-slider-thumb,
+  .purse-slider:active::-webkit-slider-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 0.75rem rgba(245, 197, 66, .55);
+  }
+  .purse-slider::-moz-range-thumb {
+    transition: transform var(--motion-fast) var(--ease-standard);
+  }
+  .purse-slider:active::-moz-range-thumb {
+    transform: scale(1.12);
+  }
+
+  /* status badges get a soft sheen on hover only */
+  .ds-badge {
+    transition: border-color var(--motion-fast) var(--ease-standard),
+                color var(--motion-fast) var(--ease-standard),
+                box-shadow var(--motion-fast) var(--ease-standard);
+  }
+  .ds-badge:hover {
+    box-shadow: 0 0 0.75rem rgba(245, 197, 66, .22);
+  }
+
+  /* copy / step controls acknowledge the press */
+  .purse-buttons button:not(:disabled):active,
+  .players-stepper button:not(:disabled):active,
+  .ratings-choice > button:not(:disabled):active {
+    transform: scale(.94);
+  }
+}
+
+/* --------------------------------------------------- 7. reduced motion -- */
+@media (prefers-reduced-motion: reduce) {
+  .start-light-effects::before,
+  .start-light-effects::after,
+  .lobby-mode-card,
+  .lobby-mode-card::after,
+  .lobby-mode-row > .lobby-mode-card,
+  .fighter-badge,
+  .fighter-badges > .fighter-badge,
+  .team-reveal-card,
+  .team-reveal-cards > .team-reveal-card,
+  .team-reveal-card.you-card .team-reveal-crest > .crest,
+  .team-reveal-card.you-card .reveal-card-front > .crest,
+  .start-menu,
+  .fighter-select,
+  .lobby-main,
+  .detail,
+  .team-reveal-screen,
+  .ds-btn,
+  .lobby-launch-button,
+  .reveal-start,
+  .reveal-reshuffle,
+  .lock-in,
+  .start-action,
+  .start-settings,
+  .start-mute,
+  .reveal-back {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

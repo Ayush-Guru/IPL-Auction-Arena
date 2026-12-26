@@ -14,6 +14,7 @@ import './styles/stage-start.css';
 import './styles/setup-align.css';
 import './styles/setup-fixes.css';
 import './styles/ui-system.css';
+import './styles/motion.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 
