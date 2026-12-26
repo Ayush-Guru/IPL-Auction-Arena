@@ -1,0 +1,109 @@
+/* ============================================================================
+   Device fit — har screen apne aap device ke hisaab se baith jaye.
+   Ye file sabse last load hoti hai (main.tsx), isliye yahan ke rules jeette hain.
+   Desktop design ko chhua nahi jaata: sab kuch breakpoints ke andar hai.
+   ========================================================================== */
+
+/* 1. Reveal / team cards: grid hamesha component ke --cols/--rows se bane
+      (pehle CSS 5 columns fix kar deta tha, phone par cards squeeze ho jaate the). */
+.team-reveal-cards {
+  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr)) !important;
+  align-content: stretch;
+  width: 100%;
+}
+
+/* 2. Room page: narrow width par do column ki jagah ek column + page scroll. */
+@media (max-width: 900px) {
+  .lobby.host-lobby-layout {
+    width: min(calc(100% - 20px), 1240px);
+    height: auto;
+    min-height: calc(100svh - 76px);
+    margin: 8px auto 16px;
+  }
+  .host-lobby-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    height: auto;
+    min-height: 0;
+    align-items: start;
+    gap: 10px;
+  }
+  .host-lobby-managers,
+  .host-lobby-sidebar {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .host-lobby-managers .host-manager-slots {
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+  }
+  .host-lobby-sidebar .host-room-overview {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
+/* 3. Phone width: seats ek-ek, copy chhoti, settings sheet scroll. */
+@media (max-width: 560px) {
+  .host-lobby-managers .manager-slot-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .host-lobby-managers .manager-slot .manager-avatar,
+  .host-lobby-managers .manager-slot .manager-avatar-pick {
+    width: 52px !important;
+    height: 52px !important;
+    flex: 0 0 52px !important;
+  }
+  .host-managers-heading h2 { font-size: 17px; }
+  .lobby-mode-logo { height: clamp(112px, 24svh, 170px) !important; }
+  .host-lobby-sidebar .host-room-overview p { padding: 6px 0 !important; }
+  .launch-reveal-cancel { padding: 6px 12px; }
+}
+
+/* 4. Chhoti height (landscape phones, split-screen): sab compact, kuch clip na ho. */
+@media (max-height: 520px) {
+  .team-reveal-screen { padding: 6px 10px !important; gap: 4px; }
+  .team-reveal-screen > header { min-height: 32px !important; }
+  .team-reveal-screen > header h1 { font-size: 15px !important; }
+  .team-reveal-screen > header small { font-size: 9px !important; }
+  .reveal-team-count { font-size: 10px !important; }
+  .lobby-team-reveal .reveal-card-front .crest,
+  .lobby-team-reveal .reveal-card-front .crest-fallback {
+    width: clamp(34px, 9svh, 64px) !important;
+    height: clamp(34px, 9svh, 64px) !important;
+  }
+  .lobby-team-reveal .reveal-card-code { font-size: clamp(11px, 3.4svh, 20px) !important; }
+  .lobby-team-reveal .reveal-card-manager,
+  .lobby-team-reveal .reveal-card-badges .you-tag,
+  .lobby-team-reveal .reveal-card-badges .reveal-bot-tag { font-size: 7px !important; }
+  .launch-reveal-cancel { padding: 4px 10px; font-size: 9.5px; }
+  .lobby.host-lobby-layout { min-height: calc(100svh - 64px); }
+  .host-lobby-managers .manager-slot .manager-avatar,
+  .host-lobby-managers .manager-slot .manager-avatar-pick {
+    width: 42px !important;
+    height: 42px !important;
+    flex: 0 0 42px !important;
+  }
+}
+
+/* 5. Modals/sheets kabhi screen se bahar na jayein. */
+@media (max-height: 640px) {
+  .room-settings-sheet,
+  .room-confirm-dialog,
+  .customize-sheet {
+    max-height: 92svh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* 6. Portrait phones: height ki jagah width limit karo, taaki cards screen ke andar rahein. */
+@media (orientation: portrait) and (max-width: 560px) {
+  .team-reveal-cards { gap: 6px !important; padding: 0 2px; }
+  .lobby-team-reveal .reveal-card-front .crest,
+  .lobby-team-reveal .reveal-card-front .crest-fallback {
+    filter: drop-shadow(0 3px 10px #0009);
+  }
+  .launch-reveal-backdrop.is-teams .lobby-team-reveal { height: 100svh; }
+}
