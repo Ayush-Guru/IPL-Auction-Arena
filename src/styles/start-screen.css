@@ -1,7 +1,7 @@
 /* Start-screen-only immersive stadium treatment. */
 body.start-screen-active,
 body.start-screen-active #root,
-body.start-screen-active .app-setup { width:100%;height:100vh;height:100svh;min-height:0;overflow:hidden; }
+body.start-screen-active .app-setup { width:100%;height:100svh;min-height:0;overflow:hidden; }
 body.start-screen-active .app-setup { display:flex;flex-direction:column;max-width:none;margin:0;padding:0;background:#05070b; }
 body.start-screen-active .app-setup > .brand,
 body.start-screen-active .app-setup > .stage { display:none; }
@@ -9,7 +9,7 @@ body.start-screen-active .app-setup > .setup-start-only { display:flex;flex:1 1 
 body.start-screen-active .photo-credits { position:fixed;z-index:30;left:50%;bottom:max(2px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92vw;margin:0;padding:2px 7px;color:#bea96e;font-size:7px;line-height:1.15;text-align:center; }
 body.start-screen-active .photo-credits summary { cursor:pointer;list-style:none; }
 body.start-screen-active .photo-credits summary::-webkit-details-marker { display:none; }
-body.start-screen-active .photo-credits details[open] { position:fixed;right:8px;bottom:22px;width:min(380px,calc(100vw - 16px));max-height:55vh;max-height:55svh;overflow:auto;padding:12px;border:1px solid #b18b3980;border-radius:10px;background:#090b10f5;text-align:left; }
+body.start-screen-active .photo-credits details[open] { position:fixed;right:8px;bottom:22px;width:min(380px,calc(100vw - 16px));max-height:55svh;overflow:auto;padding:12px;border:1px solid #b18b3980;border-radius:10px;background:#090b10f5;text-align:left; }
 .start-menu { position:relative;isolation:isolate;display:grid;place-items:center;flex:1 1 auto;min-height:0;width:100%;overflow:hidden;padding:clamp(12px,3vh,28px) 20px 24px;border:0;border-radius:0;background:#07090d url('/bg.jpg') center/cover no-repeat;animation:menu-zoom 50s ease-in-out infinite alternate; }
 .start-menu::before { content:'';position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#090b1380 0%,#080a1195 34%,#03060ba6 76%,#03060bd4 100%),linear-gradient(180deg,#02040a30 0%,transparent 42%,#02040a35 100%); }
 .start-menu::after { content:'';position:absolute;z-index:-1;inset:-20% 0 15%;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#d5a34418 0%,transparent 48%);opacity:.55;animation:spotlight-pulse 8s ease-in-out infinite; }
@@ -19,7 +19,7 @@ body.start-screen-active .photo-credits details[open] { position:fixed;right:8px
 .start-gold-particles { position:absolute;inset:0;overflow:hidden;pointer-events:none; }
 .start-gold-particles i { position:absolute;bottom:-12px;width:3px;height:3px;border-radius:50%;background:#f2c568;box-shadow:0 0 10px 2px #e4ad42aa;opacity:0;animation:gold-drift 13s linear infinite; }
 .start-gold-particles i:nth-child(1){left:10%;animation-delay:-2s}.start-gold-particles i:nth-child(2){left:22%;animation-delay:-8s}.start-gold-particles i:nth-child(3){left:34%;animation-delay:-4s}.start-gold-particles i:nth-child(4){left:45%;animation-delay:-11s}.start-gold-particles i:nth-child(5){left:58%;animation-delay:-6s}.start-gold-particles i:nth-child(6){left:69%;animation-delay:-1s}.start-gold-particles i:nth-child(7){left:78%;animation-delay:-9s}.start-gold-particles i:nth-child(8){left:88%;animation-delay:-5s}.start-gold-particles i:nth-child(9){left:95%;animation-delay:-12s}
-@keyframes gold-drift { 0%{transform:translate3d(0,0,0) scale(.5);opacity:0}12%{opacity:.7}86%{opacity:.45}100%{transform:translate3d(18px,-105vh,0) scale(1.1);transform:translate3d(18px,-105svh,0) scale(1.1);opacity:0} }
+@keyframes gold-drift { 0%{transform:translate3d(0,0,0) scale(.5);opacity:0}12%{opacity:.7}86%{opacity:.45}100%{transform:translate3d(18px,-105svh,0) scale(1.1);opacity:0} }
 .start-guru-mark { position:absolute;z-index:4;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:48px;padding:1px 3px 3px;border:0;color:#f4ca54;background:transparent;filter:drop-shadow(0 1px 5px #ffc536aa);font:950 11px/.95 Georgia,serif;letter-spacing:1.2px;text-shadow:0 1px 3px #160d00,0 0 5px #ffe47b; }.start-guru-mark svg{width:35px;height:23px;filter:drop-shadow(0 0 3px #ffda60)}
 .start-mute { position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:grid;place-items:center;width:40px;height:40px;padding:8px;border:1px solid #d7b76875;border-radius:50%;color:#f3d783;background:#090b10b8;cursor:pointer; }
 .start-mute svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
@@ -45,7 +45,7 @@ body.start-screen-active .photo-credits details[open] { position:fixed;right:8px
 @media(prefers-reduced-motion:reduce){.start-menu,.start-menu::after,.start-gold-particles i,.start-logo,.start-room-form,.start-room-form.is-invalid{animation:none!important}.start-menu{background-size:cover!important}.start-action,.start-go{transition:none!important}}
 
 /* Photo-first championship entrance: static, edge-to-edge stadium image with restrained 2D lighting. */
-body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup{width:100%;height:100vh;height:100svh;min-height:100vh;min-height:100svh;max-height:100vh;max-height:100svh;overflow:hidden}
+body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup{width:100%;height:100svh;min-height:100svh;max-height:100svh;overflow:hidden}
 .setup-v2 .start-menu.setup-arena{position:relative;display:block;isolation:isolate;width:100vw;height:100svh;min-height:100svh;max-width:none;margin:0;padding:0;overflow:hidden;border:0;border-radius:0;background:#050912 url('/images/entry-stadium-hero.jpg') center center/cover no-repeat;animation:none;box-shadow:none}
 .setup-v2 .start-menu.setup-arena::before,.setup-v2 .start-menu.setup-arena::after{content:none!important;display:none!important}
 .start-menu.setup-arena .start-confetti-canvas,.start-menu.setup-arena .start-light-effects{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -80,7 +80,7 @@ body.start-screen-active,body.start-screen-active #root,body.start-screen-active
 .start-menu.setup-arena .entry-panel .start-go{min-height:40px}
 .start-menu.setup-arena .entry-panel .quick-play-action{display:none!important}
 @media(max-width:600px){
- body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup{height:100vh;height:100svh;min-height:100vh;min-height:100svh;max-height:100vh;max-height:100svh}
+ body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup{height:100svh;min-height:100svh;max-height:100svh}
  .start-menu.setup-arena{background-image:url('/images/entry-stadium-hero.jpg');background-position:center 37%;background-size:auto 100%;}
  .start-menu.setup-arena .entrance-title{top:32%;font-size:clamp(25px,7.2vw,39px);letter-spacing:.055em}
  .start-menu.setup-arena .start-menu-content.onboard-v2{top:41%;width:min(430px,calc(100vw - 28px));padding:13px 14px 11px;transform:translateX(-50%)}
@@ -108,13 +108,13 @@ body.start-screen-active,body.start-screen-active #root,body.start-screen-active
 @media(max-height:680px){.start-menu.setup-arena .entrance-title{top:35%;font-size:clamp(29px,4.5vw,58px)}.start-menu.setup-arena .start-menu-content.onboard-v2{top:45%}}
 @media(prefers-reduced-motion:reduce){.start-menu.setup-arena .manager-name-simple:focus-within,.start-menu.setup-arena .entrance-title,.start-menu.setup-arena.name-ready .entry-panel .start-action:not(:disabled){animation:none!important}}
 /* Lock the entrance to the dynamic viewport; no page-level scroll on mobile browser chrome changes. */
-body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup,body.start-screen-active .app-setup>.setup-start-only,body.start-screen-active .setup-start-only>.start-menu.setup-arena{box-sizing:border-box;height:100vh;height:100svh;min-height:100vh;min-height:100svh;max-height:100vh;max-height:100svh;overflow:hidden}
-body.start-screen-active .app-setup>.setup-start-only,body.start-screen-active .setup-start-only>.start-menu.setup-arena{width:100%;flex:0 0 100vh;flex:0 0 100svh}
+body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup,body.start-screen-active .app-setup>.setup-start-only,body.start-screen-active .setup-start-only>.start-menu.setup-arena{box-sizing:border-box;height:100dvh;min-height:100dvh;max-height:100dvh;overflow:hidden}
+body.start-screen-active .app-setup>.setup-start-only,body.start-screen-active .setup-start-only>.start-menu.setup-arena{width:100%;flex:0 0 100dvh}
 /* Keep trophy, title and login panel together as one centered responsive stack. */
-body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup{height:auto;min-height:100vh;min-height:100svh;max-height:none;overflow:visible}
-body.start-screen-active .app-setup>.setup-start-only{box-sizing:border-box;display:flex;flex:1 0 auto;width:100%;height:auto;min-height:100svh;max-height:none;overflow:visible}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena{height:auto;min-height:100svh;max-height:none;overflow:visible;flex:1 0 auto}
-.setup-v2 .start-menu.setup-arena{box-sizing:border-box;display:flex;flex:1 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;height:auto;min-height:100vh;min-height:100svh;max-height:none;margin:0;padding:24px 16px;overflow:visible;border:0;border-radius:0;background-color:#050b18;background-image:url('/images/entry-stadium-hero.jpg');background-position:center center;background-size:cover;background-attachment:fixed;animation:none;box-shadow:none}
+body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup{height:auto;min-height:100dvh;max-height:none;overflow:visible}
+body.start-screen-active .app-setup>.setup-start-only{box-sizing:border-box;display:flex;flex:1 0 auto;width:100%;height:auto;min-height:100dvh;max-height:none;overflow:visible}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena{height:auto;min-height:100dvh;max-height:none;overflow:visible;flex:1 0 auto}
+.setup-v2 .start-menu.setup-arena{box-sizing:border-box;display:flex;flex:1 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;height:auto;min-height:100dvh;max-height:none;margin:0;padding:24px 16px;overflow:visible;border:0;border-radius:0;background-color:#050b18;background-image:url('/images/entry-stadium-hero.jpg');background-position:center center;background-size:cover;background-attachment:fixed;animation:none;box-shadow:none}
 .setup-v2 .start-menu.setup-arena::before,.setup-v2 .start-menu.setup-arena::after{content:none!important;display:none!important}
 .setup-v2 .start-menu.setup-arena .start-hero-stack{position:relative;z-index:4;display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;margin:0;padding:0}
 .setup-v2 .start-menu.setup-arena .start-trophy-stage{position:relative;display:grid;place-items:center;flex:0 0 auto;width:auto;height:clamp(80px,18vh,200px);isolation:isolate}

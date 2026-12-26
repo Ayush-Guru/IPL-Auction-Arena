@@ -1815,7 +1815,7 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
 .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo {
   display: block;
   width: 100%;
-  height: clamp(104px, 15vh, 158px);height: clamp(104px, 15svh, 158px);
+  height: clamp(104px, 15dvh, 158px);
   background-position: center;
   background-repeat: no-repeat;
   background-size: contain;
@@ -1865,7 +1865,7 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   height: 15px !important;
 }
 @media (max-height: 720px), (max-width: 1080px) {
-  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { height: clamp(84px, 12vh, 120px);height: clamp(84px, 12svh, 120px); }
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { height: clamp(84px, 12dvh, 120px); }
   .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link { min-height: 27px; padding: 6px 10px !important; font-size: 9.5px !important; }
   .lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction,
   .lobby-v3.lobby-v3 .host-lobby-actions .host-close-room { min-height: 40px !important; font-size: 13px !important; }
@@ -1901,7 +1901,7 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   gap: 4px;
 }
 .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo {
-  height: clamp(180px, 32vh, 300px);height: clamp(180px, 32svh, 300px);
+  height: clamp(180px, 32dvh, 300px);
   margin-top: -10px;
 }
 .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link {
@@ -1910,7 +1910,7 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
 }
 @media (max-height: 720px), (max-width: 1080px) {
   .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner { margin-top: -8px !important; }
-  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { height: clamp(140px, 26vh, 250px);height: clamp(140px, 26svh, 250px); }
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { height: clamp(140px, 26dvh, 250px); }
   .lobby-v3.lobby-v3 .host-lobby-actions .host-close-room { min-height: 32px !important; font-size: 11.5px !important; }
   .lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction { min-height: 40px !important; font-size: 13px !important; }
 }
@@ -1981,7 +1981,7 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
   flex-direction: column;
   gap: 12px;
   width: min(600px, 100%);
-  max-height: min(88vh, 760px);max-height: min(88svh, 760px);
+  max-height: min(88dvh, 760px);
   box-sizing: border-box;
   padding: 18px 18px 16px;
   border: 1px solid #c9a24e59;
@@ -2328,7 +2328,7 @@ body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .hos
   position: relative;
   inset: auto;
   width: 100%;
-  height: 100vh;height: 100svh;
+  height: 100dvh;
   max-height: none;
   border-radius: 0;
 }

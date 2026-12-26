@@ -1,7 +1,6 @@
 /* The stadium team reveal, reused by the online lobby once the launch timer runs
    out. Same markup and classes as the setup reveal, minus the buttons: the host
    already pressed Start, so this stage only shows the room and hands over. */
-import { useEffect, useState } from 'react';
 import { Crest } from './Crest';
 import { StartScreenEffects } from './StartScreenEffects';
 import type { LaunchSeat } from '../lib/launch-reveal';
@@ -12,21 +11,6 @@ const TEAM_SHORT_NAMES: Record<string, string> = {
   'Kolkata Knight Riders': 'KKR', 'Delhi Capitals': 'DC', 'Rajasthan Royals': 'RR',
   'Sunrisers Hyderabad': 'SRH', 'Punjab Kings': 'PBKS', 'Gujarat Titans': 'GT', 'Lucknow Super Giants': 'LSG',
 };
-
-/** Window width ek state mein, taaki grid resize par turant dobara bane. */
-function useViewportWidth() {
-  const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 1280 : window.innerWidth));
-  useEffect(() => {
-    const sync = () => setWidth(window.innerWidth);
-    window.addEventListener('resize', sync);
-    window.addEventListener('orientationchange', sync);
-    return () => {
-      window.removeEventListener('resize', sync);
-      window.removeEventListener('orientationchange', sync);
-    };
-  }, []);
-  return width;
-}
 
 function shortName(name: string) {
   return TEAM_SHORT_NAMES[name] ?? name.split(/\s+/).map((part) => part[0]).join('').toUpperCase();
@@ -39,15 +23,11 @@ export function TeamRevealStage({ seats, revealed, onCancel }: {
   onCancel?: () => void;
 }) {
   const count = Math.max(1, seats.length);
-  // Columns device ki width ke hisaab se: phone par 2, tablet par 3, desktop par poore.
-  const width = useViewportWidth();
-  const desktopCols = count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5;
-  const maxCols = width < 520 ? 2 : width < 820 ? 3 : 5;
-  const cols = Math.max(1, Math.min(desktopCols, maxCols));
-  const rows = Math.max(1, Math.ceil(count / cols));
-  // Har row ko barabar hissa; pehli rowon ko extra seat.
-  const rowSizes = Array.from({ length: rows }, (_, row) => Math.ceil(count / rows) - (row < count % rows ? 0 : count % rows === 0 ? 0 : 1));
+  const cols = count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5;
+  const rows = count <= 3 ? 1 : 2;
+  const rowSizes = count <= 3 ? [count] : count <= 6 ? [Math.ceil(count / 2), Math.floor(count / 2)] : [cols, count - cols];
   const hostColor = seats.find((seat) => seat.isHostSeat)?.color ?? '#c9a24e';
+  const firstRow = rowSizes[0];
   return (
     <section className="team-reveal-screen lobby-team-reveal" style={{ ['--team' as string]: hostColor }} aria-label="Team reveal">
       <StartScreenEffects />
@@ -60,13 +40,8 @@ export function TeamRevealStage({ seats, revealed, onCancel }: {
       </header>
       <div className={`team-reveal-cards roster-size-${count}`} style={{ ['--cols' as string]: String(cols), ['--rows' as string]: String(rows) }}>
         {seats.map((seat, index) => {
-          let row = 0;
-          let before = 0;
-          for (let r = 0; r < rowSizes.length; r++) {
-            if (index < before + rowSizes[r]) { row = r; break; }
-            before += rowSizes[r];
-          }
-          const column = index - before + 1;
+          const column = index < firstRow ? index + 1 : index - firstRow + 1;
+          const row = index < firstRow ? 0 : 1;
           return (
             <article
               key={seat.id}

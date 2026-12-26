@@ -9,7 +9,6 @@ import './styles/setup-mock.css';
 import './styles/landscape-phone.css';
 import './styles/design-system.css';
 import './styles/lobby-v3.css';
-import './styles/responsive-fit.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 
