@@ -297,3 +297,11 @@ test('mode cards fill their grid cell and never bleed over the next card', () =>
   );
   assert.match(block, /@media\(max-width:760px\) and \(orientation:portrait\)\{\.lobby-mode-row > \.lobby-mode-card\{height:auto;aspect-ratio:2\/3\}\}/, 'portrait keeps the 2:3 ratio');
 });
+
+test('the room page gets the full viewport width, not the 680px reading column', () => {
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const block = v3.slice(v3.indexOf('room needs the full viewport'));
+  // 1693px viewport par .app 680px tha -> .lobby.host-lobby-layout 632px par squeeze ho gaya,
+  // jabki uski width min(100% - 48px, 1240px) hai.
+  assert.match(block, /body:has\(\.host-lobby-layout\) \.app:not\(\.app-setup\) \{\s*width: 100%;\s*max-width: none;/, 'room app spans the viewport');
+});

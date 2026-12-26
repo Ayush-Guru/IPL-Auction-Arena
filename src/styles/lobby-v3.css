@@ -1642,6 +1642,17 @@ body:has(.host-lobby-layout) .app:not(.app-setup) {
     url('/images/arena-stadium-night.jpg') center 48% / cover fixed no-repeat !important;
 }
 
+/* ---------- room needs the full viewport ---------- */
+/* Without this .app stays at the 680px reading column, so .lobby.host-lobby-layout
+   resolves to min(632px, 1240px) instead of its intended 1240px: the room card gets
+   squeezed into a narrow strip (measured 625px at a 1693px viewport), the MANAGERS
+   header clips after "1 / 10 JOINED" and the seats shrink into two tiny columns.
+   Scoped to the host-lobby page only - no other screen is touched. */
+body:has(.host-lobby-layout) .app:not(.app-setup) {
+  width: 100%;
+  max-width: none;
+}
+
 /* ---------- firecracker sparks behind the room ---------- */
 .lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots,
 .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview { position: relative; }
