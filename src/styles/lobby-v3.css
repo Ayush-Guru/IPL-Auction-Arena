@@ -2356,8 +2356,23 @@ body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .hos
   letter-spacing: .03em;
   text-align: center;
 }
-.lobby-team-reveal .reveal-card-inner { transform: rotateY(0deg); }
-.lobby-team-reveal .team-reveal-card.flipped .reveal-card-inner { transform: rotateY(0deg); }
+/* Lobby reveal does not spin the card: faces are flat and swap on opacity,
+   otherwise the setup's rotateY(180deg) front ends up facing away from the
+   camera (backface hidden) and the crest never shows. */
+.lobby-team-reveal .team-reveal-card .reveal-card-inner,
+.lobby-team-reveal .team-reveal-card.flipped .reveal-card-inner {
+  transform: none !important;
+  transform-style: flat;
+  transition: none !important;
+}
+.lobby-team-reveal .team-reveal-card .reveal-card-front,
+.lobby-team-reveal .team-reveal-card.flipped .reveal-card-front,
+.lobby-team-reveal .team-reveal-card .reveal-card-back,
+.lobby-team-reveal .team-reveal-card.flipped .reveal-card-back {
+  transform: none !important;
+  -webkit-backface-visibility: visible !important;
+  backface-visibility: visible !important;
+}
 
 /* 5-second countdown on the reveal stage before the auction opens */
 .lobby-team-reveal .lobby-reveal-note {
@@ -2395,10 +2410,22 @@ body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .hos
 .lobby-team-reveal .team-reveal-card:not(.flipped) .reveal-card-front,
 .lobby-team-reveal .team-reveal-card:not(.flipped) .team-reveal-crest { opacity: 0; }
 .lobby-team-reveal .team-reveal-card .reveal-card-back {
-  opacity: .9;
-  transition: opacity .2s ease;
+  opacity: 1;
+  transition: opacity .18s ease;
 }
 .lobby-team-reveal .team-reveal-card.flipped .reveal-card-back { opacity: 0; }
+@keyframes lobbyCardFace {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.lobby-team-reveal .team-reveal-card.flipped .reveal-card-front,
+.lobby-team-reveal .team-reveal-card.flipped .team-reveal-crest {
+  animation: lobbyCardFace .3s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-team-reveal .team-reveal-card.flipped .reveal-card-front,
+  .lobby-team-reveal .team-reveal-card.flipped .team-reveal-crest { animation: none !important; }
+}
 .launch-reveal-backdrop .launch-reveal-cancel {
   display: block;
   margin: 2px auto 0;

@@ -152,3 +152,15 @@ test('real managers reveal first, bots after them', () => {
   assert.match(stage, /reveal-card-back/, 'unrevealed cards keep the back face');
   assert.ok(!/launchStage/.test(app), 'the old two-stage page is gone');
 });
+
+test('lobby reveal keeps card faces flat so every crest is visible', () => {
+  const css = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const start = css.indexOf('Lobby reveal does not spin the card');
+  assert.ok(start > -1, 'the flat face block exists');
+  const block = css.slice(start, start + 1400);
+  assert.match(block, /reveal-card-inner[\s\S]{0,220}transform: none !important/, 'the card does not rotate in the lobby');
+  assert.match(block, /reveal-card-front[\s\S]{0,420}transform: none !important/, 'the front face is not left at rotateY(180deg)');
+  assert.match(block, /backface-visibility: visible/, 'backfaces are no longer culled');
+  assert.ok(!/lobby-team-reveal \.reveal-card-inner \{ transform: rotateY/.test(css), 'the old broken override is gone');
+  assert.match(css, /@keyframes lobbyCardFace/, 'revealed faces fade in');
+});
