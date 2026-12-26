@@ -15,9 +15,9 @@
 .app.app-setup:has(.fighter-select) .fighter-select{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-top:env(safe-area-inset-top);padding-bottom:max(5px,env(safe-area-inset-bottom))}
 
 @media(max-width:960px) and (orientation:landscape){
-  html,body,#root{min-height:100dvh}
-  body:not(.start-screen-active){height:100dvh;overflow:hidden}
-  .app:not(.app-setup){display:flex;flex-direction:column;width:100%;max-width:none;height:100dvh;min-height:0;max-height:100dvh;margin:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  html,body,#root{min-height:100svh}
+  body:not(.start-screen-active){height:100svh;overflow:hidden}
+  .app:not(.app-setup){display:flex;flex-direction:column;width:100%;max-width:none;height:100svh;min-height:0;max-height:100svh;margin:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
   .app:not(.app-setup)>.brand{flex:0 0 auto;min-height:34px;gap:7px;padding:2px 0 5px}
   .app:not(.app-setup)>.brand .brand-mark{width:28px;height:28px;border-radius:8px}
   .app:not(.app-setup)>.brand h1{font-size:15px;line-height:1}
@@ -26,22 +26,22 @@
   .app:not(.app-setup)>.stage{flex:1 1 auto;min-height:0;overflow:hidden;padding:0}
 
   /* Team picker: jersey stays left, ten crests stay in a tight 5×2 pool, action stays visible. */
-  .app.app-setup:has(.fighter-select),.setup-v2:has(.fighter-select){display:block;width:100%;height:100dvh;min-height:100dvh;max-height:100dvh;margin:0;overflow:hidden;padding:0}
-  .setup-v2 .fighter-select{box-sizing:border-box;display:grid;width:100%;height:100dvh;min-height:100dvh;max-height:100dvh;grid-template-rows:44px minmax(0,1fr) 48px;gap:5px;overflow:hidden;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .app.app-setup:has(.fighter-select),.setup-v2:has(.fighter-select){display:block;width:100%;height:100svh;min-height:100svh;max-height:100svh;margin:0;overflow:hidden;padding:0}
+  .setup-v2 .fighter-select{box-sizing:border-box;display:grid;width:100%;height:100svh;min-height:100svh;max-height:100svh;grid-template-rows:44px minmax(0,1fr) 48px;gap:5px;overflow:hidden;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
   .setup-v2 .team-select-nav{height:44px;min-height:44px;margin:0 calc(max(12px,env(safe-area-inset-left))*-1);padding:0 max(12px,env(safe-area-inset-left));gap:7px}
   .setup-v2 .team-nav-crown{width:27px;height:27px;font-size:17px}.setup-v2 .team-nav-brand b{font-size:11px}.setup-v2 .team-nav-brand small{font-size:6px}
   .setup-v2 .fighter-select .fighter-back,.setup-v2 .fighter-select .fighter-audio-toggle,.setup-v2 .team-nav-settings{width:30px;height:30px;min-width:30px;min-height:30px}
   .setup-v2 .fighter-stage.team-picker-layout{width:100%;height:100%;min-height:0;margin:0;grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr);grid-template-rows:minmax(0,1fr);gap:8px;overflow:hidden}
   .setup-v2 .team-showcase{height:100%;min-height:0;padding:0;justify-content:center;overflow:visible}
-  .setup-v2 .team-showcase .jersey-shape{width:clamp(155px,25vw,230px);height:clamp(145px,50dvh,220px);margin:0 auto}
-  .setup-v2 .team-showcase-name{margin-top:0;font-size:clamp(16px,4.2dvh,20px)}
-  .setup-v2 .team-showcase-venue{margin-top:3px}.setup-v2 .team-showcase-venue span{font-size:7px}.setup-v2 .team-showcase-venue b{font-size:clamp(12px,3.2dvh,16px)}.setup-v2 .team-showcase-venue svg{width:17px;height:17px}
+  .setup-v2 .team-showcase .jersey-shape{width:clamp(155px,25vw,230px);height:clamp(145px,50svh,220px);margin:0 auto}
+  .setup-v2 .team-showcase-name{margin-top:0;font-size:clamp(16px,4.2svh,20px)}
+  .setup-v2 .team-showcase-venue{margin-top:3px}.setup-v2 .team-showcase-venue span{font-size:7px}.setup-v2 .team-showcase-venue b{font-size:clamp(12px,3.2svh,16px)}.setup-v2 .team-showcase-venue svg{width:17px;height:17px}
   .setup-v2 .team-selector-panel{height:100%;min-height:0;padding:0!important;display:flex;justify-content:center;overflow:visible}
-  .setup-v2 .team-selector-panel .team-grid-v2{width:100%;height:100%;min-height:0;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:clamp(14px,4dvh,24px) clamp(3px,.7vw,8px);overflow:visible}
+  .setup-v2 .team-selector-panel .team-grid-v2{width:100%;height:100%;min-height:0;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:clamp(14px,4svh,24px) clamp(3px,.7vw,8px);overflow:visible}
   .setup-v2 .team-selector-panel .team-grid-v2 .team-pick{width:100%;height:auto;aspect-ratio:1;max-width:none;min-height:0;gap:2px;padding:0}
-  .setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(56px,16dvh,76px);height:clamp(56px,16dvh,76px)}
+  .setup-v2 .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(56px,16svh,76px);height:clamp(56px,16svh,76px)}
   .setup-v2 .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb img{transform:scale(1.14)}.setup-v2 .team-selector-panel .team-grid-v2 .team-pick.on .team-crest-orb img{transform:scale(1.25)}
-  .setup-v2 .team-selector-panel .team-grid-v2 .team-pick-code{font-size:clamp(8px,2.5dvh,11px)}
+  .setup-v2 .team-selector-panel .team-grid-v2 .team-pick-code{font-size:clamp(8px,2.5svh,11px)}
   .setup-v2 .fighter-select .lock-in{position:relative;left:auto;right:auto;bottom:auto;align-self:stretch;width:min(320px,100%);height:43px;min-height:43px;margin:0 auto;font-size:16px}
 
   /* Keep the auction in one landscape viewport and use the available height efficiently. */
@@ -51,10 +51,10 @@
   .app.app-auction .matchroom-top{min-height:28px;padding:4px 8px}
   .app.app-auction .matchroom-arena{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:4px;padding:5px}
   .app.app-auction .matchroom-player{gap:8px;padding:6px}
-  .app.app-auction .matchroom-photo{width:clamp(76px,22dvh,116px);height:clamp(76px,22dvh,116px);flex-basis:clamp(76px,22dvh,116px)}
-  .app.app-auction .matchroom-player-info{gap:2px}.app.app-auction .matchroom-player-info>strong{font-size:clamp(18px,4dvh,28px)}
+  .app.app-auction .matchroom-photo{width:clamp(76px,22svh,116px);height:clamp(76px,22svh,116px);flex-basis:clamp(76px,22svh,116px)}
+  .app.app-auction .matchroom-player-info{gap:2px}.app.app-auction .matchroom-player-info>strong{font-size:clamp(18px,4svh,28px)}
   .app.app-auction .matchroom-bid-display{grid-template-columns:74px minmax(0,1fr);gap:6px;margin:4px;padding:6px}
-  .app.app-auction .matchroom-timer>strong{font-size:clamp(27px,8dvh,40px)}.app.app-auction .matchroom-price>strong{font-size:clamp(22px,6dvh,34px)}
+  .app.app-auction .matchroom-timer>strong{font-size:clamp(27px,8svh,40px)}.app.app-auction .matchroom-price>strong{font-size:clamp(22px,6svh,34px)}
   .app.app-auction .matchroom-controls{flex:0 0 auto;padding:6px 8px}.app.app-auction .matchroom-control-title{margin-bottom:5px}
   .app.app-auction .matchroom-quick{gap:5px}.app.app-auction .matchroom-quick button{min-height:38px;padding:3px;font-size:10px}.app.app-auction .matchroom-quick button span{font-size:12px}
   .app.app-auction .matchroom-arena:has(.arena-seats){grid-template-columns:minmax(80px,.55fr) minmax(0,1.9fr) minmax(80px,.55fr)}
@@ -63,47 +63,47 @@
 /* Requested start-screen composition: one trophy, then title, then a compact action card. */
 body.start-screen-active,body.start-screen-active #root,body.start-screen-active .app-setup,
 body.start-screen-active .app-setup>.setup-start-only,
-body.start-screen-active .setup-start-only>.start-menu.setup-arena{box-sizing:border-box;width:100%;height:100dvh;min-height:100dvh;max-height:100dvh;overflow:hidden}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena{box-sizing:border-box;width:100%;height:100svh;min-height:100svh;max-height:100svh;overflow:hidden}
 body.start-screen-active .app-setup{padding:0}
 body.start-screen-active .app-setup>.setup-start-only{display:flex;flex:1 1 auto;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left))}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena{display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:0;margin:0;padding:clamp(8px,2.2dvh,24px) 12px;overflow:hidden;background-image:url('/images/arena-stadium-night.jpg');background-position:center center;background-size:cover;background-attachment:scroll}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{display:flex;flex:0 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,2.2dvh,24px);width:min(100%,900px);max-height:100%;}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-stage{height:clamp(54px,18dvh,196px);max-height:22dvh}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena{display:flex;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:0;margin:0;padding:clamp(8px,2.2svh,24px) 12px;overflow:hidden;background-image:url('/images/arena-stadium-night.jpg');background-position:center center;background-size:cover;background-attachment:scroll}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{display:flex;flex:0 1 auto;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,2.2svh,24px);width:min(100%,900px);max-height:100%;}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-stage{height:clamp(54px,18svh,196px);max-height:22svh}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-art{height:100%;width:auto;max-width:min(55vw,270px);filter:drop-shadow(0 4px 10px #0009) drop-shadow(0 0 18px #ffc54c99)}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .trophy-glow{display:none}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{position:relative;inset:auto;width:min(96vw,1100px);margin:0;transform:none;font-size:clamp(24px,6dvh,68px);line-height:1;letter-spacing:.07em}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-content.onboard-v2{position:relative;inset:auto;flex:0 1 auto;width:min(92vw,590px);max-height:58dvh;overflow:auto;margin:0;padding:clamp(9px,1.8dvh,18px) clamp(12px,2vw,22px);transform:none}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .manager-name-simple{min-height:clamp(38px,6.4dvh,58px);padding:4px 12px}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .manager-name-simple input.start-name-input{height:clamp(32px,5.4dvh,48px);font-size:clamp(16px,2.5dvh,22px)}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-actions{gap:10px;margin-top:clamp(7px,1.4dvh,13px)}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-action{min-height:clamp(36px,6dvh,52px);font-size:clamp(16px,2.6dvh,22px)}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .quick-join-fields{margin-top:clamp(6px,1.2dvh,10px)}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-room-form{grid-template-columns:minmax(0,1fr) clamp(55px,9dvh,88px);gap:7px}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{position:relative;inset:auto;width:min(96vw,1100px);margin:0;transform:none;font-size:clamp(24px,6svh,68px);line-height:1;letter-spacing:.07em}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-content.onboard-v2{position:relative;inset:auto;flex:0 1 auto;width:min(92vw,590px);max-height:58svh;overflow:auto;margin:0;padding:clamp(9px,1.8svh,18px) clamp(12px,2vw,22px);transform:none}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .manager-name-simple{min-height:clamp(38px,6.4svh,58px);padding:4px 12px}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .manager-name-simple input.start-name-input{height:clamp(32px,5.4svh,48px);font-size:clamp(16px,2.5svh,22px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-actions{gap:10px;margin-top:clamp(7px,1.4svh,13px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-action{min-height:clamp(36px,6svh,52px);font-size:clamp(16px,2.6svh,22px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .quick-join-fields{margin-top:clamp(6px,1.2svh,10px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-room-form{grid-template-columns:minmax(0,1fr) clamp(55px,9svh,88px);gap:7px}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-room-code,
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-go{height:clamp(34px,5.8dvh,46px);min-height:clamp(34px,5.8dvh,46px)}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-room-code::placeholder{font-size:clamp(12px,2dvh,15px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-go{height:clamp(34px,5.8svh,46px);min-height:clamp(34px,5.8svh,46px)}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-room-code::placeholder{font-size:clamp(12px,2svh,15px)}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .room-code-divider,
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .quick-play-action{display:none!important}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-room-form.is-invalid{animation:room-code-shake .34s ease-in-out}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-room-form.is-invalid .start-room-code{border-color:#ff5265!important;background:#39151d!important;box-shadow:0 0 0 2px #ff52654d,inset 0 2px 8px #0008!important}
 @keyframes room-code-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
-@media(max-height:500px){body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{gap:16px}body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-stage{height:clamp(48px,16dvh,76px)}body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{font-size:clamp(22px,6dvh,30px)}body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-content.onboard-v2{width:min(92vw,510px);padding:6px 12px}body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-action{min-height:34px}}
+@media(max-height:500px){body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{gap:16px}body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-stage{height:clamp(48px,16svh,76px)}body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{font-size:clamp(22px,6svh,30px)}body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-content.onboard-v2{width:min(92vw,510px);padding:6px 12px}body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-action{min-height:34px}}
 
 /* Team picker keeps a stable 5×2 grid, centered in the right half, without viewport scrolling. */
-.app.app-setup:has(.fighter-select),.app.app-setup:has(.fighter-select)>.stage{box-sizing:border-box;height:100dvh;min-height:100dvh;max-height:100dvh;overflow:hidden}
+.app.app-setup:has(.fighter-select),.app.app-setup:has(.fighter-select)>.stage{box-sizing:border-box;height:100svh;min-height:100svh;max-height:100svh;overflow:hidden}
 .app.app-setup:has(.fighter-select)>.stage{display:flex;flex:1 1 auto;flex-direction:column;padding:0}
-.app.app-setup .fighter-select{box-sizing:border-box;display:grid;grid-template-rows:clamp(48px,7dvh,72px) minmax(0,1fr) clamp(48px,7dvh,66px);gap:clamp(4px,1dvh,10px);width:100%;height:100dvh;min-height:0;max-height:100dvh;margin:0;overflow:hidden;padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.app.app-setup .fighter-select{box-sizing:border-box;display:grid;grid-template-rows:clamp(48px,7svh,72px) minmax(0,1fr) clamp(48px,7svh,66px);gap:clamp(4px,1svh,10px);width:100%;height:100svh;min-height:0;max-height:100svh;margin:0;overflow:hidden;padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 .app.app-setup .fighter-select .team-select-nav{height:100%;min-height:0;margin:0 calc(max(20px,env(safe-area-inset-left))*-1);padding:0 max(20px,env(safe-area-inset-left));}
 .app.app-setup .team-nav-brand small{display:none!important}
 .app.app-setup .fighter-stage.team-picker-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,48px);width:min(100%,1500px);height:100%;min-height:0;margin:0 auto;overflow:visible}
 .app.app-setup .team-showcase{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;padding:0;overflow:visible}
-.app.app-setup .team-showcase .jersey-shape{width:clamp(240px,31vw,450px);height:clamp(240px,47dvh,470px);margin:0 auto;border:0;overflow:visible}
+.app.app-setup .team-showcase .jersey-shape{width:clamp(240px,31vw,450px);height:clamp(240px,47svh,470px);margin:0 auto;border:0;overflow:visible}
 .app.app-setup .team-showcase .fighter-jersey-art{width:100%;height:100%;object-fit:contain}
 .app.app-setup .team-selector-panel{display:flex;flex-direction:column;justify-content:center;align-items:stretch;width:100%;height:100%;min-height:0;padding:0!important;overflow:visible}
 .app.app-setup .team-selector-panel>header{display:none!important}
 .app.app-setup .team-selector-panel .team-grid-v2{box-sizing:border-box;display:grid;width:100%;height:auto;min-height:0;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,auto);align-content:center;justify-items:center;gap:24px clamp(6px,1.2vw,18px);padding:16px;overflow:visible}
 .app.app-setup .team-selector-panel .team-grid-v2 .team-pick{box-sizing:border-box;display:flex;position:relative;align-items:center;justify-content:center;flex-direction:column;gap:4px;width:100%;max-width:176px;height:auto;min-height:0;aspect-ratio:1;padding:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible;transform:none!important}
-.app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb{box-sizing:border-box;display:grid;place-items:center;flex:0 0 auto;width:clamp(58px,10dvh,108px);height:clamp(58px,10dvh,108px);max-width:100%;max-height:none;overflow:visible;transform:none!important;transition:transform .18s ease,filter .18s ease}
+.app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb{box-sizing:border-box;display:grid;place-items:center;flex:0 0 auto;width:clamp(58px,10svh,108px);height:clamp(58px,10svh,108px);max-width:100%;max-height:none;overflow:visible;transform:none!important;transition:transform .18s ease,filter .18s ease}
 .app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb img{width:76%;height:76%;max-width:none;max-height:none;transform:none!important;transition:transform .18s ease}
 .app.app-setup .team-selector-panel .team-grid-v2 .team-pick:hover .team-crest-orb,
 .app.app-setup .team-selector-panel .team-grid-v2 .team-pick:focus-visible .team-crest-orb{transform:scale(1.08)!important}
@@ -112,22 +112,22 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-room-f
 .app.app-setup .fighter-select .lock-in{position:relative;left:auto;right:auto;bottom:auto;z-index:5;align-self:center;width:min(560px,100%);height:100%;min-height:0;margin:0}
 @media(max-width:960px) and (orientation:landscape){
  .app.app-setup .fighter-stage.team-picker-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px}
- .app.app-setup .team-showcase .jersey-shape{width:clamp(190px,31vw,300px);height:clamp(170px,58dvh,260px)}
+ .app.app-setup .team-showcase .jersey-shape{width:clamp(190px,31vw,300px);height:clamp(170px,58svh,260px)}
  .app.app-setup .team-selector-panel .team-grid-v2{gap:24px 3px;padding:16px}
- .app.app-setup .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(52px,14dvh,76px);height:clamp(52px,14dvh,76px)}
- .app.app-setup .team-selector-panel .team-grid-v2 .team-pick-code{font-size:clamp(8px,2.5dvh,11px)}
+ .app.app-setup .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(52px,14svh,76px);height:clamp(52px,14svh,76px)}
+ .app.app-setup .team-selector-panel .team-grid-v2 .team-pick-code{font-size:clamp(8px,2.5svh,11px)}
 }
 @media(max-width:760px) and (orientation:landscape){
  .app.app-setup .fighter-select{grid-template-rows:42px minmax(0,1fr) 42px;gap:3px;padding-top:env(safe-area-inset-top);padding-bottom:max(4px,env(safe-area-inset-bottom))}
  .app.app-setup .fighter-select .team-select-nav{height:42px;min-height:42px}
  .app.app-setup .fighter-stage.team-picker-layout{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:4px}
- .app.app-setup .team-showcase .jersey-shape{width:clamp(150px,31vw,220px);height:clamp(132px,54dvh,210px)}
- .app.app-setup .team-showcase-name{font-size:clamp(13px,4dvh,18px)}
+ .app.app-setup .team-showcase .jersey-shape{width:clamp(150px,31vw,220px);height:clamp(132px,54svh,210px)}
+ .app.app-setup .team-showcase-name{font-size:clamp(13px,4svh,18px)}
  .app.app-setup .team-showcase-venue{display:none}
  .app.app-setup .team-selector-panel .team-grid-v2{gap:24px 1px;padding:16px}
- .app.app-setup .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(42px,13dvh,58px);height:clamp(42px,13dvh,58px)}
- .app.app-setup .team-selector-panel .team-grid-v2 .team-pick-code{font-size:clamp(7px,2.2dvh,9px)}
- .app.app-setup .fighter-select .lock-in{font-size:clamp(13px,3.4dvh,16px)}
+ .app.app-setup .team-selector-panel .team-grid-v2 .team-crest-orb{width:clamp(42px,13svh,58px);height:clamp(42px,13svh,58px)}
+ .app.app-setup .team-selector-panel .team-grid-v2 .team-pick-code{font-size:clamp(7px,2.2svh,9px)}
+ .app.app-setup .fighter-select .lock-in{font-size:clamp(13px,3.4svh,16px)}
 }
 
 /* Hard layout constraints requested for the two screens. */
@@ -148,7 +148,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-c
 .app.app-setup .fighter-select .fighter-back,.app.app-setup .team-nav-crown,.app.app-setup .fighter-audio-toggle,.app.app-setup .team-nav-settings{flex:0 0 auto}
 .app.app-setup .team-nav-brand{flex:0 1 auto;min-width:0;overflow:hidden}
 .app.app-setup .team-nav-brand b{font-size:clamp(10px,1.3vw,16px);white-space:nowrap}
-.app.app-setup .fighter-select .lock-in{position:fixed;z-index:30;left:50%;right:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(90vw,520px);height:clamp(42px,6dvh,62px);min-height:0;margin:0}
+.app.app-setup .fighter-select .lock-in{position:fixed;z-index:30;left:50%;right:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(90vw,520px);height:clamp(42px,6svh,62px);min-height:0;margin:0}
 .app.app-setup .team-selector-panel .team-grid-v2 .team-pick{gap:0}
 .app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb{width:clamp(64px,8vw,110px);height:clamp(64px,8vw,110px);opacity:.9}
 .app.app-setup .team-selector-panel .team-grid-v2 .team-pick .team-crest-orb img{width:90%;height:90%;opacity:.9}
@@ -170,7 +170,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-c
 /* Final requested start hero sizing and whole, uncropped trophy asset. */
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-hero-stack{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;width:100%;overflow:visible}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy-art{position:static!important;display:block;width:auto;height:clamp(90px,20vh,220px);max-width:min(75vw,420px);max-height:none;flex:0 0 auto;margin-inline:auto!important;overflow:visible;object-fit:contain;object-position:center;transform:none!important;animation:none!important}
-body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-content.onboard-v2{box-sizing:border-box;width:min(88vw,440px);max-width:440px;max-height:58dvh;overflow:visible;padding:10px 14px}
+body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-menu-content.onboard-v2{box-sizing:border-box;width:min(88vw,440px);max-width:440px;max-height:58svh;overflow:visible;padding:10px 14px}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .manager-name-simple{min-height:48px;padding:3px 10px}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .manager-name-simple input.start-name-input{height:42px;font-size:clamp(16px,2.2vh,18px)}
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .entry-panel .start-actions{gap:8px;margin-top:8px}
@@ -222,7 +222,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{position:static!important;align-self:center;width:min(96vw,1100px);margin:0 auto!important;transform:none!important;text-align:center}
 
 /* Lock-in stays anchored to the viewport instead of shifting on hover/lock animation. */
-.app.app-setup .fighter-select .lock-in{position:fixed!important;z-index:40!important;left:50%!important;right:auto!important;bottom:max(16px,env(safe-area-inset-bottom))!important;align-self:auto!important;width:min(90vw,520px)!important;height:clamp(42px,6dvh,62px)!important;min-height:0!important;margin:0!important;transform:translateX(-50%)!important;animation:none!important;transition:filter .16s ease,box-shadow .16s ease!important}
+.app.app-setup .fighter-select .lock-in{position:fixed!important;z-index:40!important;left:50%!important;right:auto!important;bottom:max(16px,env(safe-area-inset-bottom))!important;align-self:auto!important;width:min(90vw,520px)!important;height:clamp(42px,6svh,62px)!important;min-height:0!important;margin:0!important;transform:translateX(-50%)!important;animation:none!important;transition:filter .16s ease,box-shadow .16s ease!important}
 .app.app-setup .fighter-select .lock-in:not(:disabled):hover{transform:translateX(-50%)!important}
 
 /* Force the trophy-free stadium photo behind the start hero (the old hero photo baked in a trophy). */
@@ -237,7 +237,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .start-trophy
 body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-title{position:static!important;align-self:center;width:min(96vw,1100px);margin:0 auto!important;transform:none!important;text-align:center}
 
 /* Full-screen game lobby setup: presentation-only, controls remain wired to Setup state. */
-.app.app-setup:has(.lobby-setup-screen){display:flex;flex-direction:column;width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0;overflow:hidden}
+.app.app-setup:has(.lobby-setup-screen){display:flex;flex-direction:column;width:100%;max-width:none;height:100svh;min-height:0;margin:0;padding:0;overflow:hidden}
 .app.app-setup:has(.lobby-setup-screen)>.brand{display:none!important}
 .app.app-setup:has(.lobby-setup-screen)>.stage{box-sizing:border-box;display:flex;flex:1 1 auto;width:100%;height:auto;min-height:0;margin:0;padding:0;overflow:hidden}
 .app.app-setup .setup-v2:has(.lobby-setup-screen){box-sizing:border-box;display:flex;flex:1 1 auto;width:100%;max-width:none;height:100%;min-height:0;margin:0;padding:0;overflow:hidden}
@@ -245,9 +245,9 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .lobby-setup-screen::before{content:"";position:absolute;z-index:-2;inset:-10px;pointer-events:none;filter:blur(3px);background:linear-gradient(#07101e66,#07101e66),url('/images/arena-stadium-night.jpg') center/cover no-repeat}
 .lobby-setup-screen::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 28% 48%,color-mix(in srgb,var(--team) 30%,transparent),transparent 62%),linear-gradient(125deg,color-mix(in srgb,var(--team) 13%,transparent),transparent 72%);mix-blend-mode:soft-light;transition:background .4s ease}
 .lobby-setup-screen input,.lobby-setup-screen textarea,.lobby-setup-screen select{user-select:text;-webkit-user-select:text}
-.lobby-header{position:relative;z-index:2;box-sizing:border-box;display:flex;flex:0 0 clamp(48px,7dvh,66px);align-items:center;justify-content:space-between;gap:10px;width:100%;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));border-bottom:1px solid #a3c5e52a;background:#091221c7;backdrop-filter:blur(10px)}
+.lobby-header{position:relative;z-index:2;box-sizing:border-box;display:flex;flex:0 0 clamp(48px,7svh,66px);align-items:center;justify-content:space-between;gap:10px;width:100%;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));border-bottom:1px solid #a3c5e52a;background:#091221c7;backdrop-filter:blur(10px)}
 .lobby-header-left,.lobby-header-actions{display:flex;align-items:center;gap:clamp(6px,1vw,12px);min-width:0}
-.lobby-back,.lobby-icon-button{display:grid;place-items:center;flex:0 0 auto;width:clamp(36px,5dvh,46px);height:clamp(36px,5dvh,46px);border:1px solid #cfdbec45;border-radius:12px;color:#eef5ff;background:#132039b8;font-size:23px;cursor:pointer}
+.lobby-back,.lobby-icon-button{display:grid;place-items:center;flex:0 0 auto;width:clamp(36px,5svh,46px);height:clamp(36px,5svh,46px);border:1px solid #cfdbec45;border-radius:12px;color:#eef5ff;background:#132039b8;font-size:23px;cursor:pointer}
 .lobby-back:hover,.lobby-icon-button:hover{border-color:#f7d783;color:#ffe39a}
 .lobby-team-chip{display:flex;align-items:center;gap:5px;height:38px;padding:3px 9px;border:1px solid color-mix(in srgb,var(--team) 75%,#fff);border-radius:11px;background:color-mix(in srgb,var(--team) 20%,#0a1423);color:#fff;cursor:pointer}
 .lobby-team-chip span{font:900 11px 'Barlow Condensed',Inter,sans-serif;letter-spacing:.08em}
@@ -255,23 +255,23 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .lobby-brand-name{overflow:hidden;color:#f8f4e8;font:900 clamp(12px,1.6vw,17px)/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.12em;text-overflow:ellipsis;white-space:nowrap}
 .lobby-icon-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lobby-icon-button.customize-trigger{color:#ffe39a;border-color:#f2cd7066}
-.lobby-main{position:relative;z-index:1;box-sizing:border-box;display:grid;grid-template-rows:minmax(0,1fr) auto auto;align-content:center;justify-items:center;gap:clamp(10px,2dvh,20px);width:min(100%,1500px);height:100%;min-height:0;margin:0 auto;padding:clamp(12px,3dvh,30px) clamp(14px,3vw,48px) max(12px,env(safe-area-inset-bottom))}
+.lobby-main{position:relative;z-index:1;box-sizing:border-box;display:grid;grid-template-rows:minmax(0,1fr) auto auto;align-content:center;justify-items:center;gap:clamp(10px,2svh,20px);width:min(100%,1500px);height:100%;min-height:0;margin:0 auto;padding:clamp(12px,3svh,30px) clamp(14px,3vw,48px) max(12px,env(safe-area-inset-bottom))}
 .lobby-mode-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:clamp(8px,1.5vw,20px);width:100%;min-height:0}
 .lobby-mode-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.6vh,16px);min-width:0;min-height:0;padding:12px 8px;border:1px solid #bbcee72c;border-radius:20px;color:#f2f6ff;background:linear-gradient(145deg,#0c1a2ad9,#080f1ce8);box-shadow:0 14px 36px #0007,inset 0 1px #fff1;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease}
 .lobby-mode-card:hover{transform:translateY(-2px);border-color:#f1cf74aa}
 .lobby-mode-card.selected{z-index:1;transform:scale(1.035);border:2px solid #ffe391;background:linear-gradient(145deg,#493817e8,#171b23f0 72%);box-shadow:0 0 0 1px #ffdf7f66,0 0 30px #f4c45165,0 16px 36px #0008,inset 0 1px #fff7}
-.lobby-mode-icon{display:grid;place-items:center;width:clamp(46px,9dvh,92px);height:clamp(46px,9dvh,92px);border:1px solid #f4ce7644;border-radius:22px;color:#ffe394;background:radial-gradient(circle at 50% 30%,#eebd5336,#101a2c 72%);font-size:clamp(28px,5dvh,52px);line-height:1;text-shadow:0 0 20px #ffd96b8c}
+.lobby-mode-icon{display:grid;place-items:center;width:clamp(46px,9svh,92px);height:clamp(46px,9svh,92px);border:1px solid #f4ce7644;border-radius:22px;color:#ffe394;background:radial-gradient(circle at 50% 30%,#eebd5336,#101a2c 72%);font-size:clamp(28px,5svh,52px);line-height:1;text-shadow:0 0 20px #ffd96b8c}
 .lobby-mode-title{font:900 clamp(14px,1.8vw,23px)/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.12em;text-align:center}
 .lobby-new-tag{position:absolute;top:10px;right:10px;padding:4px 7px;border:1px solid #f3cd70;border-radius:999px;color:#ffe394;background:#5a4219;font:900 9px/1 Inter,sans-serif;letter-spacing:.12em}
 .lobby-mode-tagline{margin:0;color:#f5d983;font:700 clamp(14px,2vh,19px)/1.2 Inter,sans-serif;letter-spacing:.025em;text-align:center;text-shadow:0 2px 12px #000}
 .lobby-error{max-width:900px;margin:-6px auto 0;padding:7px 12px;border:1px solid #ff657177;border-radius:9px;color:#ffdce0;background:#591923df;font-size:12px;text-align:center}
 .lobby-launch-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,22px);width:min(100%,920px)}
-.lobby-launch-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;height:clamp(50px,7.8dvh,68px);padding:5px 10px;border:1px solid #ffe8a0;border-radius:13px;color:#2d200b;background:linear-gradient(115deg,#fff0a6,#f4c451 55%,#c78321);box-shadow:inset 0 1px #fff,0 4px 0 #875717,0 10px 24px #0008;font:900 clamp(16px,2vw,21px)/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.08em;cursor:pointer;transition:filter .15s ease,box-shadow .15s ease}
+.lobby-launch-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;height:clamp(50px,7.8svh,68px);padding:5px 10px;border:1px solid #ffe8a0;border-radius:13px;color:#2d200b;background:linear-gradient(115deg,#fff0a6,#f4c451 55%,#c78321);box-shadow:inset 0 1px #fff,0 4px 0 #875717,0 10px 24px #0008;font:900 clamp(16px,2vw,21px)/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.08em;cursor:pointer;transition:filter .15s ease,box-shadow .15s ease}
 .lobby-launch-button:hover:not(:disabled){filter:brightness(1.08);box-shadow:inset 0 1px #fff,0 4px 0 #875717,0 0 24px #f5cb5e8c}
 .lobby-launch-button:disabled{opacity:.62;cursor:wait}
 .lobby-launch-button small{font:800 8px/1 Inter,sans-serif;letter-spacing:.15em;opacity:.68}
 .customize-scrim{position:fixed;z-index:100;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0;background:#0207129c;backdrop-filter:blur(5px)}
-.customize-sheet{box-sizing:border-box;display:flex;flex-direction:column;width:min(1120px,100%);max-height:min(86dvh,850px);min-height:0;padding:clamp(12px,2vh,22px) clamp(14px,2.6vw,30px) max(12px,env(safe-area-inset-bottom));border:1px solid #f1d17a70;border-bottom:0;border-radius:22px 22px 0 0;background:linear-gradient(145deg,#101e31f5,#080e19f7);box-shadow:0 -16px 70px #000c,0 0 45px color-mix(in srgb,var(--team) 16%,transparent);animation:customize-sheet-in .24s cubic-bezier(.2,.8,.2,1) both}
+.customize-sheet{box-sizing:border-box;display:flex;flex-direction:column;width:min(1120px,100%);max-height:min(86svh,850px);min-height:0;padding:clamp(12px,2vh,22px) clamp(14px,2.6vw,30px) max(12px,env(safe-area-inset-bottom));border:1px solid #f1d17a70;border-bottom:0;border-radius:22px 22px 0 0;background:linear-gradient(145deg,#101e31f5,#080e19f7);box-shadow:0 -16px 70px #000c,0 0 45px color-mix(in srgb,var(--team) 16%,transparent);animation:customize-sheet-in .24s cubic-bezier(.2,.8,.2,1) both}
 @keyframes customize-sheet-in{from{opacity:.5;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
 .customize-sheet-header{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #ffffff19}
 .customize-eyebrow{color:#e7c663;font:800 8px Inter,sans-serif;letter-spacing:.18em}.customize-sheet-header h2{margin:2px 0 0;color:#fff2ce;font:900 clamp(21px,3vh,29px)/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.06em}
@@ -299,8 +299,8 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .lobby-countdown{position:fixed;z-index:150;inset:0;display:grid;place-items:center;background:#030814df;backdrop-filter:blur(9px)}
 .lobby-countdown span{display:grid;place-items:center;width:clamp(150px,32vw,300px);height:clamp(150px,32vw,300px);border:3px solid #ffe49a;border-radius:50%;color:#ffe08a;background:radial-gradient(circle,#5c421bce,#0b1221ee 68%);box-shadow:0 0 0 10px #ffe49a16,0 0 70px #f6c6539a;font:900 clamp(90px,23vw,210px)/1 'Barlow Condensed',Inter,sans-serif;text-shadow:0 0 28px #ffda6e;animation:lobby-count-pop .72s cubic-bezier(.15,.7,.25,1.2) both}
 @keyframes lobby-count-pop{from{opacity:0;transform:scale(.45)}60%{opacity:1;transform:scale(1.08)}to{opacity:1;transform:scale(1)}}
-@media(max-width:960px) and (orientation:landscape){.lobby-header{flex-basis:46px}.lobby-main{gap:9px;padding:10px 15px max(7px,env(safe-area-inset-bottom))}.lobby-mode-row{gap:8px}.lobby-mode-card{gap:7px;padding:8px 5px;border-radius:15px}.lobby-mode-icon{width:clamp(42px,10dvh,68px);height:clamp(42px,10dvh,68px);border-radius:15px}.lobby-mode-title{font-size:clamp(13px,2.5dvh,17px)}.lobby-mode-tagline{font-size:clamp(12px,3.3dvh,15px)}.lobby-launch-button{height:clamp(44px,11dvh,52px);font-size:clamp(15px,3.5dvh,18px)}.customize-sheet{max-height:88dvh}.customize-group{padding:8px}.customize-franchise-grid{gap:4px}.customize-franchise-pick{min-height:30px}.customize-field{padding:3px 0}.customize-field select,.customize-field input[type=number]{min-height:27px}}
-@media(max-width:600px){.lobby-brand-name{display:none}.lobby-header{padding-inline:8px}.lobby-main{padding-inline:8px}.lobby-mode-row{gap:5px}.lobby-mode-card{padding:6px 3px;border-radius:12px}.lobby-mode-title{font-size:clamp(10px,2.4vw,13px);letter-spacing:.04em}.lobby-new-tag{top:4px;right:4px;padding:3px 5px;font-size:7px}.lobby-mode-icon{width:clamp(34px,9dvh,46px);height:clamp(34px,9dvh,46px);font-size:26px}.lobby-launch-row{gap:7px}.lobby-launch-button{font-size:clamp(13px,3.6vw,16px);letter-spacing:.04em}.customize-grid{grid-template-columns:minmax(0,1fr);gap:8px}.customize-franchise-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:960px) and (orientation:landscape){.lobby-header{flex-basis:46px}.lobby-main{gap:9px;padding:10px 15px max(7px,env(safe-area-inset-bottom))}.lobby-mode-row{gap:8px}.lobby-mode-card{gap:7px;padding:8px 5px;border-radius:15px}.lobby-mode-icon{width:clamp(42px,10svh,68px);height:clamp(42px,10svh,68px);border-radius:15px}.lobby-mode-title{font-size:clamp(13px,2.5svh,17px)}.lobby-mode-tagline{font-size:clamp(12px,3.3svh,15px)}.lobby-launch-button{height:clamp(44px,11svh,52px);font-size:clamp(15px,3.5svh,18px)}.customize-sheet{max-height:88svh}.customize-group{padding:8px}.customize-franchise-grid{gap:4px}.customize-franchise-pick{min-height:30px}.customize-field{padding:3px 0}.customize-field select,.customize-field input[type=number]{min-height:27px}}
+@media(max-width:600px){.lobby-brand-name{display:none}.lobby-header{padding-inline:8px}.lobby-main{padding-inline:8px}.lobby-mode-row{gap:5px}.lobby-mode-card{padding:6px 3px;border-radius:12px}.lobby-mode-title{font-size:clamp(10px,2.4vw,13px);letter-spacing:.04em}.lobby-new-tag{top:4px;right:4px;padding:3px 5px;font-size:7px}.lobby-mode-icon{width:clamp(34px,9svh,46px);height:clamp(34px,9svh,46px);font-size:26px}.lobby-launch-row{gap:7px}.lobby-launch-button{font-size:clamp(13px,3.6vw,16px);letter-spacing:.04em}.customize-grid{grid-template-columns:minmax(0,1fr);gap:8px}.customize-franchise-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.lobby-mode-card,.lobby-countdown span,.customize-sheet{animation:none!important;transition:none!important}}
 
 /* Mode chooser uses full-bleed 2:3 art; details keep controls beside uncropped portrait artwork. */
@@ -319,7 +319,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 @keyframes ball-orbit{from{transform:rotate(-24deg) scaleY(.42)}to{transform:rotate(336deg) scaleY(.42)}}
 @keyframes ball-scan{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 .lobby-setup-screen:has(.detail-active) .mode-ball-backdrop{opacity:.3}
-.lobby-mode-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:clamp(8px,1.4vw,18px);width:100%;height:min(70dvh,calc((100vw - 80px)*.30));max-height:70dvh;min-height:0}
+.lobby-mode-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:clamp(8px,1.4vw,18px);width:100%;height:min(70svh,calc((100vw - 80px)*.30));max-height:70svh;min-height:0}
 .lobby-mode-card{position:relative;isolation:isolate;display:flex;align-items:stretch;justify-content:flex-end;min-width:0;min-height:0;aspect-ratio:2/3;padding:0;overflow:hidden;border:1px solid #bbcee766;border-radius:clamp(12px,1.5vw,22px);color:#f2f6ff;background:#08101c;box-shadow:0 14px 36px #0007,inset 0 1px #fff1;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
 .lobby-mode-card::before{content:none!important}
 .lobby-mode-card:hover{transform:translateY(-3px);border-color:#f1cf74aa;box-shadow:0 18px 42px #0009,0 0 22px #f1c85e30}
@@ -347,15 +347,15 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .mode-status-note{margin:7px 0 0;color:#c7d2e0;font:650 9px/1.35 Inter,sans-serif}
 @media(max-width:960px) and (orientation:landscape){
  .lobby-main:not(.detail-active){gap:7px;padding:7px 10px max(5px,env(safe-area-inset-bottom))}
- .lobby-mode-row{height:min(67dvh,calc((100vw - 48px)*.30));gap:7px}
+ .lobby-mode-row{height:min(67svh,calc((100vw - 48px)*.30));gap:7px}
  .lobby-mode-card{border-radius:12px}
  .lobby-mode-copy{gap:3px;min-height:34%;padding:8px}
- .lobby-mode-title{font-size:clamp(12px,2.6dvh,17px)}.lobby-mode-tagline{font-size:clamp(8px,1.8dvh,11px)}
+ .lobby-mode-title{font-size:clamp(12px,2.6svh,17px)}.lobby-mode-tagline{font-size:clamp(8px,1.8svh,11px)}
  .lobby-new-tag{top:6px;right:6px;padding:4px 6px;font-size:7px}.mode-team-stepper button{width:22px;height:22px;font-size:15px}
 }
 @media(max-width:600px){
  .lobby-main:not(.detail-active){padding-inline:7px}
- .lobby-mode-row{gap:4px;width:100%;height:min(68dvh,calc((100vw - 32px)*.30))}
+ .lobby-mode-row{gap:4px;width:100%;height:min(68svh,calc((100vw - 32px)*.30))}
  .lobby-mode-card{border-radius:9px}
  .lobby-mode-copy{gap:2px;padding:5px}
  .lobby-mode-title{font-size:clamp(9px,2.5vw,12px);letter-spacing:.035em}.lobby-mode-tagline{font-size:clamp(6px,1.7vw,8px)}
@@ -455,8 +455,8 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 /* Rebuilt detail layout: poster | mode highlights | settings/actions */
 
 /* Mode detail screen — clean three-column grid */
-.lobby-main.detail-active{display:block!important;box-sizing:border-box;width:100%;max-width:none;height:calc(100dvh - clamp(48px,7dvh,66px));min-height:0;margin:0;padding:0;overflow:hidden}
-.detail{--accent:#f2ca66;box-sizing:border-box;position:static;width:100%;height:calc(100dvh - clamp(48px,7dvh,66px));min-width:0;min-height:0;margin:0;padding:16px;display:grid;grid-template-columns:minmax(180px,24%) minmax(150px,18%) minmax(0,1fr);gap:16px;align-items:stretch;overflow:hidden;background:linear-gradient(90deg,#07101bde,#07101b9c),url('/images/arena-stadium-night.jpg') center/cover no-repeat;color:#f6f3eb}
+.lobby-main.detail-active{display:block!important;box-sizing:border-box;width:100%;max-width:none;height:calc(100svh - clamp(48px,7svh,66px));min-height:0;margin:0;padding:0;overflow:hidden}
+.detail{--accent:#f2ca66;box-sizing:border-box;position:static;width:100%;height:calc(100svh - clamp(48px,7svh,66px));min-width:0;min-height:0;margin:0;padding:16px;display:grid;grid-template-columns:minmax(180px,24%) minmax(150px,18%) minmax(0,1fr);gap:16px;align-items:stretch;overflow:hidden;background:linear-gradient(90deg,#07101bde,#07101b9c),url('/images/arena-stadium-night.jpg') center/cover no-repeat;color:#f6f3eb}
 .detail--open{--accent:#f2c958}.detail--sealed{--accent:#c8a8ff}.detail--duel{--accent:#69d8ff}.detail--draft{--accent:#62e7df}.detail--roulette{--accent:#ffd36f}
 .poster{box-sizing:border-box;position:static;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-width:0;min-height:0;height:100%;overflow:hidden;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--accent) 36%,transparent))}
 .poster img{grid-column:1;grid-row:1;display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
@@ -486,11 +486,11 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .open-bid-purse{min-height:78px!important}.purse-adjust-row{box-sizing:border-box;display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:6px;width:100%;min-width:0}.purse-adjust-row>button:not(.purse-current){box-sizing:border-box;display:grid;place-items:center;width:34px;height:30px;min-height:30px;padding:0;border:1px solid #ffffff22;border-radius:8px;color:#f5d989;background:#172337;font:850 19px/1 Inter,sans-serif;touch-action:manipulation}.purse-adjust-row .purse-current{box-sizing:border-box;min-width:0;width:100%;height:30px;min-height:30px;padding:0;border:0;color:#fff0b7;background:transparent;text-align:center;font:900 18px/1 Inter,sans-serif;white-space:nowrap}.purse-value-input{box-sizing:border-box;width:100%;height:30px;min-width:0;border:1px solid #e9cb73;border-radius:7px;color:#fff0b7;background:#0b1422;text-align:center;font:850 16px Inter,sans-serif}
 .purse-range-wrap{position:relative;box-sizing:border-box;width:100%;height:18px;min-width:0;padding:2px 5px 0;touch-action:pan-x}.purse-slider{position:relative;z-index:2;display:block;width:100%;height:14px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;touch-action:pan-x}.purse-slider::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(90deg,#f2c64f 0,#f2c64f var(--purse-fill),#263246 var(--purse-fill),#263246 100%)}.purse-slider::-moz-range-track{height:4px;border-radius:99px;background:#263246}.purse-slider::-moz-range-progress{height:4px;border-radius:99px;background:#f2c64f}.purse-slider::-webkit-slider-thumb{width:15px;height:15px;margin-top:-5px;appearance:none;-webkit-appearance:none;border:2px solid #fff0b5;border-radius:50%;background:#e9b83e;box-shadow:0 0 8px #f3c64c85}.purse-slider::-moz-range-thumb{width:12px;height:12px;border:2px solid #fff0b5;border-radius:50%;background:#e9b83e;box-shadow:0 0 8px #f3c64c85}.purse-ticks{position:absolute;z-index:1;inset:0 5px;pointer-events:none}.purse-ticks i{position:absolute;top:5px;width:2px;height:6px;transform:translateX(-1px);border-radius:2px;background:#ffe6a4aa}
 .rating-toggle{position:relative;display:block;flex:0 0 44px;width:44px;height:24px;min-height:24px;padding:0;border:1px solid #ffffff30;border-radius:999px;background:#273247;cursor:pointer;transition:background .16s}.rating-toggle i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#d9dde5;transition:transform .16s}.rating-toggle.on{border-color:#f2ce70;background:#a9771e}.rating-toggle.on i{transform:translateX(20px);background:#fff1b3}
-.open-bid-tournament{position:relative}.tournament-info-trigger{margin-left:3px;padding:0;border:0;color:#f5dc97;background:transparent;font:750 14px/1 Inter,sans-serif;cursor:pointer}.tournament-info-popover{position:fixed;z-index:100;top:clamp(12px,12vh,100px);left:clamp(12px,calc(50vw - 160px),calc(100vw - 332px));box-sizing:border-box;width:min(320px,calc(100vw - 24px));max-width:320px;max-height:70dvh;overflow:auto;padding:9px 12px;border:1px solid #e5c96e;border-radius:11px;color:#f6f2e9;background:#091321f5;box-shadow:0 12px 34px #000b;font:13px/1.35 Inter,sans-serif}.tournament-info-popover p{margin:0;padding:6px 0;border-bottom:1px solid #ffffff1a}.tournament-info-popover p:last-child{border-bottom:0}.tournament-option-tip{position:absolute;z-index:101;left:50%;bottom:calc(100% + 5px);width:max-content;max-width:180px;transform:translateX(-50%);padding:6px 8px;border:1px solid #edcf78;border-radius:8px;color:#f9f3e1;background:#07101df5;font:12px/1.2 Inter,sans-serif;white-space:normal;box-shadow:0 6px 18px #0009}
+.open-bid-tournament{position:relative}.tournament-info-trigger{margin-left:3px;padding:0;border:0;color:#f5dc97;background:transparent;font:750 14px/1 Inter,sans-serif;cursor:pointer}.tournament-info-popover{position:fixed;z-index:100;top:clamp(12px,12vh,100px);left:clamp(12px,calc(50vw - 160px),calc(100vw - 332px));box-sizing:border-box;width:min(320px,calc(100vw - 24px));max-width:320px;max-height:70svh;overflow:auto;padding:9px 12px;border:1px solid #e5c96e;border-radius:11px;color:#f6f2e9;background:#091321f5;box-shadow:0 12px 34px #000b;font:13px/1.35 Inter,sans-serif}.tournament-info-popover p{margin:0;padding:6px 0;border-bottom:1px solid #ffffff1a}.tournament-info-popover p:last-child{border-bottom:0}.tournament-option-tip{position:absolute;z-index:101;left:50%;bottom:calc(100% + 5px);width:max-content;max-width:180px;transform:translateX(-50%);padding:6px 8px;border:1px solid #edcf78;border-radius:8px;color:#f9f3e1;background:#07101df5;font:12px/1.2 Inter,sans-serif;white-space:normal;box-shadow:0 6px 18px #0009}
 .squad-rules-anchor{position:absolute;z-index:4;top:5px;right:5px}.rules-info-button{width:24px;height:24px;padding:0;border:0;color:#f4d67e;background:transparent;font-size:16px;cursor:pointer}.rules-popover{position:absolute;right:0;top:26px;width:240px;padding:10px;border:1px solid #f1d17d;border-radius:9px;color:#f5f1e8;background:#0b1422;font:12px/1.4 Inter,sans-serif;box-shadow:0 8px 28px #000a}.mode-status-note,.lobby-error{margin:8px 0 0;color:#f1dcaa;font:12px/1.35 Inter,sans-serif}
 .launch-actions{grid-row:4;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:10px;width:100%;padding:4px 0 0}.launch-actions .lobby-launch-button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:44px;min-height:44px;padding:5px 8px;border:1px solid #ffe291;border-radius:10px;color:#281a05;background:linear-gradient(110deg,#fff0ad,#f3c552 55%,#d8962d);box-shadow:inset 0 1px #fff,0 3px 0 #895816,0 8px 18px #0006;font:950 14px/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.05em;cursor:pointer}.launch-actions .lobby-launch-button.primary{color:#ffe49a;background:#0b1422e8;border-color:#e6cb80;box-shadow:inset 0 1px #fff2,0 5px 15px #0006}.launch-actions .lobby-launch-button:disabled{opacity:.48;cursor:not-allowed}
 @media(max-width:1000px),(max-height:500px){
- .lobby-main.detail-active{height:calc(100dvh - clamp(48px,7dvh,66px));overflow:hidden}
+ .lobby-main.detail-active{height:calc(100svh - clamp(48px,7svh,66px));overflow:hidden}
  .detail{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:10px}
  .poster{display:none}
  .points{grid-column:1;grid-row:1;flex-direction:row;align-items:stretch;justify-content:space-between;gap:8px;overflow:hidden}
@@ -2266,7 +2266,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .team-reveal-screen>header h1{margin:2px 0 0;font-size:20px;letter-spacing:.1em}
 .team-reveal-screen .reveal-back{grid-column:1;grid-row:1;position:static;justify-self:start;transform:none}
 .reveal-team-count{grid-column:3;grid-row:1;justify-self:end;padding:7px 11px;border:1px solid #e7c66b55;border-radius:99px;background:#d3a84218;color:#f7dda0;font:800 11px Inter,sans-serif;letter-spacing:.08em}
-.team-reveal-cards{--gap:clamp(6px,1.3vw,18px);display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:var(--gap);width:min(100%,calc((100dvh - 150px) * .75 * var(--cols)));max-width:none;height:100%;max-height:calc(100dvh - 150px);padding:0 24px;align-content:center;justify-content:center;transition:width .25s ease,height .25s ease;overflow:visible}
+.team-reveal-cards{--gap:clamp(6px,1.3vw,18px);display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:var(--gap);width:min(100%,calc((100svh - 150px) * .75 * var(--cols)));max-width:none;height:100%;max-height:calc(100svh - 150px);padding:0 24px;align-content:center;justify-content:center;transition:width .25s ease,height .25s ease;overflow:visible}
 .team-reveal-card{width:auto;max-width:none;aspect-ratio:3/4;height:auto;min-height:0;border:2px solid color-mix(in srgb,var(--team) 62%,white);border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--team) 74%,#17243a),color-mix(in srgb,var(--team) 26%,#08111f) 58%,#091321);box-shadow:inset 0 1px #ffffff36;overflow:hidden}
 .team-reveal-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,transparent 26%,#ffffff1e 42%,transparent 54%);z-index:2}
 .team-reveal-card.you-card{position:relative;transform:none;border:2px solid #ffda74;box-shadow:0 0 0 1px #ffe49d66,0 0 28px #f2c14d70,inset 0 1px #fff8}
@@ -2284,7 +2284,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .team-reveal-screen .reveal-reshuffle{border:1px solid #e8c66c;color:#f5d986;background:#111a28}
 .team-reveal-screen .reveal-reshuffle::before{content:'⤨ ';font-size:16px}
 .team-reveal-screen .reveal-start{background:linear-gradient(180deg,#f8d77b,#dcae43);color:#1e1708}
-@media(max-width:900px){.team-reveal-screen{inset:0;padding:5px 24px 8px;gap:4px}.team-reveal-screen>header{min-height:34px}.team-reveal-screen>header h1{font-size:16px}.team-reveal-cards{max-height:calc(100dvh - 102px);width:min(100%,calc((100dvh - 102px) * .75 * var(--cols)));padding:0;gap:7px}.team-reveal-screen>footer{min-height:38px}.team-reveal-card b{font-size:clamp(11px,1vw,18px)}}
+@media(max-width:900px){.team-reveal-screen{inset:0;padding:5px 24px 8px;gap:4px}.team-reveal-screen>header{min-height:34px}.team-reveal-screen>header h1{font-size:16px}.team-reveal-cards{max-height:calc(100svh - 102px);width:min(100%,calc((100svh - 102px) * .75 * var(--cols)));padding:0;gap:7px}.team-reveal-screen>footer{min-height:38px}.team-reveal-card b{font-size:clamp(11px,1vw,18px)}}
 @media(max-width:480px){.reveal-team-count{font-size:9px;padding:5px 7px}.team-reveal-screen>header small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.team-reveal-cards,.team-reveal-card{transition:none!important}}
 .host-room-roster{display:grid!important;grid-template-columns:repeat(var(--roster-cols,5),minmax(0,1fr));gap:10px!important;align-content:center}
@@ -2294,14 +2294,14 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .roster-count-3 .room-team:nth-child(1){grid-column:1}.roster-count-3 .room-team:nth-child(2){grid-column:2}.roster-count-3 .room-team:nth-child(3){grid-column:3}
 .roster-count-4 .room-team:nth-child(1),.roster-count-4 .room-team:nth-child(2){grid-row:1}.roster-count-4 .room-team:nth-child(3),.roster-count-4 .room-team:nth-child(4){grid-row:2}
 .roster-count-5 .room-team:nth-child(1),.roster-count-5 .room-team:nth-child(2),.roster-count-5 .room-team:nth-child(3){grid-row:1}.roster-count-5 .room-team:nth-child(4),.roster-count-5 .room-team:nth-child(5){grid-row:2}
-.team-reveal-cards{grid-template-rows:repeat(var(--rows),minmax(0,1fr));padding:0;max-height:calc(100dvh - 150px);width:min(100%,calc((100dvh - 150px)*.75*var(--cols)))}
-@media(max-width:900px){.team-reveal-cards{grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));max-height:calc(100dvh - 102px);width:min(100%,calc((100dvh - 102px)*.75*var(--cols)));padding:0}}
+.team-reveal-cards{grid-template-rows:repeat(var(--rows),minmax(0,1fr));padding:0;max-height:calc(100svh - 150px);width:min(100%,calc((100svh - 150px)*.75*var(--cols)))}
+@media(max-width:900px){.team-reveal-cards{grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));max-height:calc(100svh - 102px);width:min(100%,calc((100svh - 102px)*.75*var(--cols)));padding:0}}
 
 /* Screenshot correction: portrait cards, compact centered rows, visible stadium. */
 .team-reveal-screen{justify-content:stretch;gap:8px}
 .team-reveal-screen::before{background-image:radial-gradient(ellipse at 50% 82%,color-mix(in srgb,var(--team) 10%,transparent),transparent 50%),linear-gradient(135deg,rgba(4,9,20,.46),rgba(4,9,20,.43)),url('/images/arena-stadium-night.jpg');background-size:auto,auto,cover;background-position:center,center,center;background-repeat:no-repeat}
 .team-reveal-cards{box-sizing:border-box;flex:1 1 auto;align-self:center;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;align-content:center;justify-content:center;justify-items:center;align-items:center;gap:clamp(8px,1.2vw,16px);width:100%;max-width:1280px;height:auto;max-height:none;min-height:0;padding:0;margin:0 auto;overflow:visible}
-.team-reveal-card{position:relative;align-self:center;width:100%;max-width:min(100%,300px);height:auto;max-height:45dvh;aspect-ratio:3/4;min-height:0;border-radius:16px;overflow:hidden}
+.team-reveal-card{position:relative;align-self:center;width:100%;max-width:min(100%,300px);height:auto;max-height:45svh;aspect-ratio:3/4;min-height:0;border-radius:16px;overflow:hidden}
 .team-reveal-card.you-card{width:100%;max-width:min(100%,300px);height:auto;aspect-ratio:3/4;transform:none}
 .team-reveal-card.you-card .team-reveal-front{padding:10px 6px 27px;box-sizing:border-box}
 .team-reveal-card.you-card .team-reveal-crest{width:55%;height:55%;display:grid;place-items:center}
@@ -2313,8 +2313,8 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .team-reveal-card .reveal-card-front b{font-size:clamp(12px,1vw,18px);line-height:1.1}
 .you-tag{bottom:7px}
 .team-reveal-screen>footer{margin-top:0}
-@media(max-width:900px){.team-reveal-cards{width:100%;max-width:100%;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;gap:7px}.team-reveal-card,.team-reveal-card.you-card{width:100%;max-width:min(100%,210px);height:auto;max-height:42dvh;aspect-ratio:3/4}.team-reveal-card b,.team-reveal-card .reveal-card-front b{font-size:clamp(11px,1.4vw,15px)}.team-reveal-card.you-card b{font-size:clamp(11px,1.4vw,15px)}}
-@media(max-height:480px){.team-reveal-cards{max-height:none}.team-reveal-card,.team-reveal-card.you-card{max-height:38dvh}.team-reveal-screen{padding-block:5px}}
+@media(max-width:900px){.team-reveal-cards{width:100%;max-width:100%;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;gap:7px}.team-reveal-card,.team-reveal-card.you-card{width:100%;max-width:min(100%,210px);height:auto;max-height:42svh;aspect-ratio:3/4}.team-reveal-card b,.team-reveal-card .reveal-card-front b{font-size:clamp(11px,1.4vw,15px)}.team-reveal-card.you-card b{font-size:clamp(11px,1.4vw,15px)}}
+@media(max-height:480px){.team-reveal-cards{max-height:none}.team-reveal-card,.team-reveal-card.you-card{max-height:38svh}.team-reveal-screen{padding-block:5px}}
 
 /* Use the actual PNG crest elements (Crest renders img, not svg) and let each
    franchise colour read clearly behind its mark, as in the reference mockup. */
@@ -2327,8 +2327,8 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 /* Make the stadium readable behind the cards and reduce the overall card footprint. */
 .team-reveal-screen::before{filter:none!important;background-image:radial-gradient(ellipse at 50% 80%,color-mix(in srgb,var(--team) 8%,transparent),transparent 52%),linear-gradient(135deg,rgba(4,9,20,.46),rgba(4,9,20,.44)),url('/images/arena-stadium-night.jpg')!important}
 .team-reveal-cards{max-width:1160px!important;gap:clamp(7px,1vw,12px)!important}
-.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,260px)!important;max-height:40dvh!important}
-@media(max-width:900px){.team-reveal-cards{max-width:100%!important;gap:6px!important}.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,190px)!important;max-height:38dvh!important}}
+.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,260px)!important;max-height:40svh!important}
+@media(max-width:900px){.team-reveal-cards{max-width:100%!important;gap:6px!important}.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,190px)!important;max-height:38svh!important}}
 
 /* Subtle 3D stadium atmosphere only; the interface cards stay steady and crisp. */
 .team-reveal-screen::before{transform-origin:50% 55%;will-change:transform;background-size:auto,auto,106% 106%;animation:reveal-stadium-depth 24s ease-in-out infinite alternate}
@@ -2340,11 +2340,11 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .team-reveal-screen>.start-confetti-canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1!important;pointer-events:none!important}
 .team-reveal-card.you-card>b,.team-reveal-card .reveal-card-front>b{display:-webkit-box;width:90%;max-width:90%;white-space:normal;overflow:hidden;text-overflow:clip;overflow-wrap:anywhere;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-wrap:balance;font-size:clamp(11px,1vw,16px)!important}
 .team-reveal-cards{max-width:1060px!important;gap:clamp(6px,.8vw,10px)!important}
-.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,235px)!important;max-height:36dvh!important}
-@media(max-width:900px){.team-reveal-cards{max-width:100%!important;gap:5px!important}.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,175px)!important;max-height:35dvh!important}}
+.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,235px)!important;max-height:36svh!important}
+@media(max-width:900px){.team-reveal-cards{max-width:100%!important;gap:5px!important}.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,175px)!important;max-height:35svh!important}}
 .team-reveal-cards{max-width:960px!important;gap:clamp(5px,.7vw,9px)!important}
-.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,215px)!important;max-height:34dvh!important}
-@media(max-width:900px){.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,160px)!important;max-height:33dvh!important}}
+.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,215px)!important;max-height:34svh!important}
+@media(max-width:900px){.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,160px)!important;max-height:33svh!important}}
 /* Correct two-sided card geometry: reveal front faces camera after inner flip. */
 .team-reveal-card .reveal-card-front{transform:rotateY(180deg)}
 .team-reveal-card.flipped .reveal-card-front{transform:rotateY(180deg)!important}
@@ -2352,12 +2352,12 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 
 /* Team-tinted translucent card backs let the stadium remain visible underneath. */
 .team-reveal-cards{max-width:850px!important;gap:clamp(5px,.65vw,8px)!important}
-.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,190px)!important;max-height:31dvh!important}
+.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,190px)!important;max-height:31svh!important}
 .team-reveal-card:not(.you-card){background:linear-gradient(145deg,color-mix(in srgb,var(--team) 24%,rgba(9,17,31,.72)),rgba(5,12,24,.70))!important;backdrop-filter:blur(1.5px)}
 .team-reveal-card:not(.you-card) .reveal-card-back{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 32%,rgba(7,15,29,.68)),color-mix(in srgb,var(--team) 17%,rgba(5,12,24,.7)) 75%)!important;backdrop-filter:blur(1.5px)}
 .team-reveal-card.you-card{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 28%,rgba(28,24,19,.8)),rgba(13,22,36,.78))!important}
 .team-reveal-card .reveal-card-front{background:linear-gradient(145deg,color-mix(in srgb,var(--team) 55%,rgba(255,255,255,.12)),color-mix(in srgb,var(--team) 44%,rgba(8,16,30,.32)) 56%,color-mix(in srgb,var(--team) 30%,rgba(5,12,24,.45)))!important;backdrop-filter:blur(1px)}
-@media(max-width:900px){.team-reveal-cards{max-width:100%!important}.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,150px)!important;max-height:30dvh!important}}
+@media(max-width:900px){.team-reveal-cards{max-width:100%!important}.team-reveal-card,.team-reveal-card.you-card{max-width:min(100%,150px)!important;max-height:30svh!important}}
 
 /* Equalize all revealed team faces to a lighter translucent tint so the stadium
    remains visible through every card, including the host's YOU card. */
@@ -2415,7 +2415,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .manager-avatar-pick:disabled{cursor:wait}
 
 /* Host-room layout checkpoint: manager seats and compact room overview. */
-.lobby.host-lobby-layout{width:min(calc(100% - 48px),1240px);height:calc(100dvh - 90px);margin:10px auto;box-sizing:border-box}
+.lobby.host-lobby-layout{width:min(calc(100% - 48px),1240px);height:calc(100svh - 90px);margin:10px auto;box-sizing:border-box}
 .host-lobby-card{height:100%;box-sizing:border-box;max-width:none!important;padding:10px!important}
 .host-lobby-grid{height:100%;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,.95fr);gap:12px;align-items:stretch}
 .host-lobby-managers,.host-lobby-sidebar{min-width:0;min-height:0;padding:10px;border:1px solid #526178;border-radius:18px;background:#0d1724eF;display:flex;flex-direction:column;overflow:hidden}
@@ -2453,7 +2453,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .host-lobby-sidebar .host-lobby-actions{display:grid;gap:8px;margin-top:auto}
 .host-lobby-sidebar .host-start-auction{min-height:58px;border:0;border-radius:13px;background:linear-gradient(110deg,#81e9ef,#acd5ff 55%,#f2ca63);color:#102334;font-size:18px;font-weight:900}
 .host-lobby-sidebar .host-close-room{min-height:52px;border:1px solid #4d7f91;border-radius:12px;color:#d8f0ff;font-size:17px;font-weight:800}
-@media(max-width:760px){.lobby.host-lobby-layout{width:calc(100% - 14px);height:calc(100dvh - 72px);margin:5px auto}.host-lobby-grid{grid-template-columns:minmax(0,1.5fr) minmax(235px,1fr);gap:6px}.host-lobby-managers,.host-lobby-sidebar{padding:6px}.host-manager-slots{grid-template-rows:repeat(5,minmax(0,1fr))}.manager-slot{gap:5px;padding:4px}.manager-slot .manager-avatar,.manager-slot .manager-avatar-pick,.manager-slot .manager-blank-avatar{width:40px!important;height:40px!important;flex-basis:40px!important}.host-capacity{gap:4px;padding:3px}.host-capacity button{width:32px;height:32px}.host-room-overview p{font-size:13px}.host-lobby-sidebar .room-code span{min-width:36px;height:42px;font-size:22px}.host-lobby-sidebar .host-start-auction{min-height:48px;font-size:14px}.host-lobby-sidebar .host-close-room{min-height:42px;font-size:14px}}
+@media(max-width:760px){.lobby.host-lobby-layout{width:calc(100% - 14px);height:calc(100svh - 72px);margin:5px auto}.host-lobby-grid{grid-template-columns:minmax(0,1.5fr) minmax(235px,1fr);gap:6px}.host-lobby-managers,.host-lobby-sidebar{padding:6px}.host-manager-slots{grid-template-rows:repeat(5,minmax(0,1fr))}.manager-slot{gap:5px;padding:4px}.manager-slot .manager-avatar,.manager-slot .manager-avatar-pick,.manager-slot .manager-blank-avatar{width:40px!important;height:40px!important;flex-basis:40px!important}.host-capacity{gap:4px;padding:3px}.host-capacity button{width:32px;height:32px}.host-room-overview p{font-size:13px}.host-lobby-sidebar .room-code span{min-width:36px;height:42px;font-size:22px}.host-lobby-sidebar .host-start-auction{min-height:48px;font-size:14px}.host-lobby-sidebar .host-close-room{min-height:42px;font-size:14px}}
 @media(max-width:520px){.host-lobby-grid{grid-template-columns:minmax(0,1.3fr) minmax(190px,1fr)}.host-managers-heading h2{font-size:18px}.host-capacity .host-joined-count{display:none}.manager-slot{flex-direction:row;text-align:left}.manager-slot .manager-name-line strong,.manager-slot .manager-team-line span{font-size:13px}}
 /* Keep the managers panel on the left, room/invite panel on the right. */
 .host-lobby-grid{grid-template-columns:minmax(0,1.8fr) minmax(300px,.95fr)}
@@ -2478,9 +2478,9 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 
 /* Final lobby fit fixes: keep the capacity controls contained and let compact
    viewports scroll rather than cropping the fifth manager row. */
-.lobby.host-lobby-layout{height:auto;min-height:calc(100dvh - 90px);overflow:visible}
-.host-lobby-card{height:auto;min-height:calc(100dvh - 90px);overflow:visible}
-.host-lobby-grid{height:auto;min-height:calc(100dvh - 110px);overflow:visible}
+.lobby.host-lobby-layout{height:auto;min-height:calc(100svh - 90px);overflow:visible}
+.host-lobby-card{height:auto;min-height:calc(100svh - 90px);overflow:visible}
+.host-lobby-grid{height:auto;min-height:calc(100svh - 110px);overflow:visible}
 .host-lobby-managers,.host-lobby-sidebar{overflow:visible}
 .host-managers-heading{flex-wrap:wrap}
 .host-capacity{box-sizing:border-box;max-width:100%;min-width:0;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
@@ -2491,8 +2491,8 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .host-lobby-managers .manager-slot{min-height:82px}
 .host-lobby-managers .manager-slot.closed{min-height:82px}
 @media(max-width:760px){
- .lobby.host-lobby-layout{min-height:calc(100dvh - 72px);height:auto;overflow:visible}
- .host-lobby-card{min-height:calc(100dvh - 72px);height:auto}
+ .lobby.host-lobby-layout{min-height:calc(100svh - 72px);height:auto;overflow:visible}
+ .host-lobby-card{min-height:calc(100svh - 72px);height:auto}
  .host-lobby-grid{min-height:0;height:auto;overflow:visible}
  .host-lobby-managers,.host-lobby-sidebar{overflow:visible}
  .host-capacity{gap:4px;padding:3px 5px}
@@ -2555,7 +2555,7 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .app:not(.app-setup)>.brand.brand-host-lobby .sub,.app:not(.app-setup)>.brand.brand-host-lobby .me-badge{display:none!important}
 .app:not(.app-setup)>.lobby.host-lobby-layout{width:min(calc(100% - 48px),1240px)!important;margin:8px auto!important;overflow:visible!important}
 @media(min-width:761px){
- .app:not(.app-setup)>.lobby.host-lobby-layout{height:calc(100dvh - 94px)!important;min-height:0!important}
+ .app:not(.app-setup)>.lobby.host-lobby-layout{height:calc(100svh - 94px)!important;min-height:0!important}
  .app:not(.app-setup)>.lobby.host-lobby-layout>.host-lobby-card{height:100%!important;min-height:0!important;overflow:hidden!important}
  .app:not(.app-setup) .host-lobby-grid{height:100%!important;min-height:0!important;grid-template-columns:minmax(0,1.8fr) minmax(300px,.95fr)!important;gap:12px!important}
  .app:not(.app-setup) .host-lobby-managers,.app:not(.app-setup) .host-lobby-sidebar{min-height:0!important;overflow:hidden!important}
@@ -2601,20 +2601,20 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 /* Modal surfaces were missing from this bundle; keep picker/confirmation above
    the lobby and make them mutually readable rather than flowing into the page. */
 .room-confirm-backdrop{position:fixed!important;inset:0!important;z-index:30000!important;display:grid!important;place-items:center!important;box-sizing:border-box;padding:clamp(12px,3vh,28px)!important;background:rgba(2,7,16,.82)!important;backdrop-filter:blur(8px);overflow:auto!important}
-.room-confirm-dialog{box-sizing:border-box;width:min(100%,620px)!important;max-height:calc(100dvh - 32px)!important;margin:auto!important;padding:clamp(18px,3vw,28px)!important;overflow:auto!important;border:1px solid #578096!important;border-radius:18px!important;background:linear-gradient(145deg,#111e30,#081321)!important;color:#edf5ff!important;box-shadow:0 24px 80px #000b,inset 0 1px #ffffff17!important}
+.room-confirm-dialog{box-sizing:border-box;width:min(100%,620px)!important;max-height:calc(100svh - 32px)!important;margin:auto!important;padding:clamp(18px,3vw,28px)!important;overflow:auto!important;border:1px solid #578096!important;border-radius:18px!important;background:linear-gradient(145deg,#111e30,#081321)!important;color:#edf5ff!important;box-shadow:0 24px 80px #000b,inset 0 1px #ffffff17!important}
 .room-confirm-dialog h2{margin:0 0 12px!important;color:#f6d77a!important;font-size:clamp(20px,3vw,28px)!important;line-height:1.15!important}
 .room-confirm-dialog p{margin:0 0 18px!important;color:#cfdae8!important;font-size:15px!important;line-height:1.5!important}
 .room-confirm-actions{display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:10px!important;margin-top:18px!important}
 .room-confirm-actions .btn{min-width:108px;min-height:42px}
 .team-picker-dialog{width:min(100%,920px)!important}
-.team-picker-dialog .team-picker-options{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))!important;gap:8px!important;max-height:min(52dvh,460px)!important;margin:12px 0!important;overflow:auto!important;padding:2px!important}
+.team-picker-dialog .team-picker-options{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))!important;gap:8px!important;max-height:min(52svh,460px)!important;margin:12px 0!important;overflow:auto!important;padding:2px!important}
 .team-picker-dialog .team-picker-options button{box-sizing:border-box;min-width:0;min-height:54px;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #35485d;border-radius:11px;background:#0b1725;color:#e7effa;text-align:left;cursor:pointer}
 .team-picker-dialog .team-picker-options button:hover:not(:disabled),.team-picker-dialog .team-picker-options button.selected{border-color:#e4bd52;background:#d6aa351c}
 .team-picker-dialog .team-picker-options button:disabled{opacity:.42;cursor:not-allowed}
 .team-picker-dialog .team-picker-options button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .team-picker-dialog .team-picker-options button small{font-size:10px;color:#eabf50;font-weight:900}
 .team-picker-dialog .team-clear-choice{margin-top:8px}
-@media(max-width:600px){.room-confirm-backdrop{padding:10px!important}.room-confirm-dialog{max-height:calc(100dvh - 20px)!important;border-radius:14px!important}.team-picker-dialog .team-picker-options{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:55dvh!important}.team-picker-dialog .team-picker-options button{min-height:46px;padding:5px}.team-picker-dialog .team-picker-options button span{font-size:12px}}
+@media(max-width:600px){.room-confirm-backdrop{padding:10px!important}.room-confirm-dialog{max-height:calc(100svh - 20px)!important;border-radius:14px!important}.team-picker-dialog .team-picker-options{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:55svh!important}.team-picker-dialog .team-picker-options button{min-height:46px;padding:5px}.team-picker-dialog .team-picker-options button span{font-size:12px}}
 
 /* Host toolbar compact sizing: target roughly 40px visible controls and retain stadium backdrop. */
 .app:not(.app-setup)>.brand.brand-host-lobby{height:48px!important;min-height:48px!important;max-height:48px!important;flex:0 0 48px!important;margin-bottom:6px!important;padding:0 8px!important;gap:7px!important;background:linear-gradient(90deg,#06101ee0,#07111fc4)!important;backdrop-filter:blur(5px)}
