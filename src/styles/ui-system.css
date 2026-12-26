@@ -908,3 +908,163 @@ body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-pane
     grid-auto-flow: row !important;
   }
 }
+
+/* ==========================================================================
+   11. PHONE LAYOUTS (modes / team / reveal) + purse & pill polish
+   Measured at 360×740: the team panel was 189px wide with the crest grid in
+   five 26px columns, jersey 139px beside it; pills truncated; the purse
+   value box collapsed. Everything below only applies under 720px.
+   ========================================================================== */
+@media (max-width: 720px) {
+  /* -- 11.1 TEAM SELECT: jersey becomes a compact banner, team grid 2-up -- */
+  .fighter-select .fighter-stage,
+  .app-setup .fighter-select .fighter-stage {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    gap: var(--space-3) !important;
+    width: 100% !important;
+  }
+  .fighter-select .jersey-showcase {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3) !important;
+  }
+  .fighter-select .jersey-shape,
+  .fighter-select .fighter-jersey-art {
+    width: 4.5rem !important;
+    height: 5rem !important;
+    margin: 0 !important;
+  }
+  .fighter-select .team-selector-panel {
+    width: 100% !important;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .fighter-select .fighter-badges,
+  .app-setup .fighter-select .fighter-badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(3.75rem, auto) !important;
+    gap: var(--space-2) !important;
+  }
+  .fighter-select .fighter-badge {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 3.75rem;
+    aspect-ratio: auto !important;
+  }
+  .fighter-select .fighter-badge > span {
+    width: 2.5rem !important;
+    height: 2.5rem !important;
+  }
+  .fighter-select .fighter-badge > b,
+  .fighter-select .fighter-badge .team-pick-code {
+    font-size: var(--text-meta) !important;
+  }
+
+  /* -- 11.2 TEAM REVEAL: 2 columns, equal cards, no inline grid placement -- */
+  .team-reveal-screen .team-reveal-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(0, 1fr) !important;
+    gap: var(--space-2) !important;
+    padding: 0 var(--space-2) !important;
+  }
+  .team-reveal-screen .team-reveal-card {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    min-height: 0;
+  }
+  .team-reveal-screen .team-reveal-crest > .crest,
+  .team-reveal-screen .reveal-card-front > .crest {
+    width: min(70%, 5.5rem) !important;
+    max-height: 56% !important;
+  }
+
+  /* -- 11.3 PILLS (Live bids / Raise or pass / Mind your purse) ---------- */
+  .lobby-setup-screen .detail .points {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: var(--space-1) !important;
+  }
+  .lobby-setup-screen .detail .point-card {
+    min-height: var(--control-h-md);
+    padding: var(--space-1) var(--space-2) !important;
+    font-size: var(--text-meta) !important;
+  }
+
+  /* -- 11.4 PURSE: value can never collapse ----------------------------- */
+  .open-bid-purse .purse-adjust-row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: var(--space-2) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .open-bid-purse .purse-adjust-row > :not(.purse-buttons) {
+    flex: 1 1 auto !important;
+    min-width: 4.5rem !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    text-align: left;
+    font-size: 1rem !important;
+  }
+}
+
+/* -- 11.5 Pills stayed 3-up at 360 (107px each) — the grid lives on a more
+        specific legacy selector, so target the container that actually
+        carries it, for every mode variant. */
+@media (max-width: 720px) {
+  .lobby-setup-screen .detail .points,
+  .lobby-setup-screen .detail--open .points,
+  .lobby-setup-screen .detail--duel .points,
+  .lobby-setup-screen .detail--sealed .points,
+  .lobby-setup-screen .detail--draft .points,
+  .lobby-setup-screen .detail--roulette .points {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    gap: var(--space-1) !important;
+    width: 100% !important;
+  }
+  .lobby-setup-screen .detail .points > * {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
+  .lobby-setup-screen .detail .points > * > span,
+  .lobby-setup-screen .detail .points > * b {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}
+
+/* -- 11.6 Team banner was spilling its stadium line / SWITCH chip onto the
+        crest grid, and the last crest row sat behind the sticky LOCK IN. */
+@media (max-width: 720px) {
+  .fighter-select .jersey-showcase {
+    max-height: 5.25rem !important;
+    overflow: hidden !important;
+  }
+  .fighter-select .jersey-shape,
+  .fighter-select .fighter-jersey-art {
+    width: 3.25rem !important;
+    height: 3.75rem !important;
+  }
+  .fighter-select .team-selector-panel {
+    padding-bottom: 5rem !important;
+    overflow-y: auto !important;
+  }
+  .fighter-select .fighter-team-name,
+  .fighter-select .fighter-team-name b {
+    text-align: right !important;
+  }
+}
