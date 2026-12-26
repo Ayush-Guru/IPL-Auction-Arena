@@ -609,3 +609,140 @@ html :is(a, button, input, select, textarea, [role='button'], [role='switch'], [
   width: 100%;
   min-width: 0;
 }
+
+/* ==========================================================================
+   9. PAGE-BY-PAGE ADOPTION
+   Each block fixes a measured inconsistency on one screen. Selectors are
+   scoped to that screen; gameplay markup is untouched.
+   ========================================================================== */
+
+/* -- 9.1 HOMEPAGE -------------------------------------------------------
+   Legacy targets these with `body.start-screen-active .setup-start-only >
+   .start-menu.setup-arena …` (six classes), so the system rules have to
+   mirror that chain to win: field and buttons were 45 vs 64 px tall and the
+   field was inset 15px while the buttons bled to the panel edge. */
+body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-panel .manager-name-simple,
+.start-menu.setup-arena .entry-panel .manager-name-simple {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-panel .manager-name-simple input.start-name-input,
+.start-menu.setup-arena .entry-panel .manager-name-simple input.start-name-input {
+  width: 100% !important;
+  height: 3rem !important;
+  min-height: 3rem !important;
+  border-radius: var(--radius-control) !important;
+}
+body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-panel .start-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+  margin: var(--space-2) 0 0;
+}
+body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-panel .start-action,
+.start-menu.setup-arena .entry-panel .start-action {
+  height: 3rem !important;
+  min-height: 3rem !important;
+  border-radius: var(--radius-control) !important;
+}
+
+/* -- 9.2 TEAM SELECT ----------------------------------------------------
+   5×2 crest grid: equal column and row gaps, grid centred in the panel. */
+.setup-v2 .fighter-select .fighter-badges {
+  gap: var(--space-4);
+  justify-content: center;
+}
+.setup-v2 .fighter-select .fighter-badge {
+  border-radius: var(--radius-lg);
+}
+
+/* -- 9.3 AUCTION MODE SELECT -------------------------------------------
+   The selected card was scaled 1.035, growing 276×500 → 286×517 and pushing
+   its neighbours. Selection must not move anything: border + glow only.
+   The tagline also dropped to 8px on short viewports. */
+.lobby-mode-card.selected,
+.lobby-mode-card.selected:hover {
+  transform: none;
+}
+.lobby-mode-card.selected {
+  box-shadow: 0 0 0 1px var(--gold-300), var(--glow-gold-strong), var(--shadow-card);
+}
+.lobby-mode-card .lobby-mode-tagline {
+  font-size: clamp(0.625rem, 1.05vw, var(--text-meta));
+  line-height: 1.25;
+}
+
+/* -- 9.4 AUCTION SETTINGS (highest priority) ---------------------------
+   (a) PLAYERS and RATINGS were the only cards laid out as label|control
+       two-column grids (controls at x=641 / x=1428) while every other card
+       stacks label above a full-width control. */
+.lobby-setup-screen .detail--open .open-bid-setting.open-bid-players,
+.lobby-setup-screen .detail--open .open-bid-setting.open-bid-ratings {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: var(--space-1) !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+}
+
+/* the controls inside those two cards were self-centred (150px stepper at
+   x=641, 112px SHOW/HIDE at x=1428) while every other card's control starts
+   at the card padding. */
+.lobby-setup-screen .detail--open .open-bid-setting.open-bid-players > .players-stepper,
+.lobby-setup-screen .detail--open .open-bid-setting.open-bid-ratings > .ratings-choice {
+  align-self: flex-start !important;
+  margin-inline: 0 !important;
+  justify-self: start !important;
+}
+
+/* (b) Option groups rendered 32 / 35 / 40px tall inside the same grid. */
+.lobby-setup-screen .detail--open .open-bid-setting .open-bid-segmented {
+  height: var(--control-h-md) !important;
+  min-height: var(--control-h-md) !important;
+}
+.lobby-setup-screen .detail--open .open-bid-setting .open-bid-segmented > button {
+  box-sizing: border-box !important;
+  height: var(--control-h-md) !important;
+  min-height: 0 !important;
+}
+.lobby-setup-screen .detail--open .open-bid-setting .players-stepper button,
+.lobby-setup-screen .detail--open .open-bid-setting .ratings-choice > button,
+.lobby-setup-screen .detail--open .open-bid-setting .players-stepper input {
+  box-sizing: border-box !important;
+  height: var(--control-h-md) !important;
+  min-height: var(--control-h-md) !important;
+}
+
+/* (c) PURSE: the 167px value box starting at x=630 overlapped the slider
+       track starting at x=752. One row: [ − + ] [ value ] [ —— slider —— ]. */
+.lobby-setup-screen .detail--open .open-bid-purse {
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  column-gap: var(--space-3) !important;
+  align-items: center !important;
+}
+.lobby-setup-screen .detail--open .open-bid-purse > span {
+  grid-column: 1 / -1;
+}
+.lobby-setup-screen .detail--open .open-bid-purse > .purse-adjust-row {
+  grid-column: 1;
+}
+.lobby-setup-screen .detail--open .open-bid-purse > .purse-range-wrap {
+  grid-column: 2;
+}
+.open-bid-purse .purse-buttons button {
+  width: var(--control-h-md) !important;
+  min-width: var(--control-h-md) !important;
+  height: var(--control-h-md) !important;
+}
+.open-bid-purse .purse-adjust-row > :not(.purse-buttons) {
+  min-width: 6.5rem;
+  font-size: var(--text-card);
+  font-weight: var(--weight-black);
+  letter-spacing: var(--tracking-normal);
+  color: var(--gold-100);
+  font-variant-numeric: tabular-nums;
+}
