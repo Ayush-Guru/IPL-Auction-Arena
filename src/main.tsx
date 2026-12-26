@@ -31,19 +31,39 @@ if (new URLSearchParams(window.location.search).has('debug')) {
     const r = el.getBoundingClientRect();
     return `${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)}`;
   };
+  const listRects = (selector: string, max = 6) => {
+    const els = Array.from(document.querySelectorAll(selector)).slice(0, max);
+    if (!els.length) return '-';
+    return els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)}`;
+    }).join(' ');
+  };
+  const overlap = (selector: string) => {
+    const els = Array.from(document.querySelectorAll(selector));
+    const bad: number[] = [];
+    for (let k = 1; k < els.length; k += 1) {
+      const a = els[k - 1].getBoundingClientRect();
+      const b = els[k].getBoundingClientRect();
+      if (b.left < a.right - 1) bad.push(k);
+    }
+    return els.length ? (bad.length ? `OVERLAP idx ${bad.join(',')}` : 'no overlap') : '-';
+  };
+  const computed = (selector: string, prop: string) => {
+    const el = document.querySelector(selector);
+    return el ? getComputedStyle(el).getPropertyValue(prop) || '-' : '-';
+  };
   const paint = () => {
     box.textContent = [
       `viewport  ${window.innerWidth}x${window.innerHeight}  dpr ${window.devicePixelRatio}`,
-      `visual    ${window.visualViewport ? `${Math.round(window.visualViewport.width)}x${Math.round(window.visualViewport.height)}` : 'n/a'}`,
-      `screen    ${screen.width}x${screen.height}  orient ${screen.orientation?.type ?? '?'}`,
-      `:has()    ${supports('selector(:has(*))')}   dvh ${supports('height: 100dvh')}   svh ${supports('height: 100svh')}`,
-      `color-mix ${supports('color: color-mix(in srgb, red, blue)')}`,
-      '.app      ' + rect('.app'),
-      'lobby     ' + rect('.lobby.host-lobby-layout'),
+      `:has ${supports('selector(:has(*))')}  dvh ${supports('height: 100dvh')}  svh ${supports('height: 100svh')}`,
+      '.app      ' + rect('.app') + `  maxw ${computed('.app', 'max-width')}`,
+      'lobby     ' + rect('.lobby.host-lobby-layout') + '  ' + rect('.host-lobby-card'),
       'grid      ' + rect('.host-lobby-grid'),
-      'slots     ' + rect('.host-manager-slots'),
-      'moderow   ' + rect('.lobby-mode-row'),
-      'modecard  ' + rect('.lobby-mode-card'),
+      'slots     ' + rect('.host-manager-slots') + '  ' + overlap('.manager-slot'),
+      'slotrects ' + listRects('.manager-slot', 6),
+      'moderow   ' + rect('.lobby-mode-row') + '  ' + overlap('.lobby-mode-card'),
+      'cards     ' + listRects('.lobby-mode-card', 6),
     ].join('\n');
   };
   const mount = () => {
