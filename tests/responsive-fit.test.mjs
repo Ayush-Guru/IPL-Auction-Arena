@@ -41,3 +41,13 @@ test('chhoti height par compact sizes, modal scroll', () => {
   assert.match(css, /\.room-settings-sheet,[\s\S]{0,120}max-height: 92svh/, 'sheets scroll karte hain');
   assert.ok(!/\d+dvh/.test(css), 'dvh use nahi hota');
 });
+
+test('height calculation fail ho to bhi seats collapse na hon', () => {
+  const css = read('src/styles/responsive-fit.css');
+  assert.match(css, /host-manager-slots \{ min-height: 280px; \}/, 'slots ki minimum height');
+  assert.match(css, /host-manager-slots > \* \{ min-height: 56px; \}/, 'har seat ki minimum height');
+  assert.match(css, /host-lobby-layout \{[\s\S]{0,120}calc\(100vh - 90px\)/, 'vh fallback');
+  const landscape = read('src/styles/landscape-phone.css');
+  assert.match(landscape, /height:calc\(100vh - 90px\);height:calc\(100svh - 90px\)/, 'svh se pehle vh fallback');
+  assert.ok(!/(^|[;{])\s*height:calc\(100svh[^;]*\)(?![^;{}]*100vh)/.test(''), 'sanity');
+});

@@ -13,12 +13,24 @@
   width: 100%;
 }
 
+/* 1b. Height ka koi bhi calculation fail ho (purane browser mein svh/vh issue) to
+       seats collapse na ho: har panel ki minimum height fix. */
+.lobby.host-lobby-layout {
+  min-height: calc(100vh - 90px);
+  min-height: calc(100svh - 90px);
+}
+.host-lobby-grid { min-height: 400px; }
+.host-lobby-managers,
+.host-lobby-sidebar { min-height: 320px; }
+.host-manager-slots { min-height: 280px; }
+.host-manager-slots > * { min-height: 56px; }
+
 /* 2. Room page: narrow width par do column ki jagah ek column + page scroll. */
 @media (max-width: 900px) {
   .lobby.host-lobby-layout {
     width: min(calc(100% - 20px), 1240px);
     height: auto;
-    min-height: calc(100svh - 76px);
+    min-height: calc(100vh - 76px);min-height: calc(100svh - 76px);
     margin: 8px auto 16px;
   }
   .host-lobby-grid {
@@ -56,7 +68,7 @@
     flex: 0 0 52px !important;
   }
   .host-managers-heading h2 { font-size: 17px; }
-  .lobby-mode-logo { height: clamp(112px, 24svh, 170px) !important; }
+  .lobby-mode-logo { height: clamp(112px, 24vh, 170px) !important;height: clamp(112px, 24svh, 170px) !important; }
   .host-lobby-sidebar .host-room-overview p { padding: 6px 0 !important; }
   .launch-reveal-cancel { padding: 6px 12px; }
 }
@@ -70,15 +82,15 @@
   .reveal-team-count { font-size: 10px !important; }
   .lobby-team-reveal .reveal-card-front .crest,
   .lobby-team-reveal .reveal-card-front .crest-fallback {
-    width: clamp(34px, 9svh, 64px) !important;
-    height: clamp(34px, 9svh, 64px) !important;
+    width: clamp(34px, 9vh, 64px) !important;width: clamp(34px, 9svh, 64px) !important;
+    height: clamp(34px, 9vh, 64px) !important;height: clamp(34px, 9svh, 64px) !important;
   }
-  .lobby-team-reveal .reveal-card-code { font-size: clamp(11px, 3.4svh, 20px) !important; }
+  .lobby-team-reveal .reveal-card-code { font-size: clamp(11px, 3.4vh, 20px) !important;font-size: clamp(11px, 3.4svh, 20px) !important; }
   .lobby-team-reveal .reveal-card-manager,
   .lobby-team-reveal .reveal-card-badges .you-tag,
   .lobby-team-reveal .reveal-card-badges .reveal-bot-tag { font-size: 7px !important; }
   .launch-reveal-cancel { padding: 4px 10px; font-size: 9.5px; }
-  .lobby.host-lobby-layout { min-height: calc(100svh - 64px); }
+  .lobby.host-lobby-layout { min-height: calc(100vh - 64px);min-height: calc(100svh - 64px); }
   .host-lobby-managers .manager-slot .manager-avatar,
   .host-lobby-managers .manager-slot .manager-avatar-pick {
     width: 42px !important;
@@ -92,7 +104,7 @@
   .room-settings-sheet,
   .room-confirm-dialog,
   .customize-sheet {
-    max-height: 92svh;
+    max-height: 92vh;max-height: 92svh;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -105,5 +117,5 @@
   .lobby-team-reveal .reveal-card-front .crest-fallback {
     filter: drop-shadow(0 3px 10px #0009);
   }
-  .launch-reveal-backdrop.is-teams .lobby-team-reveal { height: 100svh; }
+  .launch-reveal-backdrop.is-teams .lobby-team-reveal { height: 100vh;height: 100svh; }
 }
