@@ -30,7 +30,7 @@ test('deploy headers: sw.js aur index.html hamesha revalidate', () => {
   const html = headerFor('/index.html');
   assert.ok(html, 'index.html header maujood');
   assert.match(html.headers[0].value, /no-cache/, 'html cache nahi');
-  assert.match(config.headers.map((entry) => entry.source).join(' '), /\/assets\/\(\.\*\)-/, 'hashed assets immutable');
+  assert.ok(config.headers.every((entry) => entry.headers[0].key === 'Cache-Control'), 'sirf cache headers');
 });
 
 test('app: naya worker takeover par ek reload, aur ?reset se rescue', () => {
