@@ -9,6 +9,8 @@ import './styles/setup-mock.css';
 import './styles/landscape-phone.css';
 import './styles/design-system.css';
 import './styles/lobby-v3.css';
+import './styles/stage.css';
+import './styles/stage-start.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 
@@ -17,68 +19,78 @@ const syncVisibility = () => document.documentElement.classList.toggle('page-hid
 document.addEventListener('visibilitychange', syncVisibility);
 syncVisibility();
 
-// ?debug=1 par live layout numbers — kis device par kya ho raha hai, wahi dikhata hai.
-if (new URLSearchParams(window.location.search).has('debug')) {
-  const box = document.createElement('pre');
-  box.id = 'layout-debug';
-  box.style.cssText = 'position:fixed;top:8px;left:8px;z-index:99999;max-width:92vw;margin:0;padding:8px 10px;'
-    + 'border:1px solid #00ff8866;border-radius:8px;background:#000000d9;color:#5cff9d;'
-    + 'font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none';
-  const supports = (value: string) => (typeof CSS !== 'undefined' && CSS.supports ? CSS.supports(value) : 'n/a');
-  const rect = (selector: string) => {
-    const el = document.querySelector(selector);
-    if (!el) return '-';
-    const r = el.getBoundingClientRect();
-    return `${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)}`;
-  };
-  const listRects = (selector: string, max = 6) => {
-    const els = Array.from(document.querySelectorAll<HTMLElement>(selector)).slice(0, max);
-    if (!els.length) return '-';
-    // offset* = layout box, transform (hover/scale animations) ignore karta hai.
-    return els.map((el) => `${el.offsetWidth}x${el.offsetHeight}@${el.offsetLeft}`).join(' ');
-  };
-  const overlap = (selector: string) => {
-    const els = Array.from(document.querySelectorAll<HTMLElement>(selector));
-    const bad: number[] = [];
-    for (let k = 1; k < els.length; k += 1) {
-      const a = els[k - 1];
-      const b = els[k];
-      if (b.offsetLeft < a.offsetLeft + a.offsetWidth - 1) bad.push(k);
-    }
-    return els.length ? (bad.length ? `OVERLAP idx ${bad.join(',')}` : 'no overlap') : '-';
-  };
-  const computed = (selector: string, prop: string) => {
-    const el = document.querySelector(selector);
-    return el ? getComputedStyle(el).getPropertyValue(prop) || '-' : '-';
-  };
-  const parentInfo = (selector: string) => {
-    const el = document.querySelector(selector);
-    const parent = el?.parentElement;
-    if (!parent) return '-';
-    return `${parent.className || parent.tagName} | grid ${computed(selector, 'grid-template-columns')} | cols ${getComputedStyle(parent).gridTemplateColumns}`;
-  };
-  const paint = () => {
-    box.textContent = [
-      `viewport  ${window.innerWidth}x${window.innerHeight}  dpr ${window.devicePixelRatio}`,
-      `:has ${supports('selector(:has(*))')}  dvh ${supports('height: 100dvh')}  svh ${supports('height: 100svh')}`,
-      '.app      ' + rect('.app') + `  maxw ${computed('.app', 'max-width')}`,
-      'lobby     ' + rect('.lobby.host-lobby-layout') + '  ' + rect('.host-lobby-card'),
-      'grid      ' + rect('.host-lobby-grid'),
-      'slots     ' + rect('.host-manager-slots') + '  ' + overlap('.manager-slot'),
-      'slotrects ' + listRects('.manager-slot', 6),
-      'moderow   ' + rect('.lobby-mode-row') + '  ' + overlap('.lobby-mode-card'),
-      'cards     ' + listRects('.lobby-mode-card', 6),
-      'cardbox   ' + computed('.lobby-mode-card', 'width') + ' x ' + computed('.lobby-mode-card', 'height') + ' ar ' + computed('.lobby-mode-card', 'aspect-ratio'),
-      'parent    ' + parentInfo('.lobby-mode-card'),
-    ].join('\n');
-  };
-  const mount = () => {
-    document.body.appendChild(box);
-    paint();
-    window.setInterval(paint, 1200);
-    window.addEventListener('resize', paint);
-  };
-  if (document.body) mount(); else window.addEventListener('DOMContentLoaded', mount);
+// Layout debug overlay: D key (ya ?debug=1) - viewport, stage scale aur rem value.
+{
+  const params = new URLSearchParams(window.location.search);
+  const enabled = import.meta.env.DEV || params.has('debug');
+  if (enabled) {
+    const box = document.createElement('pre');
+    box.id = 'layout-debug';
+    box.style.cssText = 'position:fixed;top:8px;left:8px;z-index:99999;max-width:92vw;margin:0;padding:8px 10px;'
+      + 'border:1px solid #00ff8866;border-radius:8px;background:#000000d9;color:#5cff9d;'
+      + 'font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none;display:none';
+    const supports = (value: string) => (typeof CSS !== 'undefined' && CSS.supports ? CSS.supports(value) : 'n/a');
+    const rect = (selector: string) => {
+      const el = document.querySelector(selector);
+      if (!el) return '-';
+      const r = el.getBoundingClientRect();
+      return `${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)}`;
+    };
+    const listRects = (selector: string, max = 6) => {
+      const els = Array.from(document.querySelectorAll<HTMLElement>(selector)).slice(0, max);
+      if (!els.length) return '-';
+      // offset* = layout box, transform (hover/scale animations) ignore karta hai.
+      return els.map((el) => `${el.offsetWidth}x${el.offsetHeight}@${el.offsetLeft}`).join(' ');
+    };
+    const overlap = (selector: string) => {
+      const els = Array.from(document.querySelectorAll<HTMLElement>(selector));
+      const bad: number[] = [];
+      for (let k = 1; k < els.length; k += 1) {
+        const a = els[k - 1];
+        const b = els[k];
+        if (b.offsetLeft < a.offsetLeft + a.offsetWidth - 1) bad.push(k);
+      }
+      return els.length ? (bad.length ? `OVERLAP idx ${bad.join(',')}` : 'no overlap') : '-';
+    };
+    const computed = (selector: string, prop: string) => {
+      const el = document.querySelector(selector);
+      return el ? getComputedStyle(el).getPropertyValue(prop) || '-' : '-';
+    };
+    const paint = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const stage = document.querySelector('.game-stage');
+      const stageBox = stage ? stage.getBoundingClientRect() : null;
+      const stageScale = stageBox ? stageBox.width / 1280 : 0;
+      box.textContent = [
+        `viewport  ${window.innerWidth}x${window.innerHeight}  dpr ${window.devicePixelRatio}`,
+        `rem       ${rem.toFixed(2)}px   stage ${stageBox ? `${Math.round(stageBox.width)}x${Math.round(stageBox.height)}` : 'none'}   scale ${stageScale ? stageScale.toFixed(3) : '-'}`,
+        `:has ${supports('selector(:has(*))')}  dvh ${supports('height: 100dvh')}  svh ${supports('height: 100svh')}`,
+        '.app      ' + rect('.app') + `  maxw ${computed('.app', 'max-width')}`,
+        'lobby     ' + rect('.lobby.host-lobby-layout') + '  ' + rect('.host-lobby-card'),
+        'grid      ' + rect('.host-lobby-grid'),
+        'slots     ' + rect('.host-manager-slots') + '  ' + overlap('.manager-slot'),
+        'slotrects ' + listRects('.manager-slot', 6),
+        'moderow   ' + rect('.lobby-mode-row') + '  ' + overlap('.lobby-mode-card'),
+        'cards     ' + listRects('.lobby-mode-card', 6),
+      ].join('\n');
+    };
+    let visible = params.has('debug');
+    const sync = () => { box.style.display = visible ? 'block' : 'none'; if (visible) paint(); };
+    const mount = () => {
+      document.body.appendChild(box);
+      sync();
+      window.setInterval(() => { if (visible) paint(); }, 1200);
+      window.addEventListener('resize', paint);
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'd' || event.key === 'D') {
+          if (event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+          visible = !visible;
+          sync();
+        }
+      });
+    };
+    if (document.body) mount(); else window.addEventListener('DOMContentLoaded', mount);
+  }
 }
 
 // Service workers run only in production and require HTTPS (or localhost).

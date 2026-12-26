@@ -1,0 +1,118 @@
+/* ============================================================================
+   16:9 stage layout system.
+
+   One fixed design surface for the whole game. The stage is always 80rem x
+   45rem (16:9); the root font-size is derived from the viewport so 1rem is
+   exactly 1/80 of the stage width. Nothing inside the stage has to know the
+   device it runs on - the layout is computed once at design scale and only
+   scaled, so screens cannot reflow, overlap or stretch across devices.
+
+   Design scale: 1rem = 16px (stage 1280 x 720).
+   dvh only, never vh.
+   ========================================================================== */
+
+:root {
+  --stage-width: 80rem;
+  --stage-height: 45rem;
+  /* minimum sizes at design scale (phone landscape 844x390 stays readable) */
+  --stage-text: 1.3rem;
+  --stage-button: 3.4rem;
+  --stage-tap: 3rem;
+}
+
+/* 1rem = min(viewport width, viewport height * 16/9) / 80 */
+html.stage-active {
+  font-size: calc(min(100vw, 100dvh * 16 / 9) / 80);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Browsers without dynamic viewport units fall back to the static height. */
+@supports not (height: 100dvh) {
+  html.stage-active {
+    font-size: calc(min(100vw, 100vh * 16 / 9) / 80);
+  }
+}
+
+/* The page background fills the whole viewport, behind the stage. */
+.stage-host {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #05070b;
+}
+
+.stage-host-bg {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  transform: scale(1.06);
+  filter: blur(0.9rem) brightness(0.45) saturate(0.9);
+}
+
+/* The stage itself: 16:9, centred, clipped, isolated from the page. */
+.game-stage {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: var(--stage-width);
+  height: var(--stage-height);
+  flex: 0 0 auto;
+  margin: auto;
+  overflow: hidden;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+/* Safe areas come in rem so the stage keeps its scale; notch insets stay px. */
+.game-stage > .stage-safe {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding:
+    max(0rem, env(safe-area-inset-top))
+    max(0rem, env(safe-area-inset-right))
+    max(0rem, env(safe-area-inset-bottom))
+    max(0rem, env(safe-area-inset-left));
+}
+
+/* Tap targets are never smaller than 3rem inside the stage. Converted screens
+   use --stage-text / --stage-button for their own copy and primary buttons. */
+.game-stage button,
+.game-stage input,
+.game-stage select,
+.game-stage summary,
+.game-stage [role='button'] {
+  min-height: var(--stage-tap);
+}
+
+.game-stage .stage-button {
+  min-height: var(--stage-button);
+  font-size: var(--stage-text);
+}
+
+/* Modals/popovers/toasts rendered inside the stage fill the stage, not the
+   viewport, so they scale with everything else. */
+html.stage-active .game-stage .modal-backdrop {
+  position: absolute;
+  inset: 0;
+  padding: 1rem;
+}
+
+html.stage-active .game-stage .modal {
+  max-width: 100%;
+  max-height: 100%;
+  font-size: var(--stage-text);
+}
+
+html.stage-active .game-stage .modal button {
+  min-height: var(--stage-tap);
+}

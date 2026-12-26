@@ -3,6 +3,7 @@ import type { AuctionMode, PlayerPool, RouletteStyle, Team, TournamentFormat } f
 import type { GameOptions } from '../lib/auction';
 import { cr } from '../lib/format';
 import { POOL_NAMES, playersForPool } from '../lib/players';
+import { GameStage } from '../components/GameStage';
 import { TEAM_PRESETS, teamPreset } from '../data/teams';
 import { ARENA_ASSETS } from '../data/arena-assets';
 import { TeamJersey } from '../components/TeamJersey';
@@ -530,6 +531,11 @@ export function Setup({
   return (
     <div className={`setup setup-v2 ${step === 'name' ? 'setup-start-only' : ''}`}>
       {step === 'name' ? (
+        <GameStage
+          className="game-stage--start"
+          background="/images/entry-stadium-hero.jpg"
+          backgroundStyle={{ backgroundSize: '130% auto', backgroundPosition: 'center top' }}
+        >
         <section className={`start-menu setup-arena ${named ? 'name-ready' : ''}`} aria-label="IPL Auction Arena main menu">
           <StartScreenEffects />
           <div className="start-light-effects" aria-hidden="true"><i className="floodlight-beam beam-left" /><i className="floodlight-beam beam-right" /></div>
@@ -563,6 +569,7 @@ export function Setup({
           </div>
           </div>
         </section>
+        </GameStage>
       ) : null}
 
       {step === 'team' && (

@@ -1,0 +1,244 @@
+/* ============================================================================
+   Start screen on the 16:9 stage - rem only, no media queries.
+
+   Every value here is the old pixel value divided by 16 (design scale
+   1280x720 => 1rem = 16px), so the screen looks the same as before at design
+   size and simply scales everywhere else. The legacy px/vw/clamp geometry in
+   start-screen.css is overridden by these higher-specificity rules instead of
+   being rewritten in place, so nothing else on the page can shift.
+   ========================================================================== */
+
+/* The photo is painted on the viewport behind the stage (see GameStage). */
+html.stage-active body.start-screen-active .start-menu.setup-arena {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding:
+    max(1.25rem, env(safe-area-inset-top))
+    max(2rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(2rem, env(safe-area-inset-left));
+  overflow: hidden;
+  background: none;
+  border: 0;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-hero-stack {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: 100%;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-trophy-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  height: 10.5rem;
+  width: auto;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-trophy-art {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: auto;
+  height: 10.5rem;
+  max-width: none;
+  object-fit: contain;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .entrance-title {
+  position: relative;
+  z-index: 3;
+  top: auto;
+  left: auto;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  transform: none;
+  font-size: 3.25rem; /* 52px at design scale */
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-align: center;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-menu-content.onboard-v2 {
+  position: relative;
+  z-index: 4;
+  top: auto;
+  left: auto;
+  flex: 0 0 auto;
+  width: 26rem; /* 416px */
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0.9rem 1.15rem 1rem;
+  transform: none;
+}
+
+/* Entry panel ------------------------------------------------------------- */
+html.stage-active body.start-screen-active .start-menu.setup-arena .entry-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .manager-name-simple {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .manager-name-simple .manager-input-copy {
+  width: 100%;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-name-input,
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-room-code {
+  width: 100%;
+  height: 2.75rem; /* 44px */
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  font-size: var(--stage-text);
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .manager-name-simple .start-name-input {
+  height: 2.4rem;
+  min-height: 2.4rem;
+  font-size: 1.35rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-action {
+  min-height: var(--stage-button);
+  padding: 0.5rem 0.75rem;
+  font-size: var(--stage-text);
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-action svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .quick-join-fields {
+  margin-top: 0.5rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-room-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-go {
+  min-height: var(--stage-button);
+  font-size: var(--stage-text);
+  letter-spacing: 0.04em;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-room-error {
+  font-size: 0.85rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .room-code-divider {
+  margin: 0.5rem 0 0.35rem;
+  font-size: 0.7rem;
+}
+
+/* Corner controls --------------------------------------------------------- */
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-guru-mark {
+  position: absolute;
+  z-index: 6;
+  top: max(0.9rem, env(safe-area-inset-top));
+  left: max(1rem, env(safe-area-inset-left));
+  width: 5rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-mute,
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-settings {
+  position: absolute;
+  z-index: 6;
+  top: max(0.9rem, env(safe-area-inset-top));
+  width: 2.6rem;
+  height: 2.6rem;
+  min-height: 2.6rem;
+  padding: 0.45rem;
+  border-radius: 0.5rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-mute {
+  right: max(1rem, env(safe-area-inset-right));
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-settings {
+  right: max(4.4rem, calc(env(safe-area-inset-right) + 3.4rem));
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-mute svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-tools-menu {
+  top: 4rem;
+  right: max(1rem, env(safe-area-inset-right));
+  min-width: 9rem;
+  padding: 0.5rem;
+  font-size: 0.85rem;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-tools-menu button {
+  min-height: var(--stage-tap);
+  font-size: 0.9rem;
+}
+
+/* Decorative layers scale with the stage; they must not create layout. */
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-light-effects,
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-confetti-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .floodlight-beam {
+  position: absolute;
+  top: 1rem;
+  width: 22rem;
+  height: 34rem;
+  opacity: 0.12;
+  transform-origin: 50% 0;
+}
