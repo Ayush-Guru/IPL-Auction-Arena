@@ -1068,3 +1068,45 @@ body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-pane
     text-align: right !important;
   }
 }
+
+/* -- 11.7 REVEAL on phones: the grid rows were 113px but every card kept a
+        192px height, so rows 2-5 overlapped the row above (card at y=36 was
+        192 tall while the next started at y=157). Cards now fill their row
+        and the footer is a balanced 2-up row. */
+@media (max-width: 720px) {
+  .team-reveal-screen {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .team-reveal-screen .team-reveal-cards {
+    grid-auto-rows: minmax(6.25rem, 1fr) !important;
+    align-content: stretch !important;
+    gap: var(--space-2) !important;
+  }
+  .team-reveal-screen .team-reveal-card {
+    aspect-ratio: auto !important;
+    height: auto !important;
+    min-height: 6.25rem !important;
+    padding: var(--space-1) !important;
+  }
+  .team-reveal-screen .team-reveal-crest,
+  .team-reveal-screen .reveal-card-front {
+    gap: 2px !important;
+    padding: 2px !important;
+  }
+  .team-reveal-screen .team-reveal-crest > .crest,
+  .team-reveal-screen .reveal-card-front > .crest {
+    width: min(72%, 4.5rem) !important;
+    max-height: 62% !important;
+  }
+  .team-reveal-screen footer {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: var(--space-2) !important;
+    width: 100% !important;
+  }
+  .team-reveal-screen footer button {
+    width: 100% !important;
+    min-height: var(--control-h-md) !important;
+  }
+}
