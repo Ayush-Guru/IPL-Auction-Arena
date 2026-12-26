@@ -44,12 +44,17 @@ html.stage-active {
   background: #05070b;
 }
 
+/* Sharp by default: the photo *is* the screen. Screens that need a quiet
+   backdrop opt in with .stage-host--soft. */
 .stage-host-bg {
   position: absolute;
   inset: 0;
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
+}
+
+.stage-host--soft .stage-host-bg {
   transform: scale(1.06);
   filter: blur(0.9rem) brightness(0.45) saturate(0.9);
 }

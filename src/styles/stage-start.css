@@ -242,3 +242,19 @@ html.stage-active body.start-screen-active .start-menu.setup-arena .floodlight-b
   opacity: 0.12;
   transform-origin: 50% 0;
 }
+
+/* The hero photo is the screen: keep it visible, add only the approved
+   vignette so the entry panel still reads against the bright stadium. */
+html.stage-active body.start-screen-active .stage-host-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    #090b1333 0%,
+    #080a1147 34%,
+    #03060b60 76%,
+    #03060b85 100%
+  );
+}

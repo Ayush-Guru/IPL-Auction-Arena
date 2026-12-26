@@ -534,7 +534,7 @@ export function Setup({
         <GameStage
           className="game-stage--start"
           background="/images/entry-stadium-hero.jpg"
-          backgroundStyle={{ backgroundSize: '130% auto', backgroundPosition: 'center top' }}
+          backgroundStyle={{ backgroundSize: 'cover', backgroundPosition: 'center 42%' }}
         >
         <section className={`start-menu setup-arena ${named ? 'name-ready' : ''}`} aria-label="IPL Auction Arena main menu">
           <StartScreenEffects />
