@@ -17,6 +17,44 @@ const syncVisibility = () => document.documentElement.classList.toggle('page-hid
 document.addEventListener('visibilitychange', syncVisibility);
 syncVisibility();
 
+// ?debug=1 par live layout numbers — kis device par kya ho raha hai, wahi dikhata hai.
+if (new URLSearchParams(window.location.search).has('debug')) {
+  const box = document.createElement('pre');
+  box.id = 'layout-debug';
+  box.style.cssText = 'position:fixed;top:8px;left:8px;z-index:99999;max-width:92vw;margin:0;padding:8px 10px;'
+    + 'border:1px solid #00ff8866;border-radius:8px;background:#000000d9;color:#5cff9d;'
+    + 'font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none';
+  const supports = (value: string) => (typeof CSS !== 'undefined' && CSS.supports ? CSS.supports(value) : 'n/a');
+  const rect = (selector: string) => {
+    const el = document.querySelector(selector);
+    if (!el) return '-';
+    const r = el.getBoundingClientRect();
+    return `${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)}`;
+  };
+  const paint = () => {
+    box.textContent = [
+      `viewport  ${window.innerWidth}x${window.innerHeight}  dpr ${window.devicePixelRatio}`,
+      `visual    ${window.visualViewport ? `${Math.round(window.visualViewport.width)}x${Math.round(window.visualViewport.height)}` : 'n/a'}`,
+      `screen    ${screen.width}x${screen.height}  orient ${screen.orientation?.type ?? '?'}`,
+      `:has()    ${supports('selector(:has(*))')}   dvh ${supports('height: 100dvh')}   svh ${supports('height: 100svh')}`,
+      `color-mix ${supports('color: color-mix(in srgb, red, blue)')}`,
+      '.app      ' + rect('.app'),
+      'lobby     ' + rect('.lobby.host-lobby-layout'),
+      'grid      ' + rect('.host-lobby-grid'),
+      'slots     ' + rect('.host-manager-slots'),
+      'moderow   ' + rect('.lobby-mode-row'),
+      'modecard  ' + rect('.lobby-mode-card'),
+    ].join('\n');
+  };
+  const mount = () => {
+    document.body.appendChild(box);
+    paint();
+    window.setInterval(paint, 1200);
+    window.addEventListener('resize', paint);
+  };
+  if (document.body) mount(); else window.addEventListener('DOMContentLoaded', mount);
+}
+
 // Service workers run only in production and require HTTPS (or localhost).
 // Do rules: naya build aate hi check karo, aur ek naya worker takeover kare to
 // ek hi baar page reload — warna purani CSS + naya HTML mil ke layout tod deta hai.
