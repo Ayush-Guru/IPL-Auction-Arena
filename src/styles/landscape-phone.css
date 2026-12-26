@@ -366,6 +366,14 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
  .lobby-mode-row{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);height:auto;max-height:none;flex:1;min-height:0}
  .lobby-mode-card{aspect-ratio:2/3}
 }
+
+/* Cards must fill their grid cell exactly. With the row height stretched plus
+   aspect-ratio:2/3 on the card, the browser derived each card's width from the row
+   height (484 * 2/3 = 323px) inside a 266px column, so every card bled over the next
+   one (measured: cards at 139/429/713/898/1282 with OVERLAP idx 1,2,3,4).
+   Filling the cell kills the derived width and keeps the tall approved look. */
+.lobby-mode-row > .lobby-mode-card{width:100%;height:100%;aspect-ratio:auto}
+@media(max-width:760px) and (orientation:portrait){.lobby-mode-row > .lobby-mode-card{height:auto;aspect-ratio:2/3}}
 @media(prefers-reduced-motion:reduce){.lobby-mode-card,.lobby-mode-art,.lobby-countdown span,.customize-sheet,.mode-ball-backdrop img,.mode-ball-team-orbit{animation:none!important;transition:none!important}}
 
 /* Open Bid setup: all key room settings stay visible together, like the mode mockup. */

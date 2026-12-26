@@ -284,3 +284,16 @@ test('the lobby header is full-bleed and a touch shorter', () => {
   assert.match(block, /border-radius: 0 !important/, 'no rounded corners against the edges');
   assert.match(block, /width: 38px !important/, 'the header controls shrink with it');
 });
+
+test('mode cards fill their grid cell and never bleed over the next card', () => {
+  const css = readFileSync('src/styles/landscape-phone.css', 'utf8');
+  const block = css.slice(css.indexOf('Cards must fill their grid cell exactly'));
+  // 1693x843 par row 1404px thi -> column 266px, par card 323px wide nikla
+  // (484 * 2/3) aur index 1,2,3,4 par overlap. Cell fill is the guard.
+  assert.match(
+    block,
+    /\.lobby-mode-row > \.lobby-mode-card\{width:100%;height:100%;aspect-ratio:auto\}/,
+    'cards fill the cell instead of deriving width from the row height',
+  );
+  assert.match(block, /@media\(max-width:760px\) and \(orientation:portrait\)\{\.lobby-mode-row > \.lobby-mode-card\{height:auto;aspect-ratio:2\/3\}\}/, 'portrait keeps the 2:3 ratio');
+});
