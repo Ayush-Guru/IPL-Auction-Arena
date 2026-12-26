@@ -2460,13 +2460,15 @@ body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .hos
 .lobby-team-reveal .reveal-card-front {
   gap: 9px;
 }
-/* Bada crest beech mein, team ka naam uske neeche */
+/* Bada crest beech mein (2x), team ka naam uske neeche */
 .lobby-team-reveal .reveal-card-front .crest,
 .lobby-team-reveal .reveal-card-front .crest-fallback {
-  width: clamp(44px, 4.8vw, 86px) !important;
-  height: clamp(44px, 4.8vw, 86px) !important;
+  width: clamp(88px, 9.6vw, 172px) !important;
+  height: clamp(88px, 9.6vw, 172px) !important;
+  max-width: 86%;
+  max-height: 68%;
   object-fit: contain;
-  filter: drop-shadow(0 5px 16px #0009);
+  filter: drop-shadow(0 6px 20px #000a);
 }
 .lobby-team-reveal .reveal-card-manager {
   max-width: 86px;
