@@ -1,0 +1,426 @@
+/* ============================================================================
+   setup-fixes.css — video review ke saare layout defects ka fix layer.
+   Last me import hota hai (setup-align.css ke baad), taaki legacy
+   landscape-phone.css / setup-mock.css ko scope ke saath beat kar sake.
+
+   Rule: sirf GEOMETRY. Koi button, label, value, colour ya behaviour nahi
+   badalta. Buttons/values jaisa hai waisa hi rahega - sirf unka ghar theek
+   hota hai.
+
+   Sections:
+   1. team selection   (jersey load, LOCK IN overlap, text floor)
+   2. mode selection   (vertical centring)
+   3. five mode screens (settings/CTA stack, flatten, 6-col grid, purse,
+                         segmented labels, per-mode spans)
+   4. team reveal      (YOU badge, button centre)
+   5. room details     (host lobby overlap + managers scroll)
+   ========================================================================== */
+
+/* ======================================================== 1. TEAM SELECTION */
+
+/* D: jersey chhoti screen par gayab ho jati thi — container ki height
+   vh-clamp se collapse hoti thi aur `loading="lazy"` image kabhi load nahi
+   hoti thi. Ab box ka floor hai aur art poori tarah paint hoti hai. */
+.app.app-setup .fighter-select .team-showcase .jersey-shape,
+.setup-v2 .fighter-select .team-showcase .jersey-shape {
+  flex: 0 0 auto !important;
+  width: clamp(120px, 22dvh, 345px) !important;
+  height: clamp(140px, 26dvh, 360px) !important;
+  min-width: 120px;
+  min-height: 140px;
+}
+
+.fighter-select .team-showcase .fighter-jersey-art {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  object-position: center 40% !important;
+  opacity: 1 !important;
+}
+
+/* D: LOCK IN `position:sticky` tha, isliye chhoti height par crest ke labels
+   aur SWITCH button ke upar chadh jata tha. Ab normal flow ka last item. */
+.fighter-select .lock-in {
+  position: relative !important;
+  bottom: auto !important;
+  z-index: 2 !important;
+  margin: clamp(6px, 1.2dvh, 16px) auto 0 !important;
+  width: min(640px, 100%) !important;
+  min-height: clamp(46px, 7dvh, 62px) !important;
+}
+
+.fighter-select .fighter-stage,
+.fighter-select .team-showcase,
+.fighter-select .team-selector-panel {
+  min-height: 0 !important;
+}
+
+.fighter-select .team-selector-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* D: text floor — crest codes / venue / SWITCH chhote par 6-9px the. */
+.setup-v2 .team-grid-v2 .team-pick > span { font-size: clamp(10px, 1.5dvh, 13px) !important; }
+.setup-v2 .team-grid-v2 .team-pick > small { font-size: clamp(7px, 1dvh, 9px) !important; }
+.setup-v2 .team-showcase-name { font-size: clamp(16px, 2.6dvh, 33px) !important; }
+.setup-v2 .team-showcase-venue span { font-size: clamp(8px, 1.1dvh, 10px) !important; }
+.setup-v2 .team-showcase-venue b { font-size: clamp(11px, 1.8dvh, 17px) !important; }
+
+.setup-v2 .fighter-select .jersey-cycle-button,
+.setup-v2 .fighter-select .kit-switcher button {
+  min-height: clamp(26px, 4dvh, 34px) !important;
+  font-size: clamp(9px, 1.2dvh, 11px) !important;
+}
+
+/* ======================================================== 2. MODE SELECTION */
+
+/* D: cards screen ki 60% height lete the, neeche khaali band reh jata tha. */
+.lobby-setup-screen .lobby-main {
+  justify-content: center !important;
+}
+
+.lobby-setup-screen .lobby-mode-row {
+  align-content: center;
+}
+
+/* Carousel ke crest cards ke peeche se nikal rahe the. */
+.lobby-setup-screen .mode-ball-stage,
+.lobby-setup-screen .mode-ball-logos {
+  max-height: clamp(110px, 22dvh, 240px);
+  overflow: hidden;
+}
+
+/* ===================================================== 3. FIVE MODE SCREENS */
+
+/* --- 3a. settings / CTA stack ------------------------------------------- */
+/* Har mode me `.settings` ek hi column hai: upar scrollable cards, neeche
+   CTA. Isse KEEP OR GIVE / ROULETTE ka "buttons content ke upar" overlap
+   structurally khatam ho jata hai. */
+.lobby-setup-screen .detail { overflow: hidden !important; }
+
+.lobby-setup-screen .detail > .settings {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: var(--setup-gap) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  position: static !important;
+}
+
+.lobby-setup-screen .settings-scroll {
+  order: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  grid-row: auto !important;
+  grid-column: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+
+.lobby-setup-screen .launch-actions {
+  order: 2 !important;
+  position: relative !important;
+  inset: auto !important;
+  grid-row: auto !important;
+  grid-column: auto !important;
+  flex: 0 0 auto !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: var(--setup-gap) !important;
+  width: 100% !important;
+  margin: var(--setup-gap) 0 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+}
+
+.lobby-setup-screen .launch-actions .lobby-launch-button {
+  height: auto !important;
+  min-height: clamp(44px, 5.4dvh, 52px) !important;
+}
+
+/* --- 3b. per-mode wrappers flatten -------------------------------------- */
+/* `.detail--draft .draft-layout{display:grid}` legacy rule se jeetne ke liye
+   parent-scoped + !important. Isse har mode ke cards ek hi grid me aate hain. */
+.lobby-setup-screen .open-bid-settings-grid :is(
+  .open-bid-layout,
+  .sealed-open-bid-layout,
+  .duel-layout,
+  .draft-layout,
+  .roulette-layout,
+  .open-bid-layout-top,
+  .open-bid-layout-purse,
+  .open-bid-layout-mid,
+  .open-bid-layout-bottom,
+  .draft-core-row,
+  .draft-options-row,
+  .draft-match-row,
+  .roulette-core-row,
+  .roulette-wheel-row,
+  .roulette-footer-row,
+  .roulette-foot-row
+) {
+  display: contents !important;
+}
+
+/* --- 3c. one 6-column grid ---------------------------------------------- */
+.lobby-setup-screen .open-bid-settings-grid {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-template-rows: none !important;
+  grid-auto-rows: auto !important;
+  align-content: center !important;
+  margin-block: auto !important;
+  gap: var(--setup-gap) !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+.lobby-setup-screen .open-bid-settings-grid > .open-bid-setting {
+  grid-column: span 2;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* canonical order: 3 cards | purse | 2 cards | 3 cards */
+.lobby-setup-screen .open-bid-players { order: 1; }
+.lobby-setup-screen .open-bid-squad { order: 2; }
+.lobby-setup-screen .open-bid-ratings { order: 3; }
+.lobby-setup-screen .open-bid-purse { order: 4; }
+.lobby-setup-screen .open-bid-pools { order: 5; }
+.lobby-setup-screen .open-bid-timer { order: 6; }
+.lobby-setup-screen .open-bid-wheel { order: 7; }
+.lobby-setup-screen .open-bid-tournament { order: 8; }
+.lobby-setup-screen .open-bid-overs { order: 9; }
+.lobby-setup-screen .open-bid-simulation { order: 10; }
+
+.lobby-setup-screen .open-bid-purse { grid-column: 1 / -1 !important; }
+
+.lobby-setup-screen .open-bid-settings-grid > :is(.open-bid-pools, .open-bid-timer, .open-bid-wheel) {
+  grid-column: span 3 !important;
+}
+
+/* KEEP OR GIVE (7 cards): squad + ratings 2-up, phir pool + timer 2-up,
+   phir tournament + overs + simulation 3-up — koi khaali column nahi. */
+.detail--draft .open-bid-settings-grid > :is(.open-bid-squad, .open-bid-ratings) {
+  grid-column: span 3 !important;
+}
+
+/* ROULETTE (7 cards): players + squad + ratings 3-up, wheel + tournament
+   2-up, overs + simulation 2-up — sab rows poori. */
+.detail--roulette .open-bid-settings-grid > .open-bid-wheel,
+.detail--roulette .open-bid-settings-grid > .open-bid-tournament,
+.detail--roulette .open-bid-settings-grid > .open-bid-overs,
+.detail--roulette .open-bid-settings-grid > .open-bid-simulation {
+  grid-column: span 3 !important;
+}
+
+/* --- 3d. PURSE row: ek line me [- + value] ---- slider ---- -------------- */
+.lobby-setup-screen .open-bid-purse {
+  display: grid !important;
+  grid-template-columns: auto minmax(6rem, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  column-gap: clamp(8px, 0.8vw, 14px) !important;
+  row-gap: 2px !important;
+}
+
+.lobby-setup-screen .open-bid-purse > span {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+}
+
+.lobby-setup-screen .open-bid-purse > .purse-adjust-row {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: clamp(6px, 0.6vw, 12px) !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+}
+
+.lobby-setup-screen .open-bid-purse > .purse-range-wrap {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+
+.lobby-setup-screen .purse-slider {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 4rem !important;
+  margin: 0 !important;
+}
+
+.lobby-setup-screen .purse-buttons {
+  display: flex !important;
+  gap: clamp(4px, 0.4vw, 8px) !important;
+  flex: 0 0 auto !important;
+}
+
+.lobby-setup-screen .purse-buttons button {
+  min-width: clamp(28px, 2.4vw, 40px) !important;
+  min-height: clamp(26px, 2.2vw, 38px) !important;
+  padding: 0 !important;
+}
+
+.lobby-setup-screen .purse-current,
+.lobby-setup-screen .purse-value-input {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  font-size: clamp(12px, 1.1vw, 20px) !important;
+}
+
+/* --- 3e. segmented controls: equal slots, no label collisions ----------- */
+/* POOL / TOURNAMENT / OVERS ke labels ek doosre par chadh rahe the kyunki
+   segments content-width the. Ab barabar slots + ellipsis. */
+.lobby-setup-screen .open-bid-segmented {
+  display: grid !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: minmax(0, 1fr) !important;
+  gap: clamp(4px, 0.4vw, 8px) !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.lobby-setup-screen .open-bid-segmented > button {
+  min-width: 0 !important;
+  padding: 0 clamp(4px, 0.5vw, 10px) !important;
+  min-height: clamp(24px, 3.6dvh, 38px) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: clamp(10px, 0.86vw, 13px) !important;
+}
+
+/* POOL labels ke akshar neeche se kat rahe the (card content se chhoti thi). */
+.lobby-setup-screen .open-bid-settings-grid > .open-bid-pools,
+.lobby-setup-screen .open-bid-settings-grid > .open-bid-timer,
+.lobby-setup-screen .open-bid-settings-grid > .open-bid-wheel {
+  min-height: clamp(52px, 7.4dvh, 74px) !important;
+}
+
+.lobby-setup-screen .open-bid-setting > span {
+  font-size: clamp(10px, 0.78vw, 12px) !important;
+  line-height: 1.1 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =========================================================== 4. TEAM REVEAL */
+
+/* YOU badge card ke top-LEFT par tha — rule hai crest ke top-right. */
+.team-reveal-card .reveal-card-badges {
+  position: absolute !important;
+  top: 0.5rem !important;
+  right: 0.5rem !important;
+  left: auto !important;
+  bottom: auto !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 0.3rem !important;
+  max-width: 70% !important;
+}
+
+.team-reveal-card .you-tag,
+.team-reveal-card .reveal-bot-tag,
+.team-reveal-card .reveal-card-manager {
+  white-space: nowrap !important;
+}
+
+/* Crest centre me bada (2x) — layout nahi badalta, sirf art. */
+.team-reveal-card .reveal-card-front {
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+.team-reveal-card .reveal-card-front > :is(img, svg) {
+  width: clamp(56px, 11dvh, 148px) !important;
+  height: auto !important;
+  max-height: 62% !important;
+  object-fit: contain !important;
+  margin: auto !important;
+}
+
+.team-reveal-card .reveal-card-code {
+  margin-top: 0.35rem !important;
+  font-size: clamp(10px, 1.5dvh, 15px) !important;
+}
+
+/* Footer buttons stage ke bottom se chipke the aur 8px off-centre the. */
+.team-reveal-screen > footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: clamp(8px, 1vw, 16px) !important;
+  width: 100% !important;
+  margin: 0 auto clamp(10px, 1.6dvh, 22px) !important;
+  padding: 0 !important;
+}
+
+.team-reveal-screen > footer > button {
+  min-height: clamp(34px, 5.2dvh, 48px) !important;
+}
+
+/* ========================================================== 5. ROOM DETAILS */
+
+/* Host lobby: chhoti height par sidebar + managers ek doosre par chad rahe
+   the aur START AUCTION neeche nikal jata tha. Ab grid flow + scroll. */
+.host-lobby-layout .host-lobby-grid {
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.host-lobby-layout .host-lobby-sidebar {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: clamp(6px, 1dvh, 12px) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.host-lobby-layout .host-lobby-actions {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+}
+
+.host-lobby-layout .host-room-overview {
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+.host-lobby-layout .host-lobby-managers {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.host-lobby-layout .host-lobby-managers > :not(.host-managers-heading) {
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+.host-lobby-layout .host-managers-heading {
+  flex: 0 0 auto !important;
+}

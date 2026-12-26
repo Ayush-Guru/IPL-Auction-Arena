@@ -15,7 +15,9 @@ export function TeamJersey({ name, manager, className = '', variant }: { name: s
     : `/assets/teams/${TEAM_ASSET_CODES[index]}-jersey.png`;
   const managerName = manager?.trim();
   return <span className={`team-jersey-wrap ${className}`.trim()} aria-label={`${name} ${selectedVariant === 'alternate' ? 'alternate' : 'home'} jersey${managerName ? `, manager ${managerName}` : ''}`}>
-    <img className={`team-jersey team-jersey-art ${selectedVariant === 'alternate' ? 'team-jersey-alt' : ''}`} src={jerseyUrl} alt={`${name} ${selectedVariant === 'alternate' ? 'alternate ' : ''}jersey`} loading="lazy" />
+    {/* Hero art: eager load. `loading="lazy"` ki wajah se chhoti screen par
+        (jab container clamp se sikudta tha) image kabhi load nahi hoti thi. */}
+    <img className={`team-jersey team-jersey-art ${selectedVariant === 'alternate' ? 'team-jersey-alt' : ''}`} src={jerseyUrl} alt={`${name} ${selectedVariant === 'alternate' ? 'alternate ' : ''}jersey`} loading="eager" decoding="async" fetchPriority="high" />
     {managerName && <span className="jersey-manager-name">{managerName}</span>}
   </span>;
 }

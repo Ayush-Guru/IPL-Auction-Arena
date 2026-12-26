@@ -57,7 +57,7 @@ export function TeamRevealStage({ seats, revealed, onCancel }: {
                     {seat.isHostSeat && <span className="you-tag">YOU</span>}
                     {seat.bot && <span className="reveal-bot-tag">BOT</span>}
                   </span>
-                  <Crest name={seat.team} color={seat.color} size={72} />
+                  <Crest name={seat.team} color={seat.color} size={128} />
                   <b className="reveal-card-code">{shortName(seat.team)}</b>
                 </div>
               </div>
