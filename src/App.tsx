@@ -26,6 +26,7 @@ import { lobbyCounts, seatStatusNote } from './lib/lobby-seats';
 import { copyText, inviteMessage } from './lib/clipboard';
 import { canTakeOver, takeoverDelay, takeoverNote, takeoverSeat } from './lib/host-takeover';
 import { assignPresets, launchSeats as buildLaunchSeats, launchTally } from './lib/launch-reveal';
+import type { LaunchSeat } from './lib/launch-reveal';
 import { MAX_OVERSEAS_XI, MIN_SQUAD } from './lib/constants';
 import type { GuestRoom, HostRoom, Lobby, LobbyTeam, Net } from './lib/room';
 import {
@@ -144,6 +145,9 @@ export default function App() {
   const [launchRevealed, setLaunchRevealed] = useState(0);
   const [launchPresets, setLaunchPresets] = useState<number[] | null>(null);
   const [launchCount, setLaunchCount] = useState(5);
+  /* Reveal ab auction khulne tak chipka rehta hai — beech ka lobby page nahi dikhta. */
+  const [launchFrozen, setLaunchFrozen] = useState<LaunchSeat[] | null>(null);
+  const launchSeatsRef = useRef<LaunchSeat[]>([]);
   const [hostLost, setHostLost] = useState(false);
   const [takeoverState, setTakeoverState] = useState<'idle' | 'waiting' | 'claiming' | 'failed'>('idle');
   const takeoverBusyRef = useRef(false);
@@ -189,9 +193,11 @@ export default function App() {
       const timer = window.setTimeout(() => setLaunchRevealed((count) => count + 1), 420);
       return () => window.clearTimeout(timer);
     }
+    if (launchFrozen) return;
     // Sab reveal ho gaye: 5 second, phir chuna hua mode khud shuru.
     if (launchCount <= 0) {
-      setLaunchReveal(false);
+      // Stage ko freeze karke rakho: jab tak auction nahi khulta, ye screen hi dikhe.
+      setLaunchFrozen(launchSeatsRef.current);
       void startHosted(launchPresets);
       setLaunchPresets(null);
       return;
@@ -199,7 +205,19 @@ export default function App() {
     const timer = window.setTimeout(() => setLaunchCount((count) => count - 1), 1000);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [launchReveal, launchRevealed, launchCount, pendingOpts]);
+  }, [launchReveal, launchRevealed, launchCount, launchFrozen, pendingOpts]);
+
+  useEffect(() => {
+    if (!launchFrozen) return;
+    if (state) {
+      setLaunchReveal(false);
+      setLaunchFrozen(null);
+      return;
+    }
+    const timer = window.setTimeout(() => { setLaunchReveal(false); setLaunchFrozen(null); }, 8000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [launchFrozen, state]);
 
   useEffect(() => {
     if (!hostLost) return;
@@ -645,6 +663,7 @@ export default function App() {
     setLaunchPresets(assignPresets(selected, TEAM_PRESETS.map((_, id) => id).filter((id) => !used.has(id))));
     setLaunchRevealed(0);
     setLaunchCount(5);
+    setLaunchFrozen(null);
     setLaunchReveal(true);
   };
 
@@ -694,7 +713,8 @@ export default function App() {
         setRoomMsg('A team choice changed at the same time. Check the latest slots and tap Start Auction again.');
         return;
       }
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Franchises reveal par hi dikh chuke hain — lambi draw animation ka wait mat karo.
+      if (!planned && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         await new Promise((resolve) => window.setTimeout(resolve, assignments.length * 300 + 450));
       }
       if (hostRef.current !== room) { setTeamDrawBusy(false); setStarting(false); return; }
@@ -974,13 +994,19 @@ export default function App() {
       return typeof preset === 'number' && preset >= 0 ? TEAM_PRESETS[preset] : undefined;
     },
   });
+  launchSeatsRef.current = launchSeats;
+  const stageSeats = launchFrozen ?? launchSeats;
   const launch = launchTally(launchSeats);
   const launchOrder = [...launchSeats.filter((seat) => !seat.bot).map((seat) => seat.id), ...launchSeats.filter((seat) => seat.bot).map((seat) => seat.id)];
-  const launchRevealedIds = new Set(launchOrder.slice(0, launchRevealed));
+  const launchRevealedIds = launchFrozen
+    ? new Set(launchFrozen.map((seat) => seat.id))
+    : new Set(launchOrder.slice(0, launchRevealed));
   const launchDone = launchOrder.length > 0 && launchRevealed >= launchOrder.length;
+  const stageNote = launchFrozen
+    ? launchTally(launchFrozen).note
+    : launchDone ? launch.note : 'Managers walking in…';
   const launchJoined = launch.joined;
   const launchBots = launch.bots;
-  const launchNote = launch.note;
   const auctionReady = Boolean(pendingOpts) && !starting && !pendingPlayers && !reconnecting && !teamDrawBusy && allPlayersPickedTeam;
   const changeHostTeamCount = (delta: number) => {
     if (!pendingOpts || !hostRef.current) return;
@@ -1279,10 +1305,10 @@ export default function App() {
       {launchReveal && (
         <div className="launch-reveal-backdrop is-teams" role="presentation">
           <TeamRevealStage
-            seats={launchSeats}
-            note={launchDone ? launchNote : 'Managers walking in…'}
+            seats={stageSeats}
+            note={stageNote}
             revealed={launchRevealedIds}
-            onCancel={() => setLaunchReveal(false)}
+            onCancel={launchFrozen ? undefined : () => setLaunchReveal(false)}
           />
         </div>
       )}
