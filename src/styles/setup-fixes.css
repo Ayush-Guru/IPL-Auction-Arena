@@ -734,3 +734,219 @@
 .lobby-setup-screen .open-bid-purse .purse-range-wrap {
   margin-left: 10px !important;
 }
+
+/* --- 14. FACE OFF: .duel-layout ko flatten nahi karna --------------------
+   `.duel-layout` khud ek grid hai jisme named areas hain
+   ("pool players players" / "squad timer ratings" / "purse purse purse" /
+   "final overs simulation") aur cards `grid-area:pool|ratings|purse|...`
+   use karte hain. Usko display:contents karne se areas gayab ho gaye aur
+   saare cards ek hi cell me stack ho gaye (mode poora khaali dikhta tha). */
+.lobby-setup-screen .detail--duel .open-bid-settings-grid .duel-layout {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(4, minmax(72px, 1fr)) !important;
+  grid-template-areas:
+    "pool players players"
+    "squad timer ratings"
+    "purse purse purse"
+    "final overs simulation" !important;
+  gap: 7px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  grid-column: 1 / -1 !important;
+}
+
+.lobby-setup-screen .detail--duel .open-bid-settings-grid .duel-layout > .open-bid-setting {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+/* FACE OFF purse: ± aur value ek line me (pehle ~1100px door the) */
+.lobby-setup-screen .detail--duel .duel-layout > .open-bid-purse > .purse-adjust-row {
+  display: grid !important;
+  grid-template-columns: 34px minmax(78px, auto) 34px minmax(0, 1fr) !important;
+  grid-template-rows: 36px !important;
+  align-items: center !important;
+  justify-content: start !important;
+  column-gap: 8px !important;
+  width: 100% !important;
+}
+
+.lobby-setup-screen .detail--duel .duel-layout > .open-bid-purse .purse-buttons {
+  display: contents !important;
+}
+
+.lobby-setup-screen .detail--duel .duel-layout > .open-bid-purse .purse-buttons button:first-child {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: 34px !important;
+  height: 36px !important;
+}
+
+.lobby-setup-screen .detail--duel .duel-layout > .open-bid-purse .purse-buttons button:last-child {
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  width: 34px !important;
+  height: 36px !important;
+}
+
+.lobby-setup-screen .detail--duel .duel-layout > .open-bid-purse .purse-current,
+.lobby-setup-screen .detail--duel .duel-layout > .open-bid-purse .purse-value-input {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  height: 36px !important;
+  justify-self: center !important;
+  font-size: clamp(14px, 1.1vw, 19px) !important;
+}
+
+.lobby-setup-screen .detail--duel .duel-layout > .open-bid-purse .purse-range-wrap {
+  grid-column: 4 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  height: 14px !important;
+  padding: 0 !important;
+  align-self: center !important;
+  justify-self: stretch !important;
+}
+
+/* --- 15. Legacy translateY nudges hatao --------------------------------
+   Har mode me `.points` / `.settings` par translateY(clamp(...)) laga hua
+   tha (roulette me 20.5vh = ~173px). Grid rows ab sahi hain, isliye ye
+   nudges sirf overlap paida karte hain. */
+.lobby-setup-screen .detail > .points,
+.lobby-setup-screen .detail > .settings {
+  transform: none !important;
+}
+
+/* --- 16. Card spans: legacy `grid-column:auto!important` ko harao -------
+   .detail--sealed ke rules (0,3,0 + !important) har card ko 1 column kar
+   rahe the, isliye aadhi screen khaali reh jati thi. */
+.lobby-setup-screen .detail .open-bid-settings-grid > .open-bid-setting {
+  grid-column: span 2 !important;
+}
+
+.lobby-setup-screen .detail .open-bid-settings-grid > .open-bid-purse {
+  grid-column: 1 / -1 !important;
+}
+
+.lobby-setup-screen .detail .open-bid-settings-grid > :is(.open-bid-pools, .open-bid-timer, .open-bid-wheel) {
+  grid-column: span 3 !important;
+}
+
+.lobby-setup-screen .detail--draft .open-bid-settings-grid > :is(.open-bid-squad, .open-bid-ratings) {
+  grid-column: span 3 !important;
+}
+
+.lobby-setup-screen .detail--roulette .open-bid-settings-grid > :is(.open-bid-wheel, .open-bid-tournament, .open-bid-overs, .open-bid-simulation) {
+  grid-column: span 3 !important;
+}
+
+/* --- 17. Spans: descendant selectors (card wrapper ke andar hai) --------
+   `>` selector match nahi hota tha, isliye legacy
+   `.detail--sealed .sealed-open-bid-layout .open-bid-players{grid-column:1}`
+   jeet raha tha aur cards 1 column me sikud rahe the.
+   FACE OFF (.detail--duel) ko chhod diya — uske cards grid-areas use karte hain. */
+.lobby-setup-screen .detail:not(.detail--duel) .open-bid-settings-grid .open-bid-setting {
+  grid-column: span 2 !important;
+}
+
+.lobby-setup-screen .detail:not(.detail--duel) .open-bid-settings-grid .open-bid-purse {
+  grid-column: 1 / -1 !important;
+}
+
+.lobby-setup-screen .detail:not(.detail--duel) .open-bid-settings-grid :is(.open-bid-pools, .open-bid-timer, .open-bid-wheel) {
+  grid-column: span 3 !important;
+}
+
+.lobby-setup-screen .detail--draft .open-bid-settings-grid :is(.open-bid-squad, .open-bid-ratings) {
+  grid-column: span 3 !important;
+}
+
+.lobby-setup-screen .detail--roulette .open-bid-settings-grid :is(.open-bid-wheel, .open-bid-tournament, .open-bid-overs, .open-bid-simulation) {
+  grid-column: span 3 !important;
+}
+
+/* --- 18. Team reveal grid: bada crest + YOU top-right ------------------- */
+.team-reveal-screen .reveal-card-front {
+  position: absolute;
+  padding: 8px 6px 6px !important;
+  gap: 4px !important;
+}
+
+.team-reveal-screen .reveal-card-badges {
+  position: absolute !important;
+  top: 5px !important;
+  right: 6px !important;
+  left: auto !important;
+  bottom: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
+  max-width: calc(100% - 12px) !important;
+  z-index: 2 !important;
+  margin: 0 !important;
+}
+
+.team-reveal-screen .reveal-card-front > .crest {
+  width: min(84%, 172px) !important;
+  height: auto !important;
+  max-height: 66% !important;
+  object-fit: contain !important;
+  margin: 0 auto !important;
+}
+
+.team-reveal-screen .reveal-card-code {
+  margin-top: 2px !important;
+  font-size: clamp(12px, 1.05vw, 16px) !important;
+  letter-spacing: 0.06em !important;
+}
+
+/* --- 19. YOU card (slot 0) bhi baaki cards jaisa: bada crest + YOU top-right
+   Slot 0 alag markup use karta hai: .team-reveal-front > .team-reveal-crest
+   + .you-tag. Crest size={68} tha, isliye baaki cards se chhota dikhta tha. */
+.team-reveal-screen .team-reveal-front {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 6px 6px;
+  border-radius: 14px;
+}
+
+.team-reveal-screen .team-reveal-crest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  width: 100%;
+}
+
+.team-reveal-screen .team-reveal-crest > .crest {
+  width: min(84%, 172px) !important;
+  height: auto !important;
+  max-height: 66% !important;
+  object-fit: contain !important;
+  margin: 0 auto !important;
+}
+
+.team-reveal-screen .team-reveal-crest > b {
+  font: 750 clamp(12px, 1.05vw, 16px) / 1.1 var(--font-primary, Inter, sans-serif) !important;
+  letter-spacing: 0.06em !important;
+  color: #fff3cf !important;
+}
+
+.team-reveal-screen .you-tag {
+  position: absolute !important;
+  top: 5px !important;
+  right: 6px !important;
+  left: auto !important;
+  margin: 0 !important;
+  z-index: 3 !important;
+}
