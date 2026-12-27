@@ -1,6 +1,6 @@
 import type { AuctionMode } from '../types';
 
-type Cue = AuctionMode | 'team' | 'lock' | 'lobby' | 'countdown' | 'stadium';
+type Cue = AuctionMode | 'team' | 'lock' | 'lobby' | 'countdown' | 'stadium' | 'launch';
 let context: AudioContext | null = null;
 let output: GainNode | null = null;
 let enabled = true;
@@ -69,6 +69,9 @@ export function playSetupCue(cue: Cue) {
       case 'lobby': tone(570, 710, 0, .13, .025); break;
       case 'countdown': tone(420, 340, 0, .12, .038, 'triangle'); break;
       case 'stadium': air(0, 1.15, 550, .018); break;
+      case 'launch':
+        air(0, .85, 780, .055); air(.08, .55, 1900, .025);
+        tone(160, 44, 0, .42, .09, 'triangle'); break;
     }
   } catch { /* Audio support is optional. */ }
 }

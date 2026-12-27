@@ -1,6 +1,17 @@
 let enabled = true;
 let ctx: AudioContext | null = null;
 
+/** Short stage cues, routed through the same mute control as bid sounds. */
+export function playArenaCue(mode: import('../types').AuctionMode) {
+  switch (mode) {
+    case 'open': noise(0, .16, .025, 900); note(110, .02, .22, .035, 'triangle'); break;
+    case 'sealed': note(392, 0, .14, .025); note(294, .13, .23, .025); break;
+    case 'duel': noise(0, .12, .03, 2200); note(180, .02, .2, .035, 'triangle'); note(360, .13, .16, .02); break;
+    case 'draft': note(330, 0, .15, .025); note(494, .12, .19, .025); break;
+    case 'roulette': for (let i = 0; i < 4; i++) note(560 - i * 35, i * .07, .06, .02, 'triangle'); break;
+  }
+}
+
 export function setSoundEnabled(value: boolean) {
   enabled = value;
 }
@@ -92,6 +103,22 @@ export function playLot() {
 /** A team raises the bid. */
 export function playBid() {
   note(1180, 0, 0.06, 0.035, 'square');
+}
+
+/** A fast series of soft ticks spaces out as the wheel decelerates. */
+export function playWheelTick() {
+  for (let i = 0; i < 22; i++) {
+    const t = i / 21;
+    const start = 1.5 * (0.36 * t + 0.64 * t * t);
+    note(1250 - 310 * t, start, .025, .022, 'triangle');
+  }
+}
+
+export function playWheelStop() {
+  noise(0, .1, .035, 1500);
+  note(220, 0, .22, .045, 'triangle');
+  note(660, .08, .24, .035, 'sine');
+  note(880, .19, .3, .025, 'sine');
 }
 
 /** The clock runs low. */

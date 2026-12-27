@@ -20,6 +20,8 @@ import {
   type RoomSession,
 } from './lib/storage';
 import { setSpeechEnabled } from './lib/speech';
+import { setSetupAudioEnabled } from './lib/setup-audio';
+import { LaunchPresentation } from './components/LaunchPresentation';
 import { playTick, setSoundEnabled } from './lib/sound';
 import { playersForPool } from './lib/players';
 import { lobbyCounts, seatStatusNote } from './lib/lobby-seats';
@@ -44,6 +46,7 @@ import { Icon } from './components/Icon';
 import { Crest } from './components/Crest';
 import { TEAM_PRESETS } from './data/teams';
 import { Guide } from './components/Guide';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { TeamRevealStage } from './components/TeamRevealStage';
 import { Setup } from './screens/Setup';
 const KeepGiveDraft = lazy(() => import('./screens/KeepGiveDraft').then((module) => ({ default: module.KeepGiveDraft })));
@@ -148,6 +151,7 @@ export default function App() {
   const [hostInviteToken, setHostInviteToken] = useState('');
   const [hostLobbyMuted, setHostLobbyMuted] = useState(false);
   const [guide, setGuide] = useState(false);
+  const [restartConfirm, setRestartConfirm] = useState(false);
   const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
   const [launchReveal, setLaunchReveal] = useState(false);
   const [launchRevealed, setLaunchRevealed] = useState(0);
@@ -251,6 +255,10 @@ export default function App() {
     setSoundEnabled(!(state?.muted ?? false));
   }, [state?.muted]);
 
+  useEffect(() => {
+    if (net?.role === 'host' && !state) setSetupAudioEnabled(!hostLobbyMuted);
+  }, [net?.role, state, hostLobbyMuted]);
+
   const closeGuide = () => {
     setGuide(false);
     try {
@@ -303,8 +311,8 @@ export default function App() {
     window.history.replaceState(null, '', window.location.pathname);
   };
 
-  const restart = () => {
-    if (net?.role !== 'guest' && !window.confirm('Start a new auction? The current game will be cleared.')) return;
+  const performRestart = () => {
+    setRestartConfirm(false);
     hostOfflineRef.current = false;
     setReconnecting(false);
     setActionStatus(null);
@@ -327,6 +335,10 @@ export default function App() {
     setLobby(null);
     setPendingOpts(null);
     setState(null);
+  };
+  const restart = () => {
+    if (net?.role === 'guest') performRestart();
+    else setRestartConfirm(true);
   };
 
   // Lobby claims can arrive just before Start, so retain the latest host-authoritative changes synchronously.
@@ -1256,7 +1268,7 @@ export default function App() {
       {net?.role === 'guest' && (state?.phase === 'auction' || state?.phase === 'squads' || state?.phase === 'season') && actionStatus && !reconnecting && <div className={`bid-feedback ${actionStatus.status}`} role={actionStatus.status === 'rejected' ? 'alert' : 'status'}>{actionStatus.message}</div>}
       {waitingApproval && state && <div className="room-reconnect" role="status">Waiting for the host to approve your rejoin. Actions are paused.</div>}
       {net && reconnecting && !(net.role === 'host' && !state) && <div className="room-reconnect" role="status">{net.role === 'host' ? 'A room connection dropped. The game is paused until the player reconnects.' : <>Connection interrupted · reconnecting to the host. Actions are not sent while offline. <button type="button" onClick={restart}>Leave room</button></>}</div>}
-      <div className="stage" key={state?.phase ?? 'setup'}>
+      <div className={`stage stage--${state?.phase ?? 'setup'}`} key={state?.phase ?? 'setup'}>
         <Suspense fallback={<div className="card skeleton-card" role="status" aria-label="Loading the arena"><span className="sr-only">Loading the arena…</span><i /><i /><i /></div>}>
         {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'roulette' ? <RouletteDraft state={state} update={update} net={net} actionBusy={actionBusy} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} />)}
 
@@ -1335,6 +1347,14 @@ export default function App() {
             revealed={launchRevealedIds}
             onCancel={launchFrozen ? undefined : () => setLaunchReveal(false)}
           />
+          {stageSeats.length > 0 && launchRevealed >= stageSeats.length && (
+            <LaunchPresentation
+              count={Math.max(1, launchCount)}
+              muted={hostLobbyMuted}
+              opening={Boolean(launchFrozen)}
+              onCancel={launchFrozen ? undefined : () => setLaunchReveal(false)}
+            />
+          )}
         </div>
       )}
       {roomSettingsOpen && (
@@ -1397,6 +1417,7 @@ export default function App() {
         </div>
       )}
       {guide && <Guide onClose={closeGuide} />}
+      {restartConfirm && <ConfirmDialog title="Start a new auction?" message="The current game will be cleared." action="Start new auction" onClose={() => setRestartConfirm(false)} onConfirm={performRestart} />}
     </div>
   );
 }

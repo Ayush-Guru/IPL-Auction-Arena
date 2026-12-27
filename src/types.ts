@@ -253,6 +253,10 @@ export interface GameState {
   rouletteStyle?: RouletteStyle;
   rouletteTurn?: number;
   rouletteChoice?: { teamId: number; playerId: string; franchise: string; role: Role };
+  /** The host publishes the drawn result and the shared player-selection deadline. */
+  rouletteRound?: { teamId: number; franchise: string; role: Role; deadlineMs: number };
+  /** Guest intent to begin the deterministic draw for this pick. */
+  rouletteStart?: { teamId: number; pickIndex: number };
   duelSeconds?: 10 | 20 | 30;
   duelDeadlineMs?: number;
   /** Keep-or-give timer duration and current pair deadline; one duration is reused for every pick. */

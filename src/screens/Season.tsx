@@ -214,7 +214,7 @@ export function Season({
 
   if (live) {
     return (
-      <Live
+      <div className="live-arena-page"><Live
         season={season}
         fixture={live}
         lite={lite}
@@ -227,7 +227,7 @@ export function Season({
           onResult(match);
         }}
         onExit={() => setLive(null)}
-      />
+      /></div>
     );
   }
 

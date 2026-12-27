@@ -19,6 +19,11 @@ import './styles/screen-refinements.css';
 import './styles/mode-visuals.css';
 import './styles/setup-cinematics.css';
 import './styles/feedback-refinements.css';
+import './styles/auction-launch.css';
+import './styles/mode-arena.css';
+import './styles/command-deck.css';
+import './styles/premium-arena.css';
+import './styles/accessible-pages.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 

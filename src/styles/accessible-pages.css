@@ -1,0 +1,136 @@
+/* Keep the complete player artwork visible, with its controls below it. */
+.fortune-player-grid { align-items: stretch; }
+.fortune-player {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  max-width: 22rem;
+  justify-self: center;
+  background: radial-gradient(ellipse at 50% 35%, #29344d, #0b1425 78%);
+}
+.fortune-player-art {
+  position: relative;
+  inset: auto;
+  z-index: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.fortune-player-art > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+.fortune-player::after, .fortune-player-index { display: none; }
+.fortune-player-copy {
+  position: static;
+  min-width: 0;
+  background: #101a2c;
+  border-top: 1px solid #d8b76b55;
+}
+
+/* Match the arena palette across the screens after the auction. */
+.app:has(> :is(.stage--squads, .stage--season, .stage--results)) {
+  width: 100%;
+  max-width: 1440px;
+  min-height: 100dvh;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(8px, 1.4vw, 22px);
+  background: linear-gradient(160deg, #0b1728ed, #0b1527f5 60%, #151b2aee), url('/images/arena-stadium-night.jpg') center / cover fixed;
+}
+.app > :is(.stage--squads, .stage--season, .stage--results) {
+  display: block;
+  flex: 1 0 auto;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+}
+.app:has(> :is(.stage--squads, .stage--season, .stage--results)) > .rotate-landscape-overlay { display: none !important; }
+body:has(.stage--squads, .stage--season, .stage--results) { overflow: auto; }
+.squad-pick-page, .championship-summary, .season-centre, .results-arena-page, .live-arena-page {
+  min-width: 0;
+  color: #e7edf7;
+}
+.squad-pick-page { display: grid; gap: clamp(10px, 1.3vw, 18px); }
+.squad-franchise-hero, .season-hero, .champion {
+  border: 1px solid #d5ad6255;
+  border-radius: 16px;
+  background-color: #142338;
+}
+.squad-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(12px, 1.6vw, 24px);
+  align-items: start;
+}
+.squad-workbench > *, .squad-roster-panel, .lineup-editor-body { min-width: 0; }
+.squad-roster-panel {
+  padding: clamp(10px, 1.3vw, 18px);
+  border: 1px solid #7591ad55;
+  border-radius: 16px;
+  background: #101e30dc;
+}
+.squad-roster-panel .pick-list { max-height: 52vh; overflow: auto; overscroll-behavior: contain; }
+.formation-pitch { min-width: 0; }
+.formation-row { flex-wrap: wrap; justify-content: center; }
+.squad-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 10px;
+  border: 1px solid #d4ad6255;
+  border-radius: 14px;
+  background: #0c182bed;
+  backdrop-filter: blur(12px);
+}
+.squad-action-bar .btn { min-height: 44px; }
+
+.championship-summary, .season-centre, .results-arena-page, .live-arena-page {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(10px, 1.3vw, 18px);
+}
+.championship-summary > *, .season-centre > *, .results-arena-page > *, .live-arena-page > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.season-centre:not(:has(.broadcast-top)) > .card:not(.intro-card),
+.results-arena-page > .card, .championship-summary > .squad-card { grid-column: span 1; }
+.championship-summary > .squad-card { margin: 0; }
+.live-arena-page > div { grid-column: 1 / -1; min-width: 0; }
+.season-centre :is(.broadcast-controls, .match-preferences, .live-actions),
+.live-arena-page .live-actions { flex-wrap: wrap; }
+:is(.season-centre, .results-arena-page, .live-arena-page) .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+:is(.guide, .modal, .sheet-panel) { max-height: calc(100dvh - 24px); overflow: auto; }
+:is(.squad-pick-page, .season-centre, .results-arena-page, .live-arena-page) :focus-visible {
+  outline: 2px solid #ffe19b;
+  outline-offset: 2px;
+}
+
+@media (max-width: 850px) {
+  .squad-workbench { grid-template-columns: minmax(0, 1fr); }
+  .squad-roster-panel .pick-list { max-height: none; overflow: visible; }
+  .season-centre:not(:has(.broadcast-top)) > .card:not(.intro-card),
+  .results-arena-page > .card, .championship-summary > .squad-card { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .app:has(> :is(.stage--squads, .stage--season, .stage--results)) { padding: 8px; }
+  .squad-action-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .squad-action-bar .btn { flex: 1 1 130px; }
+  .squad-franchise-hero .squad-jersey-art { opacity: .3; }
+  .championship-summary, .season-centre, .results-arena-page, .live-arena-page { grid-template-columns: minmax(0, 1fr); }
+  .season-centre > *, .results-arena-page > *, .live-arena-page > * { grid-column: 1 / -1; }
+  :is(.season-centre, .results-arena-page, .live-arena-page) .btn { min-height: 40px; }
+}

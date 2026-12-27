@@ -5,10 +5,14 @@ import { PlayerFace } from './PlayerFace';
 import { SQUAD_GROUPS, squadGroup } from '../lib/squad-groups';
 
 /** Live auction roster by primary role; this is not the selected XI. */
-export function AuctionSquadOverview({ state, teamId, onOpen }: { state: GameState; teamId: number; onOpen: () => void }) {
+export function AuctionSquadOverview({ state, teamId, onOpen, compact = false }: { state: GameState; teamId: number; onOpen: () => void; compact?: boolean }) {
   const team = state.teams[teamId];
   if (!team) return null;
   const ids = state.squads[teamId];
+  if (compact) return <aside className="command-squad" aria-label="My squad summary">
+    <div><small>MY SQUAD</small><strong>{ids.length}/{state.maxSquad} players</strong><span>{cr(state.purses[teamId])} left</span></div>
+    <button type="button" className="command-drawer-trigger" onClick={onOpen}>View squad ↗</button>
+  </aside>;
   const buys = [...state.history].filter((h) => h.teamId !== null).sort((a, b) => b.price - a.price).slice(0, 5);
   return <aside className="matchroom-squad" aria-label={`${team.name} live squad`}>
     <div className="live-squad-title"><div><h3>My squad</h3><span>{ids.length}/{state.maxSquad} players · {team.name}</span></div><b>{cr(state.purses[teamId])} left</b></div>

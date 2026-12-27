@@ -1,0 +1,133 @@
+/* The stage artwork stays in the document flow so controls remain reachable on phones. */
+.mode-arena {
+  --mode-color: #f6b94d;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 30px);
+  min-width: 0;
+  min-height: 112px;
+  padding: 4px clamp(12px, 3vw, 34px);
+  overflow: hidden;
+  color: #f4f2ff;
+  border: 1px solid color-mix(in srgb, var(--mode-color) 38%, #182039);
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 22% 65%, color-mix(in srgb, var(--mode-color) 22%, transparent), transparent 52%),
+    linear-gradient(112deg, #15172a, #101a2c 56%, #0a1323);
+}
+.mode-arena::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: repeating-linear-gradient(115deg, transparent 0 36px, #ffffff08 37px 38px, transparent 39px 76px);
+  mask-image: linear-gradient(90deg, #000, transparent 80%);
+  pointer-events: none;
+}
+.mode-arena::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 38%;
+  background: var(--mode-art) center 66% / cover no-repeat;
+  opacity: .68;
+  mask-image: linear-gradient(90deg, transparent, #000 45%);
+  pointer-events: none;
+}
+.mode-arena--open { --mode-art: url('/images/mode-open-bid-clean.webp'); }
+.mode-arena--sealed { --mode-art: url('/images/mode-blind-bid-clean.webp'); }
+.mode-arena--duel { --mode-art: url('/images/mode-face-off-clean.webp'); }
+.mode-arena--draft { --mode-art: url('/images/mode-keep-give-clean.webp'); }
+.mode-arena--roulette { --mode-art: url('/images/mode-roulette-clean.webp'); }
+.mode-arena-art { flex: 0 1 290px; width: 38%; min-width: 120px; color: var(--mode-color); }
+.mode-arena-art svg { display: block; width: 100%; max-height: 132px; overflow: visible; }
+.mode-arena-object { transform-box: fill-box; transform-origin: center bottom; animation: arena-object-enter .85s cubic-bezier(.2,.8,.25,1) both; }
+.mode-arena-orbit { animation: arena-orbit 15s linear infinite; }
+.mode-arena-envelope { transform-box: fill-box; transform-origin: center; animation: arena-envelope .95s ease-out both; }
+.mode-arena-link { animation: arena-link 1s ease-out both; }
+.mode-arena-wheel-face { transform-box: fill-box; transform-origin: center; animation: arena-wheel 1s cubic-bezier(.18,.7,.2,1) both; }
+.mode-arena-copy { position: relative; z-index: 1; display: grid; gap: 4px; min-width: 0; padding: 9px 0; }
+.mode-arena-copy > span { display: flex; align-items: center; gap: 7px; color: var(--mode-color); font-size: 10px; font-weight: 800; letter-spacing: .18em; }
+.mode-arena-copy > span i { width: 7px; height: 7px; border-radius: 50%; background: var(--mode-color); box-shadow: 0 0 10px var(--mode-color); }
+.mode-arena-copy strong { font-family: 'Barlow Condensed', sans-serif; font-size: clamp(22px, 2.7vw, 36px); line-height: 1; text-transform: uppercase; letter-spacing: .04em; }
+.mode-arena-copy small { color: #cbd3e6; font-size: clamp(12px, 1.3vw, 15px); line-height: 1.3; }
+.mode-arena-lines { position: absolute; z-index: -1; right: -45px; bottom: -45px; width: 240px; height: 110px; border: 1px solid color-mix(in srgb, var(--mode-color) 40%, transparent); border-radius: 50%; box-shadow: 0 0 0 13px #ffffff05, 0 0 0 26px #ffffff04, 0 0 0 40px #ffffff03; pointer-events: none; }
+.matchroom > .mode-arena { margin: 10px 12px 0; }
+.duel-arena > .mode-arena, .roulette-arena > .mode-arena { margin: 14px 0; }
+.roulette-disc {
+  position: relative;
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  margin: 10px auto 14px;
+  display: grid;
+  place-items: center;
+}
+.roulette-disc-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: perspective(700px) rotateX(12deg) rotate(var(--wheel-angle, 0deg));
+  filter: drop-shadow(0 7px 0 #624319) drop-shadow(0 11px 9px #0009);
+}
+.roulette-disc.is-spinning .roulette-disc-face { transition: transform .78s cubic-bezier(.12,.65,.12,1); }
+.roulette-disc-pointer { position: absolute; top: -3px; left: 50%; z-index: 2; transform: translateX(-50%); width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 17px solid #ffe1a0; filter: drop-shadow(0 2px 2px #000); }
+.roulette-fixed-role { display: grid; place-items: center; width: 80px; height: 80px; margin: 12px auto; border: 2px solid #eac26b; border-radius: 50%; color: #ffe5a1; background: radial-gradient(circle, #6d4d25, #222139); }
+.hidden-rating-chip { display: inline-grid; justify-items: center; align-items: center; color: #dbc6ff; }
+.hidden-rating-chip svg { width: 30px; height: 34px; filter: drop-shadow(0 0 7px #a67bfa88); }
+.hidden-rating-chip small { font: 800 8px/1.2 'Inter', sans-serif; letter-spacing: .08em; color: #d8c6ff; }
+.duel-card-rating .hidden-rating-chip svg { width: 38px; height: 43px; }
+.mode-arena--open.is-active .mode-arena-hammer { transform-box: fill-box; transform-origin: right bottom; animation: arena-hammer .7s ease-in-out both; }
+.mode-arena--sealed.is-active .mode-arena-envelope { animation: arena-envelope-open 1s ease-in-out both; }
+.mode-arena--duel.is-active .mode-arena-card--0 { animation: arena-clash-left .8s ease-out both; }
+.mode-arena--duel.is-active .mode-arena-card--1 { animation: arena-clash-right .8s ease-out both; }
+.mode-arena--draft.is-active .mode-arena-card--0 { animation: arena-exchange-left .9s ease-in-out both; }
+.mode-arena--draft.is-active .mode-arena-card--1 { animation: arena-exchange-right .9s ease-in-out both; }
+.mode-arena--roulette .mode-arena-wheel-face { animation-duration: 1.3s; }
+.mode-open .matchroom-arena .lot-card { animation: arena-lot-rise .65s cubic-bezier(.2,.8,.2,1) backwards; }
+.mode-sealed .matchroom-arena .lot-card { animation: arena-vault-card .8s cubic-bezier(.2,.8,.2,1) backwards; }
+.matchroom-reveal-row { animation: arena-vault-card .65s ease-out backwards; }
+.duel-arena:not(.keep-draft) .duel-card { animation: arena-face-card .75s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--card-index) * 100ms); }
+.keep-draft .duel-card { animation: arena-draft-card .75s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--card-index) * 120ms); }
+.keep-draft .duel-card.selected { box-shadow: 0 0 0 2px #5ce0c488, 0 12px 36px #48d9c13d; }
+.draft-confirm-dialog { width: min(460px, calc(100vw - 24px)); border-color: #5ce0c477; }
+.draft-confirm-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+.draft-confirm-pair > div { display: grid; justify-items: center; align-content: center; gap: 5px; padding: 12px 8px; border: 1px solid #5ce0c466; border-radius: 12px; background: radial-gradient(ellipse at top, #225951, #111b29 75%); text-align: center; }
+.draft-confirm-pair > div:last-child { border-color: #b493ff66; background: radial-gradient(ellipse at top, #40305d, #17172b 75%); }
+.draft-confirm-pair small { color: #77ecd2; font-weight: 900; letter-spacing: .15em; }
+.draft-confirm-pair > div:last-child small { color: #c9b3ff; }
+.draft-confirm-pair strong { overflow-wrap: anywhere; }
+.draft-confirm-pair span { font-size: 11px; color: #c4ccda; }
+@keyframes arena-hammer { 0%, 100% { rotate: 0deg; } 35% { rotate: -24deg; } 60% { rotate: 14deg; } }
+@keyframes arena-envelope-open { from { opacity: .5; translate: 0 5px; } 55% { opacity: 1; translate: 0 -9px; } to { translate: 0 0; } }
+@keyframes arena-clash-left { 45% { translate: 20px 0; } to { translate: 0 0; } }
+@keyframes arena-clash-right { 45% { translate: -20px 0; } to { translate: 0 0; } }
+@keyframes arena-exchange-left { 50% { translate: 35px -12px; } to { translate: 0 0; } }
+@keyframes arena-exchange-right { 50% { translate: -35px 12px; } to { translate: 0 0; } }
+@keyframes arena-lot-rise { from { opacity: 0; transform: perspective(900px) translateY(18px) rotateX(9deg); } to { opacity: 1; transform: none; } }
+@keyframes arena-vault-card { from { opacity: 0; transform: perspective(900px) rotateY(-20deg) translateX(-12px); } to { opacity: 1; transform: none; } }
+@keyframes arena-face-card { from { opacity: 0; transform: perspective(900px) translateY(28px) rotateY(-13deg); } to { opacity: 1; transform: none; } }
+@keyframes arena-draft-card { from { opacity: 0; transform: perspective(900px) translateY(20px) rotateX(12deg); } to { opacity: 1; transform: none; } }
+@keyframes arena-object-enter { 0% { opacity: .35; transform: translateY(-8px) scale(.92); } 60% { opacity: 1; transform: translateY(2px) scale(1.03); } 100% { opacity: 1; transform: none; } }
+@keyframes arena-orbit { to { stroke-dashoffset: -115; } }
+@keyframes arena-envelope { from { opacity: .4; transform: translateY(-5px) rotate(-5deg); } to { opacity: 1; transform: none; } }
+@keyframes arena-link { from { opacity: 0; } 35% { opacity: 1; } 50% { opacity: .4; } to { opacity: 1; } }
+@keyframes arena-wheel { from { transform: rotate(-90deg); } to { transform: rotate(0); } }
+.page-hidden .mode-arena * { animation-play-state: paused !important; }
+@media (max-width: 600px) {
+  .mode-arena { min-height: 82px; gap: 8px; padding: 3px 9px; border-radius: 10px; }
+  .mode-arena-art { width: 34%; min-width: 86px; flex-basis: 120px; }
+  .mode-arena-art svg { max-height: 88px; }
+  .mode-arena-copy { gap: 3px; }
+  .mode-arena-copy > span { font-size: 8px; letter-spacing: .1em; }
+  .mode-arena-copy strong { font-size: 21px; }
+  .mode-arena-copy small { font-size: 11px; }
+  .mode-arena::after { width: 27%; opacity: .32; mask-image: linear-gradient(90deg, transparent, #000 80%); }
+  .matchroom > .mode-arena { margin: 7px 6px 0; }
+  .roulette-disc { width: min(100%, 155px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode-arena *, .roulette-disc-face, .mode-open .matchroom-arena .lot-card, .mode-sealed .matchroom-arena .lot-card,
+  .matchroom-reveal-row, .duel-arena .duel-cards .duel-card { animation: none !important; transition: none !important; }
+}

@@ -1,83 +1,167 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameState, Role } from '../types';
 import type { Net } from '../lib/room';
-import { rouletteAddPick, rouletteCandidates, rouletteFixedRole, rouletteFranchises, roulettePlayer, rouletteRemaining, rouletteOpenRoles } from '../lib/roulette';
-import { Crest } from '../components/Crest';
-import { Icon } from '../components/Icon';
+import {
+  finishRouletteRound, ROULETTE_PICK_MS, rouletteAddPick, rouletteCandidates, rouletteDraw,
+  rouletteFixedRole, rouletteFranchises, rouletteOpenRoles, roulettePlayer, rouletteRemaining, startRouletteRound,
+} from '../lib/roulette';
+import { Crest, teamLogoUrl } from '../components/Crest';
+import { RouletteWheel, wheelRotation } from '../components/RouletteWheel';
+import { RoulettePlayerCard } from '../components/RoulettePlayerCard';
+import { CommandDrawer } from '../components/CommandDrawer';
 import { hashSeed, mulberry32 } from '../lib/rng';
+import { speak } from '../lib/speech';
+import { playWheelStop, playWheelTick } from '../lib/sound';
 
-const ROLE_ICONS: Record<Role, React.ReactNode> = {
-  Batter: <Icon name="bat" size={14} />,
-  Bowler: <Icon name="ball" size={14} />,
-  'All-rounder': <Icon name="star" size={14} />,
-  Wicketkeeper: <Icon name="glove" size={14} />,
+const TEAM_CODES: Record<string, string> = {
+  'Mumbai Indians': 'MI', 'Chennai Super Kings': 'CSK', 'Royal Challengers Bengaluru': 'RCB',
+  'Kolkata Knight Riders': 'KKR', 'Delhi Capitals': 'DC', 'Rajasthan Royals': 'RR',
+  'Sunrisers Hyderabad': 'SRH', 'Punjab Kings': 'PK', 'Gujarat Titans': 'GT', 'Lucknow Super Giants': 'LSG',
 };
+const ROLE_CODES: Record<Role, string> = { Batter: 'BAT', Bowler: 'BOWL', 'All-rounder': 'AR', Wicketkeeper: 'WK' };
 
-export function RouletteDraft({ state, update, net, actionBusy = false }: { state: GameState; update: (state: GameState) => void; net?: Net | null; actionBusy?: boolean }) {
+export function RouletteDraft({ state, update, net, actionBusy = false }: {
+  state: GameState; update: (state: GameState) => void; net?: Net | null; actionBusy?: boolean;
+}) {
+  const turn = state.rouletteTurn ?? 0;
+  const team = state.teams[turn];
+  const fixedRole = state.rouletteStyle === 'fixed-order' ? rouletteFixedRole(state, turn) : null;
+  const round = state.rouletteRound;
   const [franchise, setFranchise] = useState('');
   const [role, setRole] = useState<Role | null>(null);
-  const [spinning, setSpinning] = useState(false);
-  const remaining = rouletteRemaining(state);
-  const turn = state.rouletteTurn ?? 0;
-  const fixedRole = state.rouletteStyle === 'fixed-order' ? rouletteFixedRole(state, turn) : null;
-  const franchises = useMemo(() => {
-    const available = rouletteFranchises(state);
-    return available.filter((name) => fixedRole ? rouletteCandidates(state, name, fixedRole, turn).length > 0 : rouletteOpenRoles(state, turn, name).length > 0);
-  }, [state, fixedRole, turn]);
-  const roles = fixedRole ? [fixedRole] : franchise ? rouletteOpenRoles(state, turn, franchise) : [];
-  const candidates = franchise && role ? rouletteCandidates(state, franchise, role, turn) : [];
-  const team = state.teams[turn];
+  const [spinning, setSpinning] = useState<'franchise' | 'role' | null>(null);
+  const [franchiseAngle, setFranchiseAngle] = useState(0);
+  const [roleAngle, setRoleAngle] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  const stateRef = useRef(state); stateRef.current = state;
+  const spinTimer = useRef<number | undefined>(undefined);
+  const expiredRound = useRef('');
   const isGuest = net?.role === 'guest';
+  const authority = !isGuest;
   const controlledHere = isGuest ? net.me === turn : net?.role === 'host' ? state.controllers?.[turn] !== 'guest' : true;
-  const canAct = !actionBusy && state.roomPausedAt === undefined && !spinning && controlledHere;
+  const paused = state.roomPausedAt !== undefined;
+  const canAct = !actionBusy && !paused && !spinning && controlledHere && !team?.bot;
+  const drawn = useMemo(() => rouletteDraw(state, turn), [state, turn]);
+  const franchises = useMemo(() => rouletteFranchises(state).filter(name => fixedRole
+    ? rouletteCandidates(state, name, fixedRole, turn).length > 0
+    : rouletteOpenRoles(state, turn, name).length > 0), [state, fixedRole, turn]);
+  const roles = franchise ? rouletteOpenRoles(state, turn, franchise) : [];
+  const candidates = round ? rouletteCandidates(state, round.franchise, round.role, turn) : [];
+  const seconds = round ? Math.max(0, Math.ceil((round.deadlineMs - (state.roomPausedAt ?? now)) / 1000)) : 10;
+  const progress = round ? Math.max(0, Math.min(1, (round.deadlineMs - (state.roomPausedAt ?? now)) / ROULETTE_PICK_MS)) : 1;
+  const recent = state.history.slice(-3).reverse();
 
-  useEffect(() => { setFranchise(''); setRole(fixedRole); }, [turn, fixedRole]);
   useEffect(() => {
-    if (!team?.bot || isGuest || spinning || state.roomPausedAt !== undefined || state.phase !== 'auction') return;
+    setFranchise(''); setRole(fixedRole); setFranchiseAngle(0); setRoleAngle(0); setSpinning(null);
+    expiredRound.current = '';
+    return () => window.clearTimeout(spinTimer.current);
+  }, [turn, fixedRole]);
+  useEffect(() => {
+    if (!round) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 100);
+    return () => window.clearInterval(timer);
+  }, [round?.deadlineMs]);
+  useEffect(() => {
+    if (!authority || paused || !round || now < round.deadlineMs) return;
+    const key = `${round.teamId}:${round.deadlineMs}`;
+    if (expiredRound.current === key) return;
+    expiredRound.current = key;
+    const next = finishRouletteRound(stateRef.current, undefined, now);
+    if (next !== stateRef.current) update(next);
+  }, [authority, paused, round, now, update]);
+  useEffect(() => {
+    if (!team?.bot || !authority || paused || state.phase !== 'auction' || !franchises.length) return;
     const timer = window.setTimeout(() => {
-      const rng = mulberry32(hashSeed(`${state.seed}:roulette:${state.history.length}:${turn}`));
-      const teamPick = franchises[Math.floor(rng() * franchises.length)];
-      const availableRoles = rouletteOpenRoles(state, turn, teamPick);
-      const pickedRole = fixedRole ?? availableRoles[Math.floor(rng() * availableRoles.length)];
-      const options = rouletteCandidates(state, teamPick, pickedRole, turn);
-      const playerId = options[Math.floor(rng() * options.length)];
-      if (playerId) update(rouletteAddPick(state, turn, playerId));
+      const current = stateRef.current;
+      if (current.rouletteTurn !== turn) return;
+      const rng = mulberry32(hashSeed(`${current.seed}:roulette:${current.history.length}:${turn}`));
+      const franchise = franchises[Math.floor(rng() * franchises.length)];
+      const availableRoles = rouletteOpenRoles(current, turn, franchise);
+      const role = fixedRole ?? availableRoles[Math.floor(rng() * availableRoles.length)];
+      const options = rouletteCandidates(current, franchise, role, turn);
+      if (options.length) update(rouletteAddPick(current, turn, options[Math.floor(rng() * options.length)]));
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [team?.bot, isGuest, spinning, state, turn, franchises, fixedRole, update]);
+  }, [team?.bot, authority, paused, state, turn, franchises, fixedRole, update]);
 
-  const spinFranchise = () => {
-    if (!canAct || franchises.length === 0) return;
-    setSpinning(true);
-    const rng = mulberry32(hashSeed(`${state.seed}:franchise:${state.history.length}:${turn}`));
-    const chosen = franchises[Math.floor(rng() * franchises.length)];
-    window.setTimeout(() => { setFranchise(chosen); setRole(fixedRole); setSpinning(false); }, 950);
+  const beginRound = () => {
+    const current = stateRef.current;
+    if (isGuest) update({ ...current, rouletteStart: { teamId: turn, pickIndex: current.history.length } });
+    else {
+      const next = startRouletteRound(current, turn);
+      if (next !== current) update(next);
+    }
   };
-  const spinRole = () => {
-    if (!canAct || fixedRole || !franchise || roles.length === 0) return;
-    setSpinning(true);
-    const rng = mulberry32(hashSeed(`${state.seed}:role:${state.history.length}:${turn}:${franchise}`));
-    const chosen = roles[Math.floor(rng() * roles.length)];
-    window.setTimeout(() => { setRole(chosen); setSpinning(false); }, 850);
+  const spin = (wheel: 'franchise' | 'role') => {
+    if (!canAct || !drawn || round || (wheel === 'role' && (!franchise || fixedRole))) return;
+    setSpinning(wheel);
+    if (wheel === 'franchise') setFranchiseAngle(wheelRotation(franchises.indexOf(drawn.franchise), franchises.length));
+    else setRoleAngle(wheelRotation(roles.indexOf(drawn.role), roles.length));
+    if (!state.muted) playWheelTick();
+    const pickIndex = state.history.length;
+    spinTimer.current = window.setTimeout(() => {
+      const current = stateRef.current;
+      if (current.rouletteTurn !== turn || current.history.length !== pickIndex || current.roomPausedAt !== undefined) { setSpinning(null); return; }
+      if (!current.muted) playWheelStop();
+      setSpinning(null);
+      if (wheel === 'franchise') {
+        setFranchise(drawn.franchise);
+        if (fixedRole) { setRole(fixedRole); beginRound(); }
+      } else { setRole(drawn.role); beginRound(); }
+    }, wheel === 'franchise' ? 1650 : 1400);
   };
   const pick = (id: string) => {
-    if (!canAct || !candidates.includes(id)) return;
-    if (isGuest && franchise && role) update({ ...state, rouletteChoice: { teamId: turn, playerId: id, franchise, role } });
-    else update(rouletteAddPick(state, turn, id));
+    if (!canAct || !round || seconds <= 0 || !candidates.includes(id)) return;
+    if (isGuest) update({ ...state, rouletteChoice: { teamId: turn, playerId: id, franchise: round.franchise, role: round.role } });
+    else {
+      const next = finishRouletteRound(state, id);
+      if (next !== state) { update(next); if (!state.muted) speak(`${roulettePlayer(id).name} joins ${team.name}.`, 'bid'); }
+    }
   };
-
-  return <main className="roulette-arena">
-    <header className="roulette-header"><div><span className="roulette-eyebrow">IPL ROULETTE · PLAYER DRAFT</span><h1>SPIN <em>&</em> BUILD</h1><p>{fixedRole ? 'Spin a franchise, then fill the next fixed squad position.' : 'Spin a franchise, spin a role, then choose your player.'}</p></div><div className="roulette-round"><small>ROUND</small><strong>{String(Math.max(1, Math.min(15, (state.squads[turn]?.length ?? 0) + 1))).padStart(2, '0')}<i> / 15</i></strong><small>{remaining.length} PLAYERS LEFT</small></div></header>
-    <div className="roulette-scoreboard">{state.teams.map((entry, index) => <div className={`roulette-team ${index === turn ? 'active' : ''}`} key={entry.name}><Crest name={entry.name} color={entry.color} size={32}/><span>{entry.name}</span><b>{state.squads[index]?.length ?? 0}<small>/15</small></b></div>)}</div>
-    <section className="roulette-turn"><span>{team?.bot ? 'BOT IS SPINNING…' : isGuest && net.me !== turn ? `WAITING FOR ${team?.name.toUpperCase()}` : `${team?.name.toUpperCase()} · YOUR PICK`}</span>
-      <div className="roulette-wheels">
-        <div className="roulette-wheel-card"><small>01 · FRANCHISE WHEEL</small><div className={`roulette-wheel-result ${spinning && !franchise ? 'rolling' : ''}`}>{franchise || 'SPIN A FRANCHISE'}</div><button type="button" disabled={!canAct || Boolean(franchise) || team?.bot} onClick={spinFranchise}>{franchise ? 'FRANCHISE LOCKED ✓' : 'SPIN FRANCHISE ↻'}</button><div className="roulette-chip-row">{franchises.map((name) => <span className={franchise === name ? 'on' : ''} key={name}>{name.replace(/ (Indians|Super Kings|Royals|Capitals|Knight Riders|Challengers|Titans|Kings|Super Giants|Risers)$/,'')}</span>)}</div></div>
-        <div className="roulette-wheel-card"><small>{fixedRole ? '02 · FIXED POSITION' : '02 · ROLE WHEEL'} <i>{fixedRole ? `${(state.squads[turn]?.length ?? 0) + 1} OF 15` : franchise ? `${roles.length} SLOTS` : 'WAITING'}</i></small><div className={`roulette-wheel-result ${role ? 'role-result' : ''} ${spinning && franchise && !fixedRole ? 'rolling' : ''}`}>{role ? <>{ROLE_ICONS[role]} {role.toUpperCase()}</> : 'SPIN A ROLE'}</div>{fixedRole ? <button type="button" disabled>FIXED ORDER · NO ROLE SPIN</button> : <button type="button" disabled={!canAct || !franchise || Boolean(role) || team?.bot} onClick={spinRole}>{role ? 'ROLE LOCKED ✓' : 'SPIN ROLE ↻'}</button>}<div className="roulette-chip-row">{roles.map((name, index) => <span className={role === name ? 'on' : ''} key={`${name}-${index}`}>{ROLE_ICONS[name]} {name}</span>)}</div></div>
+  const shownFranchise = round?.franchise ?? franchise;
+  const shownRole = round?.role ?? role;
+  return <main className={`roulette-arena fortune-arena ${round ? 'fortune-selecting' : 'fortune-spinning'}`}>
+    <div className="fortune-scenery" aria-hidden="true"><i/><i/><i/></div>
+    <header className="fortune-header">
+      <div><span className="fortune-eyebrow">GURU · SPIN & BUILD</span><h1>ROULETTE</h1></div>
+      <div className="fortune-turn-label"><Crest name={team.name} color={team.color} size={36}/><div><small>YOUR TURN</small><strong>{team.name}</strong></div></div>
+      <div className="fortune-round"><small>ROUND</small><strong>{String((state.squads[turn]?.length ?? 0) + 1).padStart(2, '0')} <i>/ 15</i></strong></div>
+    </header>
+    {!round ? <section className="fortune-wheel-stage">
+      <div className="fortune-main-wheel">
+        <div className="fortune-wheel-platform" aria-hidden="true"/>
+        <span className="fortune-step">01 · FRANCHISE DRAW</span>
+        <RouletteWheel labels={franchises.map(name => TEAM_CODES[name] ?? name)} logos={franchises.map(teamLogoUrl)} rotation={franchiseAngle} spinning={spinning === 'franchise'}/>
+        <div className="fortune-wheel-caption"><small>{shownFranchise ? 'FRANCHISE DRAWN' : 'DRAW THE FRANCHISE'}</small><strong>{shownFranchise || 'Fortune wheel'}</strong></div>
+        <button type="button" className="fortune-spin-button" disabled={!canAct || Boolean(franchise) || !drawn} onClick={() => spin('franchise')}>{franchise ? 'FRANCHISE LOCKED ✓' : spinning === 'franchise' ? 'SPINNING…' : 'SPIN FRANCHISE ↻'}</button>
       </div>
-      {role && franchise && <div className="roulette-player-picks"><div><small>YOUR {role.toUpperCase()} OPTIONS · {franchise}</small><strong>Choose one player</strong></div><div className="roulette-player-grid">{candidates.map((id) => { const player = roulettePlayer(id); return <button type="button" key={id} disabled={!canAct} onClick={() => pick(id)}><span>{ROLE_ICONS[player.role]}</span><b>{player.name}</b><small>{state.showRatings ? `${player.t20} OVR` : 'RATING HIDDEN'}</small></button>; })}</div></div>}
-      {!franchise && <p className="roulette-note">Ten franchise slots. Each spin reveals a new path to your squad.</p>}
-      {franchise && !role && <p className="roulette-note">The role wheel has {roles.length} player slots left for {franchise}. The selected slot disappears after your pick.</p>}
-    </section>
-    <section className="roulette-squad-preview"><h2>YOUR DRAFT SO FAR</h2><div>{state.squads[turn]?.map((id) => { const player = roulettePlayer(id); return <span key={id}>{ROLE_ICONS[player.role]} {player.name}</span>; })}{!state.squads[turn]?.length && <small>Your 15-player squad starts with this spin.</small>}</div></section>
+      <div className="fortune-side">
+        <div className="fortune-role-wheel">
+          <span className="fortune-step">02 · {fixedRole ? 'FIXED POSITION' : 'ROLE DRAW'}</span>
+          {fixedRole ? <div className="fortune-fixed-role">{ROLE_CODES[fixedRole]}</div> : <RouletteWheel labels={(roles.length ? roles : ['Batter', 'Bowler', 'All-rounder', 'Wicketkeeper'] as Role[]).map(r => ROLE_CODES[r])} rotation={roleAngle} spinning={spinning === 'role'}/>}
+          <div className="fortune-wheel-caption"><small>{shownRole ? 'ROLE LOCKED' : 'NEXT POSITION'}</small><strong>{shownRole ?? 'Role wheel'}</strong></div>
+          {!fixedRole && <button type="button" className="fortune-spin-button" disabled={!canAct || !franchise || Boolean(role)} onClick={() => spin('role')}>{role ? 'ROLE LOCKED ✓' : spinning === 'role' ? 'SPINNING…' : 'SPIN ROLE ↻'}</button>}
+        </div>
+        {role && !round && <button type="button" className="fortune-spin-button" disabled={!canAct} onClick={beginRound}>SHOW PLAYER CARDS →</button>}
+        <p className="fortune-instruction">{team?.bot ? 'Bot is drawing…' : !controlledHere ? 'Waiting for the active team…' : 'Draw a franchise, then reveal the available player cards.'}</p>
+      </div>
+    </section> : <section className="fortune-gallery">
+      <div className="fortune-gallery-head">
+        <div><span className="fortune-step">03 · PLAYER REVEAL</span><h2>{round.franchise} <em>· {round.role}</em></h2></div>
+        <div className="fortune-countdown" role="timer" aria-label={`${seconds} seconds to choose`}><strong>{seconds}s</strong><small>TO PICK</small></div>
+      </div>
+      <div className="fortune-time-track"><i style={{ width: `${progress * 100}%` }}/></div>
+      <div className="fortune-player-grid" style={{ '--card-count': candidates.length } as React.CSSProperties}>
+        {candidates.map((id, index) => <RoulettePlayerCard key={id} index={index} player={roulettePlayer(id)} showRatings={state.showRatings} disabled={!canAct || seconds <= 0} onPick={() => pick(id)}/>)}
+      </div>
+      <p className="fortune-gallery-note">Choose any available card. At zero, an available player is drawn automatically.</p>
+    </section>}
+    <footer className="fortune-footer">
+      <div className="fortune-history"><small>RECENT PICKS</small>{recent.length ? recent.map((entry, i) => <span key={`${entry.playerId}-${i}`}>{roulettePlayer(entry.playerId).name}</span>) : <span>First draw</span>}</div>
+      <CommandDrawer title="Your draft squad" label={`Squad · ${state.squads[turn]?.length ?? 0}/15`}>
+        <section className="roulette-squad-preview"><h2>YOUR DRAFT SO FAR</h2><div>{state.squads[turn]?.map(id => <span key={id}>{roulettePlayer(id).name} · {roulettePlayer(id).role}</span>)}{!state.squads[turn]?.length && <small>Your squad starts with this spin.</small>}</div></section>
+      </CommandDrawer>
+    </footer>
   </main>;
 }

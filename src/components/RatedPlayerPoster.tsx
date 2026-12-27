@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type CSSProperties } from 'react';
 import type { Player } from '../types';
 import { getPlayerCutout, onPlayerCutoutChange } from '../lib/player-cutouts';
 import { ratedCardPoster } from '../lib/rated-card-poster';
@@ -33,7 +33,7 @@ export function useRatedPlayerPoster(player: Player, showRatings: boolean) {
 
 /** Complete user-provided image; its text is already part of the artwork. */
 export function RatedPlayerPoster({ src, onError, player, note = 'TAP TO VIEW PROFILE' }: { src: string; onError: () => void; player: Player; note?: string }) {
-  return <span className="rated-player-poster">
+  return <span className="rated-player-poster" style={{ '--poster-image': `url("${src}")` } as CSSProperties}>
     <img src={src} onError={onError} alt={`${player.name} illustrated card. Overall ${player.t20}, batting ${player.batting}, bowling ${player.bowling}, fielding ${player.fielding}. Base price ${player.basePrice} crore.`} />
     <span className="rated-poster-note">{note} ↗</span>
   </span>;

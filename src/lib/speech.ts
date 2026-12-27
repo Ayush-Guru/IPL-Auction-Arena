@@ -5,6 +5,53 @@ let enabled = true;
 let cue: HTMLAudioElement | null = null;
 let generation = 0;
 const recordedNames = new Set(voicedPlayerIds);
+let auctioneerVoice: SpeechSynthesisVoice | null = null;
+const VOICE_KEY = 'guru-auctioneer-voice';
+
+function savedVoice(): string {
+  try { return localStorage.getItem(VOICE_KEY) ?? ''; } catch { return ''; }
+}
+
+export function auctioneerVoices(): SpeechSynthesisVoice[] {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return [];
+  const score = (voice: SpeechSynthesisVoice) =>
+    (/^en-IN\b/i.test(voice.lang) ? 80 : 0) +
+    (/natural|neural|enhanced|premium|online/i.test(voice.name) ? 45 : 0) +
+    (/^en-GB\b/i.test(voice.lang) ? 12 : 0) +
+    (/male|rishi|prabhat|guy|david/i.test(voice.name) ? 4 : 0);
+  return window.speechSynthesis.getVoices().filter(voice => /^en(?:-|$)/i.test(voice.lang)).sort((a, b) => score(b) - score(a));
+}
+
+export function setAuctioneerVoice(uri: string) {
+  try { if (uri) localStorage.setItem(VOICE_KEY, uri); else localStorage.removeItem(VOICE_KEY); } catch { /* storage is optional */ }
+  auctioneerVoice = null;
+}
+
+export function auctioneerVoicePreference() { return savedVoice(); }
+
+function preferredAuctioneer(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
+  if (auctioneerVoice) return auctioneerVoice;
+  const english = auctioneerVoices();
+  auctioneerVoice = english.find(voice => voice.voiceURI === savedVoice()) ?? english[0] ?? null;
+  return auctioneerVoice;
+}
+
+/** Preview uses the same voice and delivery settings as every live announcement. */
+export function previewAuctioneer() {
+  if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+  cancelSpeech();
+  const utter = new SpeechSynthesisUtterance('Welcome to the GURU IPL Auction Arena. Sold for twelve crore. Next player, please.');
+  utter.voice = preferredAuctioneer(window.speechSynthesis);
+  utter.lang = utter.voice?.lang ?? 'en-IN';
+  utter.rate = .94;
+  utter.pitch = .94;
+  window.speechSynthesis.speak(utter);
+}
+
+if (typeof window !== 'undefined' && window.speechSynthesis) {
+  preferredAuctioneer(window.speechSynthesis);
+  window.speechSynthesis.addEventListener('voiceschanged', () => preferredAuctioneer(window.speechSynthesis));
+}
 
 type SpeechKind = 'talk' | 'bid';
 type AuctionCue = 'welcome' | 'sold' | 'unsold';
@@ -57,8 +104,14 @@ function playClip(path: string, current: number, finished: (ok: boolean) => void
  * A recorded Indian-English auctioneer says the player's name. Optional sale
  * cues play first. Unknown players or blocked recordings use system speech.
  */
-export function announcePlayer(playerId: string, name: string, kind?: AuctionCue) {
+export function announcePlayer(playerId: string, name: string, kind?: AuctionCue, sale?: { team: string; price: number }) {
   if (!enabled) return;
+  // Keep names, prices and results in the same selected voice for the session.
+  if (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
+    const prefix = kind === 'welcome' ? 'Welcome to the arena. Next player.' : kind === 'sold' ? (sale ? `Sold to ${sale.team} for ${sale.price} crore. Next player.` : 'Sold. Next player.') : kind === 'unsold' ? 'Unsold. Next player.' : 'Next player.';
+    speak(`${prefix} ${name}.`);
+    return;
+  }
   cancelSpeech();
   const current = generation;
   setMusicDucked(true);
@@ -88,13 +141,10 @@ export function speak(text: string, kind: SpeechKind = 'talk') {
     if (kind === 'talk') cancelSpeech();
     const current = generation;
     const utter = new SpeechSynthesisUtterance(text);
-    const english = synth.getVoices().filter((voice) => /^en(?:-|$)/i.test(voice.lang));
-    const score = (voice: SpeechSynthesisVoice) =>
-      (/^en-IN\b/i.test(voice.lang) ? 100 : 0) + (/natural|neural|enhanced/i.test(voice.name) ? 35 : 0) + (/google|microsoft/i.test(voice.name) ? 10 : 0);
-    utter.voice = english.sort((a, b) => score(b) - score(a))[0] ?? null;
+    utter.voice = preferredAuctioneer(synth);
     utter.lang = utter.voice?.lang ?? 'en-IN';
-    utter.rate = 1.02;
-    utter.pitch = 1;
+    utter.rate = kind === 'bid' ? .98 : .94;
+    utter.pitch = .94;
     utter.volume = 1;
     utter.onstart = () => { if (generation === current) setMusicDucked(true); };
     utter.onend = utter.onerror = () => { if (generation === current) setMusicDucked(false); };

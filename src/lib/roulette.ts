@@ -2,6 +2,9 @@ import roulettePool from '../../data/roulette-pool.json';
 import { PLAYERS } from './players';
 import { slug } from './format';
 import type { GameState, Lineup, Player, Role } from '../types';
+import { hashSeed, mulberry32 } from './rng';
+
+export const ROULETTE_PICK_MS = 10_000;
 
 type RouletteCard = { team: string; name: string; role: Role; rating: number };
 export const ROULETTE_CARDS = roulettePool as RouletteCard[];
@@ -80,12 +83,47 @@ export function rouletteCandidates(state: GameState, franchise: string, role: Ro
   return ROULETTE_CARDS.filter((card) => card.team === franchise && card.role === role && remaining.has(slug(card.name)) && (teamId === undefined || overseas < 6 || roulettePlayer(slug(card.name)).country === 'India')).map((card) => slug(card.name));
 }
 
+/** The wheels display the same seeded result on every device. */
+export function rouletteDraw(state: GameState, turn: number): { franchise: string; role: Role } | null {
+  const franchises = rouletteFranchises(state).filter(name => state.rouletteStyle === 'fixed-order'
+    ? Boolean(rouletteFixedRole(state, turn) && rouletteCandidates(state, name, rouletteFixedRole(state, turn)!, turn).length)
+    : rouletteOpenRoles(state, turn, name).length > 0);
+  if (!franchises.length) return null;
+  const franchise = franchises[Math.floor(mulberry32(hashSeed(`${state.seed}:franchise:${state.history.length}:${turn}`))() * franchises.length)];
+  const roles = rouletteOpenRoles(state, turn, franchise);
+  const role = state.rouletteStyle === 'fixed-order' ? rouletteFixedRole(state, turn)
+    : roles[Math.floor(mulberry32(hashSeed(`${state.seed}:role:${state.history.length}:${turn}:${franchise}`))() * roles.length)];
+  return role && rouletteCandidates(state, franchise, role, turn).length ? { franchise, role } : null;
+}
+
+export function startRouletteRound(state: GameState, turn: number, now = Date.now()): GameState {
+  if (state.mode !== 'roulette' || state.phase !== 'auction' || state.roomPausedAt !== undefined || state.rouletteTurn !== turn || state.rouletteRound) return state;
+  const draw = rouletteDraw(state, turn);
+  if (!draw) return state;
+  return { ...state, rouletteRound: { teamId: turn, ...draw, deadlineMs: now + ROULETTE_PICK_MS }, rouletteStart: undefined };
+}
+
+/** The timeout uses the same available cards shown to the player. */
+export function finishRouletteRound(state: GameState, playerId?: string, now = Date.now()): GameState {
+  const round = state.rouletteRound;
+  if (!round || state.roomPausedAt !== undefined || round.teamId !== state.rouletteTurn) return state;
+  const candidates = rouletteCandidates(state, round.franchise, round.role, round.teamId);
+  if (!candidates.length) return state;
+  if (playerId !== undefined && (now >= round.deadlineMs || !candidates.includes(playerId))) return state;
+  if (playerId === undefined && now < round.deadlineMs) return state;
+  const rng = mulberry32(hashSeed(`${state.seed}:roulette-timeout:${state.history.length}:${round.teamId}`));
+  return rouletteAddPick(state, round.teamId, playerId ?? candidates[Math.floor(rng() * candidates.length)]);
+}
+
 export function rouletteAddPick(state: GameState, teamId: number, playerId: string): GameState {
   if (state.mode !== 'roulette' || state.phase !== 'auction' || state.roomPausedAt !== undefined || teamId !== state.rouletteTurn || !rouletteRemaining(state).includes(playerId)) return state;
   if ((state.squads[teamId]?.length ?? 15) >= 15) return state;
   const card = cardById.get(playerId);
   if (!card || !rouletteOpenRoles(state, teamId, card.team).includes(card.role)) return state;
   const next = structuredClone(state);
+  delete next.rouletteRound;
+  delete next.rouletteStart;
+  delete next.rouletteChoice;
   next.squads[teamId].push(playerId);
   next.history.push({ playerId, teamId, price: 0, round: next.squads[teamId].length });
   next.log.push(`${next.teams[teamId].name} picked ${roulettePlayer(playerId).name} (${roulettePlayer(playerId).role}).`);

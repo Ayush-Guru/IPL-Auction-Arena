@@ -1,5 +1,5 @@
 import { draftChoose } from './draft';
-import { rouletteAddPick, rouletteCandidates, rouletteOpenRoles, roulettePlayer } from './roulette';
+import { finishRouletteRound, startRouletteRound, roulettePlayer } from './roulette';
 import { duelBid } from './duel';
 import { applyFinalImpact, applyFinalOrder } from './final-prep';
 import { RelayPeer, type RelayLink } from './relay';
@@ -170,10 +170,12 @@ export function applyDraftGuestAction(base: GameState, seat: number, incoming: G
 
 /** Validate a Roulette pick against the connected seat's current franchise/role spin. */
 export function applyRouletteGuestAction(base: GameState, seat: number, incoming: GameState): GameState {
+  const start = incoming.rouletteStart;
+  if (start && start.teamId === seat && start.pickIndex === base.history.length) return startRouletteRound(base, seat);
   const action = incoming.rouletteChoice;
   if (base.mode !== 'roulette' || base.roomPausedAt !== undefined || !action || action.teamId !== seat || base.rouletteTurn !== seat || base.phase !== 'auction') return base;
-  if (!rouletteOpenRoles(base, seat, action.franchise).includes(action.role) || !rouletteCandidates(base, action.franchise, action.role, seat).includes(action.playerId)) return base;
-  return rouletteAddPick(base, seat, action.playerId);
+  if (!base.rouletteRound || typeof action.playerId !== 'string' || base.rouletteRound.franchise !== action.franchise || base.rouletteRound.role !== action.role) return base;
+  return finishRouletteRound(base, action.playerId);
 }
 
 /** Only accept this connected seat's current-round Duel bid. */

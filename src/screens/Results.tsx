@@ -176,7 +176,7 @@ export function Results({
   };
 
   return (
-    <div>
+    <div className="results-arena-page">
       <div
         className="champion"
         style={{ '--team': state.teams[season.champion]?.color ?? '#f2c14e' } as React.CSSProperties}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { stagePortalTarget } from '../lib/stage-portal';
 import { useModalFocus } from './useModalFocus';
+import { AuctioneerVoicePicker } from './AuctioneerVoicePicker';
 
 const STEPS = [
   {
@@ -35,6 +36,7 @@ export function Guide({ onClose }: { onClose: () => void }) {
         <span className="pill gold">How to play · {step + 1} of {STEPS.length}</span>
         <h3>{card.title}</h3>
         <p>{card.body}</p>
+        {step === 0 && <AuctioneerVoicePicker />}
         <div className="guide-dots" aria-hidden="true">
           {STEPS.map((_, i) => (
             <span key={i} className={i === step ? 'on' : ''} />

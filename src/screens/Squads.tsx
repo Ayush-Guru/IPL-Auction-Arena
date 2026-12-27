@@ -3,7 +3,7 @@ import type { GameState, Lineup } from '../types';
 import { cr } from '../lib/format';
 import { playerById } from '../lib/players';
 import { autoBattingOrder, isBowlingOption, isOverseas, pickLineup, squadStats } from '../lib/squad';
-import { pickRouletteLineup } from '../lib/roulette';
+import { pickRouletteLineup, roulettePlayer } from '../lib/roulette';
 import { Crest } from '../components/Crest';
 import { Icon } from '../components/Icon';
 import { PlayerSketch } from '../components/PlayerSketch';
@@ -167,16 +167,25 @@ function TeamPick({
   const roulette = state.mode === 'roulette';
   const [left, setLeft] = useState(PICK_SECONDS);
   const [filter, setFilter] = useState<SquadFilter>('all');
+  const [rosterOpen, setRosterOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 800px) and (orientation: landscape)').matches);
   const [profile, setProfile] = useState<string | null>(null);
   const finished = useRef(false);
 
-  const roster = squad.map(playerById);
+  const resolvePlayer = roulette ? roulettePlayer : playerById;
+  const roster = squad.map(resolvePlayer);
   const shown = filterSquad(roster, filter);
   const filterName = SQUAD_FILTERS.find((item) => item.id === filter)?.name ?? 'Players';
-  const report = squadStats(xi);
+  const baseReport = squadStats(xi);
+  const xiPlayers = xi.map(resolvePlayer);
+  const report = roulette ? { ...baseReport,
+    keepers: xiPlayers.filter(player => player.role === 'Wicketkeeper').length,
+    bowling: xiPlayers.filter(player => player.role === 'Bowler' || player.role === 'All-rounder').length,
+  } : baseReport;
   const impactPlayer = impact ? playerById(impact) : null;
   const impactOverseas = impactPlayer ? isOverseas(impactPlayer) : false;
-  const xiRoles = xi.map(playerById).reduce<Record<string, number>>((counts, player) => { counts[player.role] = (counts[player.role] ?? 0) + 1; return counts; }, {});
+  const xiRoles = xiPlayers.reduce<Record<string, number>>((counts, player) => { counts[player.role] = (counts[player.role] ?? 0) + 1; return counts; }, {});
+  const strength = (stat: 'batting' | 'bowling' | 't20') => xiPlayers.length
+    ? Math.round(xiPlayers.reduce((sum, player) => sum + player[stat], 0) / xiPlayers.length) : 0;
 
   const problems: string[] = [];
   if (xi.length !== 11) problems.push(`Pick 11 players. You have ${xi.length}.`);
@@ -235,7 +244,7 @@ function TeamPick({
   const ss = String(left % 60).padStart(2, '0');
 
   return (
-    <div>
+    <div className="squad-pick-page">
       <div className="hero squad-franchise-hero" style={{ paddingTop: 0, position: 'relative', overflow: 'hidden' }}>
         <TeamJersey name={team.name} manager={team.owner || team.name} className="squad-jersey-art" />
         <span className="pill gold">
@@ -281,11 +290,12 @@ function TeamPick({
         {!roulette && <span className={impact ? 'flag ok' : 'flag bad'}>Impact {impact ? 'set' : '—'}</span>}
       </div>
 
+      <div className="squad-workbench">
       <section className="formation" aria-label="Playing eleven formation">
         <div className="formation-head"><strong>YOUR XI</strong><span>{xi.length} / 11</span></div>
         <div className="formation-pitch">
           {(['Wicketkeeper', 'Batter', 'All-rounder', 'Bowler'] as const).map(role => {
-            const players = xi.map(playerById).filter(player => player.role === role);
+            const players = xiPlayers.filter(player => player.role === role);
             return players.length > 0 && <div className="formation-row" key={role} aria-label={role}>
               {players.map(player => <button type="button" className="formation-player" key={player.id} onClick={() => setProfile(player.id)} aria-label={`Open ${player.name} profile`}>
                 <span className="formation-shirt" style={{ '--kit': team.color } as React.CSSProperties} aria-hidden="true">{player.name.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join('')}</span>
@@ -295,13 +305,18 @@ function TeamPick({
           })}
         </div>
         <div className="formation-progress" role="progressbar" aria-label="Players selected" aria-valuemin={0} aria-valuemax={11} aria-valuenow={xi.length}><span style={{ transform: `scaleX(${Math.min(1, xi.length / 11)})` }} /></div>
+        <div className="formation-analysis">
+          <div className="formation-roles" aria-label="Selected roles">{(['Wicketkeeper', 'Batter', 'All-rounder', 'Bowler'] as const).map(role => <span key={role}>{role} <b>{xiRoles[role] ?? 0}</b></span>)}</div>
+          {state.showRatings && xiPlayers.length > 0 && <div className="formation-strength" aria-label="Average game ratings">{([['Batting', 'batting'], ['Bowling', 'bowling'], ['Overall', 't20']] as const).map(([label, stat]) => <div key={stat}><small>{label} avg.</small><b>{strength(stat)}</b><i><span style={{ width: `${strength(stat)}%` }}/></i></div>)}</div>}
+        </div>
       </section>
-      {profile && <PlayerSheet player={playerById(profile)} onClose={() => setProfile(null)} showRatings={state.showRatings} />}
+      {profile && <PlayerSheet player={resolvePlayer(profile)} onClose={() => setProfile(null)} showRatings={state.showRatings} />}
+      <div className="squad-roster-panel">
       <p className="tiny muted" style={{ marginBottom: 10 }}>
         {roulette ? 'Choose exactly 4 batters, 4 bowlers, 2 all-rounders and 1 wicketkeeper. No impact player.' : 'Your XI and batting order are ready automatically. Change the order, XI or impact player only if you want to.'}
       </p>
 
-      <details className="lineup-editor">
+      <details className="lineup-editor" open={rosterOpen} onToggle={event => setRosterOpen(event.currentTarget.open)}>
       <summary><span><b>{roulette ? 'Change XI' : 'Change XI + impact'}</b><small>View squad and edit selections</small></span><span className="lineup-editor-toggle" aria-hidden="true">+</span></summary>
       <div className="lineup-editor-body">
       <div className="squad-browser-heading"><span>SQUAD <b>//</b> {filterName.toUpperCase()}</span><small>{shown.length} / {roster.length} PLAYERS</small></div>
@@ -345,13 +360,15 @@ function TeamPick({
 
       </div>
       </details>
+      </div>
+      </div>
 
       {!roulette && <ImpactSelect xi={xi} impact={impact} squad={squad} onChange={setImpact} />}
       <LineupPlan order={xi} onChange={setXi} />
 
       {problems.length > 0 && <div className="warn">{problems[0]}</div>}
 
-      <div className="row" style={{ marginTop: 12, gap: 10 }}>
+      <div className="row squad-action-bar" style={{ marginTop: 12, gap: 10 }}>
         <button
           className="btn ghost grow"
           onClick={() => {
@@ -426,7 +443,7 @@ function LineupSummary({
   };
 
   return (
-    <div>
+    <div className="championship-summary">
       <div className="hero" style={{ paddingTop: 0 }}>
         <span className="pill gold">All teams are ready</span>
         <h2 style={{ marginTop: 10, fontSize: 24 }}>{state.mode === 'roulette' ? 'Final XIs · no impact player' : 'XIs and impact players'}</h2>

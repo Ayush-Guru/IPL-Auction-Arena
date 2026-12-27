@@ -6,6 +6,7 @@ import { kitColor } from './PlayerSketch';
 import { iplCareer } from '../lib/ratings';
 import { PlayerSkillBreakdown } from './PlayerSkillBreakdown';
 import { RatedPlayerPoster, useRatedPlayerPoster } from './RatedPlayerPoster';
+import { HiddenRating } from './HiddenRating';
 
 /** The on-the-block collectible card, shared by open and sealed auctions. */
 export function AuctionLotCard({ player, lotNumber, showRatings, onOpen }: {
@@ -28,7 +29,7 @@ export function AuctionLotCard({ player, lotNumber, showRatings, onOpen }: {
         <span className="lot-card-halo" aria-hidden="true" />
         <PlayerFace key={player.id} player={player} size={240} cardArtwork />
         <span className="lot-card-role">{role}</span>
-        {showRatings && <span className="lot-card-rating matchroom-rating"><b>{player.t20}</b><small>OVR</small></span>}
+        <span className="lot-card-rating matchroom-rating">{showRatings ? <><b>{player.t20}</b><small>OVR</small></> : <HiddenRating />}</span>
       </span>
       <span className="lot-card-details">
         <span className="lot-card-kicker">◈ &nbsp; AUCTION SPOTLIGHT</span>
@@ -40,7 +41,7 @@ export function AuctionLotCard({ player, lotNumber, showRatings, onOpen }: {
         <span className="lot-card-profile">VIEW PROFILE <b>↗</b></span>
       </span>
     </span>
-    {showRatings ? <PlayerSkillBreakdown player={player} className="lot-card-stats" /> : <span className="lot-card-hidden">◈ &nbsp; BLIND MODE <span>Ratings hidden</span></span>}
+    {showRatings ? <PlayerSkillBreakdown player={player} className="lot-card-stats" /> : <span className="lot-card-hidden">◈ &nbsp; MYSTERY RATING <span>Ratings hidden</span></span>}
     {career && <span className="lot-card-career"><span>IPL CAREER <small>THRU MAY 2026</small></span><b>{career.runs.toLocaleString('en-IN')} <small>RUNS</small></b><b>{career.wickets} <small>WICKETS</small></b></span>}
     <span className="lot-card-foot"><span>IPL AUCTION ARENA</span><span>{showRatings ? 'IPL-FOCUSED GAME ESTIMATES' : 'PLAYER CARD'} &nbsp; ✧</span></span>
   </button>;

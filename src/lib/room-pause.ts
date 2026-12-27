@@ -19,6 +19,8 @@ export function resumeRoomAfterOutage(state: GameState, now = Date.now()): GameS
     sealedClock: state.sealedClock && state.sealedClock.deadlineMs !== null ? { ...state.sealedClock, deadlineMs: state.sealedClock.deadlineMs + elapsed } : state.sealedClock,
     duelDeadlineMs: state.duelDeadlineMs === undefined ? undefined : state.duelDeadlineMs + elapsed,
     duelNextMs: state.duelNextMs === undefined ? undefined : state.duelNextMs + elapsed,
+    draftDeadlineMs: state.draftDeadlineMs === undefined ? undefined : state.draftDeadlineMs + elapsed,
+    rouletteRound: state.rouletteRound ? { ...state.rouletteRound, deadlineMs: state.rouletteRound.deadlineMs + elapsed } : undefined,
     season: prep && state.season ? { ...state.season, finalPrep: { ...prep, deadlineMs: prep.deadlineMs + elapsed } } : state.season,
   };
 }
