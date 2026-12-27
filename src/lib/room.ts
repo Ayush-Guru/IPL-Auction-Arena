@@ -11,7 +11,6 @@ import { squadStats, isOverseas } from './squad';
 import { playerById } from './players';
 import { pauseRoomForOutage, resumeRoomAfterOutage } from './room-pause';
 import { TEAM_PRESETS } from '../data/teams';
-import type { RoomSettings } from './room-settings';
 
 const PREFIX = 'iplarena26-';
 const CODE_CHARS = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -46,8 +45,6 @@ export interface TeamDraw {
 
 export interface Lobby {
   teams: LobbyTeam[];
-  /** Room rules the host set. Every guest sees them; only the host writes. */
-  settings?: RoomSettings;
   draw?: TeamDraw;
   /** The team this player owns, or null before a pick. */
   me: number | null;
@@ -65,10 +62,6 @@ export interface HostRoom {
   broadcast: (state: GameState) => void;
   approve: (peer: string) => void;
   resizeTeams: (teams: { name: string; color: string; preset?: number }[]) => boolean;
-  /** Current shared room rules. */
-  settings: () => RoomSettings | undefined;
-  /** Host-only: change the rules for the whole room before the auction starts. */
-  updateSettings: (patch: Partial<RoomSettings>) => boolean;
   pickFranchise: (team: number, preset: number | null) => boolean;
   drawTeams: (assignments: { slot: number; preset: number }[], pool: number[], startedAt: number) => boolean;
   /** Teams that players picked in the lobby. */
@@ -222,10 +215,6 @@ export function createHost(
     onError: (msg: string) => void;
     onStatus?: (status: 'connected' | 'reconnecting') => void;
     onFranchiseChange?: (seat: number, preset: number | null) => void;
-    /** Rules to broadcast with every lobby snapshot. */
-    settings?: RoomSettings;
-    /** Taking over a live room: keep the code, never open a different room. */
-    strictCode?: boolean;
   },
   session?: { code?: string; inviteToken?: string; state?: GameState | null; seats?: { team: number; name: string }[] },
   makePeer: (id?: string) => RelayPeer = (id) => new RelayPeer(id!, true),
@@ -237,8 +226,7 @@ export function createHost(
 
     const attemptCreate = () => {
       // A host reload keeps the room code. If the old peer still holds it, wait and retry.
-      const limit = handlers.strictCode ? 2 : 4;
-      const code = wanted && attempt <= limit ? wanted : makeCode();
+      const code = wanted && attempt <= 4 ? wanted : makeCode();
       const peer = makePeer(PREFIX + code);
       let opened = false;
       const hostTimer = setTimeout(() => {
@@ -259,7 +247,6 @@ export function createHost(
       let version = 0;
       let current: GameState | null = session?.state ?? null;
       let teamDraw: TeamDraw | undefined;
-      let roomSettings: RoomSettings | undefined = handlers.settings ? { ...handlers.settings } : undefined;
 
       const takenTeams = () => {
         const taken = new Map<number, string>();
@@ -273,7 +260,6 @@ export function createHost(
         const taken = takenTeams();
         return {
           ...(teamDraw ? { draw: teamDraw } : {}),
-          ...(roomSettings ? { settings: roomSettings } : {}),
           teams: teams.map((t, i) => ({
             id: i,
             name: Number.isInteger(t.preset) && (t.preset as number) >= 0 ? t.name : '',
@@ -364,13 +350,6 @@ export function createHost(
           inviteToken,
           broadcast,
           approve: (id) => { const conn = conns.get(id); if (conn?.open && names.has(id)) { approved.add(id); finishHello(conn); } },
-          settings: () => (roomSettings ? { ...roomSettings } : undefined),
-          updateSettings: (patch) => {
-            if (current || teamDraw) return false;
-            roomSettings = { ...(roomSettings ?? ({} as RoomSettings)), ...patch };
-            pushLobby();
-            return true;
-          },
           resizeTeams: (nextTeams) => {
             if (current || teamDraw || nextTeams.length < 2 || nextTeams.length > TEAM_PRESETS.length) return false;
             if ([...claims.values()].some((claim) => claim.team >= nextTeams.length)) return false;
@@ -639,19 +618,11 @@ export function createHost(
       peer.on('error', (err) => {
         clearTimeout(hostTimer);
         const type = String((err as { type?: string })?.type ?? err);
-        if (type.includes('unavailable-id') && attempt < (handlers.strictCode ? 2 : 5)) {
+        if (type.includes('unavailable-id') && attempt < 5) {
           attempt++;
           peer.destroy();
           // Give the room server a moment to free the old peer id.
-          setTimeout(attemptCreate, wanted && attempt <= limit ? 1400 : 500);
-          return;
-        }
-        if (handlers.strictCode && wanted) {
-          // Someone else already claimed this room. Report it and keep the code free.
-          clearTimeout(hostTimer);
-          peer.destroy();
-          handlers.onError('Another manager already took over this room.');
-          reject(new Error('takeover-lost'));
+          setTimeout(attemptCreate, wanted && attempt <= 4 ? 1400 : 500);
           return;
         }
         if (!opened) peer.destroy();
@@ -676,8 +647,6 @@ export function joinRoom(
     onClose: () => void;
     onStatus?: (status: 'connected' | 'reconnecting') => void;
     onActionStatus?: (status: 'sending' | 'confirmed' | 'rejected', message: string) => void;
-    /** The host has been unreachable long enough that another manager may take over. */
-    onHostLost?: () => void;
   },
   makePeer: () => RelayPeer = () => new RelayPeer(PREFIX + code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8), false),
   inviteToken = '',
@@ -691,7 +660,6 @@ export function joinRoom(
   let stopped = false;
   let joined = false;
   let joinTimer: ReturnType<typeof setTimeout> | null = null;
-  let lostTimer: ReturnType<typeof setTimeout> | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let actionTimer: ReturnType<typeof setTimeout> | null = null;
   let actionId = 0;
@@ -739,7 +707,6 @@ export function joinRoom(
     if (stopped) return;
     stopped = true;
     if (joinTimer) clearTimeout(joinTimer);
-    if (lostTimer) clearTimeout(lostTimer);
     if (retryTimer) clearTimeout(retryTimer);
     if (actionTimer) clearTimeout(actionTimer);
     conn?.close();
@@ -758,7 +725,6 @@ export function joinRoom(
     const link = peer.connect(PREFIX + clean);
     conn = link;
     link.on('open', () => {
-      if (lostTimer) { clearTimeout(lostTimer); lostTimer = null; }
       tries = 0;
       // A reloaded host starts a new version sequence; never compare it to the old link.
       version = 0; lastState = null; resyncPending = false;
@@ -824,13 +790,6 @@ export function joinRoom(
       tries += 1;
       if (actionTimer) { clearTimeout(actionTimer); actionTimer = null; const message = acceptedVersion !== null ? 'Host accepted, but the room disconnected before syncing. Reconnect and check your action.' : 'Disconnected before confirmation. Reconnect and try again.'; acceptedVersion = null; handlers.onActionStatus?.('rejected', message); }
       handlers.onStatus?.('reconnecting');
-      // The room outlives its host: after a grace period another manager may claim it.
-      if (joined && !lostTimer) {
-        lostTimer = setTimeout(() => {
-          lostTimer = null;
-          if (!stopped && !conn) handlers.onHostLost?.();
-        }, 9000);
-      }
       // An established room must wait for Realtime to reconnect before
       // attempting another handshake. Retrying while the channel is offline
       // exhausted the budget and sent guests back to setup prematurely.

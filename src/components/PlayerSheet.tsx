@@ -1,5 +1,4 @@
 import { createPortal } from 'react-dom';
-import { stagePortalTarget } from '../lib/stage-portal';
 import { useEffect, useState } from 'react';
 import { getPlayerCutout, removePlayerCutout, savePlayerCutout } from '../lib/player-cutouts';
 import { bundledCutout } from '../lib/bundled-cutouts';

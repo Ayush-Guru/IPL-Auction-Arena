@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { stagePortalTarget } from '../lib/stage-portal';
 import type { GameState } from '../types';
 import { cr } from '../lib/format';
 import { playerById } from '../lib/players';

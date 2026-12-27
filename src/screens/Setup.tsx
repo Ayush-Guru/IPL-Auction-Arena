@@ -3,11 +3,9 @@ import type { AuctionMode, PlayerPool, RouletteStyle, Team, TournamentFormat } f
 import type { GameOptions } from '../lib/auction';
 import { cr } from '../lib/format';
 import { POOL_NAMES, playersForPool } from '../lib/players';
-import { GameStage } from '../components/GameStage';
 import { TEAM_PRESETS, teamPreset } from '../data/teams';
 import { ARENA_ASSETS } from '../data/arena-assets';
 import { TeamJersey } from '../components/TeamJersey';
-import { Button } from '../components/ui';
 import { StartScreenEffects } from '../components/StartScreenEffects';
 import { Crest } from '../components/Crest';
 import { pinTeam, toggleTeam } from '../lib/team-selection';
@@ -532,34 +530,26 @@ export function Setup({
   return (
     <div className={`setup setup-v2 ${step === 'name' ? 'setup-start-only' : ''}`}>
       {step === 'name' ? (
-        <GameStage
-          className="game-stage--start"
-          background="/images/entry-stadium-hero.jpg"
-          backgroundStyle={{ backgroundSize: 'cover', backgroundPosition: 'center 42%' }}
-        >
         <section className={`start-menu setup-arena ${named ? 'name-ready' : ''}`} aria-label="IPL Auction Arena main menu">
           <StartScreenEffects />
           <div className="start-light-effects" aria-hidden="true"><i className="floodlight-beam beam-left" /><i className="floodlight-beam beam-right" /></div>
-          <div className="start-guru-mark" aria-label="GURU logo"><img src="/images/guru-gold-logo.png" alt="GURU" /></div>
+          <div className="start-guru-mark" aria-label="GURU logo"><img src="/images/guru-gold-logo.svg" alt="GURU" /></div>
           <button className="start-settings" type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Settings and how to play" aria-expanded={settingsOpen} title="Settings and how to play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.4 2.4-1.4-.5a7.9 7.9 0 0 1-1.5.9l-.2 1.5h-2.8l-.3-1.5a7.9 7.9 0 0 1-1.5-.9l-1.4.5-1.4-2.4 1.1-.9a7.3 7.3 0 0 1 0-1.8l-1.1-.9 1.4-2.4 1.4.5a7.9 7.9 0 0 1 1.5-.9l.3-1.5H16l.2 1.5a7.9 7.9 0 0 1 1.5.9l1.4-.5 1.4 2.4-1.1.9a7.3 7.3 0 0 1 0 1.8Z"/></svg></button>
           {settingsOpen && <div className="start-tools-menu"><button type="button" onClick={() => { setSettingsOpen(false); onGuide(); }}>HOW TO PLAY</button><button type="button" disabled={!named} onClick={() => { setSettingsOpen(false); playStartImpact(); quickPlay(); }}>QUICK PLAY · VS BOTS</button></div>}
           <button className="start-mute" type="button" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'} title={menuMuted ? 'Sound on' : 'Mute sound'}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d={menuMuted ? "M4 9v6h4l5 4V5L8 9H4zm12.5 3 4 4m0-4-4 4" : "M4 9v6h4l5 4V5L8 9H4zm12-3a9 9 0 0 1 0 12m-3-9a5 5 0 0 1 0 6"} /></svg>
           </button>
           <div className="start-hero-stack">
-            <div className="start-trophy-stage">
-              <i className="trophy-glow" aria-hidden="true" />
-              <img className="start-trophy-art" src="/images/start-trophy.png" alt="IPL Auction Arena trophy" />
-            </div>
+            <img className="start-trophy-art" src="/images/start-trophy.png" alt="IPL Auction Arena trophy" />
             <h1 className="entrance-title">IPL AUCTION ARENA</h1>
             <div className="start-menu-content onboard-v2">
             <div className="entry-panel">
               <div className="manager-input-row manager-name-simple">
-                <label className="manager-input-copy" htmlFor="start-username"><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={14} autoComplete="name" placeholder=" " aria-label="Manager name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /><span className="start-name-float" aria-hidden="true">MANAGER NAME</span></label>
+                <label className="manager-input-copy" htmlFor="start-username"><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={14} autoComplete="name" placeholder="Your name" aria-label="Your name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /></label>
               </div>
               <div className="start-actions">
-                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { requestLandscapeMode(); playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE ROOM</span></button>
-                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { requestLandscapeMode(); playStartImpact(); setJoinOpen(true); setCodeInvalid(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4h-4a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M3 12h11"/><path d="m10 8 4 4-4 4"/></svg><span>JOIN ROOM</span></button>
+                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { requestLandscapeMode(); playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE</span></button>
+                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { requestLandscapeMode(); playStartImpact(); setJoinOpen(true); setCodeInvalid(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-.9L19 8.6a2.1 2.1 0 0 0-3-3L5.5 16.1 4 20Z"/><path d="M4 20h6"/></svg><span>JOIN</span></button>
               </div>
               {joinOpen && <div className="quick-join-fields">
                 <form className={`start-room-form ${codeInvalid ? 'is-invalid' : ''}`} onSubmit={(event) => { event.preventDefault(); requestLandscapeMode(); setCodeInvalid(false); playStartImpact(); join(); }}>
@@ -573,14 +563,13 @@ export function Setup({
           </div>
           </div>
         </section>
-        </GameStage>
       ) : null}
 
       {step === 'team' && (
         <section className={`fighter-select ${chosen ? 'has-team' : ''} ${locking ? 'locking' : ''}`} style={{ ['--team' as string]: chosen?.color ?? '#62d8ff' }} aria-label="Choose your IPL team">
           <header className="team-select-nav">
             <button type="button" className="fighter-back" aria-label="Back" onClick={() => setStep('name')}>←</button>
-            <span className="team-nav-crown" aria-hidden="true"><img src="/images/guru-gold-logo.png" alt="" /></span>
+            <span className="team-nav-crown" aria-hidden="true"><img src="/images/guru-gold-logo.svg" alt="" /></span>
             <span className="team-nav-brand"><b>IPL AUCTION ARENA</b></span>
             <span className="team-nav-spacer" />
             <button type="button" className="fighter-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d={menuMuted ? "m16 9 5 6m0-6-5 6" : "M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"}/></svg></button>
@@ -633,7 +622,7 @@ export function Setup({
               <button className="lobby-team-chip" type="button" onClick={() => setStep('team')} aria-label={`Change team, current team ${chosen.name}`} title="Change team">
                 <Crest name={chosen.name} color={chosen.color} size={28} /><span>{ARENA_ASSETS.teams[teamIdx].code}</span>
               </button>
-              <span className="lobby-brand-mark" aria-hidden="true"><img src="/images/guru-gold-logo.png" alt="" /></span>
+              <span className="lobby-brand-mark" aria-hidden="true"><img src="/images/guru-gold-logo.svg" alt="" /></span>
               <strong className="lobby-brand-name">IPL AUCTION ARENA</strong>
             </div>
             <div className="lobby-header-actions">
@@ -742,7 +731,7 @@ export function Setup({
                     setModeDetailsOpen(true);
                     playMenuClick();
                   }}>
-                    <img className="lobby-mode-art" src={item.art} alt="" aria-hidden="true" style={{ ["--mode-art" as string]: `url(${item.art})` } as React.CSSProperties} />
+                    <img className="lobby-mode-art" src={item.art} alt="" aria-hidden="true" />
                     <span className="lobby-mode-copy"><span className="lobby-mode-title">{item.title}</span><span className="lobby-mode-tagline">{item.tagline}</span></span>
                   </button>
                 ))}
@@ -755,8 +744,8 @@ export function Setup({
           {revealOpen && teamIdx !== null && <section className="team-reveal-screen" style={{ ['--team' as string]: teams[teamIdx].color }} aria-label="Team reveal">
             <StartScreenEffects />
             <header><button type="button" className="reveal-back" onClick={()=>{if(!busy)setRevealOpen(false)}} disabled={busy} aria-label="Back to setup">←</button><div><small>AUCTION LOBBY</small><h1>TEAM REVEAL</h1>{(error||revealError||joinError)&&<p className="team-reveal-error" role="alert">{revealError||error||(joinError?'Could not start. Try again.':'')}</p>}</div><span className="reveal-team-count">{count} TEAMS</span></header>
-            <div className={`team-reveal-cards roster-size-${count}`} style={{ ['--cols' as string]: String(count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5), ['--rows' as string]: String(count <= 3 ? 1 : 2), ['--tracks' as string]: String((count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5) * 2) }}><>{(() => { const cols = count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5; const rowSizes = count <= 3 ? [count] : count <= 6 ? [Math.ceil(count / 2), Math.floor(count / 2)] : [cols, count - cols]; const indices = [teamIdx, ...rosterOrder.slice(0,count).filter(index=>index!==teamIdx)]; let position = 0; return indices.map((index,slot) => { const row = rowSizes.findIndex((size, i) => position < rowSizes.slice(0,i+1).reduce((a,b)=>a+b,0)); const before = rowSizes.slice(0,row).reduce((a,b)=>a+b,0); const col = 1 + (cols - rowSizes[row]) + 2 * (position - before); position++; const revealed = slot === 0 || revealedBots.includes(slot-1); return <article key={`${reshuffleKey}-${slot}`} className={`team-reveal-card ${slot===0?'you-card':''} ${revealed?'flipped':''}`} style={{ ['--team' as string]: teams[index].color, ['--col-start' as string]: String(col), ['--row-start' as string]: String(row + 1) }}><div className={slot===0?'team-reveal-front':'reveal-card-inner'}>{slot!==0&&<div className="reveal-card-back">✦</div>}<div className={slot===0?'team-reveal-crest':'reveal-card-front'}><Crest name={teams[index].name} color={teams[index].color} size={68}/><b>{revealTeamLabel(teams[index].name)}</b></div>{slot===0&&<span className="you-tag">YOU</span>}</div></article>}) })()}</></div>
-            <footer><Button variant="outline" className="reveal-reshuffle" onClick={()=>shuffleRevealTeams(true)} disabled={busy}>RESHUFFLE</Button><Button variant="primary" className="reveal-start" disabled={revealedBots.length<count-1||busy} onClick={revealHostRetry?host:start}>{busy?(revealHostRetry?'OPENING…':'STARTING…'):revealHostRetry?'RETRY HOST':'START AUCTION'}</Button></footer>
+            <div className={`team-reveal-cards roster-size-${count}`} style={{ ['--cols' as string]: String(count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5), ['--rows' as string]: String(count <= 3 ? 1 : 2) }}><>{(() => { const cols = count <= 3 ? count : count <= 6 ? 3 : count <= 8 ? 4 : 5; const rowSizes = count <= 3 ? [count] : count <= 6 ? [Math.ceil(count / 2), Math.floor(count / 2)] : [cols, count - cols]; const indices = [teamIdx, ...rosterOrder.slice(0,count).filter(index=>index!==teamIdx)]; let position = 0; return indices.map((index,slot) => { const row = rowSizes.findIndex((size, i) => position < rowSizes.slice(0,i+1).reduce((a,b)=>a+b,0)); const before = rowSizes.slice(0,row).reduce((a,b)=>a+b,0); const col = Math.floor((cols-rowSizes[row])/2) + position-before + 1; position++; const revealed = slot === 0 || revealedBots.includes(slot-1); return <article key={`${reshuffleKey}-${slot}`} className={`team-reveal-card ${slot===0?'you-card':''} ${revealed?'flipped':''}`} style={{ ['--team' as string]: teams[index].color, gridColumn: col, gridRow: row+1 }}><div className={slot===0?'team-reveal-front':'reveal-card-inner'}>{slot!==0&&<div className="reveal-card-back">✦</div>}<div className={slot===0?'team-reveal-crest':'reveal-card-front'}><Crest name={teams[index].name} color={teams[index].color} size={68}/><b>{revealTeamLabel(teams[index].name)}</b></div>{slot===0&&<span className="you-tag">YOU</span>}</div></article>}) })()}</></div>
+            <footer><button type="button" className="reveal-reshuffle" onClick={()=>shuffleRevealTeams(true)} disabled={busy}>RESHUFFLE</button><button type="button" className="reveal-start" disabled={revealedBots.length<count-1||busy} onClick={revealHostRetry?host:start}>{busy?(revealHostRetry?'OPENING…':'STARTING…'):revealHostRetry?'RETRY HOST':'START AUCTION'}</button></footer>
           </section>}
 
           {customizeOpen && <div className="customize-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setCustomizeOpen(false); }}>
