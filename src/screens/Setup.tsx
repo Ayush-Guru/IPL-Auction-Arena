@@ -547,16 +547,19 @@ export function Setup({
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d={menuMuted ? "M4 9v6h4l5 4V5L8 9H4zm12.5 3 4 4m0-4-4 4" : "M4 9v6h4l5 4V5L8 9H4zm12-3a9 9 0 0 1 0 12m-3-9a5 5 0 0 1 0 6"} /></svg>
           </button>
           <div className="start-hero-stack">
-            <img className="start-trophy-art" src="/images/start-trophy.png" alt="IPL Auction Arena trophy" />
+            <div className="start-trophy-stage">
+              <i className="trophy-glow" aria-hidden="true" />
+              <img className="start-trophy-art" src="/images/start-trophy.png" alt="IPL Auction Arena trophy" />
+            </div>
             <h1 className="entrance-title">IPL AUCTION ARENA</h1>
             <div className="start-menu-content onboard-v2">
             <div className="entry-panel">
               <div className="manager-input-row manager-name-simple">
-                <label className="manager-input-copy" htmlFor="start-username"><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={14} autoComplete="name" placeholder="Your name" aria-label="Your name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /></label>
+                <label className="manager-input-copy" htmlFor="start-username"><input id="start-username" className="start-name-input name-input" type="text" value={name} maxLength={14} autoComplete="name" placeholder=" " aria-label="Manager name" onChange={(e) => { setName(e.target.value); onNameChange(e.target.value.trim()); keepName(e.target.value); }} onKeyDown={(e) => { if (e.key === 'Enter' && named) { playStartImpact(); goTeam(); } }} /><span className="start-name-float" aria-hidden="true">MANAGER NAME</span></label>
               </div>
               <div className="start-actions">
-                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { requestLandscapeMode(); playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE</span></button>
-                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { requestLandscapeMode(); playStartImpact(); setJoinOpen(true); setCodeInvalid(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-.9L19 8.6a2.1 2.1 0 0 0-3-3L5.5 16.1 4 20Z"/><path d="M4 20h6"/></svg><span>JOIN</span></button>
+                <button className="start-action create-action" type="button" disabled={!named} onClick={() => { requestLandscapeMode(); playStartImpact(); goTeam(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg><span>CREATE ROOM</span></button>
+                <button className="start-action join-action-main" type="button" disabled={!named} aria-expanded={joinOpen} onClick={() => { requestLandscapeMode(); playStartImpact(); setJoinOpen(true); setCodeInvalid(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4h-4a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M3 12h11"/><path d="m10 8 4 4-4 4"/></svg><span>JOIN ROOM</span></button>
               </div>
               {joinOpen && <div className="quick-join-fields">
                 <form className={`start-room-form ${codeInvalid ? 'is-invalid' : ''}`} onSubmit={(event) => { event.preventDefault(); requestLandscapeMode(); setCodeInvalid(false); playStartImpact(); join(); }}>

@@ -1,0 +1,540 @@
+/* ============================================================================
+   GURU IPL AUCTION ARENA — homepage (start screen) final refinement.
+
+   Scope: ONLY the immersive start screen, i.e. everything under
+   `body.start-screen-active .start-menu.setup-arena`. Composition, artwork,
+   particles, beams and the gold type treatment stay exactly as they are —
+   this layer only balances the hero, turns the name field into a labelled
+   field, standardises the two actions and the two top-right controls, and
+   keeps the controls readable/tappable when the 16:9 stage gets small.
+
+   Loaded last (after motion.css) so it wins the legacy cascade without
+   touching any other screen.
+   ========================================================================== */
+
+/* Decorative light beams are wider than the hero. They used to push the menu's
+   scroll width past the viewport, which let the (overflow:hidden) container be
+   scrolled sideways — the whole hero could shift ~40px off-centre. `clip` is
+   not scrollable at all, so the composition can never be nudged. */
+html body.start-screen-active .start-menu.setup-arena {
+  overflow: clip !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-light-effects {
+  overflow: clip !important;
+}
+
+/* -- 1. HERO: trophy + heading ------------------------------------------------
+   Trophy, heading and panel were separated by one flat 1.25rem gap, so the
+   heading floated away from the trophy. The stack now uses a tighter
+   trophy→heading gap and a slightly larger heading→panel gap, which reads as
+   one centred unit. Nothing moves horizontally: every child stays centred. */
+html body.start-screen-active .start-menu.setup-arena .start-hero-stack {
+  gap: 0.95rem !important;
+}
+
+/* One variable drives the trophy box; the media blocks below only re-declare
+   it. The 5-class chain matches stage-start.css so the trophy can actually be
+   sized here (percent heights inside the grid box resolved to auto). */
+html body.start-screen-active .setup-start-only .start-menu.setup-arena {
+  --home-trophy: 10.5rem;
+}
+
+html body.start-screen-active .setup-start-only .start-menu.setup-arena .start-trophy-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  height: var(--home-trophy) !important;
+  width: max-content;
+  margin: 0 0 0.15rem;
+}
+
+/* Soft, restrained golden light behind the trophy (no hard halo, no bloom
+   blowing out the artwork). */
+html body.start-screen-active .start-menu.setup-arena .start-trophy-stage > .trophy-glow {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: 122%;
+  height: 122%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #ffe6a154 0%, #ffc2472e 38%, #ffab1a14 58%, transparent 74%);
+  filter: blur(0.18rem);
+  mix-blend-mode: screen;
+  animation: trophy-halo 6.4s ease-in-out infinite;
+}
+
+@keyframes trophy-halo {
+  0%, 100% { opacity: 0.62; transform: translate(-50%, -50%) scale(0.97); }
+  50% { opacity: 0.92; transform: translate(-50%, -50%) scale(1.035); }
+}
+
+html body.start-screen-active .setup-start-only .start-menu.setup-arena .start-trophy-art {
+  position: relative;
+  z-index: 2;
+  width: auto !important;
+  height: var(--home-trophy) !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain;
+  filter: drop-shadow(0 0.22rem 0.55rem #0008) drop-shadow(0 0 0.6rem #ffc54c57);
+  animation: trophy-gentle-float 5.5s ease-in-out infinite;
+}
+
+html body.start-screen-active .start-menu.setup-arena .entrance-title {
+  margin: 0 !important;
+  padding-inline: 0.04em;
+  line-height: 1.02 !important;
+}
+
+/* -- 2. MANAGER NAME FIELD ---------------------------------------------------
+   The field was a bare input: no label, 17px side padding, text sitting on the
+   vertical centre. It is now a labelled field with real internal padding, a
+   floating MANAGER NAME caption, and a stronger focus ring. */
+html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple {
+  position: relative !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: max(3.35rem, 54px) !important;
+  min-height: max(3.35rem, 54px) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 1px solid #d9b45c66 !important;
+  border-radius: 0.62rem !important;
+  background: linear-gradient(180deg, #070c16eb, #04070cf2) !important;
+  box-shadow: inset 0 0.09rem 0.55rem #000000a6 !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple .manager-input-copy {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple input.start-name-input {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 1.02rem 1.05rem 0.2rem !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  outline: 0 !important;
+  color: #fff8e8 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: left !important;
+  text-overflow: ellipsis;
+  font: 700 max(1.15rem, 16px) / 1.15 'Inter', sans-serif !important;
+  letter-spacing: 0.01em !important;
+  caret-color: #ffe08a;
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple .start-name-float {
+  position: absolute;
+  z-index: 2;
+  left: 1.05rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #c8b68c;
+  font: 800 max(0.62rem, 10px) / 1 'Barlow Condensed', 'Inter', sans-serif;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  transition: top 0.16s ease, font-size 0.16s ease, color 0.16s ease;
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple .start-name-input:focus ~ .start-name-float,
+html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple .start-name-input:not(:placeholder-shown) ~ .start-name-float {
+  top: max(0.52rem, 8px);
+  transform: none;
+  color: #f0cf84;
+  font-size: max(0.52rem, 8.5px);
+  letter-spacing: 0.22em;
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple:focus-within {
+  border-color: #f3d27e !important;
+  background: linear-gradient(180deg, #0a1220f2, #05090ff5) !important;
+  box-shadow:
+    0 0 0 1px #f3d27e5c,
+    0 0 1.05rem #e9bc5347,
+    inset 0 0 0.6rem #dda73c14 !important;
+}
+
+/* -- 3. ACTION BUTTONS -------------------------------------------------------
+   Both actions keep the gold treatment and the exact same box; only the icon
+   size/spacing is standardised, JOIN gets an enter-room icon, and the labels
+   read CREATE ROOM / JOIN ROOM. Motion is transform/filter only, so the
+   layout never shifts. */
+html body.start-screen-active .start-menu.setup-arena .entry-panel .start-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0.55rem !important;
+  width: 100% !important;
+  margin: 0.7rem 0 0 !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.42rem !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: max(3rem, 46px) !important;
+  min-height: max(3rem, 46px) !important;
+  padding: 0 0.55rem !important;
+  border-radius: 0.62rem !important;
+  font-size: max(1.22rem, 15px) !important;
+  letter-spacing: 0.075em !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1), filter 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action svg {
+  width: max(1.02rem, 17px) !important;
+  height: max(1.02rem, 17px) !important;
+  flex: 0 0 auto;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 2 !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action:not(:disabled):hover {
+  transform: translateY(-0.075rem);
+  filter: brightness(1.06) saturate(1.05);
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action:not(:disabled):active {
+  transform: translateY(0.075rem) scale(0.99);
+  filter: brightness(0.97);
+}
+
+html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action:focus-visible {
+  outline: 2px solid #fff0b5;
+  outline-offset: 2px;
+}
+
+/* Room-code field: same gold focus language as the manager field (it was the
+   browser's plain outline). */
+html body.start-screen-active .start-menu.setup-arena .start-room-form .start-room-code {
+  border: 1px solid #d9b45c66 !important;
+  border-radius: 0.5rem !important;
+  color: #fff8e8 !important;
+  background: linear-gradient(180deg, #070c16eb, #04070cf2) !important;
+  box-shadow: inset 0 0.09rem 0.5rem #000000a6 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  outline: 0 !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-room-form .start-room-code:focus {
+  border-color: #f3d27e !important;
+  box-shadow: 0 0 0 1px #f3d27e5c, 0 0 0.9rem #e9bc5342, inset 0 0 0.5rem #dda73c12 !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-room-form .start-go {
+  border-radius: 0.5rem !important;
+  transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-room-form .start-go:not(:disabled):hover {
+  transform: translateY(-0.06rem);
+  filter: brightness(1.07);
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-room-form .start-go:not(:disabled):active {
+  transform: translateY(0.06rem);
+}
+
+/* -- 4. TOP CONTROLS ---------------------------------------------------------
+   Settings and sound were the same 66px box but the icons inside were 23px/1.5
+   stroke vs 32.4px/1.8 stroke, so the pair never looked like a set. Both now
+   share one box, one icon size and one stroke; tooltips come from the title
+   attributes in the markup. */
+html body.start-screen-active .start-menu.setup-arena .start-settings,
+html body.start-screen-active .start-menu.setup-arena .start-mute {
+  position: absolute !important;
+  top: 1rem !important;
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+  width: max(2.35rem, 42px) !important;
+  height: max(2.35rem, 42px) !important;
+  min-width: max(2.35rem, 42px) !important;
+  min-height: max(2.35rem, 42px) !important;
+  padding: 0 !important;
+  border: 1px solid #97a9bd7a !important;
+  border-radius: 0.55rem !important;
+  color: #e3ebf4 !important;
+  background: #0a1422c9 !important;
+  box-shadow: inset 0 1px #ffffff1f, 0 0.2rem 0.6rem #00000059 !important;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-mute {
+  right: 1rem !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-settings {
+  right: calc(1rem + max(2.35rem, 42px) + 0.45rem) !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-settings svg,
+html body.start-screen-active .start-menu.setup-arena .start-mute svg {
+  width: max(1.05rem, 19px) !important;
+  height: max(1.05rem, 19px) !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-settings:hover,
+html body.start-screen-active .start-menu.setup-arena .start-settings[aria-expanded='true'],
+html body.start-screen-active .start-menu.setup-arena .start-mute:hover {
+  border-color: #f3d27e8c !important;
+  color: #ffe9a8 !important;
+  background: #122034e0 !important;
+  box-shadow: inset 0 1px #ffffff2b, 0 0 0.7rem #eecd6a3d !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-settings:active,
+html body.start-screen-active .start-menu.setup-arena .start-mute:active {
+  transform: translateY(0.05rem) scale(0.97) !important;
+}
+
+html body.start-screen-active .start-menu.setup-arena .start-settings:focus-visible,
+html body.start-screen-active .start-menu.setup-arena .start-mute:focus-visible {
+  outline: 2px solid #ffe9a8;
+  outline-offset: 2px;
+}
+
+/* The tool popover hangs off the settings button, so it tracks the new box. */
+html body.start-screen-active .start-menu.setup-arena .start-tools-menu {
+  top: calc(1rem + max(2.35rem, 42px) + 0.35rem) !important;
+  right: calc(1rem + max(2.35rem, 42px) + 0.45rem) !important;
+}
+
+/* -- 5. SMALL STAGES ---------------------------------------------------------
+   The app renders a fixed 16:9 stage, so on a short/landscape phone or a
+   portrait phone the hero shrinks with the stage. These rules only re-scale
+   the hero itself, never the stage system. */
+@media (max-height: 640px) {
+  html body.start-screen-active .start-menu.setup-arena .start-hero-stack {
+    gap: 0.6rem !important;
+  }
+  html body.start-screen-active .setup-start-only .start-menu.setup-arena {
+    --home-trophy: 7.4rem;
+  }
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple .start-name-input {
+    padding: max(0.85rem, 17px) 0.85rem 0.1rem !important;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 1024px) {
+  /* The 16:9 letterbox would leave a ~220px strip on a phone; the start screen
+     is a vertical stack, so it can use the whole viewport instead. */
+  html.stage-active .game-stage.game-stage--start {
+    width: 100vw;
+    height: 100dvh;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-hero-stack {
+    gap: clamp(14px, 2.6vh, 26px) !important;
+    width: 100% !important;
+    padding-inline: 4px;
+  }
+
+  /* The portrait hero fills the viewport, so the baked-in trophy of the entry
+     photo would sit right behind the real one (double trophy). The portrait
+     hero uses the trophy-free stadium photo instead. */
+  body.start-screen-active .stage-host:has(.game-stage--start) .stage-host-bg {
+    background-image: url('/images/arena-stadium-night.jpg') !important;
+    background-position: center 42% !important;
+    background-size: cover !important;
+  }
+
+  html body.start-screen-active .setup-start-only .start-menu.setup-arena {
+    --home-trophy: clamp(96px, 17vh, 180px);
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-trophy-stage {
+    margin: 0;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .entrance-title {
+    width: 100% !important;
+    font-size: clamp(25px, 7.4vw, 44px) !important;
+    letter-spacing: 0.06em !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-menu-content.onboard-v2 {
+    width: min(92vw, 430px) !important;
+    max-width: 430px !important;
+    padding: 15px 15px 14px !important;
+    border-radius: 14px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple {
+    height: 56px !important;
+    min-height: 56px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple .start-name-input {
+    padding: 16px 14px 3px !important;
+    font-size: 18px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple .start-name-float {
+    left: 14px;
+    font-size: 10px;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple .start-name-input:focus ~ .start-name-float,
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple .start-name-input:not(:placeholder-shown) ~ .start-name-float {
+    top: 7px;
+    font-size: 8.5px;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .start-actions {
+    gap: 10px !important;
+    margin-top: 11px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action {
+    height: 52px !important;
+    min-height: 52px !important;
+    gap: 7px !important;
+    padding: 0 8px !important;
+    font-size: 19px !important;
+    letter-spacing: 0.055em !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-room-form {
+    grid-template-columns: minmax(0, 1fr) 84px !important;
+    gap: 8px !important;
+    margin-top: 10px !important;
+    padding: 8px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-room-code {
+    height: 48px !important;
+    padding: 0 12px !important;
+    font-size: 16px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-go {
+    min-height: 48px !important;
+    height: 48px !important;
+    font-size: 16px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-room-error {
+    font-size: 12px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-settings,
+  html body.start-screen-active .start-menu.setup-arena .start-mute {
+    top: 12px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    border-radius: 12px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-mute {
+    right: 12px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-settings {
+    right: calc(12px + 44px + 8px) !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-settings svg,
+  html body.start-screen-active .start-menu.setup-arena .start-mute svg {
+    width: 21px !important;
+    height: 21px !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-tools-menu {
+    top: calc(12px + 44px + 8px) !important;
+    right: calc(12px + 44px + 8px) !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-guru-mark {
+    top: 10px !important;
+    left: 12px !important;
+    min-width: 0 !important;
+  }
+
+  html body.start-screen-active .start-menu.setup-arena .start-guru-mark img {
+    width: 58px;
+    height: auto;
+  }
+}
+
+/* Narrow stages (landscape phones and very narrow portrait phones): stack the
+   two actions. Side by side at this scale each button is ~99px wide and
+   "CREATE ROOM" clips by 19px — stacked they stay whole and full-width. */
+@media (orientation: landscape) and (max-width: 860px) {
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .start-actions {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (orientation: portrait) and (max-width: 374px) {
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .start-actions {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* -- 6. MOTION SAFETY ------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html body.start-screen-active .start-menu.setup-arena .trophy-glow {
+    animation: none !important;
+    opacity: 0.72;
+  }
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action,
+  html body.start-screen-active .start-menu.setup-arena .start-room-form .start-go,
+  html body.start-screen-active .start-menu.setup-arena .start-settings,
+  html body.start-screen-active .start-menu.setup-arena .start-mute,
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple,
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple .start-name-float {
+    transition: none !important;
+  }
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action:not(:disabled):hover,
+  html body.start-screen-active .start-menu.setup-arena .entry-panel .start-action:not(:disabled):active,
+  html body.start-screen-active .start-menu.setup-arena .start-settings:active,
+  html body.start-screen-active .start-menu.setup-arena .start-mute:active {
+    transform: none !important;
+  }
+}
