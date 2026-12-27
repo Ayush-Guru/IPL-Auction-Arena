@@ -3,6 +3,7 @@ import { MatchAnalysis } from './MatchAnalysis';
 import { matchPosterData } from '../lib/match-poster';
 import { fixtureLabel } from '../lib/season';
 import { createPortal } from 'react-dom';
+import { stagePortalTarget } from '../lib/stage-portal';
 import { useModalFocus } from './useModalFocus';
 import type { Innings, Match } from '../types';
 import { oversText } from '../lib/format';

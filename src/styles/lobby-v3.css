@@ -1,0 +1,2526 @@
+/* Lobby v3 — room details rail + seat cards for the online lobby.
+   Scoped to .lobby-v3 (host and guest lobby) and imported last, so it layers on top of the
+   earlier lobby checkpoints without disturbing the rest of the app. The doubled class
+   (.lobby-v3.lobby-v3) is deliberate: it out-ranks the older `!important` lobby overrides. */
+
+.lobby-v3.lobby-v3 .host-lobby-grid {
+  grid-template-columns: minmax(0, 1.85fr) minmax(302px, .95fr);
+  gap: 12px;
+}
+
+/* ---------- panels ---------- */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  position: relative;
+  box-sizing: border-box;
+  padding: 16px !important;
+  border: 1px solid #26384d !important;
+  border-radius: 16px !important;
+  background: linear-gradient(180deg, #0d1b28f5, #081320fa) !important;
+  box-shadow: 0 18px 44px #02060d80, inset 0 1px #ffffff0a !important;
+  overflow: hidden;
+}
+
+/* ---------- managers heading + capacity ---------- */
+.lobby-v3.lobby-v3 .host-managers-heading {
+  gap: 10px !important;
+  margin: 0 0 12px !important;
+  min-height: 0 !important;
+  flex-wrap: nowrap !important;
+}
+.lobby-v3.lobby-v3 .host-managers-heading h2 {
+  margin: 0 !important;
+  color: #f0c65e !important;
+  font: 800 24px/1 'Barlow Condensed', Inter, sans-serif !important;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 12px #e0b03a2e;
+}
+.lobby-v3.lobby-v3 .host-capacity {
+  display: flex;
+  align-items: center;
+  gap: 8px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+.lobby-v3.lobby-v3 .host-capacity .host-joined-count {
+  padding: 8px 13px !important;
+  border: 1px solid #4c86d6 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #23538f, #123a63) !important;
+  color: #e4efff !important;
+  font: 800 11.5px/1 Inter, sans-serif !important;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  white-space: nowrap !important;
+  box-shadow: 0 0 18px #2f80ff38, inset 0 1px #cfe4ff33;
+}
+.lobby-v3.lobby-v3 .host-capacity small {
+  margin: 0 2px !important;
+  color: #93a4b8 !important;
+  font: 800 11px/1 Inter, sans-serif !important;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.lobby-v3.lobby-v3 .host-capacity button {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  display: grid;
+  place-items: center;
+  padding: 0 !important;
+  border: 1px solid #2c4055 !important;
+  border-radius: 11px !important;
+  background: #0c1a28 !important;
+  color: #cfdcea !important;
+  font-size: 19px !important;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color .16s, background .16s, color .16s;
+}
+.lobby-v3.lobby-v3 .host-capacity button:hover:not(:disabled) {
+  border-color: #46617c !important;
+  background: #132639 !important;
+  color: #fff !important;
+}
+.lobby-v3.lobby-v3 .host-capacity button:disabled { opacity: .38; cursor: not-allowed; }
+.lobby-v3.lobby-v3 .host-capacity strong {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 44px !important;
+  height: 40px;
+  border: 1px solid #c9a227 !important;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 0%, #3a2c0a, #0e1a26 72%);
+  color: #ffd970 !important;
+  font: 800 18px/1 Inter, sans-serif !important;
+  box-shadow: 0 0 16px #e0b03a2e, inset 0 0 12px #e0b03a1f;
+}
+
+/* ---------- seat grid ---------- */
+.lobby-v3.lobby-v3 .host-manager-slots {
+  display: grid !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: repeat(5, minmax(0, 1fr)) !important;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.lobby-v3.lobby-v3 .manager-slot-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  min-height: 0 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot {
+  box-sizing: border-box;
+  display: flex !important;
+  align-items: center;
+  gap: 12px !important;
+  min-height: 0 !important;
+  padding: 12px 14px !important;
+  border: 1px solid #223449 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(180deg, #0c1a28, #091520) !important;
+  color: #d8e3f0;
+  box-shadow: inset 0 1px #ffffff08;
+  overflow: hidden;
+  transition: border-color .18s, background .18s, transform .18s;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined {
+  border-color: #2b4460 !important;
+  background: linear-gradient(180deg, #0f2033, #0a1826) !important;
+  box-shadow: inset 3px 0 color-mix(in srgb, var(--team, #2b4460) 65%, transparent), inset 0 1px #ffffff0c;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host {
+  border-color: #c9a227 !important;
+  background: linear-gradient(135deg, #251e0a, #13202e 64%) !important;
+  box-shadow: 0 0 0 1px #c9a22733, 0 12px 28px #00000059, inset 0 1px #ffe9a01f !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed {
+  border-style: dashed !important;
+  border-color: #25384d !important;
+  background: #08121d !important;
+  box-shadow: none !important;
+}
+
+/* ---------- seat avatars ---------- */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar-pick {
+  flex: 0 0 58px !important;
+  width: 58px !important;
+  height: 58px !important;
+  display: grid;
+  place-items: center;
+  border: 1px solid #2b4460;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 50% 25%, #142a3f, #0a1724 74%);
+  box-shadow: inset 0 0 0 3px #07111c, 0 6px 16px #0000004d;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host .manager-avatar,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host .manager-avatar-pick { border-color: #c9a227; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar-pick { overflow: hidden; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-avatar,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-avatar-pick {
+  border-color: #c9a227 !important;
+  box-shadow: 0 0 0 1px #c9a22738, 0 6px 18px #0000005c, inset 0 0 12px #0000004d !important;
+}
+/* Claimed seat: the team crest is the circle — full size, clipped by the ring. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-avatar .crest,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-avatar-pick .crest {
+  width: 100% !important;
+  height: 100% !important;
+  transform: scale(1.05);
+  filter: drop-shadow(0 2px 6px #00000059);
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar .crest,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar-pick .crest {
+  width: 92% !important;
+  height: 92% !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-question {
+  color: #f0c65e;
+  font: 800 22px/1 'Barlow Condensed', Inter, sans-serif;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-blank-avatar {
+  flex: 0 0 58px !important;
+  width: 58px !important;
+  height: 58px !important;
+  border: 2px dashed #3a5570 !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 50% 30%, #102336, #08131f 78%) !important;
+  box-shadow: inset 0 0 14px #0a1c2b;
+}
+.lobby-v3 .manager-blank-avatar img { width: 68%; height: 68%; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-lock {
+  flex: 0 0 52px !important;
+  width: 52px !important;
+  height: 52px !important;
+  border: 2px dashed #334a63 !important;
+  color: #8ea4ba;
+  background: radial-gradient(circle at 50% 30%, #0e1f2f, #08131f 80%);
+}
+.lobby-v3 .manager-lock svg { width: 20px !important; height: 20px !important; }
+
+/* ---------- seat copy ---------- */
+.lobby-v3 .manager-copy,
+.lobby-v3 .manager-waiting-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px !important;
+  min-width: 0;
+  overflow: hidden;
+}
+.lobby-v3 .manager-name-line { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.lobby-v3 .manager-name-line strong {
+  font-size: 16px !important;
+  font-weight: 800;
+  line-height: 1.15 !important;
+  letter-spacing: .01em;
+  color: #f4f8fd;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lobby-v3 .manager-tags { gap: 5px !important; }
+.lobby-v3 .manager-tags i {
+  padding: 3px 6px;
+  border: 1px solid #d9b34880;
+  border-radius: 6px;
+  background: #f2c45114;
+  color: #f0cd72 !important;
+  font: 800 9px/1 Inter, sans-serif !important;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.lobby-v3 .manager-team-line {
+  display: flex;
+  align-items: center;
+  gap: 6px !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+  color: #c3d2e2 !important;
+}
+.lobby-v3 .manager-team-line .crest { width: 16px !important; height: 16px !important; }
+.lobby-v3 .manager-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 4px 9px;
+  border: 1px solid #2f7d4a;
+  border-radius: 999px;
+  background: #0f2b1e;
+  color: #7ee2a0 !important;
+  font: 800 9.5px/1 Inter, sans-serif !important;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.lobby-v3 .manager-ready b {
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+.lobby-v3 .manager-ready:has(.not-ready) {
+  border-color: #8a6a1f;
+  background: #2c2308;
+  color: #f3c463 !important;
+}
+.lobby-v3 .manager-seat-title {
+  display: block;
+  font-size: 15.5px !important;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: .01em;
+  color: #eef4fb;
+}
+.lobby-v3 .manager-slot.closed .manager-seat-title { color: #9db0c4; }
+.lobby-v3 .manager-seat-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: #8fa3b8 !important;
+  font: 800 9.5px/1.25 Inter, sans-serif !important;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.lobby-v3 .manager-seat-note b {
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.lobby-v3 .manager-seat-open { color: #dcb14a !important; }
+.lobby-v3 .manager-seat-open b { background: #e0b13d; box-shadow: 0 0 8px #e0b13d99; }
+.lobby-v3 .host-lobby-managers .manager-waiting-copy > span { font-size: inherit !important; }
+
+/* ---------- room details rail ---------- */
+.lobby-v3.lobby-v3 .lobby-details-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.lobby-v3.lobby-v3 .lobby-details-head h2 {
+  margin: 0;
+  color: #f0c65e;
+  font: 800 23px/1 'Barlow Condensed', Inter, sans-serif;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 12px #e0b03a2e;
+}
+.lobby-v3.lobby-v3 .lobby-online-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border: 1px solid #2f7d4a;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #123c26, #0d2a1c);
+  color: #7ee2a0;
+  font: 800 9.5px/1 Inter, sans-serif;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 0 16px #3ddc7424;
+}
+.lobby-v3.lobby-v3 .lobby-online-pill b {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3ddc74;
+  box-shadow: 0 0 10px #3ddc74;
+}
+.lobby-v3.lobby-v3 .lobby-code-label {
+  margin: 0 0 7px;
+  color: #93a4b8;
+  font: 800 11px/1 Inter, sans-serif;
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.lobby-v3.lobby-v3 .room-code {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 12px !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 58px !important;
+  min-width: 58px !important;
+  height: 72px !important;
+  min-height: 72px !important;
+  border: 2px solid #c9a227 !important;
+  border-radius: 12px !important;
+  background: radial-gradient(circle at 50% 10%, #4a3708, #141a1f 80%) !important;
+  color: #ffd970 !important;
+  font: 800 30px/1 Inter, sans-serif !important;
+  box-shadow: 0 0 18px #e0b03a33, inset 0 0 18px #e0b03a24 !important;
+  text-shadow: 0 2px 10px #ffd9704d;
+}
+.lobby-v3.lobby-v3 .host-copy-invite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  margin: 0 0 12px !important;
+  border: 1px solid #c9a227 !important;
+  border-radius: 11px !important;
+  background: linear-gradient(180deg, #241d09, #131c26) !important;
+  color: #f2d489 !important;
+  box-shadow: 0 0 16px #e0b03a26, inset 0 1px #ffe9a01f !important;
+  font: 800 12.5px/1 Inter, sans-serif !important;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color .16s, background .16s, color .16s;
+}
+.lobby-v3.lobby-v3 .host-copy-invite:hover {
+  border-color: #eccb6f !important;
+  background: linear-gradient(180deg, #33280c, #17222d) !important;
+  color: #fff0c2 !important;
+}
+
+/* ---------- room overview ---------- */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0 !important;
+  margin: 0 0 12px !important;
+  padding: 2px 14px !important;
+  border: 1px solid #223449 !important;
+  border-radius: 12px !important;
+  background: #0a1724 !important;
+  overflow: hidden auto;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview h3 {
+  margin: 11px 0 2px !important;
+  padding: 0 0 9px !important;
+  border-bottom: 1px solid #1d2f42 !important;
+  color: #93a4b8 !important;
+  font: 800 10.5px/1 Inter, sans-serif !important;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 10px 0 !important;
+  border-top: 1px solid #16273a;
+  color: #c3d2e2 !important;
+  font: 600 13.5px/1.3 Inter, sans-serif !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p:first-of-type { border-top: 0; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p svg {
+  flex: 0 0 auto;
+  color: #7f95ab;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p strong {
+  color: #eaf2fb;
+  font-weight: 800;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .lobby-overview-note {
+  display: block;
+  padding: 10px 0 !important;
+  color: #93a4b8 !important;
+  font: 600 12px/1.45 Inter, sans-serif !important;
+}
+
+/* ---------- actions ---------- */
+.lobby-v3.lobby-v3 .host-lobby-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.lobby-v3.lobby-v3 .host-start-auction {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 3px 10px;
+  box-sizing: border-box;
+  min-height: 54px !important;
+  padding: 9px 16px !important;
+  border: 1px solid #ffe08a !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, #ffe491, #e0ac36 58%, #c98f1c) !important;
+  color: #241604 !important;
+  font: 800 16px/1.15 'Barlow Condensed', Inter, sans-serif !important;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 10px 26px #e0ac3633, inset 0 1px #fff8d7 !important;
+  transition: filter .16s, transform .16s;
+}
+.lobby-v3.lobby-v3 .host-start-auction svg {
+  grid-row: 1 / span 2;
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lobby-v3.lobby-v3 .host-start-auction .host-start-play { fill: currentColor; stroke: none; }
+.lobby-v3.lobby-v3 .host-start-auction small {
+  grid-column: 2;
+  color: #4a3506;
+  font: 800 9.5px/1 Inter, sans-serif;
+  letter-spacing: .13em;
+  opacity: .9;
+}
+.lobby-v3.lobby-v3 .host-start-auction:hover:not(:disabled) { filter: brightness(1.06); }
+.lobby-v3.lobby-v3 .host-start-auction:disabled {
+  filter: grayscale(.6) brightness(.72);
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+.lobby-v3.lobby-v3 .host-close-room {
+  min-height: 46px !important;
+  border: 1px solid #6d2b34 !important;
+  border-radius: 11px !important;
+  background: #2a1116 !important;
+  color: #ff9aa5 !important;
+  font: 800 12.5px/1 Inter, sans-serif !important;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .16s, border-color .16s;
+}
+.lobby-v3.lobby-v3 .host-close-room:hover { background: #35151c !important; border-color: #8a3742 !important; }
+
+/* ---------- guest rail: "I am ready" CTA + leave room reuse the same buttons ---------- */
+.lobby-v3.lobby-v3 .host-lobby-actions > .btn.ghost.wide:last-child,
+.lobby-v3.lobby-v3 .host-lobby-actions > .btn.primary.wide:only-of-type {
+  min-height: 46px !important;
+  border: 1px solid #6d2b34 !important;
+  border-radius: 11px !important;
+  background: #2a1116 !important;
+  color: #ff9aa5 !important;
+  font: 800 12.5px/1 Inter, sans-serif !important;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.lobby-v3.lobby-v3 .host-lobby-actions > .btn:first-child:not(.host-start-auction) {
+  min-height: 54px !important;
+  border: 1px solid #ffe08a !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, #ffe491, #e0ac36 58%, #c98f1c) !important;
+  color: #241604 !important;
+  font: 800 15px/1.15 'Barlow Condensed', Inter, sans-serif !important;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 26px #e0ac3633, inset 0 1px #fff8d7 !important;
+}
+
+/* ---------- gold framing + sci-fi accents (latest mock) ---------- */
+/* chamfered corner brackets around both panels */
+.lobby-v3.lobby-v3 .host-lobby-managers::before,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, transparent calc(50% - 1px), #e8c66a 50%, transparent calc(50% + 1px)) left 0 top 0 / 24px 24px no-repeat,
+    linear-gradient(#e8c66a, #e8c66a) left 30px top 0 / 46px 2px no-repeat,
+    linear-gradient(#e8c66a, #e8c66a) left 0 top 26px / 2px 26px no-repeat,
+    linear-gradient(225deg, transparent calc(50% - 1px), #e8c66a 50%, transparent calc(50% + 1px)) right 0 top 0 / 24px 24px no-repeat,
+    linear-gradient(#e8c66a, #e8c66a) right 30px top 0 / 46px 2px no-repeat,
+    linear-gradient(#e8c66a, #e8c66a) right 0 top 26px / 2px 26px no-repeat,
+    linear-gradient(45deg, transparent calc(50% - 1px), #b08b32 50%, transparent calc(50% + 1px)) left 0 bottom 0 / 24px 24px no-repeat,
+    linear-gradient(315deg, transparent calc(50% - 1px), #b08b32 50%, transparent calc(50% + 1px)) right 0 bottom 0 / 24px 24px no-repeat;
+  opacity: .85;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers::before { border-top-right-radius: 0; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar::before { border-top-left-radius: 0; }
+
+/* header: angled gold beams + gold host badge */
+.brand.brand-host-lobby { position: relative; }
+/* Two angled gold beams, drawn on ::before so the header keeps its own ::after accent. */
+.brand.brand-host-lobby::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(104deg, #e8c66a2e 0 14%, #e8c66a00 46%) left center / min(330px, 27vw) 100% no-repeat,
+    linear-gradient(256deg, #e8c66a2e 0 14%, #e8c66a00 46%) right center / min(330px, 27vw) 100% no-repeat;
+}
+.brand.brand-host-lobby > * { position: relative; z-index: 1; }
+.brand.brand-host-lobby .me-badge-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px !important;
+  border: 1px solid #d9b348 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, #1c2637, #0d1725) !important;
+  color: #f4dd9e !important;
+  max-width: none !important;
+  font: 800 12px/1 Inter, sans-serif !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase;
+  box-shadow: 0 0 18px #e0b03a26, inset 0 1px #ffe9a02e !important;
+  white-space: nowrap;
+}
+.brand.brand-host-lobby .me-badge-host svg { color: #e8c66a; }
+
+/* host seat: gold side bracket */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot { position: relative; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 12px;
+  height: 46px;
+  transform: translateY(-50%);
+  border: 2px solid #d9b348;
+  border-left: 0;
+  border-radius: 0 9px 9px 0;
+  opacity: .75;
+  pointer-events: none;
+}
+
+/* closed seats: faint tech ticks in the corners */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  pointer-events: none;
+  border-radius: 9px;
+  background:
+    linear-gradient(#2e4862, #2e4862) left 0 top 0 / 16px 1px no-repeat,
+    linear-gradient(#2e4862, #2e4862) left 0 top 0 / 1px 16px no-repeat,
+    linear-gradient(#2e4862, #2e4862) right 0 bottom 0 / 16px 1px no-repeat,
+    linear-gradient(#2e4862, #2e4862) right 0 bottom 0 / 1px 16px no-repeat;
+  opacity: .75;
+}
+
+/* gold code tiles + CTA: glossier, deeper embossing */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+  background:
+    radial-gradient(circle at 50% 4%, #6f5210 0, #2a2413 46%, #141a1f 84%) !important;
+  box-shadow: 0 0 18px #e0b03a33, inset 0 2px #ffe9a066, inset 0 -8px 14px #00000073 !important;
+}
+.lobby-v3.lobby-v3 .host-start-auction {
+  background: linear-gradient(180deg, #fff2b6, #edbd45 46%, #cb911d) !important;
+  box-shadow: 0 12px 28px #e0ac3638, inset 0 2px #fffbe6, inset 0 -10px 18px #a86f0f3d !important;
+}
+
+/* ---------- refinement pass: readability, seat states, feedback ---------- */
+/* Room overview: rows never clip, and the box only scrolls when the rail is short. */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
+  min-height: 88px !important;
+  padding: 2px 14px 8px !important;
+  scrollbar-width: thin;
+  scrollbar-color: #33506b transparent;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview > * { flex: 0 0 auto; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::-webkit-scrollbar { width: 6px; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::-webkit-scrollbar-track { background: transparent; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: #2f4a63;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p span { min-width: 0; line-height: 1.35; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p svg {
+  flex: 0 0 16px !important;
+  width: 16px !important;
+  height: 16px !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-actions { flex: 0 0 auto !important; }
+
+/* Seat states: host (gold), joined (team edge), waiting, bot-reserved (cyan), locked (dashed). */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting {
+  background: linear-gradient(180deg, #0b1a27, #081420) !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved {
+  border-color: #2b6f86 !important;
+  background: linear-gradient(180deg, #0a2230, #071826) !important;
+  box-shadow: inset 0 1px #7fdcef14 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-blank-avatar {
+  border-color: #3f8fa8 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-seat-note { color: #7fdcef !important; }
+.lobby-v3 .manager-seat-note svg { flex: 0 0 auto; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host:hover {
+  border-color: #ffe08a !important;
+  background: linear-gradient(135deg, #2b230c, #16242f 64%) !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host:hover .manager-avatar-pick { transform: scale(1.06); }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-avatar-pick { transition: transform .18s ease, filter .18s ease; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-avatar-pick:active { transform: scale(.98); }
+
+/* Long team names: single line with an ellipsis, full name on hover via title. */
+.lobby-v3 .manager-team-line span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lobby-v3 .manager-name-line { min-width: 0; }
+
+/* Room code: keep it the loudest thing in the rail. */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code { gap: 10px; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+  font-size: 32px !important;
+  box-shadow: 0 0 22px #e0b03a3d, inset 0 2px #ffe9a066, inset 0 -8px 14px #00000073 !important;
+}
+
+/* Copy invite link: polished success state. */
+.lobby-v3.lobby-v3 .host-copy-invite svg { flex: 0 0 auto; }
+.lobby-v3.lobby-v3 .host-copy-invite:active { transform: translateY(1px); }
+.lobby-v3.lobby-v3 .host-copy-invite.is-copied {
+  border-color: #3ddc74 !important;
+  color: #b6f5cf !important;
+  background: linear-gradient(180deg, #0f2b1e, #0b1a22) !important;
+  box-shadow: 0 0 0 1px #3ddc7430, 0 0 22px #3ddc7433 !important;
+}
+.lobby-v3.lobby-v3 .host-copy-invite.is-copied svg { color: #3ddc74; }
+
+/* Start auction: gold glow when the room is ready, calmer disabled state. */
+.lobby-v3.lobby-v3 .host-start-auction {
+  position: relative;
+  overflow: hidden;
+}
+.lobby-v3.lobby-v3 .host-start-auction.is-ready:not(:disabled) {
+  box-shadow: 0 0 0 1px #ffe9a03d, 0 12px 30px #e0ac3647, inset 0 2px #fffbe6, inset 0 -10px 18px #a86f0f3d !important;
+}
+.lobby-v3.lobby-v3 .host-start-auction.is-ready:not(:disabled)::before {
+  content: '';
+  position: absolute;
+  inset: -40% -12%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #fff6c9 0%, #fff6c900 72%);
+  opacity: .26;
+  animation: lobbyStartSheen 3.4s ease-in-out infinite;
+}
+@keyframes lobbyStartSheen {
+  0%, 100% { opacity: .2; transform: translateX(-6%); }
+  50% { opacity: .48; transform: translateX(6%); }
+}
+.lobby-v3.lobby-v3 .host-start-auction:disabled {
+  filter: grayscale(.55) brightness(.72);
+  opacity: .9;
+}
+.lobby-v3.lobby-v3 .host-start-auction[aria-busy="true"] { cursor: progress; }
+.lobby-v3.lobby-v3 .host-start-auction > * { position: relative; z-index: 1; }
+
+/* Online room dot: quiet breathing so the status reads as live. */
+.lobby-v3.lobby-v3 .lobby-online-pill b {
+  animation: lobbyOnlineFade 2.8s ease-in-out infinite;
+}
+@keyframes lobbyOnlineFade {
+  0%, 100% { opacity: .6; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-v3.lobby-v3 .host-start-auction.is-ready:not(:disabled)::before,
+  .lobby-v3.lobby-v3 .lobby-online-pill b {
+    animation: none !important;
+  }
+}
+
+/* ---------- compact viewports (landscape phones / short laptops) ---------- */
+@media (max-width: 1080px), (max-height: 680px) {
+  .lobby-v3.lobby-v3 .host-lobby-grid { grid-template-columns: minmax(0, 1.7fr) minmax(258px, 1fr); }
+  .lobby-v3.lobby-v3 .host-lobby-managers,
+  .lobby-v3.lobby-v3 .host-lobby-sidebar { padding: 10px !important; }
+  .lobby-v3.lobby-v3 .host-managers-heading h2 { font-size: 20px !important; }
+  .lobby-v3.lobby-v3 .host-managers-heading { margin-bottom: 9px !important; }
+  .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot { padding: 8px 10px !important; gap: 9px !important; }
+  .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar,
+  .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar-pick,
+  .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-blank-avatar,
+  .lobby-v3.lobby-v3 .host-lobby-managers .manager-lock {
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .lobby-v3 .manager-name-line strong { font-size: 14px !important; }
+  .lobby-v3 .manager-seat-title { font-size: 13.5px !important; }
+  .lobby-v3 .manager-team-line { font-size: 12px !important; }
+  .lobby-v3 .manager-seat-note { font-size: 8.5px !important; letter-spacing: .07em; }
+  .lobby-v3 .manager-ready { padding: 3px 7px; font-size: 8.5px !important; margin-top: 3px; }
+  .lobby-v3 .manager-tags i { font-size: 8px !important; padding: 2px 5px; }
+  .lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    font-size: 23px !important;
+  }
+  .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview { min-height: 0 !important; padding: 2px 10px 6px !important; }
+  .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p { padding: 7px 0 !important; font-size: 12.5px !important; }
+  .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview h3 { padding-bottom: 7px !important; }
+  .lobby-v3.lobby-v3 .host-copy-invite { min-height: 40px; margin-bottom: 9px !important; font-size: 11.5px !important; }
+  .lobby-v3.lobby-v3 .host-start-auction { min-height: 46px !important; font-size: 14px !important; }
+  .lobby-v3.lobby-v3 .host-start-auction small { font-size: 8.5px; }
+  .lobby-v3.lobby-v3 .host-close-room { min-height: 40px !important; font-size: 11.5px !important; }
+  .lobby-v3.lobby-v3 .lobby-details-head h2 { font-size: 19px; }
+  .lobby-v3.lobby-v3 .host-manager-slots { gap: 8px !important; }
+  .lobby-v3.lobby-v3 .manager-slot-row { gap: 8px !important; }
+}
+
+@media (max-width: 720px) {
+  .lobby-v3.lobby-v3 .host-lobby-grid { grid-template-columns: minmax(0, 1fr) minmax(210px, .85fr); gap: 8px; }
+  .lobby-v3.lobby-v3 .host-capacity small { display: none; }
+  .lobby-v3.lobby-v3 .host-capacity button { flex-basis: 32px !important; width: 32px !important; height: 32px !important; min-height: 32px !important; font-size: 16px !important; }
+  .lobby-v3.lobby-v3 .host-capacity strong { min-width: 32px !important; height: 32px; font-size: 15px !important; }
+  .lobby-v3.lobby-v3 .host-capacity .host-joined-count { padding: 6px 9px !important; font-size: 10px !important; }
+  .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot { padding: 7px 8px !important; gap: 7px !important; }
+  .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar,
+  .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-avatar-pick,
+  .lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-blank-avatar,
+  .lobby-v3.lobby-v3 .host-lobby-managers .manager-lock { flex: 0 0 38px !important; width: 38px !important; height: 38px !important; }
+  .lobby-v3 .manager-seat-note { font-size: 8px !important; }
+  .brand.brand-host-lobby .me-badge-host { padding: 5px 8px !important; font-size: 9.5px !important; gap: 5px; }
+  .brand.brand-host-lobby .me-badge-host svg { width: 12px; height: 12px; }
+  .lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span { width: 36px !important; min-width: 36px !important; height: 46px !important; min-height: 46px !important; font-size: 19px !important; border-radius: 9px !important; }
+  .lobby-v3.lobby-v3 .lobby-online-pill { padding: 5px 8px; font-size: 8.5px; letter-spacing: .08em; }
+}
+
+/* ---------- joined seats: full-size crest badge, one-line copy ---------- */
+/* A real player's team crest is a large badge — not a logo squeezed inside a circular avatar. */
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar,
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick {
+  flex: 0 0 64px !important;
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  background: radial-gradient(circle at 50% 28%, #16304a, #0a1724 78%) !important;
+  box-shadow: 0 0 0 1px #c9a2273d, 0 6px 16px #0000004f !important;
+}
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar .crest,
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick .crest {
+  width: 100% !important;
+  height: 100% !important;
+  transform: scale(1.04);
+  filter: drop-shadow(0 2px 6px #00000059);
+}
+
+/* Type scale: every seat line stays on a single clean line. */
+.lobby-v3 .manager-slot .manager-copy,
+.lobby-v3 .manager-slot .manager-waiting-copy { gap: 2px !important; }
+.lobby-v3 .manager-name-line strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px !important;
+  line-height: 1.1 !important;
+}
+.lobby-v3 .manager-tags { flex: 0 0 auto; }
+.lobby-v3 .manager-tags i { padding: 2px 5px !important; font-size: 7.5px !important; letter-spacing: .08em; }
+.lobby-v3 .manager-team-line {
+  gap: 5px !important;
+  font-size: 11.5px !important;
+  line-height: 1.15 !important;
+  white-space: nowrap;
+}
+.lobby-v3 .manager-team-line .crest { width: 13px !important; height: 13px !important; }
+.lobby-v3 .manager-team-line span { flex: 1 1 auto; }
+.lobby-v3 .manager-seat-title {
+  font-size: 13.5px !important;
+  line-height: 1.1 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lobby-v3 .manager-seat-note {
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 8px !important;
+  letter-spacing: .06em !important;
+  white-space: nowrap;
+}
+.lobby-v3 .manager-ready {
+  gap: 5px;
+  margin-top: 2px !important;
+  padding: 3px 7px !important;
+  font-size: 8px !important;
+  white-space: nowrap;
+}
+.lobby-v3 .manager-slot small {
+  font-size: 8.5px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lobby-v3 .manager-waiting-copy > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1080px), (max-height: 680px) {
+  .lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar,
+  .lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick {
+    flex: 0 0 50px !important;
+    width: 50px !important;
+    height: 50px !important;
+    border-radius: 12px !important;
+  }
+  .lobby-v3 .manager-name-line strong { font-size: 13px !important; }
+  .lobby-v3 .manager-seat-title { font-size: 12.5px !important; }
+  .lobby-v3 .manager-team-line { font-size: 10.5px !important; }
+  .lobby-v3 .manager-seat-note { font-size: 7.5px !important; letter-spacing: .05em !important; }
+  .lobby-v3 .manager-ready { font-size: 7.5px !important; padding: 2px 6px !important; }
+  .lobby-v3 .manager-tags i { font-size: 7px !important; padding: 2px 4px !important; }
+}
+@media (max-width: 720px) {
+  .lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar,
+  .lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick {
+    flex: 0 0 42px !important;
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 10px !important;
+  }
+  .lobby-v3 .manager-name-line strong { font-size: 12.5px !important; }
+  .lobby-v3 .manager-seat-title { font-size: 12px !important; }
+  .lobby-v3 .manager-team-line { font-size: 10px !important; }
+  .lobby-v3 .manager-slot small { font-size: 8px !important; }
+}
+
+/* ---------- frameless room ---------- */
+/* The two panels sit straight on the stadium backdrop: no outer card frame, no top hairline. */
+.lobby-v3.lobby-v3 .host-lobby-card {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-card::before,
+.lobby-v3.lobby-v3 .host-lobby-card::after { content: none !important; display: none !important; }
+
+/* Overview rows breathe less so all four stay visible without clipping. */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview h3 { margin: 8px 0 0 !important; padding-bottom: 7px !important; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p {
+  gap: 8px;
+  padding: 6px 0 !important;
+  font-size: 12.5px !important;
+  line-height: 1.25 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .lobby-overview-note { padding: 6px 0 !important; font-size: 11px !important; }
+
+/* ---------- gold-framed panels ---------- */
+/* The four corner brackets are gone: both panels now wear a full gold frame. */
+.lobby-v3.lobby-v3 .host-lobby-managers::before,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::before {
+  content: none !important;
+  background: none !important;
+  border: 0 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  border: 1px solid #c9a227 !important;
+  border-radius: 16px !important;
+  background:
+    linear-gradient(180deg, #c9a2271a, #c9a22700 30%),
+    linear-gradient(180deg, #0e1c2af5, #081320fa) !important;
+  box-shadow:
+    0 0 0 1px #c9a2272e,
+    0 0 26px #c9a2271f,
+    0 18px 44px #02060d8c,
+    inset 0 1px #ffe9a014 !important;
+}
+
+/* ---------- mock pass: flat dark panels + neutral accents (image-8) ---------- */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  border: 1px solid #ffffff12 !important;
+  border-radius: 20px !important;
+  background: linear-gradient(180deg, #0a141fea, #060e17f7) !important;
+  box-shadow: 0 24px 60px #02060d99, inset 0 1px #ffffff0f !important;
+}
+
+/* seat cards: neutral slate, no cyan */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot {
+  border: 1px solid #253340 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(180deg, #151f2a, #101922) !important;
+  box-shadow: inset 0 1px #ffffff0a !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved {
+  border-color: #253340 !important;
+  background: linear-gradient(180deg, #151f2a, #101922) !important;
+  box-shadow: inset 0 1px #ffffff0a !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host {
+  border-color: #8a7333 !important;
+  background: linear-gradient(135deg, #241f10, #121b26 72%) !important;
+  box-shadow: 0 10px 26px #00000059, inset 0 1px #ffe9a014 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed {
+  border-style: solid !important;
+  border-color: #22303c !important;
+  background: linear-gradient(180deg, #141d26, #0f1720) !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-seat-note { color: #93a3b4 !important; }
+.lobby-v3.lobby-v3 .manager-seat-open { color: #b08b46 !important; }
+
+/* free seat: thin gold ring around the GURU crest, no dashed slate */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-blank-avatar {
+  border: 1px solid #a9853f !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 50% 38%, #131e29, #0a121a 80%) !important;
+  box-shadow: 0 0 0 3px #a9853f14, inset 0 0 12px #00000059 !important;
+}
+.lobby-v3.lobby-v3 .manager-blank-avatar img { width: 62%; height: 62%; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-blank-avatar { border-color: #a9853f !important; }
+
+/* closed seat: neutral rounded-square lock tile */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-lock {
+  border: 1px solid #2c3a47 !important;
+  border-radius: 12px !important;
+  background: #1d2731 !important;
+  color: #8b9aa9 !important;
+  box-shadow: inset 0 1px #ffffff08 !important;
+}
+
+
+/* room code: quieter gold tiles */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code { gap: 9px; margin-bottom: 14px !important; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+  width: 54px !important;
+  min-width: 54px !important;
+  height: 54px !important;
+  min-height: 54px !important;
+  border: 1px solid #6b5a2f !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, #16202b, #101a24) !important;
+  color: #e2bd76 !important;
+  font-size: 26px !important;
+  box-shadow: inset 0 1px #ffffff0d !important;
+  text-shadow: 0 0 14px #e2bd7633 !important;
+}
+
+/* copy invite: neutral button */
+.lobby-v3.lobby-v3 .host-copy-invite {
+  min-height: 48px;
+  border: 1px solid #2c3a48 !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, #18232e, #131c26) !important;
+  color: #e9eff7 !important;
+  font: 800 13px/1 Inter, sans-serif !important;
+  letter-spacing: .08em;
+  box-shadow: inset 0 1px #ffffff0f !important;
+}
+.lobby-v3.lobby-v3 .host-copy-invite:hover { border-color: #3d5266 !important; background: linear-gradient(180deg, #1d2a37, #16212c) !important; }
+.lobby-v3.lobby-v3 .host-copy-invite svg { color: #cfd8e0; }
+.lobby-v3.lobby-v3 .host-copy-invite.is-copied {
+  border-color: #3f7a52 !important;
+  background: linear-gradient(180deg, #14291d, #101f17) !important;
+  color: #9fe3b5 !important;
+  box-shadow: inset 0 1px #ffffff0f, 0 0 18px #3f7a5224 !important;
+}
+
+/* room overview: plain hairline rows, no inner card */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 0 14px !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview h3 {
+  margin: 0 !important;
+  padding: 6px 0 8px !important;
+  border: 0 !important;
+  color: #8798a9 !important;
+  font: 800 10.5px/1 Inter, sans-serif !important;
+  letter-spacing: .18em;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p {
+  gap: 11px;
+  padding: 10px 0 !important;
+  border-top: 1px solid #1d2a37 !important;
+  color: #d6e0ea !important;
+  font: 600 13px/1.3 Inter, sans-serif !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p strong { color: #f2f7fc; font-weight: 700; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p svg { color: #8393a4 !important; }
+
+/* CTAs: brighter gold start, deeper maroon close */
+.lobby-v3.lobby-v3 .host-start-auction {
+  min-height: 62px !important;
+  padding: 10px 18px !important;
+  border: 1px solid #ffeaa8 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(180deg, #ffe694, #f5c14a 55%, #e2a72f) !important;
+  color: #221806 !important;
+  font: 800 21px/1 'Barlow Condensed', Inter, sans-serif !important;
+  letter-spacing: .035em;
+  box-shadow: 0 14px 34px #e7b23a3d, inset 0 1px #fffdf0, inset 0 -9px 20px #a8741f2e !important;
+}
+.lobby-v3.lobby-v3 .host-start-auction small { font-size: 9px; letter-spacing: .14em; color: #6a5117; opacity: .95; }
+.lobby-v3.lobby-v3 .host-close-room {
+  min-height: 52px !important;
+  border: 1px solid #5c2730 !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, #2a1219, #1d0d13) !important;
+  color: #f0a3ac !important;
+  font: 800 15px/1 'Barlow Condensed', Inter, sans-serif !important;
+  letter-spacing: .08em;
+}
+
+/* header controls: quieter pill + tile, matching the mock */
+.lobby-v3.lobby-v3 .host-capacity .host-joined-count {
+  border-color: #2b4364 !important;
+  background: #16283f !important;
+  color: #cfe0f2 !important;
+  box-shadow: inset 0 1px #ffffff0f !important;
+}
+.lobby-v3.lobby-v3 .host-capacity strong {
+  border-color: #c9a227 !important;
+  background: #191408 !important;
+  color: #f4cd72 !important;
+  box-shadow: inset 0 1px #ffe9a014 !important;
+}
+
+/* short screens: the taller CTAs step back down so nothing clips */
+@media (max-height: 700px), (max-width: 1080px) {
+  .lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+    width: 46px !important;
+    min-width: 46px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    font-size: 22px !important;
+  }
+  .lobby-v3.lobby-v3 .host-copy-invite { min-height: 42px !important; font-size: 12px !important; }
+  .lobby-v3.lobby-v3 .host-start-auction { min-height: 52px !important; font-size: 18px !important; }
+  .lobby-v3.lobby-v3 .host-start-auction small { font-size: 8.5px; }
+  .lobby-v3.lobby-v3 .host-close-room { min-height: 44px !important; font-size: 13px !important; }
+  .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p { padding: 8px 0 !important; font-size: 12px !important; }
+}
+
+/* ---------- final pass: bare crest for joined seats, team-coloured names ---------- */
+/* A real player's crest is just the logo — no badge, no frame, a touch bigger. */
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar,
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick {
+  flex: 0 0 72px !important;
+  width: 72px !important;
+  height: 72px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  filter: drop-shadow(0 6px 14px #00000073);
+}
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar .crest,
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick .crest {
+  width: 100% !important;
+  height: 100% !important;
+  transform: none;
+}
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick:hover { transform: scale(1.05); }
+
+/* Team names wear their own franchise colour. */
+.lobby-v3 .manager-team-line span {
+  color: color-mix(in srgb, var(--team, #c3d2e2) 78%, #ffffff) !important;
+  font-weight: 700;
+}
+
+/* Inner copy steps down one more notch. */
+.lobby-v3 .manager-name-line strong { font-size: 12.5px !important; }
+.lobby-v3 .manager-tags i { font-size: 7px !important; }
+.lobby-v3 .manager-team-line { font-size: 10.5px !important; gap: 4px !important; }
+.lobby-v3 .manager-team-line .crest { width: 12px !important; height: 12px !important; }
+.lobby-v3 .manager-seat-title { font-size: 12.5px !important; }
+.lobby-v3 .manager-seat-note { font-size: 7.5px !important; letter-spacing: .09em !important; }
+.lobby-v3 .manager-ready { font-size: 7.5px !important; padding: 2px 6px !important; }
+.lobby-v3 .manager-slot small { font-size: 8px !important; }
+
+@media (max-width: 1080px), (max-height: 700px) {
+  .lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar,
+  .lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick { flex: 0 0 56px !important; width: 56px !important; height: 56px !important; }
+  .lobby-v3 .manager-name-line strong { font-size: 12px !important; }
+  .lobby-v3 .manager-seat-title { font-size: 12px !important; }
+  .lobby-v3 .manager-team-line { font-size: 10px !important; }
+  .lobby-v3 .manager-seat-note { font-size: 7px !important; }
+  .lobby-v3 .manager-ready { font-size: 7px !important; }
+}
+
+/* ---------- override pass: beat the legacy !important sizes ---------- */
+/* Host seat: the gold side bracket is gone. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host::after { content: none !important; }
+
+/* Joined crest: bare logo, no ring, no plate, no ring shadow. */
+.lobby-v3.lobby-v3.lobby-v3 article.manager-slot.joined .manager-avatar,
+.lobby-v3.lobby-v3.lobby-v3 article.manager-slot.joined .manager-avatar-pick {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+/* Seat type scale — explicit, high-specificity so nothing else wins. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-name-line strong {
+  font-size: 12px !important;
+  line-height: 1.1 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-tags i {
+  padding: 1px 4px !important;
+  font-size: 6.5px !important;
+  letter-spacing: .06em;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line {
+  gap: 4px !important;
+  font-size: 9.5px !important;
+  line-height: 1.15 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line .crest {
+  width: 11px !important;
+  height: 11px !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-title { font-size: 11.5px !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-waiting-copy { font-size: 9.5px !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note {
+  margin-top: 1px;
+  gap: 4px;
+  font-size: 7px !important;
+  letter-spacing: .08em !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note b { flex-basis: 4px; width: 4px; height: 4px; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-ready {
+  gap: 4px;
+  margin-top: 1px !important;
+  padding: 1px 5px !important;
+  font-size: 7px !important;
+  letter-spacing: .08em;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-ready b { flex-basis: 4px; width: 4px; height: 4px; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot small { font-size: 7.5px !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-copy,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-waiting-copy { gap: 1px !important; }
+/* Bot-reserved seat: the robot glyph replaces the plain dot. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-seat-note svg {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  color: #b7c5d3;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved .manager-seat-note { gap: 5px; }
+
+/* ---------- card corners: role tag top-right, ready pill bottom-right ---------- */
+.lobby-v3 .manager-slot { position: relative; }
+.lobby-v3.lobby-v3 .manager-slot .manager-tags {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  z-index: 2;
+  gap: 4px !important;
+}
+.lobby-v3.lobby-v3 .manager-slot .manager-ready {
+  position: absolute;
+  right: 9px;
+  bottom: 7px;
+  z-index: 2;
+  margin: 0 !important;
+}
+/* keep the name clear of the corner tag */
+.lobby-v3.lobby-v3 .manager-slot:has(.manager-tags i) .manager-name-line { padding-right: 80px; }
+.lobby-v3.lobby-v3 .manager-slot .manager-copy { padding-right: 2px; }
+/* the copy must not clip the corner badges (the card itself still clips) */
+.lobby-v3.lobby-v3 .manager-slot .manager-copy,
+.lobby-v3.lobby-v3 .manager-slot .manager-waiting-copy { overflow: visible; }
+
+/* ready pill rides under the team name, flush right — the copy block stays tight */
+.lobby-v3.lobby-v3 .manager-slot .manager-ready {
+  position: static;
+  right: auto;
+  bottom: auto;
+  align-self: flex-end;
+  margin: 2px 0 0 auto !important;
+}
+.lobby-v3.lobby-v3 .manager-slot .manager-name-line { align-items: center; }
+/* nudge the copy block a touch above centre so the name rides high */
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-copy {
+  align-self: center;
+  transform: translateY(-2px);
+}
+
+/* ---------- corner fix: tags must anchor to the card, never to the copy ---------- */
+/* No transform on the copy: it would turn the copy into the containing block for the corner tag. */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-copy {
+  gap: 5px !important;
+  align-self: center;
+  transform: none !important;
+  margin-top: -2px;
+  padding-right: 0;
+}
+.lobby-v3.lobby-v3 .manager-slot .manager-tags {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 3;
+}
+/* name keeps clear of that corner tag */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot:has(.manager-tags i) .manager-name-line {
+  padding-right: 84px;
+}
+/* ready sits directly under the team line, flush right */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-ready {
+  align-self: flex-end;
+  margin: 3px 0 0 auto !important;
+}
+
+/* ---------- final placement + one size up ---------- */
+/* Role tag tucked tighter into the top-right corner. */
+.lobby-v3.lobby-v3.lobby-v3 .manager-slot .manager-tags {
+  top: 6px;
+  right: 7px;
+}
+/* Ready sits under the start of the team name, left aligned with the copy. */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-ready {
+  align-self: flex-start;
+  margin: 3px 0 0 15px !important;
+}
+/* Every seat label goes up one step. */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-name-line strong { font-size: 13px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-title { font-size: 12.5px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line { font-size: 10.5px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line .crest { width: 12px !important; height: 12px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note { font-size: 8px !important; gap: 5px; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-ready { font-size: 8px !important; padding: 2px 7px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-tags i { font-size: 7.5px !important; padding: 2px 6px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot small { font-size: 8.5px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-waiting-copy { font-size: 10.5px !important; }
+
+@media (max-width: 1080px), (max-height: 700px) {
+  .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-name-line strong { font-size: 12px !important; }
+  .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-title { font-size: 12px !important; }
+  .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line { font-size: 9.5px !important; }
+  .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note,
+  .lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-ready { font-size: 7.5px !important; }
+}
+
+/* nudges: role tag a touch higher, ready a little further left */
+.lobby-v3.lobby-v3.lobby-v3 .manager-slot .manager-tags { top: 3px; right: 7px; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined .manager-ready {
+  align-self: flex-start;
+  margin: 3px 0 0 7px !important;
+}
+
+/* ---------- glass pass: see-through surfaces + ambient motion behind ---------- */
+/* Panels: clean glass so the stadium backdrop reads through. */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  border: 1px solid #ffffff1c !important;
+  background: linear-gradient(180deg, #0a1420b0, #06101ad4) !important;
+  backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: 0 24px 60px #02060d80, inset 0 1px #ffffff14 !important;
+  overflow: hidden;
+}
+/* Slow ambient light drifting behind the content. */
+.lobby-v3.lobby-v3 .host-lobby-managers::after,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::after {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, #ffd97026, transparent 72%) 6% 4% / 62% 62% no-repeat,
+    radial-gradient(closest-side, #4a86ff1f, transparent 74%) 96% 92% / 68% 68% no-repeat,
+    radial-gradient(closest-side, #33d6a01a, transparent 76%) 88% 6% / 54% 54% no-repeat;
+  animation: lobbyAmbient 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers > *,
+.lobby-v3.lobby-v3 .host-lobby-sidebar > * { position: relative; z-index: 1; }
+@keyframes lobbyAmbient {
+  0%   { transform: translate3d(-5%, -3%, 0) scale(1); opacity: .85; }
+  50%  { transform: translate3d(3%, 2%, 0) scale(1.09); opacity: 1; }
+  100% { transform: translate3d(-2%, 5%, 0) scale(1.03); opacity: .9; }
+}
+
+/* Seat cards: thin glass, no heavy fill. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved {
+  border: 1px solid #ffffff1f !important;
+  background: #ffffff09 !important;
+  backdrop-filter: blur(4px);
+  box-shadow: inset 0 1px #ffffff0f !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host {
+  border-color: #d9b34873 !important;
+  background: linear-gradient(135deg, #ffd9701f, #ffffff09 62%) !important;
+  box-shadow: 0 10px 26px #0000003d, inset 0 1px #ffe9a029 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed {
+  border-color: #ffffff12 !important;
+  background: #ffffff05 !important;
+  box-shadow: none !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed .manager-seat-title { opacity: .92; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-v3.lobby-v3 .host-lobby-managers::after,
+  .lobby-v3.lobby-v3 .host-lobby-sidebar::after { animation: none !important; }
+}
+
+/* Start auction: soft gold aura breathing behind the ready CTA. */
+.lobby-v3.lobby-v3 .host-start-auction.is-ready:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  border-radius: 20px;
+  background: radial-gradient(closest-side, #ffd9704d, #ffd97000 78%);
+  filter: blur(6px);
+  animation: lobbyCtaAura 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.lobby-v3.lobby-v3 .host-start-auction { position: relative; isolation: isolate; }
+@keyframes lobbyCtaAura {
+  0%, 100% { opacity: .45; transform: scale(.96); }
+  50% { opacity: .85; transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-v3.lobby-v3 .host-start-auction.is-ready:not(:disabled)::after { animation: none !important; opacity: .6; }
+}
+
+/* ---------- extra clear glass: aar-paar see-through ---------- */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  border-color: #ffffff26 !important;
+  background: linear-gradient(180deg, #0a142447, #06101a63) !important;
+  backdrop-filter: blur(14px) saturate(1.25);
+  box-shadow: 0 26px 60px #02060d66, inset 0 1px #ffffff1f !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved {
+  border-color: #ffffff24 !important;
+  background: #ffffff0d !important;
+  backdrop-filter: blur(6px) saturate(1.15);
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host {
+  border-color: #e8c66a8c !important;
+  background: linear-gradient(135deg, #ffd9702b, #ffffff0d 65%) !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed {
+  border-color: #ffffff17 !important;
+  background: #ffffff08 !important;
+}
+/* a whisper of shadow so the copy stays crisp over the bright backdrop */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-name-line strong,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-title,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line span {
+  text-shadow: 0 1px 3px #0000008c;
+}
+/* the ambient light leans back so it never clouds the view */
+.lobby-v3.lobby-v3 .host-lobby-managers::after,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::after { opacity: .62; }
+
+/* ---------- team-tinted, brighter glass ---------- */
+/* Brighter stage behind the room. */
+body:has(.host-lobby-layout) .app:not(.app-setup) {
+  background:
+    linear-gradient(180deg, #0c1c2d80, #08172a8a 52%, #0c1c2d8a),
+    url('/images/arena-stadium-night.jpg') center 48% / cover fixed no-repeat !important;
+}
+/* Panels: a lighter navy so the whole room reads brighter. */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  background: linear-gradient(180deg, #1b2e43a6, #101f2eba) !important;
+  border-color: #ffffff2e !important;
+}
+/* Joined seat wears its franchise colour as a tint. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined {
+  border-color: color-mix(in srgb, var(--team, #2b4460) 62%, #ffffff3d) !important;
+  background:
+    linear-gradient(120deg,
+      color-mix(in srgb, var(--team, #2b4460) 30%, transparent),
+      color-mix(in srgb, var(--team, #2b4460) 12%, transparent) 62%),
+    #ffffff14 !important;
+  backdrop-filter: blur(6px) saturate(1.25);
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host {
+  border-color: color-mix(in srgb, var(--team, #c9a227) 70%, #ffffff45) !important;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--team, #c9a227) 38%, transparent),
+      color-mix(in srgb, var(--team, #c9a227) 14%, transparent) 68%),
+    #ffffff16 !important;
+  box-shadow: 0 12px 30px #00000040, inset 0 1px #ffffff26 !important;
+}
+/* Free + closed seats stay neutral but lighter. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved {
+  background: #ffffff17 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed {
+  background: #ffffff0d !important;
+}
+
+/* ---------- no hover reactions, one notch more transparent ---------- */
+/* The seat card never changes on hover; only the pick avatar keeps a tiny press feel. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host:hover {
+  border-color: color-mix(in srgb, var(--team, #c9a227) 70%, #ffffff45) !important;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--team, #c9a227) 38%, transparent),
+      color-mix(in srgb, var(--team, #c9a227) 14%, transparent) 68%),
+    #ffffff12 !important;
+  box-shadow: 0 12px 30px #00000040, inset 0 1px #ffffff26 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host:hover .manager-avatar-pick { transform: none; }
+.lobby-v3.lobby-v3 .manager-slot.joined .manager-avatar-pick:hover { transform: none; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined:hover {
+  border-color: color-mix(in srgb, var(--team, #2b4460) 62%, #ffffff3d) !important;
+  background:
+    linear-gradient(120deg,
+      color-mix(in srgb, var(--team, #2b4460) 30%, transparent),
+      color-mix(in srgb, var(--team, #2b4460) 12%, transparent) 62%),
+    #ffffff0f !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot { transition: none !important; }
+.lobby-v3.lobby-v3 .manager-avatar-pick { transition: transform .14s ease; }
+.lobby-v3.lobby-v3 .manager-avatar-pick:active { transform: scale(.98); }
+
+/* transparency one more notch */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined {
+  background:
+    linear-gradient(120deg,
+      color-mix(in srgb, var(--team, #2b4460) 26%, transparent),
+      color-mix(in srgb, var(--team, #2b4460) 9%, transparent) 62%),
+    #ffffff0f !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host {
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--team, #c9a227) 32%, transparent),
+      color-mix(in srgb, var(--team, #c9a227) 11%, transparent) 68%),
+    #ffffff12 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved { background: #ffffff10 !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed { background: #ffffff08 !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  background: linear-gradient(180deg, #1b2e4378, #101f2e96) !important;
+}
+
+/* ---------- let the stadium through ---------- */
+/* Light wash instead of a dark scrim, so the photo itself stays visible. */
+body:has(.host-lobby-layout) .app:not(.app-setup) {
+  background:
+    linear-gradient(180deg, #93aac42e, #6d829926 46%, #93aac426),
+    url('/images/arena-stadium-night.jpg') center 48% / cover fixed no-repeat !important;
+}
+/* Panels: barely-there glass, almost no blur (blur was flattening the photo). */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar {
+  background: linear-gradient(180deg, #08131f3d, #06101c52) !important;
+  backdrop-filter: blur(2px) saturate(1.15);
+  border-color: #ffffff33 !important;
+  box-shadow: 0 22px 50px #02060d4d, inset 0 1px #ffffff1f !important;
+}
+/* Seat cards: whisper glass. */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.waiting,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.bot-reserved { background: #ffffff0f !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed { background: #ffffff08 !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.joined:hover {
+  background:
+    linear-gradient(120deg,
+      color-mix(in srgb, var(--team, #2b4460) 30%, transparent),
+      color-mix(in srgb, var(--team, #2b4460) 8%, transparent) 62%),
+    #ffffff08 !important;
+  backdrop-filter: none;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host,
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.is-host:hover {
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--team, #c9a227) 36%, transparent),
+      color-mix(in srgb, var(--team, #c9a227) 10%, transparent) 68%),
+    #ffffff0a !important;
+  backdrop-filter: none;
+}
+/* The ambient light drops back so it cannot wash the view out. */
+.lobby-v3.lobby-v3 .host-lobby-managers::after,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::after { opacity: .45; }
+
+/* ---------- moving light behind the room ---------- */
+/* A slow gold sweep travels across each panel, on top of the drifting ambient glow. */
+.lobby-v3.lobby-v3 .host-lobby-managers::before,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::before {
+  content: '' !important;
+  position: absolute;
+  inset: -20% -45%;
+  z-index: 0;
+  pointer-events: none;
+  border: 0 !important;
+  background:
+    linear-gradient(102deg, transparent 36%, #ffe9a01f 45%, #ffffff24 50%, #ffe9a01f 55%, transparent 64%),
+    linear-gradient(196deg, transparent 40%, #7fdcef14 50%, transparent 62%);
+  background-size: 250% 100%, 180% 220%;
+  animation: lobbySweep 11s linear infinite;
+  opacity: .85;
+}
+@keyframes lobbySweep {
+  0%   { background-position: 145% 0, 0% 0%; }
+  100% { background-position: -35% 0, 100% 100%; }
+}
+/* ambient glow breathes a little stronger now */
+.lobby-v3.lobby-v3 .host-lobby-managers::after,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::after { opacity: .8; animation-duration: 16s; }
+
+/* ---------- darker copy on the brighter glass ---------- */
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-name-line strong { color: #d7e2ef !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-title { color: #d5e0ec !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-seat-note { color: #8698a9 !important; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot.closed .manager-seat-title { color: #a9b6c4 !important; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview h3 { color: #7e8fa1 !important; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p { color: #c2d0de !important; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview p strong { color: #e0e9f3 !important; }
+.lobby-v3.lobby-v3 .lobby-code-label { color: #8698a9 !important; }
+.lobby-v3.lobby-v3 .host-capacity small { color: #8698a9 !important; }
+
+/* team name one size up (SRH reads bigger) */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line { font-size: 11.5px !important; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-team-line .crest { width: 13px !important; height: 13px !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-v3.lobby-v3 .host-lobby-managers::before,
+  .lobby-v3.lobby-v3 .host-lobby-sidebar::before { animation: none !important; opacity: .35; }
+}
+
+/* ---------- background brightness eased back a touch ---------- */
+body:has(.host-lobby-layout) .app:not(.app-setup) {
+  background:
+    linear-gradient(180deg, #0a16265c, #0711206b 48%, #0a16265c),
+    url('/images/arena-stadium-night.jpg') center 48% / cover fixed no-repeat !important;
+}
+
+/* ---------- room needs the full viewport ---------- */
+/* Without this .app stays at the 680px reading column, so .lobby.host-lobby-layout
+   resolves to min(632px, 1240px) instead of its intended 1240px: the room card gets
+   squeezed into a narrow strip (measured 625px at a 1693px viewport), the MANAGERS
+   header clips after "1 / 10 JOINED" and the seats shrink into two tiny columns.
+   Scoped to the host-lobby page only - no other screen is touched. */
+body:has(.host-lobby-layout) .app:not(.app-setup) {
+  width: 100%;
+  max-width: none;
+}
+
+/* ---------- firecracker sparks behind the room ---------- */
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots,
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview { position: relative; }
+.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot { position: relative; z-index: 1; }
+
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots::before,
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots::after,
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::after {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+/* layer one: warm gold sparks */
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots::before {
+  background-image:
+    radial-gradient(circle 2px at 9% 20%, #fff3c4 0 40%, transparent 72%),
+    radial-gradient(circle 1.6px at 27% 68%, #ffe08a 0 40%, transparent 72%),
+    radial-gradient(circle 2.4px at 46% 12%, #fff8dc 0 40%, transparent 72%),
+    radial-gradient(circle 1.4px at 64% 54%, #ffd98a 0 40%, transparent 72%),
+    radial-gradient(circle 2px at 80% 28%, #ffe08a 0 40%, transparent 72%),
+    radial-gradient(circle 1.8px at 92% 74%, #fff3c4 0 40%, transparent 72%);
+  animation: firecrackerTwinkle 5.4s ease-in-out infinite;
+}
+/* layer two: cool sparks, offset rhythm */
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots::after {
+  background-image:
+    radial-gradient(circle 1.6px at 18% 46%, #9fe8ff 0 40%, transparent 72%),
+    radial-gradient(circle 2.2px at 36% 86%, #fff3c4 0 40%, transparent 72%),
+    radial-gradient(circle 1.5px at 55% 34%, #ffd1f2 0 40%, transparent 72%),
+    radial-gradient(circle 2px at 72% 78%, #9fe8ff 0 40%, transparent 72%),
+    radial-gradient(circle 1.6px at 88% 48%, #fff8dc 0 40%, transparent 72%),
+    radial-gradient(circle 2px at 12% 90%, #ffe08a 0 40%, transparent 72%);
+  animation: firecrackerTwinkle 7.1s ease-in-out infinite -2.3s;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::after {
+  background-image:
+    radial-gradient(circle 2px at 22% 22%, #ffe08a 0 40%, transparent 72%),
+    radial-gradient(circle 1.6px at 74% 38%, #fff8dc 0 40%, transparent 72%),
+    radial-gradient(circle 1.8px at 44% 74%, #9fe8ff 0 40%, transparent 72%),
+    radial-gradient(circle 1.4px at 88% 84%, #ffd1f2 0 40%, transparent 72%);
+  animation: firecrackerTwinkle 6.2s ease-in-out infinite -3.4s;
+}
+
+@keyframes firecrackerTwinkle {
+  0%, 100% { opacity: .12; transform: scale(.97); }
+  7% { opacity: 1; transform: scale(1.03); }
+  16% { opacity: .18; transform: scale(.99); }
+  42% { opacity: .95; transform: scale(1.04); }
+  55% { opacity: .15; transform: scale(.98); }
+  76% { opacity: .8; transform: scale(1.01); }
+  88% { opacity: .2; transform: scale(.99); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-v3.lobby-v3 .host-manager-slots::before,
+  .lobby-v3.lobby-v3 .host-manager-slots::after,
+  .lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::after { animation: none !important; opacity: .25; }
+}
+
+/* YOU · HOST tag: one shade deeper */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-tags i {
+  border-color: #b8923f7a !important;
+  background: #b8923f1c !important;
+  color: #c9a24e !important;
+}
+
+/* YOU · HOST: black chip, yellow type stays */
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot .manager-tags i {
+  border-color: #c9a24e8c !important;
+  background: #0a1120 !important;
+  color: #e6c163 !important;
+  box-shadow: inset 0 1px #ffffff12 !important;
+}
+
+/* ---------- no visible scrollbars anywhere in the room ---------- */
+.lobby-v3.lobby-v3 .host-lobby-managers,
+.lobby-v3.lobby-v3 .host-lobby-sidebar,
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots,
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview,
+.lobby-v3.lobby-v3 .host-lobby-card {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.lobby-v3.lobby-v3 .host-lobby-managers::-webkit-scrollbar,
+.lobby-v3.lobby-v3 .host-lobby-sidebar::-webkit-scrollbar,
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots::-webkit-scrollbar,
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview::-webkit-scrollbar,
+.lobby-v3.lobby-v3 .host-lobby-card::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+/* the grid is sized to the room, so the track has nothing to do anyway */
+.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots { overflow: hidden !important; }
+
+/* ---------- rail clean-up: white room code, settings link, slimmer CTA ---------- */
+/* Room code letters go white. */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+  color: #f4f8fd !important;
+  text-shadow: 0 0 14px #ffffff2e !important;
+}
+/* View settings link inside the overview. */
+.lobby-v3.lobby-v3 .host-room-overview p { position: relative; }
+.lobby-settings-link {
+  margin-left: auto;
+  padding: 3px 8px !important;
+  border: 1px solid #c9a24e59 !important;
+  border-radius: 7px !important;
+  background: #c9a24e14 !important;
+  color: #e2c073 !important;
+  font: 800 8.5px/1 Inter, sans-serif !important;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .16s, border-color .16s;
+}
+.lobby-settings-link:hover { background: #c9a24e26 !important; border-color: #c9a24e99 !important; }
+/* Start auction: same place, smaller body. */
+.lobby-v3.lobby-v3 .host-start-auction {
+  min-height: 48px !important;
+  padding: 8px 14px !important;
+  font-size: 16px !important;
+  gap: 8px;
+}
+.lobby-v3.lobby-v3 .host-start-auction svg {
+  grid-row: auto !important;
+  width: 17px;
+  height: 17px;
+}
+.lobby-v3.lobby-v3 .host-start-auction small { display: none !important; }
+@media (max-height: 700px), (max-width: 1080px) {
+  .lobby-v3.lobby-v3 .host-start-auction { min-height: 44px !important; font-size: 15px !important; }
+}
+
+/* room code letters back to gold; the label goes white and a size up */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-code span {
+  color: #ffd970 !important;
+  text-shadow: 0 2px 10px #ffd9704d !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .lobby-code-label {
+  color: #eef4fb !important;
+  font-size: 12.5px !important;
+  letter-spacing: .2em !important;
+  margin-bottom: 9px !important;
+}
+
+/* mode emblem banner — bada logo, neeche View settings; CTA close-room ke barabar */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview .host-mode-banner {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 8px;
+  width: 100%;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 6px 0 8px !important;
+  border-top: 1px solid #16273a !important;
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo {
+  display: block;
+  width: 100%;
+  height: clamp(104px, 15dvh, 158px);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: drop-shadow(0 10px 22px #000000a6);
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-fallback {
+  color: #ffd970;
+  font: 800 22px/1.1 Inter, sans-serif;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 30px;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  border: 1px solid #c9a24e73 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, #c9a24e26, #c9a24e12) !important;
+  color: #f0d390 !important;
+  font: 800 10px/1 Inter, sans-serif !important;
+  letter-spacing: .12em;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s, border-color .16s, color .16s;
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link:hover {
+  background: linear-gradient(180deg, #c9a24e3d, #c9a24e1f) !important;
+  border-color: #e0bd6ab3 !important;
+  color: #ffe6ae !important;
+}
+/* START AUCTION == CLOSE ROOM size */
+.lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction,
+.lobby-v3.lobby-v3 .host-lobby-actions .host-close-room {
+  min-height: 44px !important;
+  font-size: 14px !important;
+  border-radius: 11px !important;
+  padding: 0 14px !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+@media (max-height: 720px), (max-width: 1080px) {
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { height: clamp(84px, 12dvh, 120px); }
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link { min-height: 27px; padding: 6px 10px !important; font-size: 9.5px !important; }
+  .lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction,
+  .lobby-v3.lobby-v3 .host-lobby-actions .host-close-room { min-height: 40px !important; font-size: 13px !important; }
+}
+
+/* rail polish round: close room chhota, start text center, logo bada+upar, view settings upar */
+.lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px !important;
+  padding: 0 14px !important;
+  font-size: 14px !important;
+  text-align: center;
+  justify-items: center;
+}
+.lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction svg {
+  grid-row: auto !important;
+  flex: 0 0 auto;
+  width: 15px !important;
+  height: 15px !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-actions .host-close-room {
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  font-size: 12.5px !important;
+  border-radius: 10px !important;
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner {
+  margin-top: -14px !important;
+  padding-top: 0 !important;
+  gap: 4px;
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo {
+  height: clamp(180px, 32dvh, 300px);
+  margin-top: -10px;
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link {
+  margin-top: -8px !important;
+  min-height: 28px;
+}
+@media (max-height: 720px), (max-width: 1080px) {
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner { margin-top: -8px !important; }
+  .lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo { height: clamp(140px, 26dvh, 250px); }
+  .lobby-v3.lobby-v3 .host-lobby-actions .host-close-room { min-height: 32px !important; font-size: 11.5px !important; }
+  .lobby-v3.lobby-v3 .host-lobby-actions .host-start-auction { min-height: 40px !important; font-size: 13px !important; }
+}
+
+/* final emblem layout: logo available height bharta hai (max 320px), View settings hamesha dikhe */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 2px 14px 8px !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview h3 {
+  flex: 0 0 auto;
+  margin: 0 0 2px !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview .host-mode-banner {
+  display: grid !important;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 6px;
+  flex: 1 1 auto !important;
+  width: 100%;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  margin: -6px 0 0 !important;
+  padding: 0 !important;
+  border-top: 1px solid #16273a !important;
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-mode-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 320px;
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: drop-shadow(0 10px 22px #000000a6);
+}
+.lobby-v3.lobby-v3 .host-room-overview .host-mode-banner .lobby-settings-link {
+  margin: 0 !important;
+  min-height: 28px;
+}
+/* thodi vertical jagah free: label + invite button compact */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .lobby-code-label { margin-bottom: 6px !important; }
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-copy-invite {
+  min-height: 40px !important;
+  margin-bottom: 8px !important;
+  font-size: 11.5px !important;
+}
+
+/* ---------- room settings sheet (host edits, guests read) ---------- */
+.room-settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: #03080dd9;
+  backdrop-filter: blur(7px);
+}
+.room-settings-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(600px, 100%);
+  max-height: min(88dvh, 760px);
+  box-sizing: border-box;
+  padding: 18px 18px 16px;
+  border: 1px solid #c9a24e59;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #0b1524f7, #060e18fa);
+  box-shadow: 0 32px 90px #000000b8, inset 0 1px #ffffff14;
+  color: #e8f0f9;
+  font-family: Inter, sans-serif;
+}
+.room-settings-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.room-settings-kicker {
+  display: block;
+  margin-bottom: 5px;
+  color: #93a7bb;
+  font: 800 9.5px/1 Inter, sans-serif;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+.room-settings-head h2 {
+  margin: 0;
+  color: #ffd970;
+  font: 800 24px/1 'Barlow Condensed', Inter, sans-serif;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.room-settings-close {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #ffffff1f;
+  border-radius: 11px;
+  background: #ffffff0f;
+  color: #cfe0f0;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.room-settings-close:hover { background: #ffffff1f; color: #fff; }
+.room-settings-note {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #ffffff0a;
+  border: 1px solid #ffffff12;
+  color: #a9bccd;
+  font: 600 11.5px/1.4 Inter, sans-serif;
+}
+.room-settings-note.is-host { color: #ffdd9a; border-color: #c9a24e45; background: #c9a24e14; }
+.room-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.room-settings-list::-webkit-scrollbar { width: 0; height: 0; }
+.room-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 2px;
+  border-top: 1px solid #ffffff0f;
+}
+.room-settings-row:first-child { border-top: 0; }
+.room-settings-copy { display: flex; flex-direction: column; gap: 2px; min-width: 92px; }
+.room-settings-copy strong { color: #eef4fb; font: 800 12.5px/1.2 Inter, sans-serif; }
+.room-settings-copy small { color: #8295a8; font: 600 10px/1.25 Inter, sans-serif; }
+.room-settings-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.room-settings-choice {
+  padding: 7px 11px;
+  border: 1px solid #ffffff1c;
+  border-radius: 9px;
+  background: #ffffff0a;
+  color: #c8d8e8;
+  font: 700 11px/1 Inter, sans-serif;
+  letter-spacing: .03em;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.room-settings-choice:hover:not(:disabled) { background: #ffffff18; border-color: #ffffff33; }
+.room-settings-choice.on {
+  border-color: #ffdd8f;
+  background: linear-gradient(180deg, #ffdf9233, #c9a24e1f);
+  color: #ffe9b6;
+  box-shadow: inset 0 1px #ffffff2b;
+}
+.room-settings-choice:disabled { opacity: .45; cursor: not-allowed; }
+.room-settings-choice.on:disabled { opacity: .8; }
+.room-settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  border-top: 1px solid #ffffff12;
+}
+.room-settings-foot span { color: #8295a8; font: 700 10.5px/1.3 Inter, sans-serif; letter-spacing: .04em; }
+@media (max-width: 560px) {
+  .room-settings-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .room-settings-choices { justify-content: flex-start; }
+}
+
+/* ---------- lobby header: full-bleed left to right, a touch shorter ---------- */
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby {
+  box-sizing: border-box !important;
+  width: auto !important;
+  max-width: none !important;
+  height: 56px !important;
+  min-height: 56px !important;
+  max-height: none !important;
+  flex: 0 0 56px !important;
+  margin: 0 calc(50% - 50vw) 8px !important;
+  padding: 0 max(14px, calc(50vw - 326px)) !important;
+  border: 0 !important;
+  border-bottom: 1px solid #ffffff1a !important;
+  border-radius: 0 !important;
+  gap: 10px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-back,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby > button:last-child {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  border-radius: 10px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-back svg,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio svg,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby > button:last-child svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team {
+  flex: 0 0 92px !important;
+  width: 92px !important;
+  min-width: 92px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  gap: 5px !important;
+  border-radius: 11px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team .crest {
+  width: 20px !important;
+  height: 20px !important;
+  flex-basis: 20px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team b {
+  font-size: 13px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .brand-mark {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby h1 {
+  font-size: 18px !important;
+}
+
+/* ---------- lobby header: slimmer still, content back inside the gutters ---------- */
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby {
+  height: 44px !important;
+  min-height: 44px !important;
+  flex: 0 0 44px !important;
+  padding: 0 max(22px, calc(50vw - 318px)) !important;
+  gap: 8px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-back,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby > button:last-child {
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  border-radius: 9px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-back svg,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio svg,
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby > button:last-child svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team {
+  flex: 0 0 84px !important;
+  width: 84px !important;
+  min-width: 84px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  border-radius: 9px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team .crest {
+  width: 18px !important;
+  height: 18px !important;
+  flex-basis: 18px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team b {
+  font-size: 12px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .brand-mark {
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby h1 {
+  font-size: 16px !important;
+}
+
+/* invite link the host can copy by hand when the clipboard is blocked */
+.host-invite-manual {
+  width: 100%;
+  box-sizing: border-box;
+  margin: -4px 0 8px;
+  padding: 9px 11px;
+  border: 1px solid #c9a24e59;
+  border-radius: 10px;
+  background: #0b1622;
+  color: #ffdd9a;
+  font: 600 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-overflow: ellipsis;
+}
+.host-invite-manual:focus { outline: 1px solid #ffdd8f; outline-offset: 1px; }
+.host-copy-invite.is-manual { border-color: #e0bd6a !important; color: #ffe6ae !important; }
+
+/* header content pushed to the right edge: back · team · title · mute · settings */
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby {
+  justify-content: flex-end !important;
+  padding: 0 10px 0 0 !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .grow {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio {
+  margin-left: 8px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-team {
+  margin-left: 0 !important;
+}
+@media (max-width: 600px) {
+  body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby { padding: 0 8px 0 0 !important; gap: 6px !important; }
+}
+
+/* header back to a left-anchored row: back · team · title ....... mute · settings */
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby {
+  justify-content: flex-start !important;
+  padding: 0 10px !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .grow {
+  flex: 1 1 auto !important;
+}
+body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby .host-header-audio {
+  margin-left: auto !important;
+}
+@media (max-width: 600px) {
+  body:has(.host-lobby-layout) .app:not(.app-setup) > .brand.brand-host-lobby { padding: 0 8px !important; }
+}
+
+/* ---------- host offline banner: room stays open, next manager takes over ---------- */
+.host-lost-banner {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 10px 12px;
+  transform: translateX(-50%);
+  border: 1px solid #e0bd6a73;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1a1409f2, #0b1622f7);
+  box-shadow: 0 18px 44px #000000a6;
+  color: #ffe9bd;
+  font-family: Inter, sans-serif;
+}
+.host-lost-banner.is-paused { border-color: #7d94a880; background: linear-gradient(180deg, #0e1a26f2, #0a1420f7); color: #d3e2f0; }
+.host-lost-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.host-lost-copy strong { font: 800 12.5px/1.2 Inter, sans-serif; letter-spacing: .02em; }
+.host-lost-copy small { color: #a9bccd; font: 600 10.5px/1.35 Inter, sans-serif; }
+.host-lost-action {
+  flex: 0 0 auto;
+  padding: 8px 13px;
+  border: 1px solid #ffdd8f;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffe491, #e0ac36 62%, #c98f1c);
+  color: #241604;
+  font: 800 11px/1 Inter, sans-serif;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.host-lost-action:disabled { filter: grayscale(.4) brightness(.85); cursor: progress; }
+@media (max-width: 560px) {
+  .host-lost-banner { flex-direction: column; align-items: stretch; gap: 8px; text-align: left; }
+  .host-lost-action { width: 100%; }
+}
+
+/* ---------- launch reveal backdrop (stadium stage is the only page now) ---------- */
+.launch-reveal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 145;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: radial-gradient(circle at 50% 30%, #0d2438d9, #03070bd9 70%);
+  backdrop-filter: blur(7px);
+}
+
+/* ---------- lobby team reveal: setup wala stadium stage, buttons ke bina ---------- */
+.launch-reveal-backdrop.is-teams {
+  padding: 0;
+  background: #03070b;
+  backdrop-filter: none;
+}
+.launch-reveal-backdrop.is-teams .lobby-team-reveal {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+}
+.lobby-team-reveal .reveal-bot-tag {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 3;
+  padding: 2px 6px;
+  border: 1px solid #7d9bb57a;
+  border-radius: 99px;
+  background: #08131fe6;
+  color: #b7c8d8;
+  font: 800 7.5px/1 Inter, sans-serif;
+  letter-spacing: .12em;
+}
+.lobby-team-reveal .lobby-reveal-note {
+  margin: 0;
+  padding: 7px 14px;
+  border: 1px solid #c9a24e4d;
+  border-radius: 99px;
+  background: #08131fc4;
+  color: #ffdd9a;
+  font: 700 11px/1.2 Inter, sans-serif;
+  letter-spacing: .03em;
+  text-align: center;
+}
+/* Lobby reveal does not spin the card: faces are flat and swap on opacity,
+   otherwise the setup's rotateY(180deg) front ends up facing away from the
+   camera (backface hidden) and the crest never shows. */
+.lobby-team-reveal .team-reveal-card .reveal-card-inner,
+.lobby-team-reveal .team-reveal-card.flipped .reveal-card-inner {
+  transform: none !important;
+  transform-style: flat;
+  transition: none !important;
+}
+.lobby-team-reveal .team-reveal-card .reveal-card-front,
+.lobby-team-reveal .team-reveal-card.flipped .reveal-card-front,
+.lobby-team-reveal .team-reveal-card .reveal-card-back,
+.lobby-team-reveal .team-reveal-card.flipped .reveal-card-back {
+  transform: none !important;
+  -webkit-backface-visibility: visible !important;
+  backface-visibility: visible !important;
+}
+
+/* 5-second countdown on the reveal stage before the auction opens */
+.lobby-team-reveal .lobby-reveal-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lobby-team-reveal .lobby-reveal-countdown {
+  padding-left: 10px;
+  border-left: 1px solid #c9a24e5c;
+  color: #ffe6ae;
+  font: 800 11px/1.2 Inter, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  animation: lobbyRevealCount 1s ease-in-out infinite;
+}
+@keyframes lobbyRevealCount {
+  0%, 100% { opacity: .72; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-team-reveal .lobby-reveal-countdown { animation: none !important; }
+}
+
+/* reveal note: wrap instead of clipping under the countdown chip */
+.lobby-team-reveal .lobby-reveal-note {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: min(92vw, 760px);
+  margin-bottom: max(8px, env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+/* unrevealed cards keep the setup back face until their turn */
+.lobby-team-reveal .team-reveal-card:not(.flipped) .reveal-card-front,
+.lobby-team-reveal .team-reveal-card:not(.flipped) .team-reveal-crest { opacity: 0; }
+.lobby-team-reveal .team-reveal-card .reveal-card-back {
+  opacity: 1;
+  transition: opacity .18s ease;
+}
+.lobby-team-reveal .team-reveal-card.flipped .reveal-card-back { opacity: 0; }
+@keyframes lobbyCardFace {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.lobby-team-reveal .team-reveal-card.flipped .reveal-card-front,
+.lobby-team-reveal .team-reveal-card.flipped .team-reveal-crest {
+  animation: lobbyCardFace .3s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-team-reveal .team-reveal-card.flipped .reveal-card-front,
+  .lobby-team-reveal .team-reveal-card.flipped .team-reveal-crest { animation: none !important; }
+}
+.launch-reveal-backdrop .launch-reveal-cancel {
+  display: block;
+  margin: 2px auto 0;
+  padding: 7px 14px;
+  border: 1px solid #ffffff2e;
+  border-radius: 9px;
+  background: #08131fc4;
+  color: #a9bccd;
+  font: 700 10.5px/1 Inter, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.launch-reveal-backdrop .launch-reveal-cancel:hover { background: #0e1c2be6; color: #e6f0fa; }
+
+/* ---------- reveal card: naam + YOU + crest ek hi corner cluster mein ---------- */
+.lobby-team-reveal .reveal-card-front {
+  justify-content: center;
+  padding: 0;
+}
+.lobby-team-reveal .reveal-card-badges {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: calc(100% - 10px);
+}
+.lobby-team-reveal .reveal-card-front {
+  gap: 9px;
+}
+/* Bada crest beech mein (2x), team ka naam uske neeche */
+.lobby-team-reveal .reveal-card-front .crest,
+.lobby-team-reveal .reveal-card-front .crest-fallback {
+  width: clamp(88px, 9.6vw, 172px) !important;
+  height: clamp(88px, 9.6vw, 172px) !important;
+  max-width: 86%;
+  max-height: 68%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 20px #000a);
+}
+.lobby-team-reveal .reveal-card-manager {
+  max-width: 86px;
+  padding: 2px 6px;
+  border: 1px solid #ffffff2b;
+  border-radius: 99px;
+  background: #08131fd9;
+  color: #dbe7f3;
+  font: 800 8px/1.35 Inter, sans-serif;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lobby-team-reveal .reveal-card-badges .you-tag {
+  position: static !important;
+  inset: auto !important;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 99px;
+  background: #f0c85b;
+  color: #231a08;
+  font: 900 8px/1.35 Inter, sans-serif;
+  letter-spacing: .09em;
+}
+.lobby-team-reveal .reveal-card-badges .reveal-bot-tag {
+  position: static !important;
+  top: auto;
+  right: auto;
+  padding: 2px 6px;
+}
+.lobby-team-reveal .reveal-card-code {
+  margin: 0;
+  padding: 0 6px;
+  width: auto;
+  max-width: 92%;
+  color: color-mix(in srgb, var(--team) 74%, #ffffff);
+  font: 800 clamp(15px, 2.3vw, 30px)/1 Inter, sans-serif !important;
+  letter-spacing: .06em;
+  text-align: center;
+  text-shadow: 0 2px 10px #000b;
+  -webkit-line-clamp: 1;
+}

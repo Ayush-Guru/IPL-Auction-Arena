@@ -1,0 +1,1139 @@
+/* Refinements for the existing setup and room screens. Loaded after the stage styles. */
+.app > .stage:empty { display: none !important; }
+.setup-v2 button:focus-visible,
+.lobby-v3 button:focus-visible,
+.setup-v2 input:focus-visible {
+  outline: 2px solid #ffe29a !important;
+  outline-offset: 3px;
+}
+
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-hero-stack {
+  gap: clamp(12px, 1.25rem, 24px);
+}
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-trophy-art {
+  display: block;
+  width: auto;
+  max-width: 78%;
+  height: 10.5rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0 12px #eab44738);
+}
+html.stage-active body.start-screen-active .start-menu.setup-arena .manager-name-simple {
+  padding: .35rem .8rem !important;
+  border: 1px solid #a98b4c88;
+  border-radius: .65rem;
+  background: #091321;
+}
+.start-menu .manager-name-simple:focus-within {
+  border-color: #f2cd71 !important;
+  box-shadow: 0 0 0 3px #e7b54b30;
+}
+.start-menu .manager-input-copy small {
+  display: block;
+  color: #e3c680;
+  font: 700 .7rem/1.2 Inter, sans-serif;
+  letter-spacing: .12em;
+  text-align: left;
+}
+html.stage-active body.start-screen-active .start-menu.setup-arena .manager-name-simple .start-name-input {
+  min-height: 2.3rem;
+  padding: 0;
+  line-height: 1.3;
+  text-align: left;
+}
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-height: var(--stage-button);
+  transition: filter .18s ease, box-shadow .18s ease, transform .12s ease;
+}
+.start-menu .start-action:not(:disabled):hover {
+  filter: brightness(1.1);
+  box-shadow: 0 0 18px #eab44740;
+}
+.start-menu .start-action:not(:disabled):active { transform: translateY(2px); }
+html.stage-active body.start-screen-active .start-menu.setup-arena :is(.start-mute, .start-settings) {
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  min-height: 2.8rem;
+  padding: .5rem;
+}
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-settings {
+  right: max(4.7rem, calc(env(safe-area-inset-right) + 3.7rem));
+}
+.start-menu :is(.start-settings, .start-mute) svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Team artwork and labels retain their original proportions. */
+.team-showcase-manager {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #f5e5b9;
+}
+.team-showcase-manager span { color: #c3b18c; font-size: 10px; letter-spacing: .12em; }
+.team-showcase-manager b { font-size: 14px; overflow-wrap: anywhere; }
+.setup-v2 .fighter-select .team-showcase {
+  gap: clamp(6px, 1vh, 12px) !important;
+}
+.setup-v2 .fighter-select .team-showcase .jersey-shape {
+  width: min(100%, clamp(190px, 23vw, 370px)) !important;
+  height: clamp(190px, 36vh, 390px) !important;
+  margin-inline: auto !important;
+}
+.setup-v2 .fighter-select .team-showcase .fighter-jersey-art {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+.setup-v2 .fighter-select .team-pick {
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease !important;
+}
+.setup-v2 .fighter-select .team-pick.on .team-crest-orb {
+  box-shadow: 0 0 0 2px #f5ce70, 0 0 17px color-mix(in srgb, var(--team) 48%, transparent) !important;
+}
+.setup-v2 .fighter-select .team-pick-code {
+  font-size: clamp(12px, 1vw, 16px) !important;
+  line-height: 1.2 !important;
+}
+.setup-v2 .fighter-select .lock-in { transition: filter .18s ease, box-shadow .18s ease; }
+.setup-v2 .fighter-select .lock-in:not(:disabled):hover { filter: brightness(1.1); }
+
+/* The card image has a shared frame. Roulette's original artwork has extra
+   dark space below the wheel, so its frame uses a slightly closer crop. */
+.lobby-setup-screen .lobby-mode-row {
+  align-items: stretch !important;
+}
+.lobby-setup-screen .lobby-mode-row > .lobby-mode-card {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  height: auto !important;
+  min-width: 0 !important;
+  overflow: hidden;
+  transition: border-color .2s ease, box-shadow .2s ease, translate .2s ease !important;
+}
+.lobby-setup-screen .lobby-mode-card .lobby-mode-art {
+  position: relative !important;
+  inset: auto !important;
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 2 / 3 !important;
+  object-fit: cover !important;
+  object-position: center 45% !important;
+  border-radius: 0 !important;
+}
+.lobby-setup-screen .lobby-mode-card.mode-card--roulette .lobby-mode-art {
+  object-position: center 42% !important;
+}
+.lobby-setup-screen .lobby-mode-card .lobby-mode-copy {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 4px !important;
+  width: 100% !important;
+  margin-top: 0 !important;
+  padding: clamp(10px, 1vw, 18px) !important;
+  background: #0c1522ed !important;
+}
+.lobby-setup-screen .lobby-mode-tagline {
+  white-space: normal !important;
+  line-height: 1.35 !important;
+}
+.lobby-setup-screen .mode-ball-backdrop { opacity: .38 !important; }
+@media (hover: hover) {
+  .lobby-setup-screen .lobby-mode-card:hover { translate: 0 -3px; }
+}
+
+/* One layout for the artwork and content, with mode-specific control rows. */
+.lobby-setup-screen .detail {
+  display: grid !important;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  gap: clamp(12px, 1.2vw, 22px) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.lobby-setup-screen .detail > .poster {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  background: #080c14;
+}
+.lobby-setup-screen .detail > .poster img {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: center !important;
+}
+.lobby-setup-screen .detail > .mode-config-panel {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(12px, 2vh, 24px);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.lobby-setup-screen .mode-config-panel > .points {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-flow: row !important;
+  gap: 10px !important;
+  flex: 0 0 auto;
+  width: 100% !important;
+}
+.lobby-setup-screen .mode-config-panel .point-card {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  min-width: 0;
+  min-height: 48px !important;
+  padding: 8px 12px !important;
+  gap: 8px !important;
+}
+.lobby-setup-screen .mode-config-panel .point-card > span {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.3 !important;
+}
+.lobby-setup-screen .mode-config-panel > .settings {
+  display: flex !important;
+  flex-direction: column !important;
+  align-self: stretch !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.lobby-setup-screen .mode-config-panel .settings-scroll {
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.lobby-setup-screen .mode-config-panel .open-bid-settings-grid {
+  display: block !important;
+  margin: 0 !important;
+}
+.lobby-setup-screen .mode-config-panel :is(.open-bid-layout, .sealed-open-bid-layout, .duel-layout, .draft-layout, .roulette-layout) {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-template-rows: none !important;
+  grid-template-areas: none !important;
+  grid-auto-rows: auto !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+.lobby-setup-screen .mode-config-panel :is(.open-bid-layout-top, .open-bid-layout-purse, .open-bid-layout-mid, .open-bid-layout-bottom, .draft-core-row, .draft-options-row, .draft-match-row, .roulette-core-row, .roulette-wheel-row, .roulette-footer-row) {
+  display: contents !important;
+}
+.lobby-setup-screen .mode-config-panel .open-bid-setting {
+  grid-area: auto !important;
+  grid-column: span 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 72px !important;
+  margin: 0 !important;
+  padding: 10px !important;
+  border: 1px solid #b3995b65 !important;
+  border-radius: 12px !important;
+  background: #101c2bd9 !important;
+  box-sizing: border-box;
+}
+.lobby-setup-screen .mode-config-panel .open-bid-setting > span:first-child {
+  color: #f4d68b !important;
+  font-size: clamp(11px, .9vw, 14px) !important;
+  line-height: 1.2 !important;
+  letter-spacing: .055em;
+}
+.lobby-setup-screen .mode-config-panel :is(.open-bid-players, .open-bid-squad, .open-bid-ratings) { order: 1 !important; }
+.lobby-setup-screen .mode-config-panel .open-bid-purse {
+  order: 2 !important;
+  grid-column: 1 / -1 !important;
+  display: grid !important;
+  grid-template-columns: minmax(150px, auto) minmax(0, 1fr) !important;
+  gap: 8px 18px !important;
+  align-items: center !important;
+}
+.lobby-setup-screen .mode-config-panel .open-bid-purse > span { grid-column: 1 / -1; }
+.lobby-setup-screen .mode-config-panel .purse-adjust-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+.lobby-setup-screen .mode-config-panel .purse-buttons { display: flex !important; gap: 4px; }
+.lobby-setup-screen .mode-config-panel .purse-current { white-space: nowrap !important; min-width: 66px !important; }
+.lobby-setup-screen .mode-config-panel .purse-range-wrap {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.lobby-setup-screen .mode-config-panel .purse-slider { width: 100% !important; }
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  height: auto !important;
+  max-height: none !important;
+  gap: 6px 12px !important;
+  align-items: center !important;
+}
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse > span:first-child {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+}
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse .purse-adjust-row {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  position: static !important;
+  display: grid !important;
+  grid-template-columns: auto minmax(76px, auto) auto !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse .purse-buttons { display: contents !important; }
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse .purse-buttons > button,
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse :is(.purse-current, .purse-value-input) {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+  grid-row: 1 !important;
+}
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse .purse-buttons > button:first-child { grid-column: 1 !important; }
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse :is(.purse-current, .purse-value-input) { grid-column: 2 !important; }
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse .purse-buttons > button:last-child { grid-column: 3 !important; }
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse .purse-range-wrap {
+  position: static !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  height: 24px !important;
+  padding: 0 5px !important;
+  transform: none !important;
+}
+html body .app .lobby-setup-screen .mode-config-panel .open-bid-purse .purse-slider {
+  height: 24px !important;
+  max-width: none !important;
+}
+.lobby-setup-screen .mode-config-panel :is(.open-bid-pools, .open-bid-timer) {
+  order: 3 !important;
+  grid-column: span 3 !important;
+}
+.lobby-setup-screen .mode-config-panel .open-bid-tournament { order: 4 !important; }
+.lobby-setup-screen .mode-config-panel .open-bid-overs { order: 5 !important; }
+.lobby-setup-screen .mode-config-panel .open-bid-simulation { order: 6 !important; }
+
+/* Face Off has a pool and round timer. Keep or Give has a fixed pool and
+   squad. Roulette has a wheel selector and no purse. */
+.lobby-setup-screen .detail--duel .mode-config-panel :is(.open-bid-pools, .open-bid-players, .open-bid-squad) { order: 1 !important; grid-column: span 2 !important; }
+.lobby-setup-screen .detail--duel .mode-config-panel :is(.open-bid-timer, .open-bid-ratings) { order: 2 !important; grid-column: span 3 !important; }
+.lobby-setup-screen .detail--draft .mode-config-panel :is(.open-bid-pools, .open-bid-squad, .open-bid-timer, .open-bid-ratings) { grid-column: span 3 !important; }
+.lobby-setup-screen .detail--draft .mode-config-panel :is(.open-bid-pools, .open-bid-squad) { order: 1 !important; }
+.lobby-setup-screen .detail--draft .mode-config-panel :is(.open-bid-timer, .open-bid-ratings) { order: 2 !important; }
+.lobby-setup-screen .detail--roulette .mode-config-panel :is(.open-bid-players, .open-bid-squad, .open-bid-ratings) { order: 1 !important; grid-column: span 2 !important; }
+.lobby-setup-screen .detail--roulette .mode-config-panel .open-bid-wheel { order: 2 !important; grid-column: span 4 !important; }
+.lobby-setup-screen .detail--roulette .mode-config-panel .open-bid-tournament { order: 2 !important; grid-column: span 2 !important; }
+.lobby-setup-screen .detail--roulette .mode-config-panel :is(.open-bid-overs, .open-bid-simulation) { order: 3 !important; grid-column: span 3 !important; }
+
+.lobby-setup-screen .mode-config-panel :is(.open-bid-segmented, .ratings-choice) {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+}
+.lobby-setup-screen .mode-config-panel :is(.open-bid-segmented, .ratings-choice) > button {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  height: auto !important;
+  padding: 6px 8px !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.2 !important;
+  border-radius: 7px !important;
+}
+.lobby-setup-screen .mode-config-panel :is(.open-bid-segmented, .ratings-choice) > button.active {
+  color: #241803 !important;
+  background: linear-gradient(135deg, #ffe6a1, #e1ad43) !important;
+  border-color: #ffe7a7 !important;
+  opacity: 1 !important;
+}
+.lobby-setup-screen .mode-config-panel button.unavailable {
+  color: #b1bac8 !important;
+  background: #263140 !important;
+  border: 1px dashed #788494 !important;
+  opacity: 1 !important;
+}
+.lobby-setup-screen .mode-config-panel .fixed-setting {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid #a38d5860;
+  border-radius: 7px;
+  color: #f7df9f;
+  background: #292517;
+  text-align: center;
+  font-size: 12px;
+}
+.fixed-setting small { color: #cfbd94; font-size: 10px; font-weight: 500; }
+html body .app .lobby-setup-screen .mode-config-panel .fixed-pool {
+  display: flex !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+}
+.lobby-setup-screen .mode-config-panel .launch-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  width: 100% !important;
+}
+.lobby-setup-screen .mode-config-panel .lobby-launch-button {
+  min-height: 46px !important;
+  padding: 8px 12px !important;
+  white-space: normal !important;
+}
+.lobby-setup-screen .tournament-option-tip,
+.players-count-toast {
+  border: 1px solid #a78b50 !important;
+  border-radius: 9px !important;
+  padding: 8px 12px !important;
+  color: #fff0c5 !important;
+  background: #172132 !important;
+  line-height: 1.35 !important;
+}
+.lobby-setup-screen .mode-config-panel .tournament-option-tip {
+  position: fixed !important;
+  inset: auto auto 20px 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 100;
+  white-space: normal !important;
+  width: max-content;
+  max-width: 85vw;
+  pointer-events: none;
+  animation: tournament-tip-fade 2.4s ease both;
+}
+@keyframes tournament-tip-fade {
+  0%, 100% { opacity: 0; }
+  8%, 88% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-setup-screen .mode-config-panel .tournament-option-tip { animation: none; }
+}
+
+/* Reveal status is derived from the same state as the cards and start button. */
+.team-reveal-screen .reveal-progress {
+  margin: 4px auto 10px;
+  color: #e8cb81;
+  font: 750 12px/1.3 Inter, sans-serif;
+  letter-spacing: .09em;
+  text-align: center;
+}
+.team-reveal-screen .reveal-card-back {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.reveal-card-back small {
+  color: #f2d488;
+  font: 700 clamp(9px, .8vw, 12px)/1.2 Inter, sans-serif;
+  letter-spacing: .08em;
+}
+.team-reveal-screen > footer { flex-wrap: wrap; }
+.reveal-start-reason, .room-start-reason {
+  color: #d8c89e;
+  font: 600 12px/1.4 Inter, sans-serif;
+  text-align: center;
+}
+.reveal-start-reason { flex: 1 1 100%; margin: 0; }
+.team-reveal-screen .reveal-start:disabled { opacity: .75 !important; }
+
+/* Room code and invite are separate actions. */
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-copy-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px !important;
+  margin: 4px 0 !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-mode-banner .lobby-mode-logo {
+  max-height: clamp(100px, 23dvh, 250px) !important;
+  margin-top: 0 !important;
+  background-size: contain !important;
+}
+.lobby-v3.lobby-v3 .host-lobby-sidebar .room-mode-summary {
+  display: flex !important;
+  flex-direction: column;
+  gap: 3px;
+  margin: 4px 0 !important;
+  color: #bfcbd9;
+  text-align: center;
+  font-size: 12px;
+}
+.room-mode-summary strong { color: #f5d580; }
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot {
+  min-width: 0 !important;
+}
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-copy {
+  min-width: 0 !important;
+}
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-team-line > span,
+.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-name-line > strong {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-overflow: clip !important;
+}
+.lobby-v3 .host-lobby-actions .room-start-reason { margin: 0; }
+
+@media (min-width: 601px) and (max-width: 1023px) {
+  .lobby-setup-screen .detail {
+    grid-template-columns: minmax(150px, 25%) minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+  .lobby-setup-screen .mode-config-panel :is(.open-bid-segmented, .ratings-choice) > button {
+    padding-inline: 4px !important;
+  }
+  .lobby-setup-screen .mode-config-panel .open-bid-setting { padding: 8px !important; }
+  .lobby-setup-screen .mode-config-panel .point-card { padding: 6px 8px !important; }
+}
+
+@media (max-width: 600px) {
+  /* Allow the setup and room UI to reflow in portrait. */
+  body:has(.setup-v2, .host-lobby-layout) .rotate-landscape-overlay { display: none !important; }
+  html.stage-active:has(.setup-start-only) { font-size: 16px !important; }
+  html.stage-active .game-stage--start {
+    width: 100% !important;
+    height: 100% !important;
+  }
+  html.stage-active body.start-screen-active .start-menu.setup-arena .start-hero-stack {
+    gap: 14px;
+    padding-top: 36px;
+  }
+  html.stage-active body.start-screen-active .start-menu.setup-arena .start-trophy-art {
+    height: min(24dvh, 190px);
+  }
+  html.stage-active body.start-screen-active .start-menu.setup-arena .entrance-title {
+    font-size: clamp(25px, 7vw, 38px);
+  }
+  html.stage-active body.start-screen-active .start-menu.setup-arena .start-menu-content.onboard-v2 {
+    width: min(100%, 400px);
+    padding: 12px;
+  }
+  html.stage-active body.start-screen-active .start-menu.setup-arena .start-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  html.stage-active body.start-screen-active .start-menu.setup-arena .start-action {
+    font-size: 13px;
+    padding: 6px;
+    min-height: 46px;
+  }
+  html.stage-active body.start-screen-active .start-menu.setup-arena :is(.start-mute, .start-settings) {
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+  }
+  html.stage-active body.start-screen-active .start-menu.setup-arena .start-settings { right: 60px; }
+  .setup-v2 .fighter-select .team-showcase .jersey-shape {
+    width: min(42vw, 190px) !important;
+    height: min(42vw, 190px) !important;
+  }
+  .setup-v2 .fighter-select .jersey-showcase {
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    overflow: visible !important;
+    gap: 6px !important;
+  }
+  .setup-v2 .fighter-select .fighter-badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .lobby-setup-screen .lobby-mode-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: none !important;
+    gap: 10px !important;
+  }
+  .lobby-setup-screen .lobby-mode-card .lobby-mode-copy { padding: 8px !important; }
+  .lobby-setup-screen .detail {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: auto !important;
+    gap: 10px !important;
+  }
+  .lobby-setup-screen .detail > .poster {
+    flex: 0 0 110px;
+    width: 100%;
+    height: 110px !important;
+    min-height: 110px !important;
+    max-height: 110px !important;
+  }
+  .lobby-setup-screen .detail > .poster img { height: 110px !important; }
+  .lobby-setup-screen .detail > .mode-config-panel {
+    display: flex !important;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    overflow: visible;
+    padding: 2px;
+    gap: 10px;
+  }
+  .lobby-setup-screen .mode-config-panel > .points {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 5px !important;
+  }
+  .lobby-setup-screen .mode-config-panel .point-card { min-height: 36px !important; }
+  .lobby-setup-screen .mode-config-panel :is(.open-bid-layout, .sealed-open-bid-layout, .duel-layout, .draft-layout, .roulette-layout) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+  .lobby-setup-screen .mode-config-panel .open-bid-setting {
+    grid-column: 1 / -1 !important;
+    min-height: 62px !important;
+  }
+  .lobby-setup-screen .mode-config-panel .open-bid-purse {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .lobby-setup-screen .mode-config-panel :is(.open-bid-segmented, .ratings-choice) > button {
+    min-height: 40px !important;
+  }
+  .lobby-setup-screen .mode-config-panel .launch-actions { grid-template-columns: minmax(0, 1fr) !important; }
+  .team-reveal-screen .team-reveal-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: auto !important;
+    gap: 8px !important;
+  }
+  .team-reveal-screen .team-reveal-cards > .team-reveal-card {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    min-height: 100px !important;
+    aspect-ratio: 1.3;
+  }
+  .lobby-v3.lobby-v3 .host-lobby-grid {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .lobby-v3.lobby-v3 .host-lobby-sidebar { order: -1; width: 100% !important; }
+  .lobby-v3.lobby-v3 .host-lobby-managers { width: 100% !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setup-v2 *, .lobby-v3 * { scroll-behavior: auto !important; }
+  .lobby-setup-screen .lobby-mode-card,
+  .start-menu .start-action,
+  .setup-v2 .fighter-select .team-pick { transition: none !important; }
+}
+
+/* The input and jersey contain nested elements that also have legacy stage styles. */
+html.stage-active body.start-screen-active .start-menu.setup-arena .entry-panel .manager-name-simple {
+  padding: .4rem .8rem !important;
+}
+html.stage-active body.start-screen-active .start-menu.setup-arena .manager-name-simple .manager-input-copy {
+  display: block !important;
+}
+html.stage-active body.start-screen-active .start-menu.setup-arena .manager-name-simple .manager-input-copy small {
+  display: block !important;
+  color: #e3c680 !important;
+  font: 700 11px/1.2 Inter, sans-serif !important;
+  letter-spacing: .1em;
+  text-align: left;
+}
+html.stage-active body.start-screen-active .start-menu.setup-arena .manager-name-simple input.start-name-input {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  padding: 0 !important;
+  text-align: left !important;
+}
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-settings { right: max(4.7rem, env(safe-area-inset-right)) !important; }
+html.stage-active body.start-screen-active .start-menu.setup-arena .start-mute { right: max(1rem, env(safe-area-inset-right)) !important; }
+.app.app-setup .fighter-select .team-showcase .fighter-jersey-art .team-jersey-art {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+}
+.app.app-setup .fighter-select .team-showcase .fighter-jersey-art {
+  mix-blend-mode: normal !important;
+  pointer-events: none;
+}
+
+/* Explicit positions keep the mode-specific rows intact despite older grid rules. */
+html body .app .lobby-setup-screen .detail .mode-config-panel .open-bid-settings-grid .open-bid-setting {
+  grid-column: var(--setting-col, 1 / -1) !important;
+  grid-row: var(--setting-row, auto) !important;
+  order: 0 !important;
+}
+.mode-config-panel .open-bid-players { --setting-col: 1 / 3; --setting-row: 1; }
+.mode-config-panel .open-bid-squad { --setting-col: 3 / 5; --setting-row: 1; }
+.mode-config-panel .open-bid-ratings { --setting-col: 5 / 7; --setting-row: 1; }
+.mode-config-panel .open-bid-purse { --setting-col: 1 / 7; --setting-row: 2; }
+.mode-config-panel .open-bid-timer { --setting-col: 1 / 4; --setting-row: 3; }
+.mode-config-panel .open-bid-pools { --setting-col: 4 / 7; --setting-row: 3; }
+.mode-config-panel .open-bid-tournament { --setting-col: 1 / 3; --setting-row: 4; }
+.mode-config-panel .open-bid-overs { --setting-col: 3 / 5; --setting-row: 4; }
+.mode-config-panel .open-bid-simulation { --setting-col: 5 / 7; --setting-row: 4; }
+.detail--duel .mode-config-panel .open-bid-pools { --setting-col: 1 / 3; --setting-row: 1; }
+.detail--duel .mode-config-panel .open-bid-players { --setting-col: 3 / 5; --setting-row: 1; }
+.detail--duel .mode-config-panel .open-bid-squad { --setting-col: 5 / 7; --setting-row: 1; }
+.detail--duel .mode-config-panel .open-bid-timer { --setting-col: 1 / 4; --setting-row: 2; }
+.detail--duel .mode-config-panel .open-bid-ratings { --setting-col: 4 / 7; --setting-row: 2; }
+.detail--duel .mode-config-panel .open-bid-purse { --setting-row: 3; }
+.detail--draft .mode-config-panel .open-bid-pools { --setting-col: 1 / 4; --setting-row: 1; }
+.detail--draft .mode-config-panel .open-bid-squad { --setting-col: 4 / 7; --setting-row: 1; }
+.detail--draft .mode-config-panel .open-bid-timer { --setting-col: 1 / 4; --setting-row: 2; }
+.detail--draft .mode-config-panel .open-bid-ratings { --setting-col: 4 / 7; --setting-row: 2; }
+.detail--draft .mode-config-panel :is(.open-bid-tournament, .open-bid-overs, .open-bid-simulation) { --setting-row: 3; }
+.detail--roulette .mode-config-panel .open-bid-wheel { --setting-col: 1 / 5; --setting-row: 2; }
+.detail--roulette .mode-config-panel .open-bid-tournament { --setting-col: 5 / 7; --setting-row: 2; }
+.detail--roulette .mode-config-panel .open-bid-overs { --setting-col: 1 / 4; --setting-row: 3; }
+.detail--roulette .mode-config-panel .open-bid-simulation { --setting-col: 4 / 7; --setting-row: 3; }
+.lobby-setup-screen .mode-config-panel { justify-content: safe center; }
+
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview .room-mode-summary,
+.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview .host-mode-banner {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+}
+
+@media (max-width: 600px) {
+  body:has(.setup-v2:not(.setup-start-only), .host-lobby-layout),
+  body:has(.setup-v2:not(.setup-start-only), .host-lobby-layout) #root,
+  body:has(.setup-v2:not(.setup-start-only), .host-lobby-layout) .app {
+    height: auto !important;
+    min-height: 100dvh;
+    overflow: visible !important;
+  }
+  .app.app-setup .setup-v2:not(.setup-start-only),
+  .app.app-setup .setup-v2 .fighter-select,
+  .app.app-setup .setup-v2 .lobby-setup-screen {
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    padding: 10px !important;
+    overflow: clip !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select::before,
+  .app.app-setup .setup-v2 .fighter-select::after { inset: 0 !important; }
+  .app.app-setup .setup-v2 .fighter-select .team-select-nav {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 48px !important;
+    flex: 0 0 auto !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .fighter-stage {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    gap: 14px !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .team-showcase {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 12px !important;
+    gap: 6px !important;
+    z-index: auto !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .team-showcase .jersey-shape {
+    display: block !important;
+    position: relative !important;
+    width: 150px !important;
+    height: 150px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .team-showcase .fighter-jersey-art {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .team-selector-panel {
+    position: relative !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 12px !important;
+    overflow: visible !important;
+    z-index: auto !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .fighter-badges {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: auto !important;
+    gap: 8px !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .team-pick {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 58px !important;
+    aspect-ratio: auto !important;
+    padding: 6px !important;
+    border-radius: 12px !important;
+    transform: none !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .team-crest-orb {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .lock-in {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .lock-in:not(:disabled):is(:hover, :active) {
+    transform: none !important;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen .lobby-main,
+  .app.app-setup .setup-v2 .lobby-setup-screen .detail {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen .mode-config-panel,
+  .app.app-setup .setup-v2 .lobby-setup-screen .mode-config-panel :is(.settings, .settings-scroll) {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen { overflow: clip !important; }
+  .app.app-setup .setup-v2 .lobby-setup-screen .detail {
+    flex: 0 0 auto !important;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen .detail > .mode-config-panel {
+    height: auto !important;
+    overflow: visible !important;
+    width: 100% !important;
+  }
+  html body .app .lobby-setup-screen .detail .mode-config-panel .open-bid-settings-grid .open-bid-setting {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+  .lobby-v3.lobby-v3 .host-lobby-sidebar .room-mode-summary {
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 6px !important;
+  }
+  .lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+}
+
+/* Room seats retain their real status, with compact rows and readable names. */
+.lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-rows: none !important;
+  grid-auto-rows: minmax(72px, auto) !important;
+  align-content: start !important;
+  gap: 10px !important;
+  overflow: auto !important;
+}
+.lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot-row {
+  display: contents !important;
+}
+.lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-slot {
+  min-height: 72px !important;
+  height: auto !important;
+  min-width: 0 !important;
+  padding: 8px 12px !important;
+  overflow: visible !important;
+}
+.lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-copy {
+  overflow: visible !important;
+  min-width: 0 !important;
+}
+.lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .manager-team-line {
+  min-width: 0 !important;
+  height: auto !important;
+  white-space: normal !important;
+}
+.lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview .room-mode-summary {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 4px 0 !important;
+}
+
+@media (max-width: 600px) {
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-card,
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-grid,
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-sidebar,
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-card { padding: 10px !important; }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-sidebar {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 12px !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers { padding: 12px !important; }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 :is(.host-lobby-sidebar, .host-lobby-managers, .host-room-overview) {
+    overflow: clip !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-sidebar .host-room-overview {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 8px 0 !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-sidebar .host-mode-banner {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-sidebar .host-mode-banner .lobby-mode-logo {
+    width: 100% !important;
+    height: 100px !important;
+    background-position: center !important;
+    background-size: contain !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-sidebar .lobby-settings-link {
+    position: static !important;
+    transform: none !important;
+    width: 100% !important;
+    min-height: 40px !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-sidebar .host-lobby-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-lobby-managers .host-manager-slots {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: auto !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-managers-heading {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 8px !important;
+    height: auto !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-capacity {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+    width: auto !important;
+  }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-capacity small { display: inline !important; }
+  .lobby-v3.lobby-v3.lobby-v3.lobby-v3 .host-capacity .host-joined-count {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 5px 7px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+  }
+  .lobby-setup-screen .lobby-mode-row > .lobby-mode-card {
+    max-height: none !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+  }
+  .lobby-setup-screen .lobby-mode-card .lobby-mode-art { flex: 0 0 auto !important; }
+  .lobby-setup-screen .lobby-mode-card .lobby-mode-copy {
+    position: static !important;
+    inset: auto !important;
+    flex: 1 0 auto !important;
+    min-height: 64px !important;
+    padding: 8px !important;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen .lobby-main,
+  .app.app-setup .setup-v2 .lobby-setup-screen .detail {
+    flex: 0 0 auto !important;
+    justify-content: flex-start !important;
+    align-items: stretch !important;
+    min-height: 0 !important;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen .detail > .poster {
+    flex: 0 0 180px !important;
+    height: 180px !important;
+    min-height: 180px !important;
+    max-height: 180px !important;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen .detail > .poster img {
+    height: 100% !important;
+    object-fit: contain !important;
+    transform: none !important;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen .mode-config-panel .open-bid-purse {
+    max-height: none !important;
+    height: auto !important;
+    gap: 8px !important;
+  }
+  .setup-v2:has(.team-reveal-screen) .lobby-setup-screen > :is(.lobby-header, .lobby-main) { display: none !important; }
+  .app.app-setup .setup-v2 .team-reveal-screen {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    padding: 16px !important;
+  }
+  .app.app-setup .setup-v2 .team-reveal-screen .team-reveal-cards {
+    width: 100% !important;
+    max-width: 500px !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 8px auto !important;
+    flex: 0 0 auto !important;
+  }
+  html body .app .setup-v2 .team-reveal-screen .team-reveal-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: none !important;
+    grid-auto-rows: auto !important;
+    gap: 10px !important;
+    padding: 0 !important;
+  }
+  html body .app .setup-v2 .team-reveal-screen .team-reveal-cards > .team-reveal-card {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 120px !important;
+    aspect-ratio: 1.35 !important;
+  }
+  .app.app-setup .setup-v2 .team-reveal-screen .team-reveal-card {
+    height: auto !important;
+    max-height: none !important;
+  }
+  .app.app-setup .setup-v2 .team-reveal-screen footer {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  .app.app-setup .setup-v2 .team-reveal-screen footer .reveal-start-reason { grid-column: 1 / -1; }
+}

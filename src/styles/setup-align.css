@@ -1,0 +1,205 @@
+/* ============================================================================
+   Setup screens (OPEN BID / BLIND BID / FACE OFF / KEEP OR GIVE / ROULETTE)
+   alignment layer.
+
+   Har mode ka apna markup hai (.open-bid-layout / .sealed-… / .duel-layout /
+   .draft-layout / .roulette-layout) aur legacy CSS me har ek ke apne gaps,
+   paddings aur row wrappers hain - isi liye har page ka left/right edge alag
+   (585 / 575 / 650) aur right column kabhi clip, kabhi khaali patti.
+
+   Yahan sirf GEOMETRY normalise hoti hai - koi button, value, colour ya font
+   nahi badalta:
+   1. ek hi padding / gap / poster ratio sab modes ke liye
+   2. points row = 3 equal columns
+   3. settings block vertically CENTRE me
+   4. per-mode row wrappers ko flatten karke ek 6-column grid - canonical
+      order: [3 cards = 1/3 each] -> [purse = full] -> [2 cards = 1/2 each]
+      -> [3 cards = 1/3 each]
+   ========================================================================== */
+
+.lobby-setup-screen {
+  --setup-pad: clamp(12px, 1.4vw, 26px);
+  --setup-gap: clamp(8px, 0.85vw, 14px);
+  --setup-radius: clamp(10px, 0.9vw, 16px);
+}
+
+/* Header same padding par, taaki back button aur settings icons edges se barabar rahen. */
+.lobby-setup-screen .lobby-header {
+  padding-left: max(var(--setup-pad), env(safe-area-inset-left));
+  padding-right: max(var(--setup-pad), env(safe-area-inset-right));
+}
+
+/* ---------------------------------------------------------------- container */
+.lobby-setup-screen .lobby-main {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0 var(--setup-pad) var(--setup-pad);
+}
+
+.lobby-setup-screen .lobby-main.detail-active {
+  gap: 0;
+}
+
+.lobby-setup-screen .detail {
+  box-sizing: border-box;
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--setup-gap);
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Left artwork: dono rows me, same height, same rounded corners. */
+.lobby-setup-screen .detail > .poster {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--setup-radius);
+}
+
+.lobby-setup-screen .detail > .poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Highlights row: exactly three equal cards, saare modes me. */
+.lobby-setup-screen .detail > .points {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--setup-gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+.lobby-setup-screen .detail > .points > .point-card {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Settings block: vertically centred (aapki main demand). */
+.lobby-setup-screen .detail > .settings {
+  grid-column: 2;
+  grid-row: 2;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--setup-gap);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Cards + launch buttons ek hi block ki tarah vertically centre. */
+.lobby-setup-screen .settings-scroll {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--setup-gap);
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.lobby-setup-screen .launch-actions {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  margin-top: var(--setup-gap);
+}
+
+/* ------------------------------------------------------- one 6-column grid */
+/* Per-mode wrappers flatten ho jate hain, taaki har mode ka content ek hi
+   column rhythm follow kare. */
+.lobby-setup-screen .open-bid-settings-grid {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, auto);
+  align-content: center;
+  gap: var(--setup-gap);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lobby-setup-screen :is(
+  .open-bid-layout,
+  .sealed-open-bid-layout,
+  .duel-layout,
+  .draft-layout,
+  .roulette-layout,
+  .open-bid-layout-top,
+  .open-bid-layout-purse,
+  .open-bid-layout-mid,
+  .open-bid-layout-bottom,
+  .draft-core-row,
+  .draft-options-row,
+  .draft-match-row,
+  .roulette-core-row,
+  .roulette-wheel-row,
+  .roulette-foot-row
+) {
+  display: contents;
+}
+
+/* Canonical order + spans: 3 cards | purse | 2 cards | 3 cards. */
+.lobby-setup-screen .open-bid-setting {
+  grid-column: span 2;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lobby-setup-screen .open-bid-players { order: 1; }
+.lobby-setup-screen .open-bid-squad { order: 2; }
+.lobby-setup-screen .open-bid-ratings { order: 3; }
+
+.lobby-setup-screen .open-bid-purse {
+  order: 4;
+  grid-column: span 6;
+}
+
+.lobby-setup-screen .open-bid-timer,
+.lobby-setup-screen .open-bid-pools,
+.lobby-setup-screen .open-bid-wheel {
+  order: 5;
+  grid-column: span 3;
+}
+
+.lobby-setup-screen .open-bid-tournament,
+.lobby-setup-screen .open-bid-overs,
+.lobby-setup-screen .open-bid-simulation {
+  order: 6;
+  grid-column: span 2;
+}
+
+/* Bottom actions: settings block ke saath hi centre, same width. */
+.lobby-setup-screen .settings-actions,
+.lobby-setup-screen .launch-row,
+.lobby-setup-screen .lobby-launch-row {
+  width: 100%;
+  min-width: 0;
+}

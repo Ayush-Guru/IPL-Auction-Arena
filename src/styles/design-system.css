@@ -1,53 +1,286 @@
-/* Shared application-wide design tokens. Mode accent tokens remain independently overridable. */
-:root{
-  --font-primary:'Inter',ui-sans-serif,system-ui,sans-serif;
-  --font-display:'Barlow Condensed',var(--font-primary);
-  --serif:var(--font-primary);
-  --type-display:clamp(2rem,4vw,3.25rem);
-  --type-page-title:clamp(1.5rem,2.6vw,2rem);
-  --type-section:1.125rem;
-  --type-body:1rem;
-  --type-label:.8125rem;
-  --type-caption:.6875rem;
-  --weight-regular:400;
-  --weight-medium:500;
-  --weight-semibold:600;
-  --weight-bold:700;
-  --line-tight:1.15;
-  --line-normal:1.45;
-  --line-readable:1.6;
-  --tracking-label:.07em;
-  --space-1:.25rem;
-  --space-2:.5rem;
-  --space-3:.75rem;
-  --space-4:1rem;
-  --space-5:1.5rem;
-  --space-6:2rem;
-  --color-bg-primary:var(--navy,#070d24);
-  --color-bg-secondary:var(--navy-2,#0d1533);
-  --color-surface:var(--card,#111c42);
-  --color-surface-raised:var(--card-2,#16224e);
-  --color-accent-primary:var(--gold,#f5c542);
-  --color-accent-secondary:#67d7e5;
-  --color-text-primary:var(--text,#eef2ff);
-  --color-text-muted:var(--muted,#97a4c4);
-  --color-border:var(--line,#253461);
-  --color-success:var(--green,#2fbf71);
-  --color-warning:#edb648;
-  --color-error:var(--red,#e2574c);
-  --radius-control:10px;
-  --radius-card:var(--radius,14px);
-  --border-width:1px;
-  --motion-fast:180ms;
-  --motion-standard:280ms;
-  --motion-slow:420ms;
+/* ==========================================================================
+   GURU IPL AUCTION ARENA — DESIGN SYSTEM (tokens)
+   --------------------------------------------------------------------------
+   Single source of truth for colour, type, spacing, radius, elevation,
+   motion and layering. Component classes live in ui-system.css and are
+   built ONLY from the tokens below.
+
+   Rules:
+   - Tokens never reference another file's ad-hoc hex; legacy aliases
+     (--navy, --gold, --card, ...) are mapped into the semantic layer so the
+     13k lines of existing CSS keep working while new code uses semantics.
+   - Everything is expressed in rem so the GameStage root scale applies.
+   - Palette is derived from what the app already ships; no new hues.
+   ========================================================================== */
+
+:root {
+  /* ---------------------------------------------------------------- FONTS */
+  --font-primary: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', var(--font-primary);
+  --serif: var(--font-primary);
+
+  /* Last-resort legibility floor. Nothing in the UI should render below this
+     without an explicit, documented exception. */
+  --text-floor: 0.6875rem; /* 11px */
+
+  /* ------------------------------------------------------- TYPE — SCALE */
+  /* Name            usage                          px @16      rem            */
+  --text-hero:       clamp(1.75rem, 2.4vw, 2.5rem);   /* 28 → 40  hero/marketing */
+  --text-page:       clamp(1.375rem, 1.7vw, 1.75rem);  /* 22 → 28  screen title   */
+  --text-section:    clamp(1.0625rem, 1.2vw, 1.25rem); /* 17 → 20  section head   */
+  --text-card:       clamp(0.9375rem, 1vw, 1.125rem);  /* 15 → 18  card title     */
+  --text-body-lg:    clamp(0.9375rem, 1vw, 1rem);      /* 15 → 16  lead body      */
+  --text-body:       0.875rem;                          /* 14       body           */
+  --text-label:      0.8125rem;                         /* 13       control label  */
+  --text-meta:       0.75rem;                           /* 12       metadata       */
+  --text-micro:      0.6875rem;                         /* 11       micro caption  */
+
+  /* legacy aliases still referenced across the codebase */
+  --type-display: var(--text-hero);
+  --type-page-title: var(--text-page);
+  --type-section: var(--text-section);
+  --type-body: var(--text-body);
+  --type-label: var(--text-label);
+  --type-caption: var(--text-micro);
+
+  /* ------------------------------------------------------ TYPE — WEIGHTS */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-black: 900;
+
+  /* ------------------------------------------------------- TYPE — RHYTHM */
+  --line-tight: 1.15;
+  --line-snug: 1.3;
+  --line-normal: 1.45;
+  --line-readable: 1.6;
+
+  --tracking-tight: -0.01em;
+  --tracking-normal: 0;
+  --tracking-label: 0.08em;
+  --tracking-caps: 0.12em;
+
+  /* ------------------------------------------------------ COLOUR — GOLD */
+  --gold-100: #fff8e0;
+  --gold-200: #ffe08a;
+  --gold-300: #f5c542; /* brand primary   */
+  --gold-400: #e0b136;
+  --gold-500: #c9a227; /* brand deep      */
+  --gold-600: #a9761a;
+
+  /* ------------------------------------------------------ COLOUR — NAVY */
+  --navy-950: #05081a;
+  --navy-900: #070d24;
+  --navy-850: #0a1332;
+  --navy-800: #0d1533;
+  --navy-700: #111c42;
+  --navy-600: #16224e;
+  --navy-500: #1d2a5e;
+
+  /* ----------------------------------------------------- COLOUR — STEEL */
+  --steel-500: #2b4460;
+  --steel-400: #3b5675;
+  --steel-300: #5a7796;
+  --steel-200: #8d9abe;
+
+  /* --------------------------------------------------- COLOUR — ACCENTS */
+  --accent-cyan: #67d7e5;   /* cosmic / info accent, already in use */
+  --accent-blue: #5aa9ff;   /* holo blue                            */
+  --accent-purple: #a06bff; /* nebula purple                        */
+
+  /* ------------------------------------------------ COLOUR — SEMANTIC UI */
+  --bg-app: var(--navy-950);
+  --bg-canvas: var(--navy-900);
+  --bg-stage: radial-gradient(ellipse at 50% 0%, #12204a 0%, var(--navy-950) 68%);
+
+  --surface-1: var(--navy-700);
+  --surface-2: var(--navy-600);
+  --surface-3: var(--navy-500);
+  --surface-sunken: rgba(4, 8, 22, 0.72);
+  --surface-glass: rgba(10, 19, 50, 0.72);
+  --surface-glass-strong: rgba(6, 11, 30, 0.9);
+
+  --fg-strong: #ffffff;
+  --fg-primary: #eef2ff;
+  --fg-secondary: #c3cde8;
+  --fg-muted: #97a4c4;
+  --fg-faint: #7f8cb0;
+  --fg-on-gold: #191306;
+  --fg-disabled: rgba(238, 242, 255, 0.4);
+
+  --accent-primary: var(--gold-300);
+  --accent-secondary: var(--accent-cyan);
+
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-default: #253461; /* = legacy --line */
+  --border-strong: var(--steel-500);
+  --border-gold: rgba(245, 197, 66, 0.45);
+  --border-focus: color-mix(in srgb, var(--gold-300) 82%, white);
+
+  --state-success: #2fbf71;
+  --state-warning: #f2c14e;
+  --state-danger: #e2574c;
+  --state-info: var(--accent-cyan);
+  --state-success-soft: rgba(47, 191, 113, 0.14);
+  --state-warning-soft: rgba(242, 193, 78, 0.14);
+  --state-danger-soft: rgba(226, 87, 76, 0.14);
+  --state-info-soft: rgba(103, 215, 229, 0.14);
+
+  --state-hover: rgba(255, 255, 255, 0.06);
+  --state-active: rgba(255, 255, 255, 0.11);
+  --state-selected-bg: rgba(245, 197, 66, 0.14);
+  --state-selected-border: var(--border-gold);
+  --state-disabled-bg: rgba(255, 255, 255, 0.04);
+  --disabled-opacity: 0.45;
+
+  /* legacy colour aliases (base.css / arena.css) */
+  --color-bg-primary: var(--bg-canvas);
+  --color-bg-secondary: var(--navy-800);
+  --color-surface: var(--surface-1);
+  --color-surface-raised: var(--surface-2);
+  --color-accent-primary: var(--gold-300);
+  --color-accent-secondary: var(--accent-cyan);
+  --color-text-primary: var(--fg-primary);
+  --color-text-muted: var(--fg-muted);
+  --color-border: var(--border-default);
+  --color-success: var(--state-success);
+  --color-warning: var(--state-warning);
+  --color-error: var(--state-danger);
+
+  /* ------------------------------------------------------------ SPACING */
+  /* 4px scale — every gap/pad in new CSS must come from here. */
+  --space-0: 0;
+  --space-1: 0.25rem; /*  4 */
+  --space-2: 0.5rem;  /*  8 */
+  --space-3: 0.75rem; /* 12 */
+  --space-4: 1rem;    /* 16 */
+  --space-5: 1.5rem;  /* 24 */
+  --space-6: 2rem;    /* 32 */
+  --space-7: 2.5rem;  /* 40 */
+  --space-8: 3rem;    /* 48 */
+
+  /* component rhythm presets */
+  --gap-inline: var(--space-2);
+  --gap-stack: var(--space-3);
+  --gap-section: var(--space-5);
+  --pad-card: var(--space-3) var(--space-4);
+  --pad-panel: var(--space-4);
+  --pad-control-x: var(--space-4);
+  --pad-screen: var(--space-5);
+
+  /* ------------------------------------------------------------- RADIUS */
+  --radius-xs: 0.375rem; /*  6 */
+  --radius-sm: 0.5rem;   /*  8 */
+  --radius-md: 0.625rem; /* 10 */
+  --radius-lg: 0.75rem;  /* 12 */
+  --radius-xl: 0.875rem; /* 14 */
+  --radius-2xl: 1.125rem;/* 18 */
+  --radius-pill: 999px;
+
+  --radius-control: var(--radius-md);
+  --radius-card: var(--radius-lg);
+  --radius-panel: var(--radius-xl);
+
+  /* ------------------------------------------------------ BORDER / ELEV */
+  --border-width: 1px;
+  --border-width-strong: 2px;
+
+  --shadow-inset-hairline: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 18px -8px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 18px 40px -28px rgba(0, 0, 0, 0.9), var(--shadow-inset-hairline);
+  --shadow-card: var(--shadow-lg);
+  --shadow-modal: 0 32px 80px -28px rgba(0, 0, 0, 0.92);
+
+  --glow-gold: 0 0 18px rgba(245, 197, 66, 0.22);
+  --glow-gold-strong: 0 0 26px rgba(245, 197, 66, 0.38);
+  --glow-cyan: 0 0 18px rgba(103, 215, 229, 0.2);
+
+  /* ------------------------------------------------------ GRADIENTS */
+  --gradient-gold: linear-gradient(120deg, var(--gold-100) 0%, var(--gold-300) 42%, var(--gold-500) 100%);
+  --gradient-gold-soft: linear-gradient(120deg, rgba(255, 240, 173, 0.16), rgba(169, 118, 26, 0.1));
+  --gradient-surface: linear-gradient(145deg, rgba(22, 34, 78, 0.92), rgba(7, 13, 36, 0.96));
+  --gradient-selected: linear-gradient(120deg, rgba(245, 197, 66, 0.18), rgba(245, 197, 66, 0.07));
+
+  /* ------------------------------------------------------------ CONTROL */
+  --control-h-sm: 1.75rem; /* 28 */
+  --control-h-md: 2.25rem; /* 36 */
+  --control-h-lg: 2.75rem; /* 44 */
+  --control-h-xl: 3.4rem;  /* 54 — primary CTA floor from the layout spec */
+  --tap-min: 1.875rem;     /* 30 — nothing clickable below this */
+
+  --icon-sm: 1.125rem; /* 18 */
+  --icon-md: 1.25rem;  /* 20 */
+  --icon-lg: 1.5rem;   /* 24 */
+
+  /* ------------------------------------------------------------- MOTION */
+  --motion-fast: 180ms;
+  --motion-standard: 280ms;
+  --motion-slow: 420ms;
+  --ease-standard: cubic-bezier(0.2, 0.6, 0.25, 1);
+  --ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* --------------------------------------------------------- LAYER ORDER */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-overlay: 40;
+  --z-modal: 60;
+  --z-toast: 80;
+  --z-debug: 999;
 }
 
-html,body,#root{font-family:var(--font-primary)}
-button,input,select,textarea{font-family:var(--font-primary)}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role="button"]:focus-visible,[role="switch"]:focus-visible{
-  outline:2px solid color-mix(in srgb,var(--color-accent-primary) 82%,white);
-  outline-offset:2px;
-}
-.icon{color:currentColor;flex:0 0 auto}
+/* ==========================================================================
+   GLOBAL BASELINE BEHAVIOUR (not per-page styling)
+   ========================================================================== */
 
+html,
+body,
+#root {
+  font-family: var(--font-primary);
+  color: var(--fg-primary);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: var(--text-label);
+  letter-spacing: var(--tracking-normal);
+  color: inherit;
+}
+
+/* One focus ring, everywhere. */
+:where(a, button, input, select, textarea, [role='button'], [role='switch'], [tabindex]):focus-visible {
+  outline: var(--border-width-strong) solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Disabled is a system state, not a per-component decision. */
+:where(button, [role='button'], select, input):disabled,
+:where(button, [role='button'])[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: var(--disabled-opacity);
+}
+
+/* Icons inherit colour and never blur the text baseline. */
+.icon {
+  color: currentColor;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}
+
+::selection {
+  background: rgba(245, 197, 66, 0.32);
+  color: var(--gold-100);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 1ms;
+    --motion-standard: 1ms;
+    --motion-slow: 1ms;
+  }
+}
