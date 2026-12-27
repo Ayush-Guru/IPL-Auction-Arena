@@ -611,7 +611,7 @@ export function Setup({
               <div className="mode-ball-spokes" />
               <div className="mode-ball-logos">{TEAM_PRESETS.map((team, index) => {
               const angle = (index * 36 + 18) * Math.PI / 180;
-              return <span key={team.name} className="mode-ball-logo" style={{ left: `${48.5 + Math.sin(angle) * 27}%`, top: `${50 - Math.cos(angle) * 27}%` }}><img src={ARENA_ASSETS.teams[index].crest} alt="" /></span>;
+              return <span key={team.name} className="mode-ball-logo" style={{ left: `${48.5 + Math.sin(angle) * 27}%`, top: `${50 - Math.cos(angle) * 27}%`, ['--orbit-x' as string]: Math.sin(angle), ['--orbit-y' as string]: -Math.cos(angle) }}><img src={ARENA_ASSETS.teams[index].crest} alt="" /></span>;
               })}</div>
             </div>
           </div>
@@ -736,6 +736,9 @@ export function Setup({
                     <span className="lobby-mode-copy"><span className="lobby-mode-title">{item.title}</span><span className="lobby-mode-tagline">{item.tagline}</span></span>
                   </button>
                 ))}
+                <div className="mode-ambient-lights" aria-hidden="true">
+                  {['open', 'sealed', 'duel', 'draft', 'roulette'].map(id => <span key={id} />)}
+                </div>
               </div>
               {(error || joinError) && <div className="lobby-error" role="alert">{error || joinError}</div>}
             </>}

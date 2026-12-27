@@ -16,6 +16,7 @@ import './styles/setup-fixes.css';
 import './styles/ui-system.css';
 import './styles/motion.css';
 import './styles/screen-refinements.css';
+import './styles/mode-visuals.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 

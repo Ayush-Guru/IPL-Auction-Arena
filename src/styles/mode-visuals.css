@@ -1,0 +1,128 @@
+/* Larger team marks and labels on phones. */
+@media (max-width: 600px) {
+  .app.app-setup .setup-v2 .fighter-select .team-pick {
+    min-height: 72px !important;
+    gap: 10px !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .team-crest-orb {
+    width: clamp(48px, 13.5vw, 64px) !important;
+    height: clamp(48px, 13.5vw, 64px) !important;
+    flex: 0 0 clamp(48px, 13.5vw, 64px) !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .team-crest-orb img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    transform: scale(1.12) !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .team-pick.on .team-crest-orb img {
+    transform: scale(1.18) !important;
+  }
+  .app.app-setup .setup-v2 .fighter-select .team-pick-code {
+    font-size: clamp(16px, 4.1vw, 19px) !important;
+    letter-spacing: .06em !important;
+  }
+}
+
+/* Center the desktop mode picker over the rotating team wheel. */
+@media (min-width: 900px) {
+  .app.app-setup .setup-v2 .lobby-setup-screen:has(.lobby-mode-row) {
+    isolation: isolate;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen:has(.lobby-mode-row) .lobby-main {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 0 !important;
+    padding: 24px clamp(16px, 2.5vw, 48px) !important;
+    z-index: 2;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen .lobby-mode-row {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 1280px, calc((100dvh - 180px) * 1.85)) !important;
+    height: auto !important;
+    max-height: none !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-template-rows: auto !important;
+    align-content: center !important;
+    gap: clamp(10px, 1.3vw, 20px) !important;
+    margin: 0 auto !important;
+  }
+  .app.app-setup .setup-v2 .lobby-setup-screen:has(.lobby-mode-row) .mode-ball-backdrop {
+    top: calc(50% + 30px) !important;
+    width: min(82vw, calc(100dvh - 90px), 960px) !important;
+    opacity: .9 !important;
+    mix-blend-mode: normal !important;
+    z-index: 0 !important;
+    pointer-events: none;
+  }
+  /* The older logo strip rule clipped the orbit to its upper edge. */
+  .app.app-setup .lobby-setup-screen:has(.lobby-mode-row) .mode-ball-logos {
+    height: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .app.app-setup .lobby-setup-screen:has(.lobby-mode-row) .mode-ball-logo {
+    left: calc(48.5% + var(--orbit-x) * 39%) !important;
+    top: calc(50% + var(--orbit-y) * 39%) !important;
+    width: clamp(50px, 8.5cqw, 84px) !important;
+    height: clamp(50px, 8.5cqw, 84px) !important;
+  }
+  .app.app-setup .lobby-setup-screen:has(.lobby-mode-row) .mode-ball-logo img {
+    filter: brightness(1.15) saturate(1.2) drop-shadow(0 0 5px #f6d681a6) drop-shadow(0 2px 5px #000);
+  }
+  /* Each mode has a light beneath its card, with a gentle staggered pulse. */
+  .app.app-setup .lobby-setup-screen .mode-ambient-lights {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: inherit;
+    pointer-events: none;
+  }
+  .mode-ambient-lights > span { position: relative; --light: #efb448; }
+  .mode-ambient-lights > span:nth-child(2) { --light: #ae78ec; --delay: -1s; }
+  .mode-ambient-lights > span:nth-child(3) { --light: #63b9fa; --delay: -2s; }
+  .mode-ambient-lights > span:nth-child(4) { --light: #55dbcb; --delay: -3s; }
+  .mode-ambient-lights > span:nth-child(5) { --light: #f2c35d; --delay: -4s; }
+  .mode-ambient-lights > span::before,
+  .mode-ambient-lights > span::after {
+    content: '';
+    position: absolute;
+    left: 5%;
+    bottom: -22px;
+    width: 90%;
+    height: 42px;
+    border-radius: 50%;
+    animation: mode-row-glow 5s ease-in-out var(--delay, 0s) infinite;
+  }
+  .mode-ambient-lights > span::before {
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--light) 65%, transparent), transparent 70%);
+    filter: blur(9px);
+  }
+  .mode-ambient-lights > span::after {
+    border: 1px solid color-mix(in srgb, var(--light) 65%, transparent);
+    box-shadow: 0 0 13px color-mix(in srgb, var(--light) 40%, transparent);
+  }
+}
+
+.mode-ambient-lights { display: none; }
+
+@keyframes mode-row-glow {
+  0%, 100% { opacity: .5; transform: scale(.86); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-ambient-lights > span::before,
+  .mode-ambient-lights > span::after,
+  .app.app-setup .lobby-setup-screen .mode-ball-team-orbit,
+  .app.app-setup .lobby-setup-screen .mode-ball-backdrop > img,
+  .app.app-setup .lobby-setup-screen .mode-ball-logo img {
+    animation: none !important;
+  }
+}
