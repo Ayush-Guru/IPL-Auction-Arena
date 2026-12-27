@@ -726,7 +726,7 @@ export function Setup({
                   { id: 'draft', title: 'KEEP OR GIVE', art: '/images/mode-keep-give-clean.webp', tagline: 'Pick one. Give one.' },
                   { id: 'roulette', title: 'ROULETTE', art: '/images/mode-roulette-clean.webp', tagline: 'Spin a team. Build your XI.' },
                 ] as const).map((item) => (
-                  <button key={item.id} type="button" className={`lobby-mode-card mode-card--${item.id} ${mode === item.id ? 'selected' : ''}`} aria-pressed={mode === item.id} onClick={() => {
+                  <button key={item.id} type="button" className={`lobby-mode-card mode-card--${item.id} ${mode === item.id ? 'selected' : ''}`} aria-label={item.title} aria-describedby={`mode-description-${item.id}`} aria-pressed={mode === item.id} onClick={() => {
                     const next = item.id as AuctionMode;
                     setMode(next);
                     if (next === 'duel') { setCount(2); setVacancies(0); setTournamentFormat('final-only'); }
@@ -737,7 +737,7 @@ export function Setup({
                     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setTransitionMode(next);
                   }}>
                     <img className="lobby-mode-art" src={item.art} alt="" aria-hidden="true" style={{ ["--mode-art" as string]: `url(${item.art})` } as React.CSSProperties} />
-                    <span className="lobby-mode-copy"><span className="lobby-mode-title">{item.title}</span><span className="lobby-mode-tagline">{item.tagline}</span></span>
+                    <span className="lobby-mode-copy" id={`mode-description-${item.id}`}><span className="lobby-mode-title">{item.title}</span><span className="lobby-mode-tagline">{item.tagline}</span></span>
                   </button>
                 ))}
                 <div className="mode-ambient-lights" aria-hidden="true">

@@ -229,11 +229,11 @@ test('the room shows no scrollbars', () => {
 });
 
 test('mode emblems replace the mode name in the room overview', () => {
-  for (const file of ['mode-open.webp', 'mode-sealed.webp', 'mode-duel.webp', 'mode-draft.webp', 'mode-roulette.webp']) {
+  for (const file of ['mode-open-bid-clean.webp', 'mode-blind-bid-clean.webp', 'mode-face-off-clean.webp', 'mode-keep-give-clean.webp', 'mode-roulette-clean.webp']) {
     assert.ok(existsSync(`public/images/${file}`), `${file} is missing`);
   }
   assert.match(app, /className="lobby-mode-logo" role="img" aria-label=\{`\$\{modeName\} mode`\} style=\{\{ backgroundImage: `url\(\$\{modeLogo\}\)` \}\}/, 'the overview paints the mode emblem');
-  for (const logo of ['/images/mode-open.webp', '/images/mode-sealed.webp', '/images/mode-duel.webp', '/images/mode-draft.webp', '/images/mode-roulette.webp']) {
+  for (const logo of ['/images/mode-open-bid-clean.webp', '/images/mode-blind-bid-clean.webp', '/images/mode-face-off-clean.webp', '/images/mode-keep-give-clean.webp', '/images/mode-roulette-clean.webp']) {
     assert.ok(app.includes(logo), `${logo} should be wired to a mode`);
   }
   assert.ok(!/\{seatCounts\.bots\} bot/.test(app), 'the bot row is gone');

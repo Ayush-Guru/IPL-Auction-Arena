@@ -56,6 +56,13 @@ const Results = lazy(() => import('./screens/Results').then((module) => ({ defau
 
 const NAME_KEY = 'ipl-auction-name';
 const GUIDE_KEY = 'ipl-auction-guide-v1';
+const MODE_POSTER = {
+  open: '/images/mode-open-bid-clean.webp',
+  sealed: '/images/mode-blind-bid-clean.webp',
+  duel: '/images/mode-face-off-clean.webp',
+  draft: '/images/mode-keep-give-clean.webp',
+  roulette: '/images/mode-roulette-clean.webp',
+} as const;
 
 type FillMode = 'all' | 'some' | 'none';
 
@@ -961,7 +968,7 @@ export default function App() {
   const finalOnly = pendingOpts?.tournamentFormat === 'final-only';
   const roomTeamMax = finalOnly ? 2 : Math.min(TEAM_PRESETS.length, modeTeamLimit, poolTeamLimit || modeTeamLimit);
   const modeName = pendingOpts ? ({ open: 'Open Bid', sealed: 'Blind Bid', duel: 'Face Off', draft: 'Keep or Give', roulette: 'Roulette' } as const)[pendingOpts.mode] : '';
-  const modeLogo = pendingOpts ? ({ open: '/images/mode-open.webp', sealed: '/images/mode-sealed.webp', duel: '/images/mode-duel.webp', draft: '/images/mode-draft.webp', roulette: '/images/mode-roulette.webp' } as const)[pendingOpts.mode] : '';
+  const modeLogo = pendingOpts ? MODE_POSTER[pendingOpts.mode] : '';
   const hostView = net?.role === 'host';
   const sharedSettings: RoomSettings | null = hostView
     ? (pendingOpts ? toRoomSettings(pendingOpts) : null)
@@ -1124,7 +1131,6 @@ export default function App() {
                 <section className="host-room-overview">
                   <h3>Room overview</h3>
                   <p className="host-mode-banner">{modeLogo ? <span className="lobby-mode-logo" role="img" aria-label={`${modeName} mode`} style={{ backgroundImage: `url(${modeLogo})` }} /> : <strong className="lobby-mode-fallback">{modeName}</strong>}<button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button></p>
-                  <p className="room-mode-summary"><strong>{modeName}</strong><span>{!sharedSettings ? 'Waiting for room settings' : sharedSettings.mode === 'draft' ? `12-player squads · ${sharedSettings.draftPickSeconds}s pick timer` : sharedSettings.mode === 'roulette' ? '11-player XI · 15 options per franchise' : `₹${sharedSettings.purse} Cr · ${sharedSettings.maxSquad} players`}</span></p>
                 </section>
                 <div className="host-lobby-actions">
                   <button className={`btn primary wide host-start-auction ${auctionReady ? 'is-ready' : ''}`} type="button" onClick={requestLaunch} disabled={starting || pendingPlayers > 0 || reconnecting || teamDrawBusy || !allPlayersPickedTeam} aria-busy={starting}>
@@ -1147,7 +1153,7 @@ export default function App() {
                     <button type="button" onClick={() => changeHostTeamCount(1)} disabled={teamDrawBusy || pendingOpts.teams.length >= roomTeamMax} aria-label="Increase capacity" title={`Add a seat · max ${roomTeamMax}`}>+</button>
                   </div>
                 </div>
-                <div className="host-manager-slots">
+                <div className="host-manager-slots" style={{ ['--seat-rows' as string]: Math.ceil(pendingOpts.teams.length / 2) }}>
                   {managerSeatGrid(hostTeam).map((row, rowIndex) => <div className="manager-slot-row" key={rowIndex} style={{ ['--row-count' as string]: row.length, ['--row-max' as string]: 2 }}>
                   {row.map((id) => {
                     const seat = hostSeats[id];
@@ -1204,7 +1210,7 @@ export default function App() {
             <div className="card onboard host-lobby-card"><div className="host-lobby-grid">
               <section className="host-lobby-managers" aria-label="Managers">
                 <div className="host-managers-heading"><h2>Managers</h2><div className="host-capacity"><span className="host-joined-count" aria-live="polite">{seatCounts.joined} / {lobby.teams.length} joined</span><small>PLAYERS</small><strong>{lobby.teams.length}</strong></div></div>
-                <div className="host-manager-slots">{managerSlotRows(lobby.teams.find((team) => team.host)?.id ?? 0, lobby.teams.length).map((row, rowIndex) => <div className="manager-slot-row" key={rowIndex} style={{ ['--row-count' as string]: row.length, ['--row-max' as string]: managerMaxRow(lobby.teams.length) }}>{row.map((id) => {
+                <div className="host-manager-slots" style={{ ['--seat-rows' as string]: Math.ceil(lobby.teams.length / 2) }}>{managerSlotRows(lobby.teams.find((team) => team.host)?.id ?? 0, lobby.teams.length).map((row, rowIndex) => <div className="manager-slot-row" key={rowIndex} style={{ ['--row-count' as string]: row.length, ['--row-max' as string]: managerMaxRow(lobby.teams.length) }}>{row.map((id) => {
                   const seat = lobby.teams[id]; const active = Boolean(seat); const isMine = id === lobby.me; const isHost = Boolean(seat?.host); const name = seat?.name ?? ''; const color = seat?.color ?? '#718096'; const hasTeam = Number.isInteger(seat?.preset) && (seat?.preset ?? -1) >= 0; const joined = Boolean(seat?.player); const reveal = getTeamDrawDisplay(lobby, id, seat?.preset, drawNow); const revealTeam = typeof reveal.preset === 'number' ? TEAM_PRESETS[reveal.preset] : null; const drawing = Boolean(lobby.draw?.assignments.some((item) => item.slot === id));
                   return <article key={id} className={`manager-slot ${!active ? 'closed' : joined ? 'joined' : 'waiting'} ${isMine ? 'is-mine' : ''} ${joined && !hasTeam ? 'teamless' : ''} ${reveal.spinning ? 'revealing' : drawing && hasTeam ? 'revealed' : ''}`} style={{ ['--team' as string]: reveal.spinning && revealTeam ? revealTeam.color : color }}>
                     {!active ? <div className="manager-closed-state"><span className="manager-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><div className="manager-copy"><strong className="manager-seat-title">Slot {id + 1}</strong><span className="manager-seat-note">Locked</span></div></div> : !joined ? drawing && hasTeam ? <><div className={`manager-avatar ${reveal.spinning ? 'draw-spin' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={42}/></div><div className="manager-copy manager-waiting-copy"><span>Waiting for user</span><div className={`manager-team-line ${reveal.spinning ? 'drawing-name' : 'drawn-name'}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={15}/><span title={reveal.spinning ? undefined : revealTeam?.name ?? name}>{reveal.spinning ? 'Drawing team…' : revealTeam?.name ?? name}</span></div></div></> : <><div className="manager-blank-avatar" aria-hidden="true"><img src="/images/guru-gold-logo.png" alt="" /></div><div className="manager-copy manager-waiting-copy"><span className="manager-seat-title">Waiting for user</span><span className="manager-seat-note manager-seat-open"><b aria-hidden="true" />{seatStatusNote('waiting')}</span></div></> : hasTeam ? <>{isMine ? <button type="button" className={`manager-avatar manager-avatar-pick ${reveal.spinning ? 'draw-spin' : ''}`} title="Choose another available team" aria-label="Choose another available team" disabled={teamDrawBusy} onClick={() => openTeamPicker(id)}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={52}/></button> : <div className={`manager-avatar ${reveal.spinning ? 'draw-spin' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={52}/></div>}<div className="manager-copy"><div className="manager-name-line"><strong>{seat.player}</strong><span className="manager-tags">{isMine && <i>YOU</i>}{isHost && <i>HOST</i>}</span></div><div className={`manager-team-line ${reveal.spinning ? 'drawing-name' : drawing ? 'drawn-name' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={15}/><span title={reveal.spinning ? undefined : revealTeam?.name ?? name}>{reveal.spinning ? 'Drawing team…' : revealTeam?.name ?? name}</span></div><div className="manager-ready"><b className={seat.ready ? 'ready' : 'not-ready'}/>{seat.ready ? 'Ready' : 'Not ready'}</div></div></> : <>{isMine ? <button type="button" className={`manager-avatar manager-question manager-avatar-pick ${reveal.spinning ? 'draw-spin' : ''}`} aria-label="Choose an available team" title="Tap to choose a team" disabled={teamDrawBusy} onClick={() => openTeamPicker(id)}>{reveal.spinning && revealTeam ? <Crest name={revealTeam.name} color={revealTeam.color} size={42}/> : '?'}</button> : <div className={`manager-avatar manager-question ${reveal.spinning ? 'draw-spin' : ''}`}>{reveal.spinning && revealTeam ? <Crest name={revealTeam.name} color={revealTeam.color} size={42}/> : '?'}</div>}<div className="manager-copy"><div className="manager-name-line"><strong>{seat.player}</strong><span className="manager-tags">{isMine && <i>YOU</i>}{isHost && <i>HOST</i>}</span></div>{!isMine && <span className="manager-waiting-copy">No team chosen</span>}{isMine && <small>Tap your slot logo to choose · random at start</small>}<div className="manager-ready"><b className={seat.ready ? 'ready' : 'not-ready'}/>{seat.ready ? 'Ready' : 'Not ready'}</div></div></>}
@@ -1212,7 +1218,18 @@ export default function App() {
                 })}</div>)}</div>
                 {roomMsg && <div className={roomMsg.includes('open again') ? 'host-room-toast' : 'error'} role={roomMsg.includes('open again') ? 'status' : 'alert'}>{roomMsg}</div>}
               </section>
-              <aside className="host-lobby-sidebar"><div className="lobby-details-head"><h2>Room details</h2><span className="lobby-online-pill"><b aria-hidden="true" />Online room</span></div><div className="lobby-code-label">Room code</div><div className="room-code">{net.code.split('').map((ch, i) => <span key={i}>{ch}</span>)}</div><section className="host-room-overview"><h3>Room overview</h3><p><Icon name="users" size={16} /><span><strong>{seatCounts.joined} connected</strong> · {seatCounts.open} open</span></p><p><Icon name="check" size={16} /><span><strong>{seatCounts.ready + 1} / {Math.max(1, seatCounts.joined)} ready</strong> · host is ready</span></p><p className="lobby-overview-row"><Icon name="ball" size={16} /><span><strong>{lobby.settings ? MODE_LABEL[lobby.settings.mode] : 'Room rules'}</strong> · {settingsSummary(lobby.settings)}</span><button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button></p>
+              <aside className="host-lobby-sidebar">
+                <div className="lobby-details-head"><h2>Room details</h2><span className="lobby-online-pill"><b aria-hidden="true" />Online room</span></div>
+                <div className="lobby-code-label">Room code</div>
+                <div className="room-code">{net.code.split('').map((ch, i) => <span key={i}>{ch}</span>)}</div>
+                <section className="host-room-overview">
+                  <h3>Room overview</h3>
+                  <p><Icon name="users" size={16} /><span><strong>{seatCounts.joined} connected</strong> · {seatCounts.open} open</span></p>
+                  <p><Icon name="check" size={16} /><span><strong>{seatCounts.ready + 1} / {Math.max(1, seatCounts.joined)} ready</strong> · host is ready</span></p>
+                  <p className="host-mode-banner">
+                    {lobby.settings && <span className="lobby-mode-logo" role="img" aria-label={`${MODE_LABEL[lobby.settings.mode]} mode`} style={{ backgroundImage: `url(${MODE_POSTER[lobby.settings.mode]})` }} />}
+                    <button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button>
+                  </p>
                     <p className="lobby-overview-note">Choose a team before the auction, or get one randomly at start.</p></section>{myLobbyTeam && <div className="host-lobby-actions"><button className={`btn ${myLobbyTeam.ready ? 'primary' : 'ghost'} wide`} type="button" onClick={() => guestRef.current?.setReady(!myLobbyTeam.ready)}>{myLobbyTeam.ready ? 'Ready · tap to undo' : 'Get ready'}</button><button className="btn ghost wide" type="button" onClick={restart}>Leave Room</button></div>}</aside>
             </div></div>
           </div>
