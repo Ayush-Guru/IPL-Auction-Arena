@@ -1126,6 +1126,23 @@ body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-pane
   min-height: var(--control-h-md) !important;
   border-radius: var(--radius-sm) !important;
 }
+/* 12.1b The player-count readout is a <button> too, so it kept its own 32px
+        while the − and + either side were 36px — a 4px step inside one
+        control. `html body` out-ranks the legacy chains that pin 22–32px. */
+html body .lobby-setup-screen .detail .open-bid-setting .players-stepper {
+  box-sizing: border-box !important;
+  height: auto !important;
+  min-height: var(--control-h-md) !important;
+  max-height: none !important;
+}
+html body .lobby-setup-screen .detail .open-bid-setting .players-stepper > button,
+html body .lobby-setup-screen .detail .open-bid-setting .players-stepper .players-count-value,
+html body .lobby-setup-screen .detail .open-bid-setting .players-stepper .players-count-input {
+  box-sizing: border-box !important;
+  height: var(--control-h-md) !important;
+  min-height: var(--control-h-md) !important;
+  max-height: none !important;
+}
 
 /* 12.2 Segmented labels fell to 9px on phones (TOURNAMENT: CLASSIC / QUICK /
         PLAYOFFS / FINAL). Floor them at 10px, desktop size untouched. */
@@ -1142,21 +1159,25 @@ body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-pane
   overflow-x: clip;
 }
 
-/* -- 12.4 PHONE: TOURNAMENT labels clipped ("PLAYOFFS" rendered "LAYOFFS")
-        because four options shared one 161px row. Two per row leaves the
-        label intact without dropping below the 10px type floor. ----------- */
+/* -- 12.4 PHONE: option labels clipped ("PLAYOFFS" rendered "LAYOFFS",
+        "LEGENDS" rendered "EGENDS"). Measured cause: the labels are <b>
+        children carrying their own 12px type inside a button that is 10px
+        wide-type, so the word was ~50% wider than its slot. Two-per-row
+        grids were tried first and did not fit the fixed-height cards; the
+        label simply has to follow its button. ---------------------------- */
 @media (max-width: 720px) {
-  .lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-auto-rows: minmax(var(--control-h-md), auto) !important;
-    height: auto !important;
-    gap: var(--space-1) !important;
-  }
-  .lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented > button {
-    width: 100% !important;
-    min-width: 0 !important;
+  html body .lobby-setup-screen .detail .open-bid-segmented > button,
+  html body .lobby-setup-screen .detail .open-bid-segmented > button > b,
+  html body .lobby-setup-screen .detail .open-bid-segmented > button > span,
+  html body .lobby-setup-screen .detail .open-bid-segmented > button > small {
+    font-size: clamp(0.625rem, 2.2vw, var(--text-meta)) !important;
+    letter-spacing: -0.01em !important;
+    line-height: 1.15 !important;
     white-space: nowrap !important;
+  }
+  html body .lobby-setup-screen .detail .open-bid-segmented > button {
+    padding-inline: 2px !important;
+    justify-content: center !important;
   }
   /* purse row: give the value real breathing room from the − + pair */
   .open-bid-purse .purse-adjust-row {
@@ -1167,18 +1188,197 @@ body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-pane
   }
 }
 
-/* -- 12.5 <=400px: every option button was down to 48px with 8px side
-        padding, so LEGENDS and PLAYOFFS lost their first letters. Tighten
-        padding/letter-spacing and let the label use the full button. */
-@media (max-width: 400px) {
-  html body .lobby-setup-screen .detail .open-bid-segmented > button {
-    padding-inline: 2px !important;
+/* -- 12.5 PHONE: last few labels that still ran out of room.
+        360px: OPEN BID's four tournament options are 45px slots and
+        "PLAYOFFS" needs 52; FACE OFF card headings (ROUND TIMER /
+        TOURNAMENT) are 5px too wide for a 93px card; the purse readout ran
+        3px past its box. Tracking is the cheapest way to buy those pixels
+        without breaking the 10px type floor. ----------------------------- */
+@media (max-width: 720px) {
+  .lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented {
     gap: 2px !important;
-    letter-spacing: -0.01em !important;
-    justify-content: center !important;
   }
-  html body .lobby-setup-screen .detail .open-bid-segmented > button > span,
-  html body .lobby-setup-screen .detail .open-bid-segmented > button b {
-    min-width: 0;
+  .lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented > button,
+  .lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented > button > b {
+    padding-inline: 0 !important;
+    letter-spacing: -0.03em !important;
+  }
+  .lobby-setup-screen .detail .open-bid-setting > span {
+    letter-spacing: -0.035em !important;
+  }
+  .lobby-setup-screen .detail .purse-current,
+  .lobby-setup-screen .detail .purse-value-input {
+    letter-spacing: -0.03em !important;
+  }
+}
+
+/* -- 12.6 BLIND BID phone. This layout is a fixed-width grid rendered
+        through a legacy transform scale, so restructuring it (2×2 groups,
+        wider cards) only makes the cards collide — that was tried and
+        reverted. What is safe: the labels were 8px, below the phone floor,
+        and the two four-option groups want every pixel they can get. ----- */
+@media (max-width: 720px) {
+  #root .lobby-setup-screen .detail .open-bid-segmented > button,
+  #root .lobby-setup-screen .detail .open-bid-segmented > button > b,
+  #root .lobby-setup-screen .detail .open-bid-segmented > button > span,
+  #root .lobby-setup-screen .detail .open-bid-segmented > button > small {
+    font-size: clamp(0.625rem, 2.2vw, var(--text-meta)) !important;
+  }
+  #root .lobby-setup-screen .detail .open-bid-pools .open-bid-segmented.pool-segmented > button,
+  #root .lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented > button {
+    padding-inline: 0 !important;
+    letter-spacing: -0.03em !important;
+  }
+  #root .lobby-setup-screen .detail .open-bid-pools .open-bid-segmented.pool-segmented,
+  #root .lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented {
+    gap: 2px !important;
+  }
+  #root .lobby-setup-screen .detail--sealed .sealed-players-stepper,
+  #root .lobby-setup-screen .detail--sealed .sealed-players-stepper > button,
+  #root .lobby-setup-screen .detail--sealed .sealed-players-stepper > .players-count-value,
+  #root .lobby-setup-screen .detail--sealed .sealed-players-stepper > .players-count-input {
+    height: var(--control-h-md) !important;
+    min-height: var(--control-h-md) !important;
+    max-height: var(--control-h-md) !important;
+  }
+}
+
+/* -- 12.7 BUTTON SCALE. Census at 1366 found primary CTAs at 51 / 48 / 44 /
+        42px, icon buttons at 44 / 42 / 38px and option buttons at 36 / 30px.
+        Everything now snaps to the four control tokens: 54 hero CTA, 44
+        in-screen CTA + icon button, 36 in-card control, 28 micro pill. ---- */
+.start-action.create-action,
+.start-action.join-action-main {
+  box-sizing: border-box !important;
+  height: var(--control-h-xl) !important;
+  min-height: var(--control-h-xl) !important;
+}
+.lock-in,
+.lobby-launch-button,
+.reveal-start {
+  box-sizing: border-box !important;
+  height: var(--control-h-lg) !important;
+  min-height: var(--control-h-lg) !important;
+}
+.reveal-back,
+.reveal-reshuffle,
+.lobby-back,
+.lobby-icon-button,
+.fighter-back,
+.fighter-audio-toggle,
+.team-nav-settings,
+.start-settings,
+.start-mute {
+  box-sizing: border-box !important;
+  height: var(--control-h-lg) !important;
+  min-height: var(--control-h-lg) !important;
+}
+.reveal-back,
+.lobby-back,
+.lobby-icon-button,
+.fighter-back,
+.fighter-audio-toggle,
+.team-nav-settings,
+.start-settings,
+.start-mute {
+  width: var(--control-h-lg) !important;
+  min-width: var(--control-h-lg) !important;
+}
+.jersey-cycle-button {
+  box-sizing: border-box !important;
+  height: var(--control-h-sm) !important;
+  min-height: var(--control-h-sm) !important;
+}
+/* every option button inside a setting card is a 36px control */
+.lobby-setup-screen .detail .open-bid-setting .open-bid-segmented > button,
+.lobby-setup-screen .detail .open-bid-setting .open-bid-segmented > button.active {
+  box-sizing: border-box !important;
+  height: var(--control-h-md) !important;
+  min-height: var(--control-h-md) !important;
+}
+
+/* -- 12.8 TEAM REVEAL: half-card track grid, so an incomplete last row
+        (5 / 7 / 9 teams) centres without a transform. The old centring was
+        `transform: translateX(50% + gap/2)` on the second row, which the
+        card entrance animation's `transform: none` overwrote — the row
+        stayed hard left. Cards now span two tracks, and the starting track
+        comes from the component (1 + cols - lastRowSize). ----------------- */
+html body .team-reveal-screen .team-reveal-cards {
+  grid-template-columns: repeat(var(--tracks, 10), minmax(0, 1fr)) !important;
+  grid-auto-flow: row !important;
+  justify-items: stretch !important;
+  column-gap: var(--gap, 8px) !important;
+}
+html body .team-reveal-screen .team-reveal-cards > .team-reveal-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  justify-self: stretch !important;
+}
+/* the YOU card drew its crest at 76% × 66% while every other card draws it
+   at 55% width — the crest looked smaller and 10px low. One size for all. */
+html body .team-reveal-screen .team-reveal-card .reveal-card-front > .crest,
+html body .team-reveal-screen .team-reveal-card .reveal-card-front > svg,
+html body .team-reveal-screen .team-reveal-card.you-card .reveal-card-front > .crest {
+  width: 55% !important;
+  height: auto !important;
+  max-width: 55% !important;
+  max-height: 55% !important;
+  margin: 0 auto !important;
+  object-fit: contain !important;
+}
+html body .team-reveal-screen .team-reveal-card.you-card .team-reveal-crest {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  height: auto !important;
+  margin: 0 auto !important;
+}
+/* the YOU card draws its crest at 76% × 66% of the card while every other
+   card draws one at ~50% — same size and same optical centre for all. */
+html body .team-reveal-screen .team-reveal-card.you-card .team-reveal-crest > .crest,
+html body .team-reveal-screen .team-reveal-card.you-card .team-reveal-crest > svg,
+html body .team-reveal-screen .team-reveal-card.you-card .team-reveal-crest > img {
+  width: 50% !important;
+  height: auto !important;
+  max-width: 50% !important;
+  max-height: none !important;
+  margin: 0 auto !important;
+  object-fit: contain !important;
+}
+html body .team-reveal-screen .team-reveal-card.you-card .team-reveal-crest img,
+html body .team-reveal-screen .team-reveal-card.you-card .team-reveal-crest svg {
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  object-fit: contain !important;
+}
+/* Placement comes from the component as custom properties: an inline
+   `grid-column` was being reset to `auto` on the phone layout, which
+   collapsed every card to a single 26px track. */
+html body .team-reveal-screen .team-reveal-cards > .team-reveal-card {
+  grid-column: var(--col-start, auto) / span 2 !important;
+  grid-row: var(--row-start, auto) !important;
+}
+/* TOURNAMENT options are 47px slots at every width and "PLAYOFFS" needs 52
+   at the 12.5px desktop label size — give the group the whole card. */
+.lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented {
+  gap: 2px !important;
+}
+.lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented > button,
+.lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented > button > b {
+  padding-inline: 0 !important;
+  letter-spacing: -0.03em !important;
+}
+/* Phone reveal: the two rows were being stretched to fill the screen, leaving
+   a ~200px hole between them. Rows are content-sized and centred instead. */
+@media (max-width: 900px) {
+  html body .team-reveal-screen .team-reveal-cards {
+    grid-template-rows: none !important;
+    grid-auto-rows: min-content !important;
+    align-content: center !important;
+    row-gap: 10px !important;
   }
 }

@@ -38,15 +38,21 @@ export function TeamRevealStage({ seats, revealed, onCancel }: {
         </div>
         <span className="reveal-team-count">{count} TEAMS</span>
       </header>
-      <div className={`team-reveal-cards roster-size-${count}`} style={{ ['--cols' as string]: String(cols), ['--rows' as string]: String(rows) }}>
+      {/* The grid runs on half-card tracks (2 × --cols), so an incomplete last
+          row can be centred by a half card: track = 1 + (cols - rowSize).
+          Offset used to be a `transform`, which the entrance animation's
+          `transform: none` wiped out — the row stayed left-aligned. */}
+      <div className={`team-reveal-cards roster-size-${count}`} style={{ ['--cols' as string]: String(cols), ['--rows' as string]: String(rows), ['--tracks' as string]: String(cols * 2) }}>
         {seats.map((seat, index) => {
+          const lastSize = rowSizes[1] ?? 0;
           const column = index < firstRow ? index + 1 : index - firstRow + 1;
-          const row = index < firstRow ? 0 : 1;
+          const row = index < firstRow ? 1 : 2;
+          const start = 1 + (row === 1 ? 2 * (column - 1) : cols - lastSize + 2 * (column - 1));
           return (
             <article
               key={seat.id}
               className={`team-reveal-card ${seat.isHostSeat ? 'you-card' : ''} ${revealed ? (revealed.has(seat.id) ? 'flipped' : '') : 'flipped'}`}
-              style={{ ['--team' as string]: seat.color, gridColumn: column, gridRow: row + 1 }}
+              style={{ ['--team' as string]: seat.color, ['--col-start' as string]: String(start), ['--row-start' as string]: String(row) }}
             >
               <div className="reveal-card-inner">
                 {(revealed ? !revealed.has(seat.id) : false) && <div className="reveal-card-back">✦</div>}

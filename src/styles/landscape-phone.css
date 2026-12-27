@@ -2379,10 +2379,6 @@ body.start-screen-active .setup-start-only>.start-menu.setup-arena .entrance-tit
 .team-reveal-card:not(.you-card) .reveal-card-back,.team-reveal-card .reveal-card-front,.team-reveal-card.you-card .team-reveal-front{background-color:rgba(5,11,22,.18)!important;background-image:linear-gradient(145deg,color-mix(in srgb,var(--team) 32%,transparent),color-mix(in srgb,var(--team) 20%,transparent) 56%,color-mix(in srgb,var(--team) 12%,transparent))!important;backdrop-filter:none!important}
 .team-reveal-card .reveal-card-front b,.team-reveal-card.you-card b{color:#fff!important;text-shadow:0 2px 5px #000d}
 /* Nine-team layout: move the four-card second row by half a track to center it under five. */
-.team-reveal-cards.roster-size-9>.team-reveal-card:nth-child(n+6){transform:translateX(calc(50% + var(--gap, 8px)/2))}
-.team-reveal-cards.roster-size-7>.team-reveal-card:nth-child(n+5),
-.team-reveal-cards.roster-size-5>.team-reveal-card:nth-child(n+4){transform:translateX(calc(50% + var(--gap, 8px)/2))}
-.team-reveal-cards.roster-size-4>.team-reveal-card{transform:translateX(calc(50% + var(--gap, 8px)/2))}
 
 /* Fixed card pitch for every team count: the grid shrink-wraps its columns,
    while half-track offsets center shorter rows instead of stretching gaps. */
