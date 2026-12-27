@@ -49,10 +49,10 @@ test('the room details rail and seat cards match the approved lobby mock', () =>
   assert.match(app, /className="lobby host-lobby-layout guest-manager-layout lobby-v3"/, 'guest lobby uses the v3 layout');
   assert.match(main, /import '\.\/styles\/lobby-v3\.css';/, 'the v3 stylesheet must be imported');
 
-  // Seat copy: bot-reserved seats are labelled from the shared helper, closed slots quote capacity.
+  // Seat copy uses the shared status helper and numbers closed slots.
   assert.match(app, /seatStatusNote\(botReserved \? 'bot' : 'waiting', botReserved\)/, 'host seats use the shared seat copy');
   assert.match(app, /seatStatusNote\('waiting'\)/, 'guest seats use the neutral copy');
-  assert.match(app, /Locked \(Capacity \{lobbySeatCount\}\/\{lobbySeatMax\}\)/);
+  assert.match(app, /Slot \{id \+ 1\}<\/strong><span className="manager-seat-note">Locked<\/span>/);
 
   // Rail content.
   for (const label of ['Room details', 'Room code', 'Copy invite link', 'Room overview', 'Close room']) {
@@ -132,7 +132,7 @@ test('the refinement styles cover seat states, copy feedback and ready glow', ()
 });
 
 test('the room runs frameless: no outer card around the two panels', () => {
-  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8').replace(/\r\n/g, '\n');
   const block = v3.slice(v3.indexOf('frameless room'));
   assert.ok(block.length > 0, 'the frameless room block is missing');
   assert.match(block, /\.host-lobby-card \{[^}]*border: 0 !important/, 'the outer frame must be gone');
@@ -247,7 +247,7 @@ test('mode emblems replace the mode name in the room overview', () => {
 test('the room overview emblem avoids the setup picker row', () => {
   assert.match(app, /className="host-mode-banner"/, 'the emblem uses its own class');
   assert.ok(!/className="lobby-mode-row"/.test(app), 'the setup grid class is not reused in the rail');
-  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8');
+  const v3 = readFileSync('src/styles/lobby-v3.css', 'utf8').replace(/\r\n/g, '\n');
   const block = v3.slice(v3.indexOf('mode emblem banner'));
   assert.match(block, /flex-direction: column !important/, 'emblem sits above the button');
   assert.equal((block.match(/lobby-settings-link/g) ?? []).length >= 2, true, 'View settings is styled under the emblem');

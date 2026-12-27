@@ -100,7 +100,7 @@ test('the host change is the only writer and it broadcasts the lobby', () => {
 });
 
 test('the sheet is host-editable, guest read-only, and wired to the rail button', () => {
-  const app = readFileSync('src/App.tsx', 'utf8');
+  const app = readFileSync('src/App.tsx', 'utf8').replace(/\r\n/g, '\n');
   assert.match(app, /className="lobby-settings-link" onClick=\{\(\) => setRoomSettingsOpen\(true\)\}/, 'View settings opens the sheet');
   assert.match(app, /const changeRoomSetting = \(key: RoomSettingKey, value: RoomSettingValue\) => \{\n    if \(!hostView\) return;/, 'guests cannot write');
   assert.match(app, /hostRef\.current\?\.updateSettings\(patch\)/, 'the host pushes the change to the room');

@@ -101,7 +101,7 @@ test('Start opens the reveal page, which starts the auction by itself', () => {
 });
 
 test('after the timer the lobby shows the copied team reveal, buttons removed', () => {
-  const app = readFileSync('src/App.tsx', 'utf8');
+  const app = readFileSync('src/App.tsx', 'utf8').replace(/\r\n/g, '\n');
   assert.match(app, /setLaunchRevealed\(\(count\) => count \+ 1\), 420/, 'seats reveal one at a time');
   assert.match(app, /<TeamRevealStage[\s\S]{0,260}revealed=\{launchRevealedIds\}/, 'the stadium reveal gets the reveal set');
   assert.match(app, /launchRevealed < total[\s\S]{0,420}void startHosted\(launchPresets\);/, 'it starts itself once the reveal and timer are done');

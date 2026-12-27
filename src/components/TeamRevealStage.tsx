@@ -38,6 +38,7 @@ export function TeamRevealStage({ seats, revealed, onCancel }: {
         </div>
         <span className="reveal-team-count">{count} TEAMS</span>
       </header>
+      <p className="reveal-progress" role="status">{revealed ? seats.filter(seat => revealed.has(seat.id)).length : count} / {count} TEAMS REVEALED</p>
       {/* The grid runs on half-card tracks (2 × --cols), so an incomplete last
           row can be centred by a half card: track = 1 + (cols - rowSize).
           Offset used to be a `transform`, which the entrance animation's
@@ -55,8 +56,8 @@ export function TeamRevealStage({ seats, revealed, onCancel }: {
               style={{ ['--team' as string]: seat.color, ['--col-start' as string]: String(start), ['--row-start' as string]: String(row) }}
             >
               <div className="reveal-card-inner">
-                {(revealed ? !revealed.has(seat.id) : false) && <div className="reveal-card-back">✦</div>}
-                <div className="reveal-card-front">
+                {(revealed ? !revealed.has(seat.id) : false) && <div className="reveal-card-back"><span>✦</span><small>UNREVEALED</small></div>}
+                <div className="reveal-card-front" aria-hidden={revealed ? !revealed.has(seat.id) : false}>
                   {/* corner cluster: manager ka naam + YOU + crest, sab top-right */}
                   <span className="reveal-card-badges">
                     {seat.name && !seat.bot && <span className="reveal-card-manager">{seat.name}</span>}
