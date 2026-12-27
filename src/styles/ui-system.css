@@ -1141,3 +1141,44 @@ body.start-screen-active .setup-start-only > .start-menu.setup-arena .entry-pane
 .lobby-setup-screen .detail {
   overflow-x: clip;
 }
+
+/* -- 12.4 PHONE: TOURNAMENT labels clipped ("PLAYOFFS" rendered "LAYOFFS")
+        because four options shared one 161px row. Two per row leaves the
+        label intact without dropping below the 10px type floor. ----------- */
+@media (max-width: 720px) {
+  .lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(var(--control-h-md), auto) !important;
+    height: auto !important;
+    gap: var(--space-1) !important;
+  }
+  .lobby-setup-screen .detail .open-bid-tournament .open-bid-segmented > button {
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+  }
+  /* purse row: give the value real breathing room from the − + pair */
+  .open-bid-purse .purse-adjust-row {
+    column-gap: var(--space-3) !important;
+  }
+  .open-bid-purse .purse-buttons {
+    gap: var(--space-1) !important;
+  }
+}
+
+/* -- 12.5 <=400px: every option button was down to 48px with 8px side
+        padding, so LEGENDS and PLAYOFFS lost their first letters. Tighten
+        padding/letter-spacing and let the label use the full button. */
+@media (max-width: 400px) {
+  html body .lobby-setup-screen .detail .open-bid-segmented > button {
+    padding-inline: 2px !important;
+    gap: 2px !important;
+    letter-spacing: -0.01em !important;
+    justify-content: center !important;
+  }
+  html body .lobby-setup-screen .detail .open-bid-segmented > button > span,
+  html body .lobby-setup-screen .detail .open-bid-segmented > button b {
+    min-width: 0;
+  }
+}
