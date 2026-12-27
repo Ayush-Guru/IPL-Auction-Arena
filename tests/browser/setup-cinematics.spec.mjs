@@ -9,7 +9,7 @@ async function enterModes(page, baseURL) {
   await expect(page.locator('.lobby-mode-card')).toHaveCount(5);
 }
 
-test('each mode has its own transition and live settings preview', async ({ browser, baseURL }) => {
+test('each mode has its own centered transition and a clean poster', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ viewport: { width: 1366, height: 850 }, reducedMotion: 'no-preference' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -18,15 +18,17 @@ test('each mode has its own transition and live settings preview', async ({ brow
     for (const mode of ['open', 'sealed', 'duel', 'draft', 'roulette']) {
       await page.locator(`.mode-card--${mode}`).click();
       await expect(page.locator('.mode-transition')).toHaveClass(new RegExp(`scene--${mode}`));
-      await expect(page.locator(`.detail--${mode} .mode-poster-preview`)).toBeVisible();
+      await expect(page.locator(`.detail--${mode} .poster img`)).toBeVisible();
+      await expect(page.locator('.mode-poster-preview')).toHaveCount(0);
+      await expect(page.locator('.mode-transition')).toHaveCSS('animation-duration', '2.9s');
       await page.getByRole('button', { name: 'Back to modes' }).click();
       await expect(page.locator('.mode-transition')).toHaveCount(0);
     }
     await page.locator('.mode-card--open').click();
-    const preview = page.locator('.mode-poster-preview small');
-    const before = await preview.textContent();
+    const purse = page.getByRole('button', { name: /Edit purse, currently/ });
+    const before = await purse.textContent();
     await page.getByRole('button', { name: 'Increase purse by 10 crore' }).click();
-    await expect(preview).not.toHaveText(before);
+    await expect(purse).not.toHaveText(before);
     expect(errors).toEqual([]);
   } finally { await page.close(); }
 });

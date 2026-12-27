@@ -1153,7 +1153,7 @@ export default function App() {
                     <button type="button" onClick={() => changeHostTeamCount(1)} disabled={teamDrawBusy || pendingOpts.teams.length >= roomTeamMax} aria-label="Increase capacity" title={`Add a seat · max ${roomTeamMax}`}>+</button>
                   </div>
                 </div>
-                <div className="host-manager-slots" style={{ ['--seat-rows' as string]: Math.ceil(pendingOpts.teams.length / 2) }}>
+                <div className="host-manager-slots" style={{ ['--seat-rows' as string]: Math.ceil(TEAM_PRESETS.length / 2) }}>
                   {managerSeatGrid(hostTeam).map((row, rowIndex) => <div className="manager-slot-row" key={rowIndex} style={{ ['--row-count' as string]: row.length, ['--row-max' as string]: 2 }}>
                   {row.map((id) => {
                     const seat = hostSeats[id];

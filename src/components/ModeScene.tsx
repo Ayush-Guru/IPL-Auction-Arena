@@ -1,5 +1,6 @@
 import type { AuctionMode } from '../types';
 import type { CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 
 const SCENES: Record<AuctionMode, { title: string; cue: string }> = {
   open: { title: 'OPEN BID', cue: 'Live bidding' },
@@ -8,6 +9,8 @@ const SCENES: Record<AuctionMode, { title: string; cue: string }> = {
   draft: { title: 'KEEP OR GIVE', cue: 'Card exchange' },
   roulette: { title: 'ROULETTE', cue: 'Wheel selection' },
 };
+
+export const MODE_TRANSITION_MS = 2900;
 
 function SceneMark({ mode }: { mode: AuctionMode }) {
   return <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -34,14 +37,7 @@ export function ModeSceneArt({ mode }: { mode: AuctionMode }) {
 }
 
 export function ModeTransition({ mode }: { mode: AuctionMode }) {
-  return <div className={`mode-transition scene--${mode}`} aria-hidden="true">
+  return createPortal(<div className={`mode-transition scene--${mode}`} aria-hidden="true" style={{ '--mode-transition-duration': `${MODE_TRANSITION_MS}ms` } as CSSProperties}>
     <div className="mode-transition-content"><ModeSceneArt mode={mode} /><strong>{SCENES[mode].title}</strong><small>{SCENES[mode].cue}</small></div>
-  </div>;
-}
-
-export function ModePosterPreview({ mode, summary }: { mode: AuctionMode; summary: string }) {
-  return <div className={`mode-poster-preview scene--${mode}`} aria-hidden="true">
-    <span className="mode-preview-mark"><SceneMark mode={mode} /></span>
-    <span><b>{SCENES[mode].cue}</b><small>{summary}</small></span>
-  </div>;
+  </div>, document.body);
 }

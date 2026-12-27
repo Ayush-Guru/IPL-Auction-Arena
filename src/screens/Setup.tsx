@@ -10,7 +10,7 @@ import { TeamJersey } from '../components/TeamJersey';
 import { Button } from '../components/ui';
 import { StartScreenEffects } from '../components/StartScreenEffects';
 import { Crest } from '../components/Crest';
-import { ModePosterPreview, ModeTransition } from '../components/ModeScene';
+import { MODE_TRANSITION_MS, ModeTransition } from '../components/ModeScene';
 import { LaunchCountdown } from '../components/LaunchCountdown';
 import { playSetupCue, setSetupAudioEnabled, startSetupAmbience } from '../lib/setup-audio';
 import { pinTeam, toggleTeam } from '../lib/team-selection';
@@ -147,6 +147,7 @@ export function Setup({
   const [mode, setMode] = useState<AuctionMode>(() => resumeOptions?.mode ?? 'open');
   const [modeDetailsOpen, setModeDetailsOpen] = useState(false);
   const [transitionMode, setTransitionMode] = useState<AuctionMode | null>(null);
+  const modeRowRef = useRef<HTMLDivElement>(null);
   const [launchPlan, setLaunchPlan] = useState<GameOptions | null>(null);
   const [purseEditing, setPurseEditing] = useState(false);
   const [pursePop, setPursePop] = useState(false);
@@ -178,9 +179,26 @@ export function Setup({
   useEffect(() => { setSetupAudioEnabled(!menuMuted); }, [menuMuted]);
   useEffect(() => {
     if (!transitionMode) return;
-    const timer = window.setTimeout(() => setTransitionMode(null), 900);
+    const timer = window.setTimeout(() => setTransitionMode(null), MODE_TRANSITION_MS);
     return () => window.clearTimeout(timer);
   }, [transitionMode]);
+
+  useEffect(() => {
+    const row = modeRowRef.current;
+    if (!row || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cards = Array.from(row.querySelectorAll('.lobby-mode-card'));
+    if (!('IntersectionObserver' in window)) {
+      cards.forEach(card => card.classList.add('mode-card-in-view'));
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        entry.target.classList.toggle('mode-card-in-view', entry.isIntersecting && entry.intersectionRatio >= .25);
+      });
+    }, { threshold: .25 });
+    cards.forEach(card => observer.observe(card));
+    return () => observer.disconnect();
+  }, [step, modeDetailsOpen, revealOpen]);
 
   useEffect(() => {
     document.body.classList.toggle('start-screen-active', step === 'name');
@@ -648,7 +666,7 @@ export function Setup({
               }[mode];
               const maxModeTeams = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 10 : pool === 'goated' ? 5 : 10;
               return <main className={`detail detail--${mode}`} aria-label={`${info.title} mode details`}>
-                <aside className="poster"><img src={info.art} alt={`${info.title} artwork`} /><ModePosterPreview mode={mode} summary={mode === 'draft' ? `2 teams · ${draftPickTimer === 'random' ? 'Random timer' : `${draftPickTimer}s picks`}` : mode === 'roulette' ? `${count} teams · ${rouletteStyle === 'fixed-order' ? 'Fixed order' : 'Spin + role'}` : `${count} teams · ₹${purse} Cr`} /></aside>
+                <aside className="poster"><img src={info.art} alt={`${info.title} artwork`} /></aside>
                 <div className="mode-config-panel">
                 <section className="points" aria-label={`${info.title} highlights`}>{info.beats.map(beat=><article className="point-card" key={beat.text}><i aria-hidden="true">{beat.icon}</i><span>{beat.text}</span></article>)}</section>
                 <section className="settings" aria-label={`${info.title} settings`}>
@@ -718,7 +736,7 @@ export function Setup({
                 </div>
               </main>;
             })() : <>
-              <div className="lobby-mode-row" role="group" aria-label="Choose a game mode">
+              <div className="lobby-mode-row" ref={modeRowRef} role="group" aria-label="Choose a game mode">
                 {([
                   { id: 'open', title: 'OPEN BID', art: '/images/mode-open-bid-clean.webp', tagline: 'Raise bids. Build your squad.' },
                   { id: 'sealed', title: 'BLIND BID', art: '/images/mode-blind-bid-clean.webp', tagline: 'Keep bids secret.' },
@@ -737,6 +755,7 @@ export function Setup({
                     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setTransitionMode(next);
                   }}>
                     <img className="lobby-mode-art" src={item.art} alt="" aria-hidden="true" style={{ ["--mode-art" as string]: `url(${item.art})` } as React.CSSProperties} />
+                    <span className="mode-card-light" aria-hidden="true" />
                     <span className="lobby-mode-copy" id={`mode-description-${item.id}`}><span className="lobby-mode-title">{item.title}</span><span className="lobby-mode-tagline">{item.tagline}</span></span>
                   </button>
                 ))}

@@ -36,7 +36,7 @@
 .mode-transition {
   position: fixed; inset: 0; z-index: 90; pointer-events: none; display: grid; place-items: center;
   background: radial-gradient(ellipse at center, rgb(var(--scene-rgb) / .3), #060c18ed 65%);
-  animation: mode-transition-fade .9s ease both;
+  animation: mode-transition-fade var(--mode-transition-duration, 2900ms) ease both;
 }
 .mode-transition-content { display: grid; justify-items: center; color: #fff2cf; text-align: center; }
 .mode-transition-content > strong, .countdown-content > strong {
@@ -104,6 +104,16 @@
   animation: preview-wheel .85s ease-out both;
 }
 .mode-transition .scene-object { animation: scene-open-rise .86s cubic-bezier(.2,.75,.25,1) both; }
+.mode-transition :is(.scene-object, .scene-mist, .scene-clash, .scene-exchange-track, .scene-wheel-rim) {
+  animation-duration: var(--mode-transition-duration, 2900ms);
+}
+.mode-transition .scene-particles i { animation-duration: 2400ms; }
+.mode-transition .scene-ring { animation: scene-ring-turn var(--mode-transition-duration, 2900ms) ease-in-out both; }
+.mode-transition .scene-ring.ring-two { animation-direction: reverse; }
+@keyframes scene-ring-turn {
+  from { transform: rotateX(67deg) rotateZ(0); }
+  to { transform: rotateX(67deg) rotateZ(180deg); }
+}
 @keyframes scene-open-rise {
   0% { transform: translateY(35px) rotateY(-55deg) rotateX(28deg) scale(.7); opacity: 0; }
   36%, 75% { transform: translateY(0) rotateY(-15deg) rotateX(8deg) scale(1); opacity: 1; }

@@ -51,6 +51,12 @@ for (const [width, height] of [[1019, 621], [1366, 850], [1920, 1080], [2560, 14
       }
       if (width === 1366) await page.screenshot({ path: testInfo.outputPath('modes.png') });
       await cards.first().click();
+      if (width === 1019) {
+        await page.locator('.players-count-value').click();
+        const count = page.getByRole('spinbutton', { name: 'Number of players' });
+        await count.fill('5');
+        await count.press('Enter');
+      }
       await page.getByRole('button', { name: 'HOST WITH FRIENDS' }).click();
       const lobby = page.locator('.host-lobby-layout');
       await expect(lobby).toBeVisible();
@@ -58,6 +64,11 @@ for (const [width, height] of [[1019, 621], [1366, 850], [1920, 1080], [2560, 14
       await expect(overview.getByRole('img', { name: 'Open Bid mode' })).toBeVisible();
       await expect(overview).not.toContainText(/₹|players/i);
       await expect(lobby.locator('.manager-slot')).toHaveCount(10);
+      if (width === 1019) await expect(lobby.locator('.manager-slot.closed')).toHaveCount(5);
+      const gridFits = await lobby.locator('.host-manager-slots').evaluate(el => ({
+        height: el.clientHeight, content: el.scrollHeight
+      }));
+      expect(gridFits.content).toBeLessThanOrEqual(gridFits.height + 1);
       const slots = await lobby.locator('.manager-slot').all();
       const boxes = await Promise.all(slots.map(slot => slot.boundingBox()));
       for (const slot of slots) {
