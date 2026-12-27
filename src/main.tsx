@@ -16,6 +16,7 @@ import './styles/setup-fixes.css';
 import './styles/ui-system.css';
 import './styles/motion.css';
 import './styles/home-refine.css';
+import './styles/mode-select-fix.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 
