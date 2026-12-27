@@ -10,6 +10,9 @@ import { TeamJersey } from '../components/TeamJersey';
 import { Button } from '../components/ui';
 import { StartScreenEffects } from '../components/StartScreenEffects';
 import { Crest } from '../components/Crest';
+import { ModePosterPreview, ModeTransition } from '../components/ModeScene';
+import { LaunchCountdown } from '../components/LaunchCountdown';
+import { playSetupCue, setSetupAudioEnabled, startSetupAmbience } from '../lib/setup-audio';
 import { pinTeam, toggleTeam } from '../lib/team-selection';
 import { getJerseyOption, saveJerseyOption, type JerseyOption } from '../lib/jersey-options';
 import {
@@ -143,6 +146,8 @@ export function Setup({
   const [maxSquad, setMaxSquad] = useState(() => resumeOptions?.maxSquad ?? 15);
   const [mode, setMode] = useState<AuctionMode>(() => resumeOptions?.mode ?? 'open');
   const [modeDetailsOpen, setModeDetailsOpen] = useState(false);
+  const [transitionMode, setTransitionMode] = useState<AuctionMode | null>(null);
+  const [launchPlan, setLaunchPlan] = useState<GameOptions | null>(null);
   const [purseEditing, setPurseEditing] = useState(false);
   const [pursePop, setPursePop] = useState(false);
   const purseHold = useRef<number | null>(null);
@@ -168,6 +173,14 @@ export function Setup({
   const cleanName = name.trim();
   const named = cleanName.length >= 2;
   const codeReady = /^(?:\d{8}|\d{6}|[A-Z0-9]{4})$/i.test(joinCode.trim());
+
+  useEffect(() => startSetupAmbience(), []);
+  useEffect(() => { setSetupAudioEnabled(!menuMuted); }, [menuMuted]);
+  useEffect(() => {
+    if (!transitionMode) return;
+    const timer = window.setTimeout(() => setTransitionMode(null), 900);
+    return () => window.clearTimeout(timer);
+  }, [transitionMode]);
 
   useEffect(() => {
     document.body.classList.toggle('start-screen-active', step === 'name');
@@ -233,7 +246,7 @@ export function Setup({
     const botCount = Math.max(0, count - 1);
     const timers = Array.from({ length: botCount }, (_, i) => window.setTimeout(() => {
       setRevealedBots(previous => previous.includes(i) ? previous : [...previous, i]);
-      playMenuClick();
+      if (!menuMuted) playSetupCue('lobby');
     }, 620 + i * 420));
     return () => timers.forEach(window.clearTimeout);
   }, [revealOpen, reshuffleKey, rosterOrder, count]);
@@ -260,6 +273,7 @@ export function Setup({
     if (!menuMuted) playMenuClick();
     setMenuMuted((muted) => {
       const next = !muted;
+      setSetupAudioEnabled(!next);
       try { localStorage.setItem('ipl-menu-muted', next ? '1' : '0'); } catch { /* storage blocked */ }
       return next;
     });
@@ -377,6 +391,7 @@ export function Setup({
 
   const chooseTeam = (index: number) => {
     if (index !== teamIdx) {
+      if (!menuMuted) playSetupCue('team');
       try { window.navigator.vibrate?.(12); } catch { /* Haptics are optional. */ }
     }
     setTeamIdx(index);
@@ -410,21 +425,7 @@ export function Setup({
     if (teamIdx === null || locking) return;
     setError('');
     setLocking(true);
-    if (!menuMuted) {
-      try {
-        const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-        if (AudioCtor) {
-          const ctx = menuAudio.current ?? new AudioCtor(); menuAudio.current = ctx;
-          if (ctx.state === 'suspended') void ctx.resume();
-          [180, 240, 320].forEach((frequency, index) => {
-            const osc = ctx.createOscillator(); const gain = ctx.createGain(); const now = ctx.currentTime + index * 0.11;
-            osc.type = 'triangle'; osc.frequency.setValueAtTime(frequency, now); osc.frequency.exponentialRampToValueAtTime(frequency * 1.7, now + 0.2);
-            gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(0.05, now + 0.025); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
-            osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.3);
-          });
-        }
-      } catch { /* Sound is optional. */ }
-    }
+    if (!menuMuted) playSetupCue('lock');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.setTimeout(() => { setStep('rules'); setLocking(false); }, reduced ? 0 : 620);
   };
@@ -490,7 +491,7 @@ export function Setup({
     if (own) own.owner = own.owner || cleanName;
     opts.teams.forEach((team, index) => { if (index !== myActiveIndex) { team.bot = true; team.owner = ''; } });
     keepName(cleanName);
-    launchWithoutCountdown(() => onStart(opts));
+    setLaunchPlan(opts);
   };
 
   const host = () => {
@@ -508,7 +509,7 @@ export function Setup({
     if (!named) return;
     const quickTeams = [0, 1].map((index) => ({ ...makeTeams()[index], bot: index === 1, owner: index === 0 ? cleanName : '' }));
     keepName(cleanName);
-    onStart({ teams: quickTeams, purse: 120, maxSquad: 15, mode: 'open', showRatings: true, pool: 'mixed', bidTimer: DEFAULT_BID_TIMER, duelSeconds: 30, draftPickSeconds: 30, botLevel: 'hard', tournamentFormat: 'quick' });
+    setLaunchPlan({ teams: quickTeams, purse: 120, maxSquad: 15, mode: 'open', showRatings: true, pool: 'mixed', bidTimer: DEFAULT_BID_TIMER, duelSeconds: 30, draftPickSeconds: 30, botLevel: 'hard', tournamentFormat: 'quick' });
   };
 
   const join = () => {
@@ -539,6 +540,7 @@ export function Setup({
           <div className="start-hero-stack">
             <img className="start-trophy-art" src="/images/start-trophy.png" alt="IPL Auction Arena trophy" />
             <h1 className="entrance-title">IPL AUCTION ARENA</h1>
+            <div className="start-stadium-caption" aria-hidden="true"><i /> STADIUM ENTRANCE <i /></div>
             <div className="start-menu-content onboard-v2">
             <div className="entry-panel">
               <div className="manager-input-row manager-name-simple">
@@ -565,6 +567,7 @@ export function Setup({
 
       {step === 'team' && (
         <section className={`fighter-select ${chosen ? 'has-team' : ''} ${locking ? 'locking' : ''}`} style={{ ['--team' as string]: chosen?.color ?? '#62d8ff' }} aria-label="Choose your IPL team">
+          <div key={teamIdx} className="team-ambient-lights" aria-hidden="true" />
           <header className="team-select-nav">
             <button type="button" className="fighter-back" aria-label="Back" onClick={() => setStep('name')}>←</button>
             <span className="team-nav-crown" aria-hidden="true"><img src="/images/guru-gold-logo.png" alt="" /></span>
@@ -590,7 +593,7 @@ export function Setup({
               <div className="fighter-badges team-grid-v2" role="group" aria-label="IPL teams">
                 {TEAM_PRESETS.map((preset, i) => {
                   const asset = ARENA_ASSETS.teams[i];
-                  return <button key={preset.name} type="button" className={`fighter-badge team-pick ${teamIdx === i ? 'selected on' : ''}`} style={{ ['--team' as string]: preset.color }} onClick={() => { chooseTeam(i); playMenuClick(); }} aria-label={preset.name} aria-pressed={teamIdx === i}>
+                  return <button key={preset.name} type="button" className={`fighter-badge team-pick ${teamIdx === i ? 'selected on' : ''}`} style={{ ['--team' as string]: preset.color }} onClick={() => chooseTeam(i)} aria-label={preset.name} title={preset.name} aria-pressed={teamIdx === i}>
                     <span className="team-crest-orb"><img src={asset.crest} alt="" /></span><span className="team-pick-code">{asset.code}</span>
                   </button>;
                 })}
@@ -617,7 +620,7 @@ export function Setup({
           </div>
           <header className="lobby-header">
             <div className="lobby-header-left">
-              <button className="lobby-back" type="button" onClick={() => modeDetailsOpen ? setModeDetailsOpen(false) : setStep('team')} aria-label={modeDetailsOpen ? 'Back to modes' : 'Back to team selection'}>←</button>
+              <button className="lobby-back" type="button" onClick={() => { setTransitionMode(null); if (modeDetailsOpen) setModeDetailsOpen(false); else setStep('team'); }} aria-label={modeDetailsOpen ? 'Back to modes' : 'Back to team selection'}>←</button>
               <button className="lobby-team-chip" type="button" onClick={() => setStep('team')} aria-label={`Change team, current team ${chosen.name}`} title="Change team">
                 <Crest name={chosen.name} color={chosen.color} size={28} /><span>{ARENA_ASSETS.teams[teamIdx].code}</span>
               </button>
@@ -645,7 +648,7 @@ export function Setup({
               }[mode];
               const maxModeTeams = mode === 'duel' ? 3 : mode === 'draft' ? 2 : mode === 'roulette' ? 10 : pool === 'goated' ? 5 : 10;
               return <main className={`detail detail--${mode}`} aria-label={`${info.title} mode details`}>
-                <aside className="poster"><img src={info.art} alt={`${info.title} artwork`} /></aside>
+                <aside className="poster"><img src={info.art} alt={`${info.title} artwork`} /><ModePosterPreview mode={mode} summary={mode === 'draft' ? `2 teams · ${draftPickTimer === 'random' ? 'Random timer' : `${draftPickTimer}s picks`}` : mode === 'roulette' ? `${count} teams · ${rouletteStyle === 'fixed-order' ? 'Fixed order' : 'Spin + role'}` : `${count} teams · ₹${purse} Cr`} /></aside>
                 <div className="mode-config-panel">
                 <section className="points" aria-label={`${info.title} highlights`}>{info.beats.map(beat=><article className="point-card" key={beat.text}><i aria-hidden="true">{beat.icon}</i><span>{beat.text}</span></article>)}</section>
                 <section className="settings" aria-label={`${info.title} settings`}>
@@ -730,7 +733,8 @@ export function Setup({
                     if (next === 'draft') { setPool('goated'); setCount(2); setVacancies(0); setTournamentFormat('final-only'); }
                     if (next === 'roulette') { setPool('mixed'); setCount(Math.min(count, 10)); setVacancies(0); }
                     setModeDetailsOpen(true);
-                    playMenuClick();
+                    if (!menuMuted) playSetupCue(next);
+                    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setTransitionMode(next);
                   }}>
                     <img className="lobby-mode-art" src={item.art} alt="" aria-hidden="true" style={{ ["--mode-art" as string]: `url(${item.art})` } as React.CSSProperties} />
                     <span className="lobby-mode-copy"><span className="lobby-mode-title">{item.title}</span><span className="lobby-mode-tagline">{item.tagline}</span></span>
@@ -744,6 +748,7 @@ export function Setup({
             </>}
           </div>
 
+          {transitionMode && <ModeTransition mode={transitionMode} />}
           {countToast && <div className="players-count-toast" role="status">{countToast}</div>}
           {revealOpen && teamIdx !== null && <section className="team-reveal-screen" style={{ ['--team' as string]: teams[teamIdx].color }} aria-label="Team reveal">
             <StartScreenEffects />
@@ -793,6 +798,7 @@ export function Setup({
 
         </section>
       )}
+      {launchPlan && <LaunchCountdown muted={menuMuted} onCancel={() => setLaunchPlan(null)} onComplete={() => { const plan = launchPlan; setLaunchPlan(null); launchWithoutCountdown(() => onStart(plan)); }} />}
     </div>
   );
 }

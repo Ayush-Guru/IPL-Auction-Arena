@@ -17,6 +17,7 @@ import './styles/ui-system.css';
 import './styles/motion.css';
 import './styles/screen-refinements.css';
 import './styles/mode-visuals.css';
+import './styles/setup-cinematics.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 
