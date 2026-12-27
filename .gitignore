@@ -9,3 +9,7 @@ sketch-preview.html
 !.env.example
 test-results/
 playwright-report/
+
+# local screenshot/QA scratch dirs (never part of the app)
+.arena-fr/
+.arena-fr2/
