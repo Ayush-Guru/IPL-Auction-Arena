@@ -27,6 +27,7 @@ import './styles/premium-arena.css';
 import './styles/accessible-pages.css';
 import './styles/gameplay-upgrades.css';
 import './styles/premium-next.css';
+import './styles/phase-polish.css';
 
 createRoot(document.getElementById('root')!).render(<ManagerAccountProvider><App /></ManagerAccountProvider>);
 

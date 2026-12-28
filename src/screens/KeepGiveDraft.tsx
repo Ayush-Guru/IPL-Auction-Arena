@@ -14,6 +14,9 @@ import { HiddenRating } from '../components/HiddenRating';
 import { CommandDrawer } from '../components/CommandDrawer';
 import { speak } from '../lib/speech';
 import { chooseDraftPlayer } from '../lib/bot';
+import { playerCardArt } from '../lib/player-card-art';
+import { ratedCardPoster } from '../lib/rated-card-poster';
+import uploadedCardArt from '../data/uploaded-player-card-art.json';
 
 export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMessage = '' }: { state: GameState; update: (state: GameState) => void; net?: Net | null; actionBusy?: boolean; syncMessage?: string }) {
   const authority = net?.role !== 'guest' && state.roomPausedAt === undefined;
@@ -40,6 +43,15 @@ export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMess
       pendingExchange.current = null;
     }
   }, [state.lotIndex]);
+  useEffect(() => {
+    const nextState = { ...state, lotIndex: state.lotIndex + 2 };
+    const nextPair = draftCards(nextState).map(playerById);
+    nextPair.forEach((player) => {
+      const uploaded = state.showRatings ? uploadedCardArt[player.id.replace(/-ipl$/, '') as keyof typeof uploadedCardArt] : undefined;
+      const src = uploaded ?? ratedCardPoster(player, state.showRatings) ?? playerCardArt(player.id)?.url;
+      if (src) { const image = new Image(); image.decoding = 'async'; image.src = src; }
+    });
+  }, [state.lotIndex, state.showRatings, state.seed, state.squads]);
   useEffect(() => {
     if (!exchange) return;
     if (!state.muted) speak(`Kept. ${exchange.keep}. Given to ${exchange.other}. ${exchange.give}.`, 'bid');
@@ -101,22 +113,22 @@ export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMess
     });
     return counts;
   });
+  const squadStrength = state.squads.map(ids => ids.length ? Math.round(ids.map(playerById).reduce((sum, player) => sum + player.t20, 0) / ids.length) : 0);
   return <main className="duel-arena keep-draft">
     {profile && <PlayerSheet player={playerById(profile)} showRatings={state.showRatings} onClose={() => setProfile(null)} />}
     {exchange && <div className="command-exchange" role="status" aria-live="polite"><div><span className="exchange-face" aria-hidden="true"><PlayerFace player={playerById(exchange.keepId)} size={48} cardArtwork /></span><small>KEEP</small><strong>{exchange.keep}</strong><span>{exchange.team}</span></div><b>⇄</b><div><span className="exchange-face" aria-hidden="true"><PlayerFace player={playerById(exchange.giveId)} size={48} cardArtwork /></span><small>GIVE</small><strong>{exchange.give}</strong><span>{exchange.other}</span></div></div>}
     <header className="duel-heading"><div><div className="duel-kicker"><i /> GOATED IPL · 1V1</div><h2>KEEP <em>OR GIVE</em><span>✦</span></h2><p>One choice. Two squads. Twelve stars each.</p></div><div className="duel-round"><small>PAIR</small><b>{String(round).padStart(2,'0')}<span> / 12</span></b><small>6 PICKS EACH</small><small className="draft-pick-clock">PICK TIMER · {pickRemaining}s</small></div></header>
     <ModeArena mode="draft" phase={`${state.lotIndex}:${selected ?? 'choose'}`} status={selected ? 'Keep your target · exchange the other card' : 'Choose one card to keep'} muted={state.muted} active={Boolean(selected)} />
-    <div className="draft-progress-strip">{state.teams.map((team,i) => <div className={`draft-team ${i === turn ? 'active' : ''}`} key={i}><Crest name={team.name} color={team.color} size={38}/><div><strong>{team.name}</strong><small>{state.squads[i].length}/12 PLAYERS · {Math.floor(state.lotIndex / 4) + (state.lotIndex % 4 === 2 && state.order[0] === i ? 1 : 0)}/6 PICKS</small><span className="draft-role-balance" aria-label={`${roleBalance[i].bat} batters, ${roleBalance[i].all} all-rounders, ${roleBalance[i].bowl} bowlers, ${roleBalance[i].keeper} wicketkeepers`}><i>BAT {roleBalance[i].bat}</i><i>AR {roleBalance[i].all}</i><i>BOWL {roleBalance[i].bowl}</i><i>WK {roleBalance[i].keeper}</i></span></div><span>{i === turn ? 'CHOOSING' : 'RECEIVES'}</span></div>)}</div>
-    <section className="draft-instructions"><span>PAIR {String(round).padStart(2,'0')} · MATCHED {cards[0]?.role.toUpperCase()}</span><h3>{state.teams[turn].name} chooses</h3><p>{canChoose ? `Keep one player. The other joins ${state.teams[other].name}.` : state.teams[turn].bot ? 'The bot is choosing one player…' : `Waiting for ${state.teams[turn].name} to choose.`}</p></section>
+    <div className="draft-progress-strip">{state.teams.map((team,i) => <div className={`draft-team ${i === turn ? 'active' : ''}`} key={i}><Crest name={team.name} color={team.color} size={38}/><div><strong>{team.name}</strong><small>{state.squads[i].length}/12 PLAYERS · {Math.floor(state.lotIndex / 4) + (state.lotIndex % 4 === 2 && state.order[0] === i ? 1 : 0)}/6 PICKS</small><span className="draft-role-balance" aria-label={`${roleBalance[i].bat} batters, ${roleBalance[i].all} all-rounders, ${roleBalance[i].bowl} bowlers, ${roleBalance[i].keeper} wicketkeepers`}><i>BAT {roleBalance[i].bat}</i><i>AR {roleBalance[i].all}</i><i>BOWL {roleBalance[i].bowl}</i><i>WK {roleBalance[i].keeper}</i></span><span className="draft-strength"><small>SQUAD STRENGTH</small><b>{state.showRatings ? squadStrength[i] : '—'}</b><i><span style={{ width: `${state.showRatings ? squadStrength[i] : 0}%` }}/></i></span></div><span>{i === turn ? 'CHOOSING' : 'RECEIVES'}</span></div>)}</div>
+    <section className="draft-instructions"><div><span>PAIR {String(round).padStart(2,'0')} · MATCHED {cards[0]?.role.toUpperCase()}</span><h3>{state.teams[turn].name} chooses</h3><p>{canChoose ? `Choose one card to keep. ${state.teams[other].name} receives the other.` : state.teams[turn].bot ? 'Opponent is choosing one card. Your turn is next.' : `Waiting for ${state.teams[turn].name} to choose. Your turn is next.`}</p></div><div className="draft-timer-ring" style={{ '--timer-progress': `${Math.max(0, Math.min(1, pickRemaining / pickSeconds)) * 100}%` } as React.CSSProperties} role="timer" aria-label={`${pickRemaining} seconds to choose`}><b>{pickRemaining}</b><small>SEC</small></div></section>
     <div className="duel-cards duel-cards-2 draft-cards" key={state.lotIndex}>
-      {cards.map((p,index) => <button type="button" key={p.id} className={`duel-card draft-card ${selected === p.id ? 'selected' : ''}`} style={{ ['--card-index' as string]: index }} onClick={() => choose(p.id)} disabled={!canChoose || actionBusy || Boolean(exchange)} aria-label={`Keep ${p.name}`}>
+      {cards.map((p,index) => <div className="draft-card-wrap" key={p.id}><button type="button" className={`duel-card draft-card ${selected === p.id ? 'selected' : ''}`} style={{ ['--card-index' as string]: index }} onClick={() => choose(p.id)} disabled={!canChoose || actionBusy || Boolean(exchange)} aria-label={`Keep ${p.name}`}>
         <PosterOrDynamic player={p} showRatings={state.showRatings} note={selected === p.id ? 'YOU KEEP THIS PLAYER' : selected ? `GIVE TO ${state.teams[other].name.toUpperCase()}` : 'TAP TO KEEP'}><span className="duel-card-edge"/><span className="duel-card-shine"/>{selected && <span className={`draft-card-status ${selected === p.id ? 'keep' : 'give'}`}>{selected === p.id ? '✓ KEEP' : '↗ GIVE'}</span>}<span className="duel-card-number">{String(index+1).padStart(2,'0')} / {p.role.toUpperCase()}</span><span className="duel-card-rating">{state.showRatings ? <><b>{p.t20}</b><small>GAME OVR</small></> : <HiddenRating />}</span><span className="duel-card-bg" aria-hidden="true">{p.role === 'Bowler' ? 'BOWL' : p.role === 'Wicketkeeper' ? 'KEEP' : p.role === 'All-rounder' ? 'ALL' : 'BAT'}</span><span className="duel-portrait-halo"/><span className="duel-portrait"><PlayerFace player={p} size={300} cardArtwork/></span><span className="duel-card-bottom"><span className="duel-serial">GOATED IPL <b>✦</b> {String(round).padStart(2,'0')}.{String(index+1).padStart(2,'0')}</span><span className="duel-country">{p.country} ◆ {p.role}</span><strong>{p.name}</strong><span className="duel-card-stats" aria-label={state.showRatings ? "Game rating estimates" : "Ratings hidden"}>{state.showRatings ? <><span><small>BAT</small><b>{p.batting}</b></span><span><small>BOWL</small><b>{p.bowling}</b></span><span><small>FIELD</small><b>{p.fielding}</b></span></> : 'RATINGS HIDDEN'}</span><span className="duel-card-cta">{selected === p.id ? '✓ YOU KEEP THIS PLAYER' : selected ? `GIVE TO ${state.teams[other].name.toUpperCase()}` : 'TAP TO KEEP ↗'}</span></span>
         </PosterOrDynamic>
-      </button>)}
+      </button><button type="button" className="draft-view-button" onClick={() => setProfile(p.id)}>View player ↗</button></div>)}
     </div>
     <div className="command-draft-footer">
-    <div className="draft-profile-links" role="group" aria-label="Compare player profiles">{cards.map(player => <button type="button" key={player.id} onClick={() => setProfile(player.id)}>VIEW {player.name} ↗</button>)}</div>
-    <div className="command-draft-tools"><span>{actionBusy ? syncMessage || 'Sending choice…' : 'Tap a card to keep it. The other goes to your opponent.'}</span>{(net ? net.me >= 0 : true) && <CommandDrawer title="Squad scouting" label="Scouting"><WarRoom state={state} team={net?.me ?? turn} player={canChoose && selected ? playerById(selected) : null} /></CommandDrawer>}</div>
+    <div className="command-draft-tools"><span>{actionBusy ? syncMessage || 'Sending choice…' : canChoose ? `Your turn: choose a card. ${state.teams[other].name} receives the other.` : state.teams[turn].bot ? `${state.teams[turn].name} is choosing; waiting for the next pair.` : `Waiting for ${state.teams[turn].name} · next turn: ${state.teams[other].name}.`}</span>{(net ? net.me >= 0 : true) && <CommandDrawer title="Squad scouting" label="Scouting"><WarRoom state={state} team={net?.me ?? turn} player={canChoose && selected ? playerById(selected) : null} /></CommandDrawer>}</div>
     <CommandDrawer title="Draft squads" label="Squads">
       {recent.length === 2 && <section className="draft-last"><span>LAST PAIR</span>{recent.map(r => <div key={r.playerId}><b>{state.teams[r.teamId!].name}</b><strong>{playerById(r.playerId).name}</strong></div>)}</section>}
       <div className="draft-squads">{state.teams.map((team,i) => <details key={i}><summary>{team.name} · {state.squads[i].length}/12 PLAYERS</summary><div>{state.squads[i].length ? state.squads[i].map(id => <span key={id}>{playerById(id).name} <small>{playerById(id).role}</small></span>) : <p>Your squad starts here.</p>}</div></details>)}</div>

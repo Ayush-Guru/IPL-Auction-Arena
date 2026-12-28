@@ -7,6 +7,7 @@ import { Crest } from './Crest';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ARENA_ASSETS } from '../data/arena-assets';
 import { TEAM_PRESETS } from '../data/teams';
+import { loadCareer } from '../lib/career';
 
 const url = import.meta.env.VITE_SUPABASE_URL || 'https://hhricvzlgyseflrjnvfr.supabase.co';
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_TTscIS2PT59XRX9bePBF8A_k6vMEpcB';
@@ -18,6 +19,9 @@ function cloud() {
 }
 const PROFILE_FIELD = 'guru_manager_profile_v1';
 const PROFILE_TABLE = 'manager_profiles';
+function savedDisplayName() {
+  try { return localStorage.getItem('ipl-auction-name')?.trim() ?? ''; } catch { return ''; }
+}
 function fromValue(value: unknown): ManagerProfile {
   if (!value || typeof value !== 'object') return emptyProfile();
   const p = value as Partial<ManagerProfile>;
@@ -177,23 +181,31 @@ export function ManagerAccountProvider({ children }: { children: ReactNode }) {
 
 export function AccountButton({ compact = false }: { compact?: boolean }) {
   const account = useManagerAccount();
-  return <button type="button" className={`account-trigger ${compact ? 'account-trigger--compact' : ''}`} onClick={account.open} aria-label="Manager profile" title="Manager profile">♙ <span>{account.user ? 'Profile' : 'Sign in'}</span></button>;
+  return <button type="button" className={`account-trigger ${compact ? 'account-trigger--compact' : ''}`} onClick={account.open} aria-label="Manager profile and career vault" title="Manager profile and career vault">♙ <span>{account.user ? 'Profile' : 'Sign in'}</span></button>;
 }
 
 function AccountDialog({ onClose }: { onClose: () => void }) {
   const account = useManagerAccount(); const focus = useModalFocus(onClose);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [name, setName] = useState(account.profile.name);
+  const [tab, setTab] = useState<'profile' | 'career'>('profile');
+  const displayName = account.profile.name || savedDisplayName() || 'Manager';
+  const [name, setName] = useState(displayName);
   const [team, setTeam] = useState(account.profile.favouriteTeam);
   const [avatar, setAvatar] = useState(account.profile.avatar);
   const p = account.profile, t = p.totals;
   const favouriteIndex = ARENA_ASSETS.teams.findIndex(item => item.code === p.favouriteTeam);
   const favourite = favouriteIndex >= 0 ? TEAM_PRESETS[favouriteIndex] : undefined;
   const rate = t.matches ? Math.round(t.wins * 100 / t.matches) : 0;
+  useEffect(() => { setName(account.profile.name || savedDisplayName()); }, [account.profile.name]);
   return <>{createPortal(<div className="command-drawer-backdrop" onClick={onClose}><div className="command-drawer account-dialog" ref={focus} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Manager profile" onClick={e => e.stopPropagation()}>
     <header><h2>Manager profile</h2><button type="button" onClick={onClose} aria-label="Close profile">×</button></header>
+    <nav className="account-tabs" role="tablist" aria-label="Manager profile sections">
+      <button type="button" role="tab" aria-selected={tab === 'profile'} className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}>Profile</button>
+      <button type="button" role="tab" aria-selected={tab === 'career'} className={tab === 'career' ? 'active' : ''} onClick={() => setTab('career')}>Career vault</button>
+    </nav>
     <div className="command-drawer-body account-content">
-      <div className="account-banner"><span>{p.avatar === 'bolt' ? 'ϟ' : p.avatar === 'star' ? '★' : '♛'}</span><Crest name={favourite?.name ?? p.favouriteTeam} color={favourite?.color ?? '#dcb760'} size={46}/><div><small>{account.user ? 'CLOUD MANAGER' : 'GUEST MANAGER'}</small><h3>{p.name || 'Manager'}</h3><b>{favourite?.name ?? p.favouriteTeam}</b></div></div>
+      {tab === 'profile' ? <>
+      <div className="account-banner"><span>{p.avatar === 'bolt' ? 'ϟ' : p.avatar === 'star' ? '★' : '♛'}</span><Crest name={favourite?.name ?? p.favouriteTeam} color={favourite?.color ?? '#dcb760'} size={46}/><div><small>{account.user ? 'CLOUD MANAGER' : 'GUEST MANAGER'}</small><h3>{displayName}</h3><b>{favourite?.name ?? p.favouriteTeam}</b></div></div>
       {!account.user && <div className="account-box"><p>Sign in to keep your profile across devices.</p><button type="button" className="btn primary" onClick={account.signIn} disabled={!account.configured}>Continue with Google</button>{!account.configured && <small>Cloud sign-in is not configured on this build. Guest progress stays on this device.</small>}</div>}
       <div className="career-stats">{[['Campaigns', t.campaigns], ['Match wins', t.wins], ['Win rate', `${rate}%`], ['Trophies', t.trophies], ['Best title streak', t.bestStreak], ['Matches', t.matches]].map(([label, value]) => <div key={label}><small>{label}</small><b>{value}</b></div>)}</div>
       <form className="account-box" onSubmit={e => { e.preventDefault(); account.save({ name: name.trim() || 'Manager', favouriteTeam: team, avatar }); }}>
@@ -210,9 +222,25 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
       </article>)}</div>}
       {account.user && <div className="account-box"><button className="btn ghost" onClick={account.importGuest}>Import this device’s guest campaigns</button><button className="btn ghost account-clear" onClick={() => setConfirmClear(true)}>Clear saved game history</button><button className="btn ghost" onClick={account.signOut}>Sign out</button><small>Your Google account remains active after clearing game history.</small></div>}
       {!account.user && p.records.length > 0 && <div className="account-box"><button className="btn ghost account-clear" type="button" onClick={() => setConfirmClear(true)}>Clear guest game history</button><small>Removes campaign records from this device.</small></div>}
+      </> : <CareerVaultTab />}
       {account.message && <p role="status">{account.message}</p>}
     </div>
   </div></div>, document.body)}
     {confirmClear && <ConfirmDialog title="Clear saved game history?" message={account.user ? 'This removes saved campaigns and match history from your account. Your sign-in remains active.' : 'This removes campaign records saved on this device.'} action="Clear history" onClose={() => setConfirmClear(false)} onConfirm={() => { setConfirmClear(false); account.clearHistory(); }} />}
   </>;
+}
+
+function CareerVaultTab() {
+  const entries = loadCareer();
+  const wins = entries.reduce((sum, entry) => sum + entry.wins, 0);
+  const trophies = entries.filter((entry) => entry.champion).length;
+  return <section className="career-vault-tab">
+    <div className="career-intro"><span>MANAGER RECORD</span><h3>Career vault</h3><p>Completed campaigns saved on this device.</p></div>
+    <div className="career-stats">{[['Seasons', entries.length], ['Wins', wins], ['Trophies', trophies]].map(([label, value]) => <div key={label}><small>{label}</small><b>{value}</b></div>)}</div>
+    {entries.length ? <div className="career-list">{entries.map(entry => <article key={entry.id}>
+      <div><strong>{entry.team}</strong><small>{entry.manager} · {entry.wins}/{entry.matches} wins</small></div>
+      <div className="career-badges">{entry.awards.map(award => <span key={award}>{award}</span>)}</div>
+      {entry.biggestSigning && <small>Top signing · {entry.biggestSigning}</small>}
+    </article>)}</div> : <p className="career-empty">Finish a season to unlock your first campaign record and achievements.</p>}
+  </section>;
 }

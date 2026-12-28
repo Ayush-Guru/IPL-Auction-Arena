@@ -11,7 +11,6 @@ import { CountUp } from '../components/CountUp';
 import { pickLineup } from '../lib/squad';
 import { sharePoster } from '../lib/poster';
 import type { Net } from '../lib/room';
-import { CareerPanel } from '../components/CareerPanel';
 
 type Tab = 'overview' | 'past';
 type HistoryTab = 'matches' | 'table' | 'records';
@@ -30,17 +29,13 @@ function tabKeys(event: React.KeyboardEvent<HTMLDivElement>) {
 
 export function Results({
   state,
-  onReplay,
   onNewSeed,
   onRematch,
-  onRestart,
   net,
 }: {
   state: GameState;
-  onReplay: () => void;
   onNewSeed: () => void;
   onRematch: () => void;
-  onRestart: () => void;
   net?: Net | null;
 }) {
   const [tab, setTab] = useState<Tab>('overview');
@@ -58,6 +53,8 @@ export function Results({
     const s = statOf(id);
     return s && s.teamId >= 0 ? names[s.teamId] : '';
   };
+  const mvpId = season.awards.pott;
+  const mvp = statOf(mvpId);
 
   const league = season.matches.filter((m) => m.stage === 'league');
   const rounds = new Map<number, Match[]>();
@@ -152,7 +149,7 @@ export function Results({
         style={{ borderLeftColor: state.teams[first.teamId]?.color }}
       >
         <div className="match-top">
-          <span>{`${fixtureLabel(m)} · ${m.id}`}</span>
+          <span>{m.id === 'FINAL' ? 'FINAL' : `${fixtureLabel(m)} · ${m.id}`}</span>
           <span>{m.pitch} · {m.city}</span>
         </div>
         <div className="match-line">
@@ -205,6 +202,8 @@ export function Results({
           <div className="small muted">Owner: {state.teams[season.champion].owner}</div>
         )}
         <p className="small muted">{finalMatch?.result}</p>
+        {mvpId && <div className="champion-mvp-card"><span>MVP OF THE SEASON</span><strong>{nameOf(mvpId)}</strong><small>{mvp ? `${mvp.runs} runs · ${mvp.wickets} wickets · ${mvp.sixes} sixes` : 'Season standout'}</small></div>}
+        {net?.role !== 'guest' && <div className="champion-actions"><button type="button" className="btn primary" onClick={onRematch}>Rematch</button><button type="button" className="btn gold-outline" onClick={onNewSeed}>New season</button></div>}
         <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
           <span className="pill gold">Seed: {season.seed}</span>
           <button className="btn small ghost" onClick={copySeed}>
@@ -219,8 +218,6 @@ export function Results({
           {shareNote || 'Make a share card'}
         </button>
       </div>
-
-      <div className="results-career"><CareerPanel /></div>
 
       <div className="tabs" role="tablist" aria-label="Season results" onKeyDown={tabKeys}>
         <button id="results-overview" role="tab" aria-controls="results-panel" aria-selected={tab === 'overview'} tabIndex={tab === 'overview' ? 0 : -1} className={`tab ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>Overview</button>
@@ -488,29 +485,7 @@ export function Results({
 
       </div>
       </div>
-      {net?.role === 'guest' ? (
-        <div className="lobby-wait" style={{ marginTop: 14 }}>
-          <span className="dot" />
-          The host starts the next game
-        </div>
-      ) : (
-        <>
-          <button className="btn primary wide" style={{ marginTop: 14 }} onClick={onRematch}>
-            Same teams · new auction
-          </button>
-          <div className="row" style={{ marginTop: 10, gap: 10 }}>
-            <button className="btn ghost grow" onClick={onReplay}>
-              Replay this seed
-            </button>
-            <button className="btn gold-outline grow" onClick={onNewSeed}>
-              Next campaign
-            </button>
-          </div>
-          <button className="btn wide" style={{ marginTop: 10 }} onClick={onRestart}>
-            Start a new auction
-          </button>
-        </>
-      )}
+      {net?.role === 'guest' && <div className="lobby-wait" style={{ marginTop: 14 }}><span className="dot" />The host starts the next game</div>}
 
       <details className="history card" style={{ marginTop: 14 }}>
         <summary>{state.mode === 'draft' ? 'Draft results' : 'Auction results'} ({state.history.length} players)</summary>

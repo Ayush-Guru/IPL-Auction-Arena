@@ -14,20 +14,20 @@ function applyPerformance(v: Performance) {
   document.documentElement.dataset.performance = v;
   try { localStorage.setItem('guru-performance', v); } catch { /* optional */ }
 }
-export function ArenaSettingsButton({ compact = false }: { compact?: boolean }) {
+export function ArenaSettingsButton({ compact = false, onGuide }: { compact?: boolean; onGuide?: () => void }) {
   const [open, setOpen] = useState(false);
   useEffect(() => { document.documentElement.dataset.performance = performancePreference(); }, []);
-  return <><button type="button" className={`arena-settings-trigger ${compact ? 'compact' : ''}`} onClick={() => setOpen(true)} aria-label="Voice and performance settings" title="Voice and performance settings"><Icon name="mic" size={18}/>{!compact && <span>Audio</span>}</button>
-    {open && <SettingsDialog onClose={() => setOpen(false)}/>}</>;
+  return <><button type="button" className={`arena-settings-trigger ${compact ? 'compact' : ''}`} onClick={() => setOpen(true)} aria-label="Game settings" title="Game settings"><Icon name="settings" size={18}/>{!compact && <span>Settings</span>}</button>
+    {open && <ArenaSettingsDialog onClose={() => setOpen(false)} onGuide={onGuide}/>}</>;
 }
-function SettingsDialog({ onClose }: { onClose: () => void }) {
+export function ArenaSettingsDialog({ onClose, onGuide }: { onClose: () => void; onGuide?: () => void }) {
   const focus = useModalFocus(onClose);
   const [music, setMusic] = useState(musicEnabled);
   const [effects, setEffects] = useState(effectsPreferred);
   const [performance, setPerformance] = useState(performancePreference);
   return createPortal(<div className="command-drawer-backdrop" onClick={onClose}><div className="command-drawer account-dialog" ref={focus} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Audio and performance" onClick={e => e.stopPropagation()}>
     <header><h2>Audio &amp; performance</h2><button type="button" onClick={onClose} aria-label="Close settings">×</button></header>
-    <div className="command-drawer-body account-content"><AuctioneerVoicePicker/>
+    <div className="command-drawer-body account-content">{onGuide && <button type="button" className="btn gold-outline wide" onClick={() => { onClose(); onGuide(); }}>How to play</button>}<AuctioneerVoicePicker/>
       <div className="account-box"><label><input type="checkbox" checked={music} onChange={e => { setMusic(e.target.checked); setMusicEnabled(e.target.checked); }}/> Stadium music</label>
         <label><input type="checkbox" checked={effects} onChange={e => { setEffects(e.target.checked); setEffectsPreferred(e.target.checked); }}/> Sound effects</label></div>
       <label className="account-box">Visual effects<select value={performance} onChange={e => { const v = e.target.value as Performance; setPerformance(v); applyPerformance(v); }}>

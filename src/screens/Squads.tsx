@@ -105,7 +105,7 @@ function OnlineSquads({
         <span className="pill gold">
           {net.role === 'host' ? 'Host' : 'Player'} · Room {net.code}
         </span>
-        <h2 style={{ marginTop: 10, fontSize: 24 }}>Your XI is ready</h2>
+        <h2 style={{ marginTop: 10, fontSize: 24 }}>Match setup</h2>
         <p>
           {state.teams[me].name}: {state.mode === 'roulette' ? 'Select 11 from your 15-player squad. No impact player.' : '11 players plus one impact player.'} Bots pick their own best XI. Unclaimed teams get the best XI when the host starts.
         </p>
@@ -134,7 +134,7 @@ function OnlineSquads({
       <button className="btn ghost wide" style={{ marginTop: 12 }} disabled={roomPaused || actionBusy} onClick={() => setEditing(true)}>{state.mode === 'roulette' ? 'Edit XI' : 'Edit XI + impact'}</button>
       {net.role === 'host' ? (
         <button className="btn primary wide" style={{ marginTop: 14 }} disabled={roomPaused} onClick={onStartSeason}>
-          Start the season
+          Start match
         </button>
       ) : (
         <div className="lobby-wait" style={{ marginTop: 14 }}>
@@ -239,15 +239,6 @@ function TeamPick({
     setXi(balancedBattingOrder([...xi, id], resolvePlayer));
   };
 
-  const toggleImpact = (id: string) => {
-    if (impact === id) {
-      setImpact(null);
-      return;
-    }
-    if (xi.includes(id)) setXi(xi.filter((x) => x !== id));
-    setImpact(id);
-  };
-
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, '0');
 
@@ -316,7 +307,7 @@ function TeamPick({
         <div className="formation-analysis">
           <TeamChemistry xi={xi}/>
           <div className="formation-roles" aria-label="Selected roles">{(['Wicketkeeper', 'Batter', 'All-rounder', 'Bowler'] as const).map(role => <span key={role}>{role} <b>{xiRoles[role] ?? 0}</b></span>)}</div>
-          {state.showRatings && xiPlayers.length > 0 && <div className="formation-strength" aria-label="Average game ratings">{([['Batting', 'batting'], ['Bowling', 'bowling'], ['Overall', 't20']] as const).map(([label, stat]) => <div key={stat}><small>{label} avg.</small><b>{strength(stat)}</b><i><span style={{ width: `${strength(stat)}%` }}/></i></div>)}</div>}
+          {state.showRatings && xiPlayers.length > 0 && <div className="formation-strength" aria-label="Average game ratings">{([['Batting', 'batting'], ['Bowling', 'bowling'], ['Overall', 't20']] as const).map(([label, stat]) => <div key={stat}><small>{label} avg.</small><b>{strength(stat)}</b><i><span style={{ width: `${strength(stat)}%` }}/></i></div>)}<p className="overall-rating-note">Overall is the game’s combined T20 rating; Batting and Bowling show those individual skills.</p></div>}
         </div>
       </section>
       {profile && <PlayerSheet player={resolvePlayer(profile)} onClose={() => setProfile(null)} showRatings={state.showRatings} />}
@@ -356,12 +347,6 @@ function TeamPick({
               >
                 XI
               </button>
-              {!roulette && <button
-                className={`btn small ${isImp ? 'green' : 'ghost'}`}
-                onClick={() => toggleImpact(id)}
-              >
-                IMP
-              </button>}
             </div>
           );
         })}
@@ -369,9 +354,6 @@ function TeamPick({
 
       </div>
       </details>
-      </div>
-      </div>
-
       {!roulette && <ImpactSelect xi={xi} impact={impact} squad={squad} onChange={setImpact} />}
       <LineupPlan order={xi} onChange={setXi} resolvePlayer={resolvePlayer} />
 
@@ -400,6 +382,8 @@ function TeamPick({
       {!editing && <div className="footer-note">
         Every team gets {PICK_SECONDS / 60} minutes. When the clock hits zero, your current valid XI is submitted; otherwise the best XI is used.
       </div>}
+      </div>
+      </div>
     </div>
   );
 }
@@ -529,7 +513,7 @@ function LineupSummary({
       })}
 
       <button className="btn primary wide" style={{ marginTop: 14 }} onClick={onStartSeason}>
-        Start the season
+        Start match
       </button>
       <button className="btn ghost wide" style={{ marginTop: 10 }} onClick={onRestart}>
         Start a new auction
