@@ -73,7 +73,7 @@
   isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: clamp(4px, 1vh, 12px);
   width: 100%;
   max-width: none;
@@ -144,6 +144,18 @@
 .fortune-round { text-align: right; }
 .fortune-round strong { font: 700 clamp(25px, 4vh, 42px)/.9 'Barlow Condensed', sans-serif; color: #ffe3a2; }
 .fortune-round i { font-size: .45em; font-style: normal; color: #c4b38e; }
+.fortune-scoreboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 76px), 1fr)); gap: 5px; min-width: 0; }
+.fortune-team-progress { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-rows: 1fr 3px; align-items: center; gap: 2px 5px; min-width: 0; min-height: 34px; padding: 4px 6px; overflow: hidden; border: 1px solid #7990ae44; border-radius: 8px; background: linear-gradient(135deg, #12243acc, #10172bdc); color: #c5d2e5; }
+.fortune-team-progress > :is(img, .crest-fallback) { width: 20px !important; height: 20px !important; grid-row: 1; }
+.fortune-team-code { min-width: 0; overflow: hidden; color: #d9e6f4; font: 800 9px/1 'Inter', sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.fortune-team-count { color: #f6dfaa; font: 800 10px/1 'Inter', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fortune-team-count i { color: #8296ac; font-style: normal; font-size: 8px; }
+.fortune-team-meter { grid-column: 1 / -1; height: 3px; overflow: hidden; border-radius: 5px; background: #dceaff20; }
+.fortune-team-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6baed8, #d4b76f); transition: width .35s ease; }
+.fortune-team-progress.is-turn { border-color: #f0cd7d; background: linear-gradient(130deg, #48371cbb, #111a2cdc); box-shadow: inset 0 0 0 1px #f1ce7936, 0 0 15px #f1c87022; }
+.fortune-team-progress.is-turn .fortune-team-code { color: #ffe7ad; }
+.fortune-team-progress.is-turn .fortune-team-meter i { background: linear-gradient(90deg, #edb849, #fff0a9); }
+.fortune-team-progress.is-complete { border-color: #72d7bd87; }
 .fortune-wheel-stage {
   min-height: 0;
   display: grid;
@@ -279,6 +291,10 @@
 .fortune-player-copy small { color: #d5c399; font: 700 clamp(8px, .9vw, 12px)/1.1 'Inter', sans-serif; }
 .fortune-player-copy strong { color: #fff0ce; font: 700 clamp(16px, min(2.1vw, 3.3vh), 32px)/.95 'Barlow Condensed', sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
 .fortune-player-copy > span { display: flex; justify-content: space-between; gap: 3px; color: #eac677; font: 800 clamp(8px, .9vw, 12px)/1.1 'Inter', sans-serif; }
+.fortune-player-copy .fortune-player-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.fortune-player-metrics i { display: flex; justify-content: space-between; gap: 2px; padding: 4px 5px; border: 1px solid #c3b07b3b; border-radius: 5px; background: #0813268c; color: #aebed3; font-size: 8px; font-style: normal; letter-spacing: .03em; }
+.fortune-player-metrics b { color: #dff2ff; }
+.fortune-player-copy .fortune-player-action { padding-top: 2px; }
 .fortune-player-copy b { color: #a9e8ff; }
 .fortune-gallery-note { margin: 0; color: #c5cce0; font-size: 11px; text-align: center; }
 @keyframes fortune-card-in { from { opacity: 0; transform: perspective(700px) translateY(12px) rotateY(-9deg); } to { opacity: 1; transform: none; } }
@@ -298,16 +314,25 @@
   .fortune-spin-button { min-height: 25px; min-width: min(150px, 85%); padding: 3px 8px; font-size: 12px; }
   .fortune-instruction, .fortune-gallery-note, .fortune-history span { font-size: 9px; }
   .fortune-footer .command-drawer-trigger { min-height: 19px; }
+  .fortune-scoreboard { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 3px; }
+  .fortune-team-progress { grid-template-columns: 16px minmax(0, 1fr) auto; min-height: 26px; padding: 2px 4px; gap: 1px 3px; border-radius: 5px; }
+  .fortune-team-progress > :is(img, .crest-fallback) { width: 15px !important; height: 15px !important; }
+  .fortune-team-code { font-size: 7px; }
+  .fortune-team-count { font-size: 8px; }
+  .fortune-team-count i { font-size: 7px; }
+  .fortune-team-meter { height: 2px; }
   .fortune-gallery h2 { font-size: 19px; }
   .fortune-player { border-radius: 7px; }
   .fortune-player-index { top: 3px; left: 3px; padding: 2px 3px; font-size: 7px; }
   .fortune-player-copy { padding: 4px; gap: 2px; }
   .fortune-player-copy strong { font-size: 15px; }
   .fortune-player-copy small, .fortune-player-copy > span { font-size: 8px; }
+  .fortune-player-metrics i { padding: 2px 3px; font-size: 7px; }
   .fortune-player-copy b { font-size: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fortune-scenery i, .fortune-player { animation: none !important; }
+  .fortune-team-meter i { transition: none; }
   .app-auction .fortune-arena .roulette-disc-face { transition-duration: .01s !important; }
 }
 
@@ -331,6 +356,10 @@
 .duel-versus-mark { display: inline-block; margin-left: .3em; padding: .05em .22em; border: 1px solid #d4b4ff77; border-radius: .2em; background: linear-gradient(135deg, #235d8d, #623e91); color: #f4e6ff !important; font-size: .42em !important; letter-spacing: -.03em; transform: skew(-9deg); }
 .duel-is-revealed .duel-card.revealed { border-color: #f4d07e; box-shadow: 0 0 24px #e8bd5866, inset 0 0 0 2px #e8bd5833; }
 .duel-is-revealed .duel-reveal { border-color: #eac57588; background: linear-gradient(135deg, #322348, #14223b); }
+.duel-result-power { flex: 1 0 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px; padding-left: 31px; }
+.duel-result-power > i { height: 4px; overflow: hidden; border-radius: 5px; background: #dfeaff20; }
+.duel-result-power > i > b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #63c8ff, #c095ff, #ffe08f); box-shadow: 0 0 9px #c49cff88; transition: width .4s ease; }
+.duel-result-power > small { color: #cbb9ee; font: 800 8px/1 'Inter', sans-serif; letter-spacing: .08em; white-space: nowrap; }
 .stamp-layer.sold .stamp {
   border: 2px solid #f1cc7e;
   background: linear-gradient(135deg, #403325f5, #111d33f5 56%, #282039f5);
@@ -342,6 +371,9 @@
 .command-exchange .exchange-face .face { max-width: 100%; max-height: 100%; }
 .command-exchange > div { box-shadow: inset 0 1px #ffffff33, 0 0 24px #57e6c22e; }
 .command-exchange > div:last-child { box-shadow: inset 0 1px #ffffff33, 0 0 24px #b79aff35; }
+.draft-role-balance { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.draft-role-balance i { padding: 2px 4px; border: 1px solid #6acbb049; border-radius: 5px; background: #0d2830; color: #b3e9e0; font: 800 7px/1.1 'Inter', sans-serif; font-style: normal; white-space: nowrap; }
+.draft-team.active .draft-role-balance i { border-color: #72d9c06b; background: #123b37; color: #dcfff2; }
 
 .formation { border-color: #e7c47777; box-shadow: 0 10px 28px #03081766, inset 0 1px #fff2c533; }
 .formation-head { background: linear-gradient(110deg, #253454, #16223b); letter-spacing: .12em; }
@@ -357,4 +389,68 @@
 .formation-strength i span { display: block; height: 100%; background: linear-gradient(90deg, #68c8eb, #cf9cff, #f6cb74); }
 .championship-summary > .hero { border: 1px solid #e3bb6b88; border-radius: 16px; background: radial-gradient(ellipse at 85% 15%, #b18aff3d, transparent 55%), linear-gradient(120deg, #253d62, #10172d); box-shadow: 0 12px 30px #0006, inset 0 1px #f7d68e44; }
 .championship-summary .squad-card { border-color: #d7b66a66; background: linear-gradient(145deg, #1b2b46, #0d182b); }
+
+/* Sealed bidding gets a vault layout: player, private bid console, and room ledger. */
+@media (min-width: 980px) and (min-height: 680px) {
+  .app.app-auction .auction-stage.mode-sealed > .matchroom {
+    grid-template-columns: minmax(0, 1.12fr) minmax(250px, .82fr) clamp(190px, 19vw, 275px) !important;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top top" "arena controls rail" "footer footer footer";
+  }
+  .app.app-auction .auction-stage.mode-sealed .matchroom > .matchroom-arena {
+    grid-template-columns: minmax(0, 1fr) minmax(100px, .35fr);
+    gap: clamp(9px, 1vw, 16px);
+    padding: clamp(10px, 1.4vw, 20px);
+    border-right: 1px solid #b394ff34;
+    background:
+      radial-gradient(ellipse at 50% 52%, #ac85ff2e, transparent 54%),
+      repeating-radial-gradient(ellipse at 50% 50%, transparent 0 27px, #c2a7ff11 28px 29px, transparent 30px 49px),
+      linear-gradient(150deg, #1b1738b8, #0c1227eb);
+  }
+  .app.app-auction .auction-stage.mode-sealed .matchroom > .matchroom-controls,
+  .app.app-auction .auction-stage.mode-sealed .matchroom > .matchroom-reveal {
+    grid-area: controls;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    align-content: center;
+    padding: clamp(12px, 1.5vw, 22px);
+    border: 1px solid #b69aff6e;
+    border-radius: 12px;
+    background:
+      radial-gradient(ellipse at 50% 0, #9a6de53b, transparent 58%),
+      linear-gradient(155deg, #21183edb, #0c1327f2 68%);
+    box-shadow: inset 0 1px #e9ddff25, 0 12px 28px #0006;
+  }
+  .app.app-auction .auction-stage.mode-sealed .matchroom > .matchroom-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
+  }
+  .app.app-auction .auction-stage.mode-sealed .matchroom-controls .matchroom-control-title {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #c5a4ff30;
+  }
+  .app.app-auction .auction-stage.mode-sealed .matchroom-controls .matchroom-custom,
+  .app.app-auction .auction-stage.mode-sealed .matchroom-controls .matchroom-sealed-quick,
+  .app.app-auction .auction-stage.mode-sealed .matchroom-controls .sealed-max,
+  .app.app-auction .auction-stage.mode-sealed .matchroom-controls .matchroom-bottom { width: 100%; margin: 0; }
+  .app.app-auction .auction-stage.mode-sealed .matchroom-controls .matchroom-custom > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .app.app-auction .auction-stage.mode-sealed .matchroom-controls .matchroom-custom input { min-width: 0; }
+  .app.app-auction .auction-stage.mode-sealed .matchroom-controls .matchroom-locked { width: 100%; margin: 0; }
+  .app.app-auction .auction-stage.mode-sealed .matchroom > .matchroom-reveal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: 7px; }
+  .app.app-auction .auction-stage.mode-sealed .matchroom-reveal > :is(.matchroom-section-head, p) { grid-column: 1 / -1; }
+  .app.app-auction .auction-stage.mode-sealed .matchroom-reveal-row { min-height: 38px; border: 1px solid #b293ff36; border-radius: 8px; background: #10172bd9; animation-delay: calc(var(--row-index, 0) * 70ms); }
+  .app.app-auction .auction-stage.mode-sealed .command-rail { border-color: #a88ce14d; background: linear-gradient(160deg, #211b3b, #0d1527); }
+  .app.app-auction .auction-stage.mode-sealed .sealed-submission-count { padding: 5px 9px; border: 1px solid #b9a2ff70; border-radius: 999px; background: #261c43; box-shadow: 0 0 14px #9d7ae72b; }
+  .app.app-auction .auction-stage.mode-sealed .matchroom-footer { border-color: #a78de13d; }
+}
+
 @media (prefers-reduced-motion: reduce) { .command-exchange, .command-exchange > div { animation: none !important; } }
+@media (max-height: 520px) and (orientation: landscape) { .draft-role-balance { display: none; } }

@@ -14,7 +14,10 @@ export function RoulettePlayerCard({ player, showRatings, onPick, disabled, inde
     <span className="fortune-player-copy">
       <small>{player.role} · {player.country}</small>
       <strong>{player.name}</strong>
-      <span>{showRatings ? `DRAFT ${player.t20}` : 'RATING HIDDEN'} <b>SELECT ↗</b></span>
+      {showRatings && <span className="fortune-player-metrics" aria-label={`Batting ${player.batting}, bowling ${player.bowling}, fielding ${player.fielding}`}>
+        <i>BAT <b>{player.batting}</b></i><i>BOWL <b>{player.bowling}</b></i><i>FIELD <b>{player.fielding}</b></i>
+      </span>}
+      <span className="fortune-player-action">{showRatings ? `DRAFT ${player.t20}` : 'RATING HIDDEN'} <b>SELECT ↗</b></span>
     </span>
   </button>;
 }

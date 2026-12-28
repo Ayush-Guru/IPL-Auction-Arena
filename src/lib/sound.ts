@@ -1,5 +1,11 @@
 let enabled = true;
 let ctx: AudioContext | null = null;
+export function effectsPreferred(): boolean {
+  try { return localStorage.getItem('guru-effects') !== 'off'; } catch { return true; }
+}
+export function setEffectsPreferred(value: boolean) {
+  try { localStorage.setItem('guru-effects', value ? 'on' : 'off'); } catch { /* optional */ }
+}
 
 /** Short stage cues, routed through the same mute control as bid sounds. */
 export function playArenaCue(mode: import('../types').AuctionMode) {
@@ -17,7 +23,7 @@ export function setSoundEnabled(value: boolean) {
 }
 
 function audio(): AudioContext | null {
-  if (!enabled) return null;
+  if (!enabled || !effectsPreferred()) return null;
   try {
     if (!ctx) {
       const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;

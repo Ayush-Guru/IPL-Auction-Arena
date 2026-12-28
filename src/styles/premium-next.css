@@ -1,0 +1,94 @@
+/* One shared crest and wordmark across every screen header. */
+.game-brand { display: inline-flex; align-items: center; gap: clamp(6px, .7vw, 11px); min-width: 0; color: #f5f2e9; }
+.game-brand img { display: block; width: clamp(30px, 3.2vw, 43px); height: clamp(30px, 3.2vw, 43px); flex: 0 0 auto; object-fit: contain; filter: drop-shadow(0 2px 6px #f4c54b58); }
+.game-brand b { overflow: hidden; color: #f5f2e9; font: 800 clamp(12px, 1.55vw, 21px)/1 'Barlow Condensed', 'Inter', sans-serif; letter-spacing: .12em; white-space: nowrap; text-overflow: ellipsis; }
+.brand .app-game-brand { max-width: min(42vw, 390px); }
+.brand .app-game-brand img { width: clamp(28px, 2.8vw, 40px); height: clamp(28px, 2.8vw, 40px); }
+.brand .app-game-brand b { font-size: clamp(14px, 1.7vw, 22px); }
+.brand .sub { margin-top: 3px; }
+.start-guru-mark.game-brand { justify-content: center; width: 58px !important; height: 58px !important; min-width: 58px !important; }
+.start-guru-mark.game-brand img { width: 100%; height: 100%; }
+.team-nav-game-brand { flex: 0 1 auto; max-width: min(37vw, 300px); }
+.lobby-game-brand { flex: 0 1 auto; max-width: min(36vw, 320px); }
+.start-account-tools { position: absolute; z-index: 8; top: max(29px, env(safe-area-inset-top)); right: max(128px, calc(env(safe-area-inset-right) + 128px)); display: flex; gap: 7px; }
+.account-trigger, .arena-settings-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 12px; border: 1px solid #d5ad5d75; border-radius: 12px; color: #ffe4a6; background: linear-gradient(145deg, #1d2c41, #101827); font-weight: 800; cursor: pointer; }
+.account-trigger--compact, .arena-settings-trigger.compact { flex: 0 0 auto; width: 38px; min-width: 38px; height: 38px; min-height: 38px; padding: 0; font-size: 15px; }
+.account-trigger--compact > span { display: none; }
+.account-trigger:focus-visible, .arena-settings-trigger:focus-visible, .account-content button:focus-visible { outline: 2px solid #ffe6aa; outline-offset: 3px; }
+.account-content { display: grid; align-content: start; gap: 14px; }
+.account-banner { display: flex; align-items: center; gap: 15px; padding: 18px; border: 1px solid #d9b8669c; border-radius: 17px; background: radial-gradient(ellipse at 12% 18%, #e4ad5236, transparent 53%), linear-gradient(135deg, #263a53, #10192a); box-shadow: inset 0 1px #fff2, 0 17px 40px #0005; }
+.account-banner > span { display: grid; place-items: center; width: 68px; height: 68px; flex: 0 0 68px; border: 1px solid #f6db8c; border-radius: 50%; color: #ffe49a; background: radial-gradient(circle at 30% 20%, #8f6c2e, #182033 70%); box-shadow: 0 0 24px #f4c54b48; font: 40px Georgia, serif; }
+.account-banner > div { display: grid; gap: 4px; min-width: 0; }
+.account-banner small { color: #dbc384; font-weight: 850; letter-spacing: .18em; }
+.account-banner h3 { margin: 0; overflow-wrap: anywhere; color: #fff3d4; font: 800 28px/1 'Barlow Condensed', Inter, sans-serif; }
+.account-banner b { color: #c8d5e5; font-size: 12px; }
+.account-box { display: grid; gap: 10px; padding: 15px; border: 1px solid #71849e42; border-radius: 14px; background: linear-gradient(145deg, #17253a, #101827); }
+.account-box > h3 { margin: 0; color: #ffe2a0; }
+.account-box > p, .account-box small, .account-content > p { margin: 0; color: #b7c8db; font-size: 12px; line-height: 1.5; }
+.account-box > label { display: grid; gap: 5px; color: #e7edf7; font-size: 12px; font-weight: 750; }
+.account-box input:not([type=checkbox]), .account-box select, .account-content > label select { width: 100%; min-height: 40px; padding: 8px 11px; border: 1px solid #8296b266; border-radius: 9px; color: #f8f2e4; background: #0c1523; }
+.account-box input[type=checkbox] { width: 18px; height: 18px; accent-color: #efc25e; vertical-align: middle; }
+.account-line { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid #8296b22b; color: #d7e2ee; font-size: 12px; }
+.account-line b { color: #ffe3a2; white-space: nowrap; }
+.account-box article { display: grid; gap: 5px; padding: 10px 0; border-top: 1px solid #8296b22b; }
+.account-box article small { color: #b6c8db; }
+.account-box article details { color: #e4d39f; font-size: 12px; }
+.account-box article details p { margin: 6px 0; color: #b8c9dd; line-height: 1.5; }
+.account-dialog { width: min(520px, calc(100vw - 24px)); max-height: min(790px, calc(100dvh - 26px)); }
+.account-content .career-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.account-content .career-stats > div { padding: 9px; }
+.account-content .career-stats b { font-size: clamp(18px, 4vw, 25px); }
+.voice-picker { display: grid; gap: 8px; padding: 14px; border: 1px solid #ddbd744d; border-radius: 13px; background: linear-gradient(145deg, #18283e, #101827); }
+.voice-picker label { display: grid; gap: 5px; color: #e9d496; font-size: 12px; font-weight: 800; }
+.voice-picker label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 8px; }
+.voice-picker select { min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid #7e94ac67; border-radius: 9px; color: #f7f3e9; background: #0b1421; }
+.voice-picker small { color: #a9bdd1; line-height: 1.45; }
+
+/* Playing XI feels like a lit pitch. Players stay crisp and easy to tap. */
+.formation-pitch { transform: perspective(860px) rotateX(5deg); transform-origin: center 70%; border: 1px solid #d1e4ac3c; border-radius: 15px; box-shadow: inset 0 0 50px #062317a8, 0 16px 27px #0005; }
+.formation-pitch::after { content: ''; position: absolute; inset: 49% 7% auto; height: 1px; border-top: 1px dashed #e6e9c769; pointer-events: none; }
+.formation-player { transform: translateZ(0); transition: transform .18s ease, filter .18s ease; }
+.formation-player:hover, .formation-player:focus-visible { transform: translateY(-4px) scale(1.055); filter: drop-shadow(0 0 9px #f2cf72a6); }
+.xi-tactics { display: grid; gap: 7px; margin-top: 10px; }
+.xi-tactics > span { color: #cfece9; font-size: 9px; font-weight: 900; letter-spacing: .15em; }
+.xi-tactics > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.xi-tactics button { min-width: 0; min-height: 36px; border: 1px solid #8ce2d174; border-radius: 9px; color: #e1fbf7; background: linear-gradient(145deg, #153946, #102436); font-size: 10px; font-weight: 800; cursor: pointer; }
+.xi-tactics button:hover { border-color: #b2fff0; box-shadow: 0 0 13px #51d4c139; }
+.captain-plan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; margin: 10px 0; padding: 10px 12px; border: 1px solid #d3ae6265; border-radius: 12px; background: linear-gradient(130deg, #18273d, #101829); }
+.captain-plan > div:first-child { display: grid; gap: 3px; }
+.captain-plan > div:first-child span { color: #f5d17f; font-size: 10px; font-weight: 900; letter-spacing: .12em; }
+.captain-plan small { color: #aebfd0; font-size: 10px; }
+.captain-plan > div:last-child { display: flex; gap: 5px; }
+.captain-plan button { min-height: 35px; padding: 6px 11px; border: 1px solid #8798ae62; border-radius: 8px; color: #d7e4f0; background: #0e1928; font-weight: 800; cursor: pointer; }
+.captain-plan button.selected { border-color: #efcf83; color: #fff0c9; background: linear-gradient(145deg, #62471b, #28334b); box-shadow: inset 0 1px #fff5, 0 0 13px #e9bd5140; }
+
+@media (max-width: 680px) {
+  .brand .app-game-brand { max-width: 45vw; }
+  .brand .app-game-brand b { font-size: 13px; letter-spacing: .07em; }
+  .brand .sub { font-size: 7px; }
+  .account-trigger--compact, .arena-settings-trigger.compact { width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
+  .team-nav-game-brand, .lobby-game-brand { max-width: 34vw; }
+  .team-nav-game-brand b, .lobby-game-brand b { font-size: 10px; letter-spacing: .06em; }
+  .team-nav-game-brand img, .lobby-game-brand img { width: 30px; height: 30px; }
+  .start-account-tools { top: max(28px, env(safe-area-inset-top)); right: max(130px, calc(env(safe-area-inset-right) + 130px)); }
+  .xi-tactics > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .captain-plan { align-items: stretch; }
+  .captain-plan > div:last-child { width: 100%; }
+  .captain-plan button { flex: 1; padding-inline: 5px; }
+  .account-content .career-stats { gap: 5px; }
+  .account-content .career-stats > div { padding: 7px; }
+}
+
+@media (max-width: 420px) {
+  .brand .app-game-brand b { font-size: 11px; }
+  .brand .sub { display: none; }
+  .account-banner { padding: 12px; }
+  .account-banner > span { width: 52px; height: 52px; flex-basis: 52px; font-size: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .formation-player, .xi-tactics button, .captain-plan button { transition: none; }
+}
+html[data-performance='low'] .formation-pitch { transform: none; }
+html[data-performance='low'] :is(.mode-arena *, .scene-object, .scene-ring, .roulette-wheel, .signing-spotlight) { animation-duration: .001ms !important; animation-iteration-count: 1 !important; }
+html[data-performance='low'] :is(.formation-player, .xi-tactics button, .captain-plan button) { transition: none !important; }

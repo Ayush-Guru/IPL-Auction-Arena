@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { Player } from '../types';
 import { playerById } from '../lib/players';
 import { moveOrderItem } from '../lib/batting-order';
 import { PlayerFace } from './PlayerFace';
@@ -7,7 +8,7 @@ import { PlayerFace } from './PlayerFace';
 type Drag = { id: string; pointerId: number; startX: number; startY: number; x: number; y: number; active: boolean; target: string | null };
 
 /** Pointer dragging works from the handle on both touch and mouse; tap and keyboard have alternatives. */
-export function BattingOrder({ order, onChange }: { order: string[]; onChange: (order: string[]) => void }) {
+export function BattingOrder({ order, onChange, resolvePlayer = playerById }: { order: string[]; onChange: (order: string[]) => void; resolvePlayer?: (id: string) => Player }) {
   const listRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const scrollFrame = useRef<number | null>(null);
@@ -89,7 +90,7 @@ export function BattingOrder({ order, onChange }: { order: string[]; onChange: (
     <p className="order-instructions" id="batting-order-help">Drag the handle to reorder. Tap it for move options, or use arrow keys. The top two open.</p>
     <div className="batting-order-list" ref={listRef}>
       {order.map((id, index) => {
-        const player = playerById(id);
+        const player = resolvePlayer(id);
         return <div key={id} data-batting-player={id} className={`batting-order-slot ${dragging === id ? 'is-dragging' : ''} ${target === id && dragging !== id ? 'is-target' : ''}`}>
           <div className="batting-order-row">
             <span className="batting-position">{String(index + 1).padStart(2, '0')}</span>
