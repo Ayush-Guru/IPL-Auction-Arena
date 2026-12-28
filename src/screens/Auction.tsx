@@ -30,7 +30,7 @@ import {
 } from '../lib/auction';
 import { cr, round2 } from '../lib/format';
 import { newOpenClock, openClockRemaining, setOpenClockPaused, setSealedClockPaused } from '../lib/auction-clock';
-import { announcePlayer, cancelSpeech, speak } from '../lib/speech';
+import { announcePlayer, cancelSpeech, speak, speakBid } from '../lib/speech';
 import { musicEnabled, musicPlaying, retryMusic, setMusicActive, setMusicEnabled, setMusicMasterEnabled, subscribeMusic } from '../lib/music';
 import { buzz, playBid, playLot, playOutbid, playSkip, playSold, playTick, playUnsold } from '../lib/sound';
 import { PlayerCard } from '../components/PlayerCard';
@@ -391,7 +391,7 @@ export function Auction({
       const next = nextCount >= cur.sealedRevealOrder.length ? revealSealed(staged) : staged;
       playBid();
       update(next);
-      if (next.revealed && next.bidder !== null && next.bid !== null) speak(`${next.bid} crore to ${next.teams[next.bidder].name}`, 'bid');
+      if (next.revealed && next.bidder !== null && next.bid !== null) speakBid(next.bid, next.teams[next.bidder].name);
     }, 2600);
     return () => clearTimeout(timer);
   }, [authority, state.mode, state.revealed, state.sealedRevealOrder, state.sealedRevealCount, state.phase, state.lotIndex, roomPaused]);
@@ -432,7 +432,7 @@ export function Auction({
           if (inc === null) return;
           const next = placeBid(cur, i, inc);
           if (next === cur) return;
-          speak(`${next.bid} crore to ${next.teams[i].name}`, 'bid');
+          speakBid(next.bid, next.teams[i].name);
           playBid();
           update(next);
           think(i, botDelay(cur, i) + 250 + ((i * 137) % 400));
@@ -517,7 +517,7 @@ export function Auction({
     if (next === state || !acceptTap()) return;
     pendingBid.current = net?.role === 'guest' ? { lot: state.lotIndex, team: teamId, bid: next.bid } : null;
     update(next);
-    if (net?.role !== 'guest') { setLocalSuccess({ lot: state.lotIndex, team: teamId, bid: next.bid }); speak(`${next.bid} crore to ${state.teams[teamId].name}`, 'bid'); playBid(); }
+    if (net?.role !== 'guest') { setLocalSuccess({ lot: state.lotIndex, team: teamId, bid: next.bid }); speakBid(next.bid, state.teams[teamId].name); playBid(); }
   };
 
   const doCustomBid = (teamId: number) => {
@@ -530,7 +530,7 @@ export function Auction({
     update(next);
     setCustomTeam(null);
     if (net?.role !== 'guest') { setLocalSuccess({ lot: state.lotIndex, team: teamId, bid: next.bid }); setOpenDrafts((d) => ({ ...d, [teamId]: '' })); }
-    if (net?.role !== 'guest') speak(`${next.bid} crore to ${state.teams[teamId].name}`, 'bid');
+    if (net?.role !== 'guest') speakBid(next.bid, state.teams[teamId].name);
     if (net?.role !== 'guest') playBid();
   };
 
@@ -542,7 +542,7 @@ export function Auction({
     setMaxConfirm(null);
     update(next);
     if (net?.role !== 'guest') setLocalSuccess({ lot: state.lotIndex, team: teamId, bid: next.bid });
-    if (net?.role !== 'guest') speak(`${next.bid} crore to ${state.teams[teamId].name}.`, 'bid');
+    if (net?.role !== 'guest') speakBid(next.bid, state.teams[teamId].name);
     if (net?.role !== 'guest') playBid();
   };
 

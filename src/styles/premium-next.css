@@ -92,3 +92,9 @@
 html[data-performance='low'] .formation-pitch { transform: none; }
 html[data-performance='low'] :is(.mode-arena *, .scene-object, .scene-ring, .roulette-wheel, .signing-spotlight) { animation-duration: .001ms !important; animation-iteration-count: 1 !important; }
 html[data-performance='low'] :is(.formation-player, .xi-tactics button, .captain-plan button) { transition: none !important; }
+
+/* Commentary language switch inside the auctioneer picker */
+.voice-picker .voice-language { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; padding: 0; border: 0; }
+.voice-picker .voice-language legend { width: 100%; margin-bottom: 2px; color: #efd18b; font-size: 12px; font-weight: 800; }
+.voice-picker .voice-language .btn { flex: 1 1 88px; min-height: 34px; }
+.voice-picker .voice-language small { flex: 1 1 100%; color: #bbc9dc; font-size: 11px; font-style: italic; }

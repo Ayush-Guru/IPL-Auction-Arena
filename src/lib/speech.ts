@@ -1,4 +1,5 @@
 import { setMusicDucked } from './music';
+import { bidLine, commentaryLanguage, cueLine, playerLine, saleLine, welcomeLine, type CommentaryLanguage } from './commentary';
 import voicedPlayerIds from '../data/voiced-players.json';
 
 let enabled = true;
@@ -42,7 +43,16 @@ export function setAuctioneerVoice(uri: string) {
 
 export function auctioneerVoicePreference() { return savedVoice(); }
 
-function preferredAuctioneer(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
+function hindiVoices(): SpeechSynthesisVoice[] {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return [];
+  return window.speechSynthesis.getVoices().filter(voice => /^hi(?:-|$)/i.test(voice.lang));
+}
+
+function preferredAuctioneer(synth: SpeechSynthesis, language = commentaryLanguage()): SpeechSynthesisVoice | null {
+  if (language === 'hi') {
+    const hindi = hindiVoices();
+    return hindi.find(voice => voice.voiceURI === savedVoice()) ?? hindi[0] ?? null;
+  }
   if (auctioneerVoice) return auctioneerVoice;
   const english = auctioneerVoices();
   auctioneerVoice = english.find(voice => voice.voiceURI === savedVoice()) ?? english[0] ?? null;
@@ -53,9 +63,10 @@ function preferredAuctioneer(synth: SpeechSynthesis): SpeechSynthesisVoice | nul
 export function previewAuctioneer() {
   if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
   cancelSpeech();
-  const utter = new SpeechSynthesisUtterance('Welcome to the GURU IPL Auction Arena. Sold for twelve crore. Next player, please.');
-  utter.voice = preferredAuctioneer(window.speechSynthesis);
-  utter.lang = utter.voice?.lang ?? 'en-IN';
+  const language = commentaryLanguage();
+  const utter = new SpeechSynthesisUtterance(`${welcomeLine(language)} ${saleLine(12, 'Mumbai Indians', language)}`);
+  utter.voice = preferredAuctioneer(window.speechSynthesis, language);
+  utter.lang = utter.voice?.lang ?? (language === 'hi' ? 'hi-IN' : 'en-IN');
   const delivery = deliverySettings();
   utter.rate = delivery.rate;
   utter.pitch = delivery.pitch;
@@ -115,36 +126,42 @@ function playClip(path: string, current: number, finished: (ok: boolean) => void
 }
 
 /**
- * A recorded Indian-English auctioneer says the player's name. Optional sale
- * cues play first. Unknown players or blocked recordings use system speech.
+ * The recorded human auctioneer says the player's name; commentary in the
+ * selected language carries the result. Recordings win over system speech so
+ * the studio voice is never replaced by a robot mid-auction.
  */
 export function announcePlayer(playerId: string, name: string, kind?: AuctionCue, sale?: { team: string; price: number }) {
   if (!enabled || !voicePreferred()) return;
-  // Keep names, prices and results in the same selected voice for the session.
-  if (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
-    const spokenPrice = sale?.price.toString().replace('.', ' point ');
-    const saleLine = sale ? `${sale.price >= 15 ? 'A marquee signing. ' : ''}Sold to ${sale.team} for ${spokenPrice} crore. Next player.` : 'Sold. Next player.';
-    const prefix = kind === 'welcome' ? 'Welcome to the arena. Next player.' : kind === 'sold' ? saleLine : kind === 'unsold' ? 'Unsold. Next player.' : 'Next player.';
-    speak(`${prefix} ${name}.`);
-    return;
-  }
+  const language = commentaryLanguage();
   cancelSpeech();
   const current = generation;
   setMusicDucked(true);
-  const sayName = () => {
+  const tag = playerLine(name, language);
+  const result = cueLine(kind, sale, language);
+  const full = [tag, result].filter(Boolean).join(' ');
+  const key = playerId.replace(/-ipl$/, '');
+  const afterCue = () => {
     if (!enabled || generation !== current) return;
-    if (!hasRecordedName(playerId)) {
+    if (!recordedNames.has(key)) {
       setMusicDucked(false);
-      speak(`Next player. ${name}.`);
+      speak(full);
       return;
     }
-    playClip(`audio/players/${playerId.replace(/-ipl$/, '')}.mp3`, current, (ok) => {
+    playClip(`audio/players/${key}.mp3`, current, (ok) => {
       setMusicDucked(false);
-      if (!ok) speak(`Next player. ${name}.`);
+      if (!ok) { speak(full); return; }
+      // The name is on tape, so only the price or result needs a voice.
+      if (result) speak(result);
     });
   };
-  if (kind) playClip(`audio/auction-${kind}.mp3`, current, sayName);
-  else sayName();
+  if (kind) playClip(`audio/auction-${kind}.mp3`, current, () => afterCue());
+  else afterCue();
+}
+
+/** Live bid call in the selected commentary language. */
+export function speakBid(bidCrore: number | null, team: string) {
+  if (bidCrore === null) return;
+  speak(bidLine(bidCrore, team), 'bid');
 }
 
 /** Dynamic bids and names without a recording use an available system voice. */
@@ -156,9 +173,10 @@ export function speak(text: string, kind: SpeechKind = 'talk') {
     if (kind === 'bid' && (cue || synth.speaking || synth.pending)) return;
     if (kind === 'talk') cancelSpeech();
     const current = generation;
+    const language = commentaryLanguage();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.voice = preferredAuctioneer(synth);
-    utter.lang = utter.voice?.lang ?? 'en-IN';
+    utter.voice = preferredAuctioneer(synth, language);
+    utter.lang = utter.voice?.lang ?? (language === 'hi' ? 'hi-IN' : 'en-IN');
     const delivery = deliverySettings();
     utter.rate = kind === 'bid' ? Math.min(1.05, delivery.rate + .04) : delivery.rate;
     utter.pitch = delivery.pitch;

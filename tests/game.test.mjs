@@ -4183,6 +4183,22 @@ test('established guests wait for the transport before retrying an outage', asyn
   assert.equal(statuses.at(-1), 'connected'); room.leave();
 });
 
+test('commentary speaks cricket money in English, Hinglish and Hindi', async () => {
+  const { amountWords, bidLine, saleLine, unsoldLine, playerLine } = await vite.ssrLoadModule('/src/lib/commentary.ts');
+  assert.equal(amountWords(2.4, 'en'), 'two crore forty lakh');
+  assert.equal(amountWords(0.5, 'en'), 'fifty lakh');
+  assert.equal(amountWords(1.25, 'en'), 'one crore twenty-five lakh');
+  assert.equal(amountWords(2.4, 'hinglish'), 'do crore chalis lakh');
+  assert.equal(amountWords(2.4, 'hi'), 'दो करोड़ चालीस लाख');
+  assert.equal(amountWords(0.75, 'hi'), 'पचहत्तर लाख');
+  assert.equal(bidLine(2.4, 'Mumbai Indians', 'en'), 'two crore forty lakh to Mumbai Indians.');
+  assert.equal(bidLine(2.4, 'Mumbai Indians', 'hi'), 'दो करोड़ चालीस लाख, मुंबई इंडियंस के नाम।');
+  assert.ok(saleLine(2.4, 'Mumbai Indians', 'hinglish').includes('Bik gaya Mumbai Indians ko, do crore chalis lakh mein'));
+  assert.ok(saleLine(2.4, 'Mumbai Indians', 'hi').includes('बिक गया मुंबई इंडियंस को'));
+  assert.equal(unsoldLine('hi'), 'अनसोल्ड! अगला खिलाड़ी।');
+  assert.equal(playerLine('Virat Kohli', 'hinglish'), 'Agla khiladi, Virat Kohli.');
+});
+
 test('Drive player-card artwork is bundled for every available player card and added players stay unique', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
