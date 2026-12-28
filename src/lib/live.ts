@@ -27,6 +27,7 @@ const INNINGS_BALLS = OVERS * 6;
 export type Intent = 'block' | 'rotate' | 'attack';
 /** Where the fielders stand while you bowl. */
 export type FieldSet = 'attack' | 'balanced' | 'defend';
+export type CaptainPlan = 'balanced' | 'attack' | 'protect';
 
 export type NoteKind = 'run' | 'four' | 'six' | 'wicket' | 'dot' | 'info' | 'milestone';
 
@@ -483,12 +484,18 @@ export function startChase(s: LiveState): LiveState {
 }
 
 /** Play out the rest of the innings with no more input. */
-export function simRest(s: LiveState): LiveState {
+export function simRest(s: LiveState, plan: CaptainPlan = 'balanced'): LiveState {
   let n = s;
   let guard = 0;
   while (n.phase === 'play' && guard < 300) {
     guard += 1;
-    n = nextBall(n, 'rotate');
+    if (n.batTeam === n.userTeam) {
+      const intent = plan === 'attack' ? 'attack' : plan === 'protect' ? (n.wickets >= 6 ? 'block' : 'rotate') : autoIntent(n);
+      n = nextBall(n, intent);
+    } else {
+      const field = plan === 'attack' ? 'attack' : plan === 'protect' ? 'defend' : 'balanced';
+      n = nextBall(setField(n, field), autoIntent(n));
+    }
   }
   return n;
 }

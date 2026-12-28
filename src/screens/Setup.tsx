@@ -10,6 +10,9 @@ import { TeamJersey } from '../components/TeamJersey';
 import { Button } from '../components/ui';
 import { StartScreenEffects } from '../components/StartScreenEffects';
 import { CareerPanel } from '../components/CareerPanel';
+import { AccountButton, useManagerAccount } from '../components/ManagerAccount';
+import { ArenaSettingsButton } from '../components/ArenaSettings';
+import { GameBrand } from '../components/GameBrand';
 import { Crest } from '../components/Crest';
 import { MODE_TRANSITION_MS, ModeTransition } from '../components/ModeScene';
 import { LaunchCountdown } from '../components/LaunchCountdown';
@@ -102,8 +105,30 @@ export function Setup({
   onNameChange: (name: string) => void;
   onGuide: () => void;
 }) {
+  const account = useManagerAccount();
+  const savedTeamIndex = ARENA_ASSETS.teams.findIndex(item => item.code === account.profile.favouriteTeam);
+  const defaultTeamIndex = savedTeamIndex >= 0 ? savedTeamIndex : 1;
   const [step, setStep] = useState<'name' | 'team' | 'rules' | 'reveal'>(() => resumeOptions ? 'rules' : 'name');
-  const [name, setName] = useState(() => (initialName || readName()).slice(0, 14));
+  const [name, setName] = useState(() => (initialName || account.profile.name || readName()).slice(0, 14));
+  useEffect(() => {
+    if (!name && account.profile.name) {
+      const restored = account.profile.name.slice(0, 14);
+      setName(restored); onNameChange(restored);
+    }
+  }, [name, account.profile.name, onNameChange]);
+  useEffect(() => {
+    if (!account.user?.id || !account.profile.name) return;
+    const restored = account.profile.name.slice(0, 14);
+    setName(restored); onNameChange(restored);
+  }, [account.user?.id]);
+  useEffect(() => {
+    if (!account.user?.id) return;
+    const index = ARENA_ASSETS.teams.findIndex(item => item.code === account.profile.favouriteTeam);
+    if (index >= 0) {
+      setTeamIdx(index); setJerseyOption(getJerseyOption(ARENA_ASSETS.teams[index].code));
+      setRosterOrder(order => pinTeam(order, index));
+    }
+  }, [account.user?.id]);
   const [joinCode, setJoinCode] = useState(initialCode);
   const [joinOpen, setJoinOpen] = useState(Boolean(initialCode));
   const [codeInvalid, setCodeInvalid] = useState(false);
@@ -111,8 +136,8 @@ export function Setup({
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [menuMuted, setMenuMuted] = useState(() => { try { return localStorage.getItem('ipl-menu-muted') === '1'; } catch { return false; } });
   const menuAudio = useRef<AudioContext | null>(null);
-  const [teamIdx, setTeamIdx] = useState<number | null>(() => resumeOptions ? (resumeTeam ?? 1) : 1);
-  const [jerseyOption, setJerseyOption] = useState<JerseyOption>(() => getJerseyOption(ARENA_ASSETS.teams[1].code));
+  const [teamIdx, setTeamIdx] = useState<number | null>(() => resumeOptions ? (resumeTeam ?? defaultTeamIndex) : defaultTeamIndex);
+  const [jerseyOption, setJerseyOption] = useState<JerseyOption>(() => getJerseyOption(ARENA_ASSETS.teams[defaultTeamIndex].code));
   const [locking, setLocking] = useState(false);
   const [count, setCount] = useState(() => resumeOptions?.teams.length ?? 10);
   const [countEditing, setCountEditing] = useState(false);
@@ -435,6 +460,7 @@ export function Setup({
   const goTeam = () => {
     if (!named) return;
     keepName(cleanName);
+    account.save({ name: cleanName, avatar: account.profile.avatar, favouriteTeam: account.profile.favouriteTeam });
     setTeams((prev) => prev.map((team, index) => index === teamIdx ? { ...team, bot: false, owner: cleanName } : team));
     setError('');
     setStep('team');
@@ -442,6 +468,7 @@ export function Setup({
 
   const goRules = () => {
     if (teamIdx === null || locking) return;
+    account.save({ name: cleanName || account.profile.name, avatar: account.profile.avatar, favouriteTeam: ARENA_ASSETS.teams[teamIdx].code });
     setError('');
     setLocking(true);
     if (!menuMuted) playSetupCue('lock');
@@ -551,7 +578,8 @@ export function Setup({
             <div className="start-career-entry"><CareerPanel /></div>
           <StartScreenEffects />
           <div className="start-light-effects" aria-hidden="true"><i className="floodlight-beam beam-left" /><i className="floodlight-beam beam-right" /></div>
-          <div className="start-guru-mark" aria-label="GURU logo"><img src="/images/guru-gold-logo.png" alt="GURU" /></div>
+          <GameBrand className="start-guru-mark" markOnly />
+          <div className="start-account-tools"><AccountButton compact/><ArenaSettingsButton compact/></div>
           <button className="start-settings" type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Settings and how to play" aria-expanded={settingsOpen} title="Settings and how to play"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.4 2.4-1.4-.5a7.9 7.9 0 0 1-1.5.9l-.2 1.5h-2.8l-.3-1.5a7.9 7.9 0 0 1-1.5-.9l-1.4.5-1.4-2.4 1.1-.9a7.3 7.3 0 0 1 0-1.8l-1.1-.9 1.4-2.4 1.4.5a7.9 7.9 0 0 1 1.5-.9l.3-1.5H16l.2 1.5a7.9 7.9 0 0 1 1.5.9l1.4-.5 1.4 2.4-1.1.9a7.3 7.3 0 0 1 0 1.8Z"/></svg></button>
           {settingsOpen && <div className="start-tools-menu"><button type="button" onClick={() => { setSettingsOpen(false); onGuide(); }}>HOW TO PLAY</button><button type="button" disabled={!named} onClick={() => { setSettingsOpen(false); playStartImpact(); quickPlay(); }}>QUICK PLAY · VS BOTS</button></div>}
           <button className="start-mute" type="button" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'} title={menuMuted ? 'Sound on' : 'Mute sound'}>
@@ -590,10 +618,10 @@ export function Setup({
           <div key={teamIdx} className="team-ambient-lights" aria-hidden="true" />
           <header className="team-select-nav">
             <button type="button" className="fighter-back" aria-label="Back" onClick={() => setStep('name')}>←</button>
-            <span className="team-nav-crown" aria-hidden="true"><img src="/images/guru-gold-logo.png" alt="" /></span>
-            <span className="team-nav-brand"><b>IPL AUCTION ARENA</b></span>
+            <GameBrand className="team-nav-game-brand" />
             <span className="team-nav-spacer" />
             <button type="button" className="fighter-audio-toggle" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn menu sound on' : 'Mute menu sound'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d={menuMuted ? "m16 9 5 6m0-6-5 6" : "M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"}/></svg></button>
+            <AccountButton compact/><ArenaSettingsButton compact/>
             <button type="button" className="team-nav-settings" aria-label="Settings and how to play" onClick={onGuide}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="m19.4 13.5 1 .8-1.4 2.5-1.3-.5a7.5 7.5 0 0 1-1.4.8l-.3 1.5h-2.8l-.3-1.5a7.5 7.5 0 0 1-1.4-.8l-1.3.5-1.4-2.5 1-.8a8 8 0 0 1 0-1.6l-1-.8 1.4-2.5 1.3.5a7.5 7.5 0 0 1 1.4-.8l.3-1.5h2.8l.3 1.5a7.5 7.5 0 0 1 1.4.8l1.3-.5 1.4 2.5-1 .8a8 8 0 0 1 0 1.6Z"/></svg></button>
           </header>
           <div className="fighter-stage team-picker-layout">
@@ -644,13 +672,13 @@ export function Setup({
               <button className="lobby-team-chip" type="button" onClick={() => setStep('team')} aria-label={`Change team, current team ${chosen.name}`} title="Change team">
                 <Crest name={chosen.name} color={chosen.color} size={28} /><span>{ARENA_ASSETS.teams[teamIdx].code}</span>
               </button>
-              <span className="lobby-brand-mark" aria-hidden="true"><img src="/images/guru-gold-logo.png" alt="" /></span>
-              <strong className="lobby-brand-name">IPL AUCTION ARENA</strong>
+              <GameBrand className="lobby-game-brand" />
             </div>
             <div className="lobby-header-actions">
               <button className="lobby-icon-button" type="button" onClick={toggleMenuMute} aria-label={menuMuted ? 'Turn sound on' : 'Mute sound'} title={menuMuted ? 'Sound on' : 'Mute sound'}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d={menuMuted ? 'm16 9 5 6m0-6-5 6' : 'M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14'}/></svg>
               </button>
+              <AccountButton compact/><ArenaSettingsButton compact/>
               <button className={`lobby-icon-button customize-trigger ${customizeOpen ? 'active' : ''}`} type="button" onClick={() => setCustomizeOpen(true)} aria-label="Customize auction" title="Customize">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1 .8-1.4 2.5-1.3-.5a7.5 7.5 0 0 1-1.4.8l-.3 1.5h-2.8l-.3-1.5a7.5 7.5 0 0 1-1.4-.8l-1.3.5-1.4-2.5 1-.8a8 8 0 0 1 0-1.6l-1-.8 1.4-2.5 1.3.5a7.5 7.5 0 0 1 1.4-.8l.3-1.5h2.8l.3 1.5a7.5 7.5 0 0 1 1.4.8l1.3-.5 1.4 2.5-1 .8a8 8 0 0 1 0 1.6Z"/></svg>
               </button>

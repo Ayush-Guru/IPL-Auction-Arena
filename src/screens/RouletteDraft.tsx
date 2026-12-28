@@ -130,6 +130,18 @@ export function RouletteDraft({ state, update, net, actionBusy = false }: {
       <div className="fortune-turn-label"><Crest name={team.name} color={team.color} size={36}/><div><small>YOUR TURN</small><strong>{team.name}</strong></div></div>
       <div className="fortune-round"><small>ROUND</small><strong>{String((state.squads[turn]?.length ?? 0) + 1).padStart(2, '0')} <i>/ 15</i></strong></div>
     </header>
+    <section className="fortune-scoreboard" aria-label="Live squad progress">
+      {state.teams.map((entry, index) => {
+        const picks = state.squads[index]?.length ?? 0;
+        const percent = Math.max(0, Math.min(100, picks / 15 * 100));
+        return <div className={`fortune-team-progress ${index === turn ? 'is-turn' : ''} ${picks >= 15 ? 'is-complete' : ''}`} key={`${entry.name}-${index}`} aria-label={`${entry.name}, ${picks} of 15 players${index === turn ? ', picking now' : ''}`}>
+          <Crest name={entry.name} color={entry.color} size={25}/>
+          <span className="fortune-team-code">{TEAM_CODES[entry.name] ?? entry.name}</span>
+          <span className="fortune-team-count">{picks}<i>/15</i></span>
+          <span className="fortune-team-meter" aria-hidden="true"><i style={{ width: `${percent}%` }}/></span>
+        </div>;
+      })}
+    </section>
     {!round ? <section className="fortune-wheel-stage">
       <div className="fortune-main-wheel">
         <div className="fortune-wheel-platform" aria-hidden="true"/>

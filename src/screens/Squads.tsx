@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameState, Lineup } from '../types';
 import { cr } from '../lib/format';
 import { playerById } from '../lib/players';
-import { autoBattingOrder, isBowlingOption, isOverseas, pickLineup, squadStats } from '../lib/squad';
+import { isBowlingOption, isOverseas, pickLineup, squadStats } from '../lib/squad';
 import { pickRouletteLineup, roulettePlayer } from '../lib/roulette';
 import { Crest } from '../components/Crest';
 import { Icon } from '../components/Icon';
@@ -27,6 +27,13 @@ import { shareSquadPoster } from '../lib/poster';
 
 function bestLineup(state: GameState, teamId: number): Lineup {
   return state.mode === 'roulette' ? pickRouletteLineup(state.squads[teamId]) : pickLineup(state.squads[teamId]);
+}
+function balancedBattingOrder(ids: string[], resolvePlayer: typeof playerById) {
+  return [...ids].sort((a, b) => {
+    const pa = resolvePlayer(a), pb = resolvePlayer(b);
+    const tier = (role: string) => role === 'Bowler' ? 2 : role === 'All-rounder' ? 1 : 0;
+    return tier(pa.role) - tier(pb.role) || (pb.batting + pb.t20 * .35) - (pa.batting + pa.t20 * .35) || pa.name.localeCompare(pb.name);
+  });
 }
 
 export function Squads({
@@ -229,7 +236,7 @@ function TeamPick({
     }
     if (xi.length >= 11) return;
     if (impact === id) setImpact(null);
-    setXi(autoBattingOrder([...xi, id]));
+    setXi(balancedBattingOrder([...xi, id], resolvePlayer));
   };
 
   const toggleImpact = (id: string) => {
@@ -366,7 +373,7 @@ function TeamPick({
       </div>
 
       {!roulette && <ImpactSelect xi={xi} impact={impact} squad={squad} onChange={setImpact} />}
-      <LineupPlan order={xi} onChange={setXi} />
+      <LineupPlan order={xi} onChange={setXi} resolvePlayer={resolvePlayer} />
 
       {problems.length > 0 && <div className="warn">{problems[0]}</div>}
 

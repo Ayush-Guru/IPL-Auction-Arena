@@ -7,6 +7,19 @@ let generation = 0;
 const recordedNames = new Set(voicedPlayerIds);
 let auctioneerVoice: SpeechSynthesisVoice | null = null;
 const VOICE_KEY = 'guru-auctioneer-voice';
+const DELIVERY_KEY = 'guru-auctioneer-delivery';
+const VOICE_ON_KEY = 'guru-auctioneer-enabled';
+export type VoiceDelivery = 'calm' | 'energetic' | 'cinematic';
+export function voiceDelivery(): VoiceDelivery {
+  try { const v = localStorage.getItem(DELIVERY_KEY); return v === 'calm' || v === 'cinematic' ? v : 'energetic'; } catch { return 'energetic'; }
+}
+export function voicePreferred(): boolean { try { return localStorage.getItem(VOICE_ON_KEY) !== 'off'; } catch { return true; } }
+export function setVoiceDelivery(v: VoiceDelivery) { try { localStorage.setItem(DELIVERY_KEY, v); } catch { /* optional */ } }
+export function setVoicePreferred(v: boolean) { try { localStorage.setItem(VOICE_ON_KEY, v ? 'on' : 'off'); } catch { /* optional */ } if (!v) cancelSpeech(); }
+function deliverySettings() {
+  const v = voiceDelivery();
+  return v === 'calm' ? { rate: .88, pitch: .94 } : v === 'cinematic' ? { rate: .85, pitch: .9 } : { rate: .94, pitch: .94 };
+}
 
 function savedVoice(): string {
   try { return localStorage.getItem(VOICE_KEY) ?? ''; } catch { return ''; }
@@ -43,8 +56,9 @@ export function previewAuctioneer() {
   const utter = new SpeechSynthesisUtterance('Welcome to the GURU IPL Auction Arena. Sold for twelve crore. Next player, please.');
   utter.voice = preferredAuctioneer(window.speechSynthesis);
   utter.lang = utter.voice?.lang ?? 'en-IN';
-  utter.rate = .94;
-  utter.pitch = .94;
+  const delivery = deliverySettings();
+  utter.rate = delivery.rate;
+  utter.pitch = delivery.pitch;
   window.speechSynthesis.speak(utter);
 }
 
@@ -105,7 +119,7 @@ function playClip(path: string, current: number, finished: (ok: boolean) => void
  * cues play first. Unknown players or blocked recordings use system speech.
  */
 export function announcePlayer(playerId: string, name: string, kind?: AuctionCue, sale?: { team: string; price: number }) {
-  if (!enabled) return;
+  if (!enabled || !voicePreferred()) return;
   // Keep names, prices and results in the same selected voice for the session.
   if (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
     const spokenPrice = sale?.price.toString().replace('.', ' point ');
@@ -135,7 +149,7 @@ export function announcePlayer(playerId: string, name: string, kind?: AuctionCue
 
 /** Dynamic bids and names without a recording use an available system voice. */
 export function speak(text: string, kind: SpeechKind = 'talk') {
-  if (!enabled) return;
+  if (!enabled || !voicePreferred()) return;
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
   if (!synth) return;
   try {
@@ -145,8 +159,9 @@ export function speak(text: string, kind: SpeechKind = 'talk') {
     const utter = new SpeechSynthesisUtterance(text);
     utter.voice = preferredAuctioneer(synth);
     utter.lang = utter.voice?.lang ?? 'en-IN';
-    utter.rate = kind === 'bid' ? .98 : .94;
-    utter.pitch = .94;
+    const delivery = deliverySettings();
+    utter.rate = kind === 'bid' ? Math.min(1.05, delivery.rate + .04) : delivery.rate;
+    utter.pitch = delivery.pitch;
     utter.volume = 1;
     utter.onstart = () => { if (generation === current) setMusicDucked(true); };
     utter.onend = utter.onerror = () => { if (generation === current) setMusicDucked(false); };

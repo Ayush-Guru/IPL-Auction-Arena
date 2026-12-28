@@ -3,6 +3,7 @@ import '@fontsource/inter/latin-700.css';
 import '@fontsource/barlow-condensed/latin-700.css';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { ManagerAccountProvider } from './components/ManagerAccount';
 import './index.css';
 import './styles/arena-redesign.css';
 import './styles/setup-mock.css';
@@ -25,8 +26,9 @@ import './styles/command-deck.css';
 import './styles/premium-arena.css';
 import './styles/accessible-pages.css';
 import './styles/gameplay-upgrades.css';
+import './styles/premium-next.css';
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<ManagerAccountProvider><App /></ManagerAccountProvider>);
 
 // CSS ambient effects pause with canvas animation when the tab is backgrounded.
 const syncVisibility = () => document.documentElement.classList.toggle('page-hidden', document.hidden);

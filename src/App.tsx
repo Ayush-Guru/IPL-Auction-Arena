@@ -21,6 +21,10 @@ import {
 } from './lib/storage';
 import { setSpeechEnabled } from './lib/speech';
 import { careerEntry, recordCareer } from './lib/career';
+import { campaignRecord } from './lib/manager-profile';
+import { AccountButton, useManagerAccount } from './components/ManagerAccount';
+import { ArenaSettingsButton } from './components/ArenaSettings';
+import { GameBrand } from './components/GameBrand';
 import { SigningSpotlight } from './components/SigningSpotlight';
 import { RoomReactions } from './components/RoomReactions';
 import type { RoomReaction } from './lib/reactions';
@@ -129,6 +133,7 @@ function getTeamDrawDisplay(lobby: Lobby | null, slot: number, currentTeam: numb
 }
 
 export default function App() {
+  const account = useManagerAccount();
   const [state, setState] = useState<GameState | null>(() =>
     /room=(?:[a-z0-9]{4}|\d{6}|\d{8})/i.test(window.location.hash) ? null : loadGame(),
   );
@@ -981,6 +986,8 @@ export default function App() {
     if (state?.phase !== 'results') return;
     const entry = careerEntry(state, myTeamId);
     if (entry) recordCareer(entry);
+    const campaign = campaignRecord(state, myTeamId);
+    if (campaign) account.record(campaign);
   }, [state, myTeamId]);
   const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || myName;
   const waitingCount = lobby ? lobby.teams.filter((t) => t.player).length : 0;
@@ -1070,14 +1077,15 @@ export default function App() {
         {net?.role === 'host' && !state && <button className="btn small ghost host-header-back" type="button" onClick={openRoomClose} aria-label="Close room" title="Close room">←</button>}
         {net?.role === 'host' && !state && myTeam && <div className="host-header-team" style={{ ['--team' as string]: myTeam.color }}>{myTeam.name ? <><Crest name={myTeam.name} color={myTeam.color} size={26}/><b>{myTeam.name.split(/\s+/).map((part) => part[0]).join('').slice(0,3).toUpperCase()}</b></> : <b>No team</b>}</div>}
         {net?.role === 'guest' && !state && lobby && <div className="host-header-team" style={{ ['--team' as string]: myLobbyTeam?.color ?? '#718096' }}>{myLobbyTeam?.preset !== undefined ? <><Crest name={myLobbyTeam.name} color={myLobbyTeam.color} size={26}/><b>{myLobbyTeam.name.split(/\s+/).map((part) => part[0]).join('').slice(0,3).toUpperCase()}</b></> : <b>No team</b>}</div>}
-        <div className="brand-mark" aria-label="IPL crest">{net?.role === 'host' && !state ? <img src="/images/guru-gold-logo.png" alt="GURU" /> : <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M5 8 19 21 32 3l13 18L59 8l-7 32H12L5 8Z"/><path d="M12 35h40"/></svg>}</div>
         <div className="grow">
-          <h1>IPL AUCTION ARENA</h1>
+          <GameBrand className="app-game-brand" />
           <div className="sub">
             {net ? `Room ${net.code} · ${net.role === 'host' ? 'AUCTION ROOM • 2026' : reconnecting ? 'RECONNECTING…' : 'PLAYER • 2026'}` : 'AUCTION ROOM • 2026'}
           </div>
         </div>
         {headerName && <span className={`me-badge ${net?.role === 'host' ? 'me-badge-host' : ''}`}>{net?.role === 'host' && <Icon name="shield" size={15} />}{headerName}{net?.role === 'host' ? ' (HOST)' : ''}</span>}
+        <AccountButton compact />
+        {state && <ArenaSettingsButton compact />}
         {net?.role === 'host' && !state && <button className="btn small ghost host-header-audio" type="button" onClick={() => { const next = !hostLobbyMuted; setHostLobbyMuted(next); setSoundEnabled(!next); }} aria-label={hostLobbyMuted ? 'Enable sound' : 'Mute sound'} title={hostLobbyMuted ? 'Enable sound' : 'Mute sound'}>{hostLobbyMuted ? '🔇' : '🔊'}</button>}
         <button
           className="btn small ghost"

@@ -91,12 +91,22 @@ export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMess
     else update(draftChoose(state, turn, id));
   };
   const recent = state.history.slice(-2);
+  const roleBalance = state.squads.map(ids => {
+    const counts = { bat: 0, all: 0, bowl: 0, keeper: 0 };
+    ids.map(playerById).forEach(player => {
+      if (player.role === 'Batter') counts.bat += 1;
+      else if (player.role === 'All-rounder') counts.all += 1;
+      else if (player.role === 'Bowler') counts.bowl += 1;
+      else counts.keeper += 1;
+    });
+    return counts;
+  });
   return <main className="duel-arena keep-draft">
     {profile && <PlayerSheet player={playerById(profile)} showRatings={state.showRatings} onClose={() => setProfile(null)} />}
     {exchange && <div className="command-exchange" role="status" aria-live="polite"><div><span className="exchange-face" aria-hidden="true"><PlayerFace player={playerById(exchange.keepId)} size={48} cardArtwork /></span><small>KEEP</small><strong>{exchange.keep}</strong><span>{exchange.team}</span></div><b>⇄</b><div><span className="exchange-face" aria-hidden="true"><PlayerFace player={playerById(exchange.giveId)} size={48} cardArtwork /></span><small>GIVE</small><strong>{exchange.give}</strong><span>{exchange.other}</span></div></div>}
     <header className="duel-heading"><div><div className="duel-kicker"><i /> GOATED IPL · 1V1</div><h2>KEEP <em>OR GIVE</em><span>✦</span></h2><p>One choice. Two squads. Twelve stars each.</p></div><div className="duel-round"><small>PAIR</small><b>{String(round).padStart(2,'0')}<span> / 12</span></b><small>6 PICKS EACH</small><small className="draft-pick-clock">PICK TIMER · {pickRemaining}s</small></div></header>
     <ModeArena mode="draft" phase={`${state.lotIndex}:${selected ?? 'choose'}`} status={selected ? 'Keep your target · exchange the other card' : 'Choose one card to keep'} muted={state.muted} active={Boolean(selected)} />
-    <div className="draft-progress-strip">{state.teams.map((team,i) => <div className={`draft-team ${i === turn ? 'active' : ''}`} key={i}><Crest name={team.name} color={team.color} size={38}/><div><strong>{team.name}</strong><small>{state.squads[i].length}/12 PLAYERS · {Math.floor(state.lotIndex / 4) + (state.lotIndex % 4 === 2 && state.order[0] === i ? 1 : 0)}/6 PICKS</small></div><span>{i === turn ? 'CHOOSING' : 'RECEIVES'}</span></div>)}</div>
+    <div className="draft-progress-strip">{state.teams.map((team,i) => <div className={`draft-team ${i === turn ? 'active' : ''}`} key={i}><Crest name={team.name} color={team.color} size={38}/><div><strong>{team.name}</strong><small>{state.squads[i].length}/12 PLAYERS · {Math.floor(state.lotIndex / 4) + (state.lotIndex % 4 === 2 && state.order[0] === i ? 1 : 0)}/6 PICKS</small><span className="draft-role-balance" aria-label={`${roleBalance[i].bat} batters, ${roleBalance[i].all} all-rounders, ${roleBalance[i].bowl} bowlers, ${roleBalance[i].keeper} wicketkeepers`}><i>BAT {roleBalance[i].bat}</i><i>AR {roleBalance[i].all}</i><i>BOWL {roleBalance[i].bowl}</i><i>WK {roleBalance[i].keeper}</i></span></div><span>{i === turn ? 'CHOOSING' : 'RECEIVES'}</span></div>)}</div>
     <section className="draft-instructions"><span>PAIR {String(round).padStart(2,'0')} · MATCHED {cards[0]?.role.toUpperCase()}</span><h3>{state.teams[turn].name} chooses</h3><p>{canChoose ? `Keep one player. The other joins ${state.teams[other].name}.` : state.teams[turn].bot ? 'The bot is choosing one player…' : `Waiting for ${state.teams[turn].name} to choose.`}</p></section>
     <div className="duel-cards duel-cards-2 draft-cards" key={state.lotIndex}>
       {cards.map((p,index) => <button type="button" key={p.id} className={`duel-card draft-card ${selected === p.id ? 'selected' : ''}`} style={{ ['--card-index' as string]: index }} onClick={() => choose(p.id)} disabled={!canChoose || actionBusy || Boolean(exchange)} aria-label={`Keep ${p.name}`}>

@@ -6,6 +6,7 @@ import { Crest } from '../components/Crest';
 import { CanvasStadium } from '../components/CanvasStadium';
 import { oversText } from '../lib/format';
 import { buzz } from '../lib/sound';
+import { speak } from '../lib/speech';
 import { isSpinner } from '../lib/sets';
 import {
   autoIntent,
@@ -24,6 +25,7 @@ import {
   winPulse,
   type FieldSet,
   type Intent,
+  type CaptainPlan,
   type LiveState,
 } from '../lib/live';
 
@@ -79,10 +81,15 @@ export function Live({
   /** Balls that are already played but still being shown one by one. */
   const [queue, setQueue] = useState<LiveState[]>([]);
   const [mode, setMode] = useState<'ball' | 'over'>('ball');
+  const [captainPlan, setCaptainPlan] = useState<CaptainPlan>('balanced');
   const [coinCall, setCoinCall] = useState<'heads' | 'tails' | null>(null);
 
   const commit = (next: LiveState) => {
     const prev = liveRef.current;
+    const newest = next.notes[0];
+    if (newest && next.noteId > prev.noteId && queue.length === 0 && ['four', 'six', 'wicket', 'milestone'].includes(newest.kind)) {
+      speak(newest.text);
+    }
     if (next.wickets > prev.wickets) buzz([45, 60, 45]);
     else if (next.runs - prev.runs >= 6) buzz(30);
     liveRef.current = next;
@@ -427,6 +434,14 @@ export function Live({
         {live.recent.length === 0 && <span className="tiny muted">The first ball is coming up.</span>}
       </div>
 
+      <section className="captain-plan" aria-label="Captain strategy">
+        <div><span>CAPTAIN’S PLAN</span><small>{batting ? 'Used by Sim rest for your innings' : 'Sets the field when Sim rest runs their innings'}</small></div>
+        <div role="group" aria-label="Choose match strategy">
+          {([['balanced', 'Balanced'], ['attack', 'Attack'], ['protect', 'Protect']] as const).map(([id, label]) =>
+            <button type="button" key={id} aria-pressed={captainPlan === id} className={captainPlan === id ? 'selected' : ''} onClick={() => setCaptainPlan(id)}>{label}</button>)}
+        </div>
+      </section>
+
       {batting ? (
         <div className="live-actions">
           <div className="live-actions-top">
@@ -468,11 +483,11 @@ export function Live({
             style={{ marginTop: 10 }}
             disabled={busy}
             onClick={() => {
-              commit(simRest(live));
+              commit(simRest(live, captainPlan));
               setQueue([]);
             }}
           >
-            Sim the rest of this innings
+            Sim rest · {captainPlan === 'balanced' ? 'balanced' : captainPlan === 'attack' ? 'attack' : 'protect'}
           </button>
         </div>
       ) : (
@@ -538,11 +553,11 @@ export function Live({
             style={{ marginTop: 8 }}
             disabled={busy}
             onClick={() => {
-              commit(simRest(live));
+              commit(simRest(live, captainPlan));
               setQueue([]);
             }}
           >
-            Sim the rest of this innings
+            Sim rest · {captainPlan === 'balanced' ? 'balanced' : captainPlan === 'attack' ? 'attack' : 'protect'}
           </button>
         </div>
       )}

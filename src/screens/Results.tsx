@@ -68,6 +68,13 @@ export function Results({
   });
   const finalMatch = season.matches.find((m) => m.stage === 'final');
   const playoffs = season.matches.filter((m) => m.stage === 'playoff');
+  const modeReveal = {
+    open: 'LIVE AUCTION CHAMPION',
+    sealed: 'SEALED VAULT CHAMPION',
+    duel: 'FACE OFF WINNER',
+    draft: 'KEEP OR GIVE CHAMPION',
+    roulette: 'ROULETTE LEAGUE CHAMPION',
+  }[state.mode];
 
   const byRuns = [...season.stats].filter((s) => s.balls > 0).sort((a, b) => b.runs - a.runs).slice(0, 6);
   const byWickets = season.stats.filter((s) => s.ballsBowled > 0).sort((a, b) => b.wickets - a.wickets).slice(0, 6);
@@ -191,7 +198,7 @@ export function Results({
           />
         </div>
         <div className="eyebrow">
-          <Icon name="trophy" size={13} /> Champion · Season 2026
+          <Icon name="trophy" size={13} /> {modeReveal} · Season 2026
         </div>
         <h2>{names[season.champion]}</h2>
         {state.teams[season.champion]?.owner && (
