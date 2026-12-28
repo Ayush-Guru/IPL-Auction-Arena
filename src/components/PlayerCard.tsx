@@ -16,7 +16,7 @@ export function PlayerCard({ player, showRatings, lotNumber }: { player: Player;
     ? player.role === 'Bowler' ? `${career.wickets} IPL wickets` : `${career.runs.toLocaleString('en-IN')} IPL runs`
     : 'T20 player profile';
 
-  if (poster.src) return <div className="player-card spotlight-card spotlight-poster"><RatedPlayerPoster player={player} src={poster.src} onError={poster.onError} /></div>;
+  if (poster.src) return <div className="player-card spotlight-card spotlight-poster"><RatedPlayerPoster player={player} src={poster.src} onError={poster.onError} sealed={!showRatings} /></div>;
 
   return (
     <div className="player-card spotlight-card" style={{ ['--kit' as string]: kitColor(player.country), ['--role-accent' as string]: roleAccent[player.role] }}>

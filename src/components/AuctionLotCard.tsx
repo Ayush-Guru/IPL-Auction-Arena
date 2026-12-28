@@ -19,7 +19,7 @@ export function AuctionLotCard({ player, lotNumber, showRatings, onOpen }: {
   const career = showRatings ? iplCareer(player.name) : undefined;
   const role = player.role === 'Wicketkeeper' ? 'WK' : player.role === 'All-rounder' ? 'ALL' : player.role === 'Bowler' ? 'BOWL' : 'BAT';
   if (poster.src) return <button type="button" className="matchroom-player lot-card lot-card-poster" onClick={onOpen} aria-label={`Open full profile for ${player.name}`}>
-    <RatedPlayerPoster player={player} src={poster.src} onError={poster.onError} />
+    <RatedPlayerPoster player={player} src={poster.src} onError={poster.onError} sealed={!showRatings} />
   </button>;
   return <button type="button" className="matchroom-player lot-card" onClick={onOpen} aria-label={`Open full profile for ${player.name}`} style={{ '--lot-kit': kitColor(player.country) } as CSSProperties}>
     <span className="lot-card-shine" aria-hidden="true" />
