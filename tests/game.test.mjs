@@ -4188,7 +4188,7 @@ test('Drive player-card artwork is bundled for every available player card and a
   const path = await import('node:path');
   const map = JSON.parse(fs.readFileSync('src/data/uploaded-player-card-art.json', 'utf8'));
   const assets = Object.values(map);
-  assert.equal(assets.length, 257);
+  assert.equal(assets.length, 293);
   assert.equal(new Set(assets).size, assets.length);
   for (const asset of assets) assert.ok(fs.existsSync(path.join('public', asset.slice(1))), `Missing uploaded card ${asset}`);
   const added = JSON.parse(fs.readFileSync('src/data/player-card-additions.json', 'utf8'));
