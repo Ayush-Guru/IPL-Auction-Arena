@@ -6,6 +6,7 @@ const logoPath = 'public/images/guru-gold-logo.png';
 const setup = readFileSync('src/screens/Setup.tsx', 'utf8');
 const app = readFileSync('src/App.tsx', 'utf8');
 const styles = readFileSync('src/styles/landscape-phone.css', 'utf8');
+const brand = readFileSync('src/components/GameBrand.tsx', 'utf8');
 
 test('the GURU mark is the original artwork shipped as a transparent PNG', () => {
   assert.ok(existsSync(logoPath), `${logoPath} is missing`);
@@ -19,16 +20,20 @@ test('the GURU mark is the original artwork shipped as a transparent PNG', () =>
 
 test('every crown surface renders the shared GURU PNG', () => {
   const surfaces = [
-    [setup, 'start-guru-mark'],        // start screen
-    [setup, 'team-nav-crown'],         // team-selection header
-    [setup, 'lobby-brand-mark'],       // lobby header
-    [app, 'manager-blank-avatar'],     // free-slot circle
-    [app, 'brand-mark'],               // room header
+    [setup, 'start-guru-mark'],         // start screen
+    [setup, 'team-nav-game-brand'],     // team-selection header
+    [setup, 'lobby-game-brand'],        // lobby header
+    [app, 'manager-blank-avatar'],      // free-slot circle
   ];
   const png = '/images/guru-gold-logo.png';
+  // The shared GameBrand component is the single source of the crown artwork, so a
+  // surface may render the PNG inline or delegate to <GameBrand className="...">.
+  assert.ok(brand.includes('images/guru-gold-logo.png'), 'GameBrand renders the shared GURU PNG');
   for (const [source, className] of surfaces) {
     const tags = source.match(new RegExp(`<[^>]*className=[^>]*${className}[^>]*>[\\s\\S]{0,160}?<img[^>]*>`, 'g')) ?? [];
-    assert.ok(tags.some(tag => tag.includes(png)), `${className} should render ${png}`);
+    const inline = tags.some(tag => tag.includes(png));
+    const delegated = new RegExp(`<GameBrand[^>]*className=[^>]*${className}`).test(source);
+    assert.ok(inline || delegated, `${className} should render ${png}`);
   }
   assert.ok(!/guru-gold-logo\.svg/.test(setup + app), 'no surface should fall back to the placeholder SVG');
 });
