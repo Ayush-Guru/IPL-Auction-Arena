@@ -12,6 +12,7 @@ import { playerById } from './players';
 import { pauseRoomForOutage, resumeRoomAfterOutage } from './room-pause';
 import { TEAM_PRESETS } from '../data/teams';
 import type { RoomSettings } from './room-settings';
+import { isReaction, type ReactionKind, type RoomReaction } from './reactions';
 
 const PREFIX = 'iplarena26-';
 const CODE_CHARS = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -63,6 +64,7 @@ export interface HostRoom {
   code: string;
   inviteToken: string;
   broadcast: (state: GameState) => void;
+  react: (kind: ReactionKind) => void;
   approve: (peer: string) => void;
   resizeTeams: (teams: { name: string; color: string; preset?: number }[]) => boolean;
   /** Current shared room rules. */
@@ -81,6 +83,7 @@ export interface GuestRoom {
   role: 'guest';
   code: string;
   send: (state: GameState) => void;
+  react: (kind: ReactionKind) => void;
   pick: (team: number) => void;
   pickFranchise: (preset: number | null) => void;
   setReady: (ready: boolean) => void;
@@ -223,6 +226,7 @@ export function createHost(
     onState: (s: GameState) => void;
     onError: (msg: string) => void;
     onStatus?: (status: 'connected' | 'reconnecting') => void;
+    onReaction?: (reaction: RoomReaction) => void;
     onFranchiseChange?: (seat: number, preset: number | null) => void;
     /** Rules to broadcast with every lobby snapshot. */
     settings?: RoomSettings;
@@ -260,6 +264,7 @@ export function createHost(
       const lastSeat = new Map<string, number>((session?.seats ?? []).map((seat) => [seat.name, seat.team]));
       let version = 0;
       let current: GameState | null = session?.state ?? null;
+      const lastReaction = new Map<number, number>();
       let teamDraw: TeamDraw | undefined;
       let roomSettings: RoomSettings | undefined = handlers.settings ? { ...handlers.settings } : undefined;
 
@@ -317,6 +322,18 @@ export function createHost(
         });
       };
 
+      const relayReaction = (team: number, kind: unknown) => {
+        if (!current || !current.teams[team] || !isReaction(kind)) return;
+        const at = Date.now();
+        if (at - (lastReaction.get(team) ?? 0) < 1200) return;
+        lastReaction.set(team, at);
+        const reaction: RoomReaction = { team, kind, at };
+        handlers.onReaction?.(reaction);
+        conns.forEach((conn) => {
+          if (conn.open && claims.has(conn.peer)) conn.send(JSON.stringify({ t: 'reaction', reaction }));
+        });
+      };
+
       const freeTeam = () => {
         const taken = takenTeams();
         for (let i = 0; i < teams.length; i += 1) if (!taken.has(i)) return i;
@@ -365,6 +382,7 @@ export function createHost(
           code,
           inviteToken,
           broadcast,
+          react: (kind) => relayReaction(handlers.hostTeam, kind),
           approve: (id) => { const conn = conns.get(id); if (conn?.open && names.has(id)) { approved.add(id); finishHello(conn); } },
           settings: () => (roomSettings ? { ...roomSettings } : undefined),
           updateSettings: (patch) => {
@@ -439,6 +457,7 @@ export function createHost(
             ready?: boolean;
             state?: GameState;
             actionId?: number;
+            kind?: unknown;
           };
           try {
             msg = typeof raw === 'string' ? JSON.parse(raw) : (raw as typeof msg);
@@ -460,6 +479,12 @@ export function createHost(
           }
 
           if (!mayEnter(conn.peer)) return;
+
+          if (msg?.t === 'reaction') {
+            const seat = claims.get(conn.peer)?.team;
+            if (seat !== undefined) relayReaction(seat, msg.kind);
+            return;
+          }
 
           if (msg?.t === 'ready' && typeof msg.ready === 'boolean') {
             const team = claims.get(conn.peer)?.team;
@@ -678,6 +703,7 @@ export function joinRoom(
     onClose: () => void;
     onStatus?: (status: 'connected' | 'reconnecting') => void;
     onActionStatus?: (status: 'sending' | 'confirmed' | 'rejected', message: string) => void;
+    onReaction?: (reaction: RoomReaction) => void;
     /** The host has been unreachable long enough that another manager may take over. */
     onHostLost?: () => void;
   },
@@ -702,6 +728,7 @@ export function joinRoom(
 
   const room: GuestRoom = {
     role: 'guest',
+    react: (kind) => { if (transportReady && conn?.open && isReaction(kind)) conn.send(JSON.stringify({ t: 'reaction', kind })); },
     code: clean,
     send: (s) => {
       if (!transportReady || !conn?.open) {
@@ -768,10 +795,14 @@ export function joinRoom(
       link.send(JSON.stringify({ t: 'hello', name: cleanName(name) || 'Player', inviteToken }));
     });
     link.on('data', (raw) => {
-      let msg: { t?: string; v?: number; hostNow?: number; lobby?: Lobby; state?: GameState; playback?: MatchPlayback; reason?: string; actionId?: number; ok?: boolean };
+      let msg: { t?: string; v?: number; hostNow?: number; lobby?: Lobby; state?: GameState; playback?: MatchPlayback; reason?: string; actionId?: number; ok?: boolean; reaction?: RoomReaction };
       try {
         msg = typeof raw === 'string' ? JSON.parse(raw) : (raw as typeof msg);
       } catch {
+        return;
+      }
+      if (msg.t === 'reaction' && msg.reaction && isReaction(msg.reaction.kind) && Number.isInteger(msg.reaction.team)) {
+        handlers.onReaction?.(msg.reaction);
         return;
       }
       if (msg.t === 'ack' && msg.actionId === actionId && actionTimer) {

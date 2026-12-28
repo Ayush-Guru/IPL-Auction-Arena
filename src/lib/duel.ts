@@ -3,6 +3,7 @@ import { MIN_SQUAD, RESERVE } from './constants';
 import { round2 } from './format';
 import { shuffle } from './rng';
 import { isOverseas } from './squad';
+import { addContest } from './team-development';
 
 /** Each batch shares nationality and role, so even fallback assignments build legal squads. */
 export function duelLots(pool: Player[], count: number, rng: () => number): { lots: string[]; sets: AuctionSet[] } {
@@ -55,6 +56,11 @@ export function revealDuel(s: GameState, now = Date.now()): GameState {
   for (const team of order) { const pick = s.duelBids![team]!.playerId; if (!s.duelBids![team]!.auto && !used.has(pick)) { used.add(pick); assigned.set(team, pick); } }
   for (const team of order) if (!assigned.has(team)) { const card = cards.find(id => !used.has(id))!; used.add(card); assigned.set(team, card); }
   const n = structuredClone(s);
+  for (let a = 0; a < s.teams.length; a++) for (let b = a + 1; b < s.teams.length; b++) {
+    const first = s.duelBids?.[a], second = s.duelBids?.[b];
+    if (first && second && !first.auto && !second.auto && first.playerId === second.playerId)
+      n.rivalries = addContest(n.rivalries, a, b, s.lotIndex);
+  }
   n.duelNextMs = now + DUEL_RESULT_MS;
   delete n.duelDeadlineMs;
   n.duelResults = s.teams.map((_, teamId) => {

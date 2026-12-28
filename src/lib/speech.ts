@@ -108,7 +108,9 @@ export function announcePlayer(playerId: string, name: string, kind?: AuctionCue
   if (!enabled) return;
   // Keep names, prices and results in the same selected voice for the session.
   if (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
-    const prefix = kind === 'welcome' ? 'Welcome to the arena. Next player.' : kind === 'sold' ? (sale ? `Sold to ${sale.team} for ${sale.price} crore. Next player.` : 'Sold. Next player.') : kind === 'unsold' ? 'Unsold. Next player.' : 'Next player.';
+    const spokenPrice = sale?.price.toString().replace('.', ' point ');
+    const saleLine = sale ? `${sale.price >= 15 ? 'A marquee signing. ' : ''}Sold to ${sale.team} for ${spokenPrice} crore. Next player.` : 'Sold. Next player.';
+    const prefix = kind === 'welcome' ? 'Welcome to the arena. Next player.' : kind === 'sold' ? saleLine : kind === 'unsold' ? 'Unsold. Next player.' : 'Next player.';
     speak(`${prefix} ${name}.`);
     return;
   }

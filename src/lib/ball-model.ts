@@ -1,10 +1,10 @@
 import type { Player } from '../types';
 
 /** Shared baseline for simulated and interactive deliveries. Modes apply their own tactics. */
-export function ballSkills(batter: Player, bowler: Player, battingAtHome: boolean, bowlingAtHome: boolean) {
+export function ballSkills(batter: Player, bowler: Player, battingAtHome: boolean, bowlingAtHome: boolean, battingModifier = 1, bowlingModifier = 1) {
   return {
-    batting: Math.min(1, ((batter.batting * 0.55 + batter.t20 * 0.45) / 100) * (battingAtHome ? 1.02 : 1)),
-    bowling: Math.min(1, ((bowler.bowling * 0.72 + bowler.t20 * 0.2 + bowler.fielding * 0.08) / 100) * (bowlingAtHome ? 1.02 : 1)),
+    batting: Math.min(1, ((batter.batting * 0.55 + batter.t20 * 0.45) / 100) * (battingAtHome ? 1.02 : 1) * battingModifier),
+    bowling: Math.min(1, ((bowler.bowling * 0.72 + bowler.t20 * 0.2 + bowler.fielding * 0.08) / 100) * (bowlingAtHome ? 1.02 : 1) * bowlingModifier),
   };
 }
 

@@ -5,14 +5,18 @@ import { isBowlingOption, isOverseas, squadStats } from './squad';
 import { MIN_BOWLING_OPTIONS, MIN_INDIAN_SQUAD, MIN_SQUAD, RESERVE, maxOverseasFor } from './constants';
 import { playerById } from './players';
 import { round2 } from './format';
+import { roulettePlayer } from './roulette';
 
 /** A stable random number for this bot, lot and bid level. */
 function botRoll(s: GameState, teamId: number): number {
   return mulberry32(hashSeed(`${s.seed}:bot:${teamId}:${s.lotIndex}:${s.bid ?? 0}`))();
 }
 
-export type BotStyle = 'aggressive' | 'balanced' | 'saver';
-const BOT_STYLES: BotStyle[] = ['aggressive', 'balanced', 'saver'];
+export type BotStyle = 'aggressive' | 'balanced' | 'saver' | 'tactical';
+const BOT_STYLES: BotStyle[] = ['aggressive', 'balanced', 'saver', 'tactical'];
+export const BOT_STYLE_LABELS: Record<BotStyle, string> = {
+  aggressive: 'Power bidder', balanced: 'Balanced', saver: 'Budget saver', tactical: 'Squad tactician',
+};
 
 /** Stable across reloads; neighbouring seats use different styles. */
 export function botStyle(s: GameState, teamId: number): BotStyle {
@@ -40,6 +44,28 @@ export function botPersonality(s: GameState, teamId: number): number {
   const rng = mulberry32(hashSeed(`${s.seed}:mood:${teamId}`));
   const style = botStyle(s, teamId);
   return (style === 'aggressive' ? 1.16 : style === 'saver' ? 0.84 : 1) * (0.97 + rng() * 0.06);
+}
+
+/** Rank visible draft choices by squad fit, with stable personality variation. */
+export function chooseDraftPlayer(s: GameState, teamId: number, ids: string[], opponent?: number): string | undefined {
+  const style = botStyle(s, teamId);
+  const fit = (id: string, seat: number) => {
+    const player = s.mode === 'roulette' ? roulettePlayer(id) : playerById(id);
+    const roster = s.squads[seat];
+    const members = roster.map(s.mode === 'roulette' ? roulettePlayer : playerById);
+    const keepers = members.filter(p => p.role === 'Wicketkeeper').length;
+    const bowlers = members.filter(isBowlingOption).length;
+    const indian = members.filter(p => !isOverseas(p)).length;
+    const roleCount = members.filter(p => p.role === player.role).length;
+    const need = (player.role === 'Wicketkeeper' && !keepers ? 12 : 0)
+      + (isBowlingOption(player) && bowlers < MIN_BOWLING_OPTIONS ? 8 : 0)
+      + (!isOverseas(player) && indian < MIN_INDIAN_SQUAD ? 3 : 0);
+    return player.t20 + need * (style === 'tactical' ? 1.5 : 1) - Math.max(0, roleCount - 2) * 2;
+  };
+  const rng = mulberry32(hashSeed(`${s.seed}:draft-fit:${s.lotIndex}:${teamId}`));
+  return ids.map(id => ({ id, score: fit(id, teamId) + (opponent === undefined ? 0 : fit(id, opponent) * .2)
+    + rng() * (s.botLevel === 'easy' ? 15 : style === 'aggressive' ? 8 : 3) }))
+    .sort((a, b) => b.score - a.score)[0]?.id;
 }
 
 /** The role a bot would most like to buy next, so a room of bots is not a copy of itself. */
@@ -88,6 +114,12 @@ export function botValue(s: GameState, teamId: number, p: Player): number {
   if (!isOverseas(p) && st.indian < MIN_INDIAN_SQUAD) value *= 1.1;
   if (plan && (plan === p.role || (plan === 'All-rounder' && isBowlingOption(p)))) value *= 1.12;
   if (botTargets(s, teamId).includes(p.id)) value *= 1.25;
+  // Tacticians prioritize gaps, especially when the squad already has enough stars.
+  if (botStyle(s, teamId) === 'tactical') {
+    const roster = s.squads[teamId].map(playerById);
+    const roleCount = roster.filter(player => player.role === p.role).length;
+    value *= (needKeeper && p.role === 'Wicketkeeper') || (needBowl && isBowlingOption(p)) ? 1.18 : roleCount >= 4 ? 0.86 : 1.04;
+  }
 
   // A last keeper or a fifth bowler is worth more when the shelf is nearly empty.
   if ((needKeeper || needBowl) && roleLotsLeft(s, p) <= s.teams.length) value *= 1.25;

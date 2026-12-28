@@ -12,6 +12,7 @@ import { CommandDrawer } from '../components/CommandDrawer';
 import { hashSeed, mulberry32 } from '../lib/rng';
 import { speak } from '../lib/speech';
 import { playWheelStop, playWheelTick } from '../lib/sound';
+import { chooseDraftPlayer } from '../lib/bot';
 
 const TEAM_CODES: Record<string, string> = {
   'Mumbai Indians': 'MI', 'Chennai Super Kings': 'CSK', 'Royal Challengers Bengaluru': 'RCB',
@@ -80,7 +81,8 @@ export function RouletteDraft({ state, update, net, actionBusy = false }: {
       const availableRoles = rouletteOpenRoles(current, turn, franchise);
       const role = fixedRole ?? availableRoles[Math.floor(rng() * availableRoles.length)];
       const options = rouletteCandidates(current, franchise, role, turn);
-      if (options.length) update(rouletteAddPick(current, turn, options[Math.floor(rng() * options.length)]));
+      const chosen = chooseDraftPlayer(current, turn, options);
+      if (chosen) update(rouletteAddPick(current, turn, chosen));
     }, 800);
     return () => window.clearTimeout(timer);
   }, [team?.bot, authority, paused, state, turn, franchises, fixedRole, update]);
@@ -160,7 +162,13 @@ export function RouletteDraft({ state, update, net, actionBusy = false }: {
     <footer className="fortune-footer">
       <div className="fortune-history"><small>RECENT PICKS</small>{recent.length ? recent.map((entry, i) => <span key={`${entry.playerId}-${i}`}>{roulettePlayer(entry.playerId).name}</span>) : <span>First draw</span>}</div>
       <CommandDrawer title="Your draft squad" label={`Squad · ${state.squads[turn]?.length ?? 0}/15`}>
-        <section className="roulette-squad-preview"><h2>YOUR DRAFT SO FAR</h2><div>{state.squads[turn]?.map(id => <span key={id}>{roulettePlayer(id).name} · {roulettePlayer(id).role}</span>)}{!state.squads[turn]?.length && <small>Your squad starts with this spin.</small>}</div></section>
+        <section className="roulette-squad-preview"><h2>YOUR DRAFT SO FAR</h2>
+          <div className="coach-advice"><span>XI ROLE COVERAGE</span>
+            {([['Batter', 4], ['Bowler', 4], ['All-rounder', 2], ['Wicketkeeper', 1]] as const).map(([role, target]) =>
+              <small key={role}>{role} · {Math.min(target, state.squads[turn].map(roulettePlayer).filter(p => p.role === role).length)}/{target}</small>)}
+          </div>
+          <div>{state.squads[turn]?.map(id => <span key={id}>{roulettePlayer(id).name} · {roulettePlayer(id).role}</span>)}{!state.squads[turn]?.length && <small>Your squad starts with this spin.</small>}</div>
+        </section>
       </CommandDrawer>
     </footer>
   </main>;

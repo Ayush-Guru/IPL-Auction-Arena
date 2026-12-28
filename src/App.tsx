@@ -20,6 +20,10 @@ import {
   type RoomSession,
 } from './lib/storage';
 import { setSpeechEnabled } from './lib/speech';
+import { careerEntry, recordCareer } from './lib/career';
+import { SigningSpotlight } from './components/SigningSpotlight';
+import { RoomReactions } from './components/RoomReactions';
+import type { RoomReaction } from './lib/reactions';
 import { setSetupAudioEnabled } from './lib/setup-audio';
 import { LaunchPresentation } from './components/LaunchPresentation';
 import { playTick, setSoundEnabled } from './lib/sound';
@@ -138,6 +142,7 @@ export default function App() {
   const [roomMsg, setRoomMsg] = useState('');
   const [reconnecting, setReconnecting] = useState(false);
   const [actionStatus, setActionStatus] = useState<{ status: 'sending' | 'confirmed' | 'rejected'; message: string } | null>(null);
+  const [roomReaction, setRoomReaction] = useState<RoomReaction | null>(null);
   const [busy, setBusy] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
   const [codeCopyState, setCodeCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
@@ -367,6 +372,7 @@ export default function App() {
           clearTeamOnLeave: true,
           hostName: session.name || 'Host',
           onLobby: setLobby,
+          onReaction: setRoomReaction,
           onState: setState,
           onError: (m) => setRoomMsg(m),
           onStatus: hostStatus,
@@ -472,6 +478,7 @@ export default function App() {
           clearTeamOnLeave: true,
           hostName,
           onLobby: setLobby,
+          onReaction: setRoomReaction,
           onState: setState,
           onError: (m) => setRoomMsg(m),
           onStatus: hostStatus,
@@ -546,6 +553,7 @@ export default function App() {
         requireApproval: false,
         clearTeamOnLeave: true,
         onLobby: setLobby,
+        onReaction: setRoomReaction,
         onState: setState,
         onError: (message) => setRoomMsg(message),
         onStatus: hostStatus,
@@ -584,6 +592,7 @@ export default function App() {
     try {
       const { joinRoom } = await import('./lib/room');
       const room = joinRoom(clean, name, {
+        onReaction: setRoomReaction,
         onLobby: (l) => {
           approvalPendingRef.current = Boolean(l.awaitingApproval);
           setLobby(l);
@@ -842,7 +851,7 @@ export default function App() {
         pitch: team.pitch,
       };
     });
-    const season = createSeason(teams, seed, state.tournamentFormat, (state.mode === 'duel' || state.tournamentFormat === 'final-only') && teams.length === 2, state.matchOvers ?? 20);
+    const season = { ...createSeason(teams, seed, state.tournamentFormat, (state.mode === 'duel' || state.tournamentFormat === 'final-only') && teams.length === 2, state.matchOvers ?? 20), rivalries: state.rivalries ?? [] };
     update({ ...state, phase: 'season', season, seed, playedCount: 0, matchPlayback: { ...readMatchPreferences(), matchId: '', step: 0, auto: true, unit: 'delivery' } });
   };
 
@@ -968,6 +977,11 @@ export default function App() {
   const actionBusy = Boolean(net && (reconnecting || waitingApproval || (net.role === 'guest' && actionStatus?.status === 'sending')));
   const syncMessage = waitingApproval ? 'Waiting for host approval…' : reconnecting ? 'Reconnecting to the room…' : actionBusy ? actionStatus?.message ?? 'Sending to host…' : '';
   const myTeamId = net ? net.me : Math.max(0, state?.teams.findIndex((t) => !t.bot) ?? 0);
+  useEffect(() => {
+    if (state?.phase !== 'results') return;
+    const entry = careerEntry(state, myTeamId);
+    if (entry) recordCareer(entry);
+  }, [state, myTeamId]);
   const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || myName;
   const waitingCount = lobby ? lobby.teams.filter((t) => t.player).length : 0;
   const pendingPlayers = lobby?.pending ?? 0;
@@ -1097,6 +1111,11 @@ export default function App() {
             <Icon name="restart" size={18} />
           </button>
         )}
+        {net && state && <RoomReactions reaction={roomReaction} names={state.teams.map(t => t.name)}
+          disabled={reconnecting || waitingApproval} onSend={kind => {
+            if (net.role === 'host') hostRef.current?.react(kind);
+            else guestRef.current?.react(kind);
+          }}/>}
       </header>
 
       {net?.role === 'host' && Boolean(lobby?.requests?.length) && (
@@ -1269,6 +1288,7 @@ export default function App() {
       {waitingApproval && state && <div className="room-reconnect" role="status">Waiting for the host to approve your rejoin. Actions are paused.</div>}
       {net && reconnecting && !(net.role === 'host' && !state) && <div className="room-reconnect" role="status">{net.role === 'host' ? 'A room connection dropped. The game is paused until the player reconnects.' : <>Connection interrupted · reconnecting to the host. Actions are not sent while offline. <button type="button" onClick={restart}>Leave room</button></>}</div>}
       <div className={`stage stage--${state?.phase ?? 'setup'}`} key={state?.phase ?? 'setup'}>
+        {state?.phase === 'auction' && <SigningSpotlight state={state} />}
         <Suspense fallback={<div className="card skeleton-card" role="status" aria-label="Loading the arena"><span className="sr-only">Loading the arena…</span><i /><i /><i /></div>}>
         {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'roulette' ? <RouletteDraft state={state} update={update} net={net} actionBusy={actionBusy} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} />)}
 

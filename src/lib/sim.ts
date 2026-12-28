@@ -20,6 +20,7 @@ import { MAX_OVERSEAS_XI, MIN_BOWLING_OPTIONS } from './constants';
 import { isSpinner } from './sets';
 import { eligibleBowlers } from './bowling';
 import { ballSkills, baseRunWeights, isWide, runsTowardTarget, sampleRuns, wicketProbability } from './ball-model';
+import { skillMultiplier } from './team-development';
 
 
 export type { SeasonTeam };
@@ -170,6 +171,9 @@ function simInnings(
   const f = pitchFactors(pitch);
   const batsmen: Player[] = (impactActive ? effectiveXI(batTeam) : batTeam.xi).map(playerById);
   const fielders: Player[] = (impactActive ? effectiveXI(bowlTeam) : bowlTeam.xi).map(playerById);
+  const batXI = batsmen.map(p => p.id), bowlXI = fielders.map(p => p.id);
+  const battingMods = new Map(batXI.map(id => [id, skillMultiplier(batTeam, id, 'batting', batXI)]));
+  const bowlingMods = new Map(bowlXI.map(id => [id, skillMultiplier(bowlTeam, id, 'bowling', bowlXI)]));
   const fieldAvg = fielders.reduce((sum, p) => sum + p.fielding, 0) / Math.max(1, fielders.length);
   const catchFactor = 0.9 + 0.2 * (fieldAvg / 100);
   const attack: Player[] = selectBowlingAttack(fielders);
@@ -216,7 +220,7 @@ function simInnings(
       const bat = batsmen[striker];
       if (!bat) break;
       const batRow = batRows.get(bat.id)!;
-      const skills = ballSkills(bat, bowler, batHome, bowlHome);
+      const skills = ballSkills(bat, bowler, batHome, bowlHome, battingMods.get(bat.id), bowlingMods.get(bowler.id));
       const batSkill = skills.batting, bowlSkill = skills.bowling;
       const style = isSpinner(bowler) ? f.spin : f.pace;
       const requiredRate = target === null ? 0 : Math.max(0, (target - runs) * 6 / Math.max(1, overs * 6 - balls));

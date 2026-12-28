@@ -24,6 +24,7 @@ import './styles/mode-arena.css';
 import './styles/command-deck.css';
 import './styles/premium-arena.css';
 import './styles/accessible-pages.css';
+import './styles/gameplay-upgrades.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 

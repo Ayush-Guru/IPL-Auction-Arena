@@ -1,5 +1,7 @@
 import type { GameState, Player } from '../types';
 import { warRoom } from '../lib/war-room';
+import { BOT_STYLE_LABELS, botStyle } from '../lib/bot';
+import { cr } from '../lib/format';
 
 /** A quick roster checklist, not a promise that the final XI is legal. */
 export function WarRoom({ state, team, player }: { state: GameState; team: number; player?: Player | null }) {
@@ -15,7 +17,17 @@ export function WarRoom({ state, team, player }: { state: GameState; team: numbe
   return <section className="war-room" aria-label={`${state.teams[team].name} squad planner`}>
     <div className="war-room-head"><div><span>◈ YOUR WAR ROOM</span><strong>{state.teams[team].name}</strong></div><small>LIVE SQUAD CHECK</small></div>
     <div className="war-room-grid">{items.map(item => <div className={`war-room-stat ${item.ready ? 'ready' : ''}`} key={item.label}><span>{item.label}</span><b>{item.value}</b><small>{item.note}</small></div>)}</div>
+    <div className="coach-advice">
+      <span>◈ SQUAD COACH</span>
+      <strong>{plan.priorities[0] ?? 'Core squad requirements covered'}</strong>
+      <p>{plan.priorities.slice(1).join(' · ') || 'Use remaining funds for depth and role balance.'}</p>
+      {plan.maxSpend !== null && <small>Maximum legal bid {cr(plan.maxSpend)}</small>}
+    </div>
     {player && <div className="war-room-fit"><span>PLAYER FIT</span><strong>{player.name}</strong><p>{plan.fit.join(' · ')}</p></div>}
+    {state.teams.some(t => t.bot) && <div className="coach-rivals">
+      <span>RIVAL MANAGERS</span>
+      {state.teams.map((t, i) => t.bot && <div key={i}><b>{t.name}</b><small>{BOT_STYLE_LABELS[botStyle(state, i)]}</small></div>)}
+    </div>}
     <div className="war-room-note">Squad guide only · your final XI must also satisfy playing rules.</div>
   </section>;
 }

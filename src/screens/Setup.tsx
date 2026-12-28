@@ -9,6 +9,7 @@ import { ARENA_ASSETS } from '../data/arena-assets';
 import { TeamJersey } from '../components/TeamJersey';
 import { Button } from '../components/ui';
 import { StartScreenEffects } from '../components/StartScreenEffects';
+import { CareerPanel } from '../components/CareerPanel';
 import { Crest } from '../components/Crest';
 import { MODE_TRANSITION_MS, ModeTransition } from '../components/ModeScene';
 import { LaunchCountdown } from '../components/LaunchCountdown';
@@ -547,6 +548,7 @@ export function Setup({
           backgroundStyle={{ backgroundSize: 'cover', backgroundPosition: 'center 42%' }}
         >
         <section className={`start-menu setup-arena ${named ? 'name-ready' : ''}`} aria-label="IPL Auction Arena main menu">
+            <div className="start-career-entry"><CareerPanel /></div>
           <StartScreenEffects />
           <div className="start-light-effects" aria-hidden="true"><i className="floodlight-beam beam-left" /><i className="floodlight-beam beam-right" /></div>
           <div className="start-guru-mark" aria-label="GURU logo"><img src="/images/guru-gold-logo.png" alt="GURU" /></div>

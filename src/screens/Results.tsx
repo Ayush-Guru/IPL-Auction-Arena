@@ -11,6 +11,7 @@ import { CountUp } from '../components/CountUp';
 import { pickLineup } from '../lib/squad';
 import { sharePoster } from '../lib/poster';
 import type { Net } from '../lib/room';
+import { CareerPanel } from '../components/CareerPanel';
 
 type Tab = 'overview' | 'past';
 type HistoryTab = 'matches' | 'table' | 'records';
@@ -211,6 +212,8 @@ export function Results({
           {shareNote || 'Make a share card'}
         </button>
       </div>
+
+      <div className="results-career"><CareerPanel /></div>
 
       <div className="tabs" role="tablist" aria-label="Season results" onKeyDown={tabKeys}>
         <button id="results-overview" role="tab" aria-controls="results-panel" aria-selected={tab === 'overview'} tabIndex={tab === 'overview' ? 0 : -1} className={`tab ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>Overview</button>
@@ -493,7 +496,7 @@ export function Results({
               Replay this seed
             </button>
             <button className="btn gold-outline grow" onClick={onNewSeed}>
-              New seed
+              Next campaign
             </button>
           </div>
           <button className="btn wide" style={{ marginTop: 10 }} onClick={onRestart}>

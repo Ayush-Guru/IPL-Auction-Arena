@@ -16,6 +16,7 @@ import { selectBowlingAttack } from './squad';
 import { isSpinner } from './sets';
 import { eligibleBowlers } from './bowling';
 import { ballSkills, baseRunWeights, isWide, runsTowardTarget, sampleRuns, wicketProbability } from './ball-model';
+import { skillMultiplier } from './team-development';
 import { hashSeed, mulberry32 } from './rng';
 import { oversText } from './format';
 
@@ -313,7 +314,10 @@ function bowlBall(n: LiveState, intent: Intent): void {
   const bowlRow = n.bowlRows[bowler.id];
   const batHome = n.batTeam === n.fixture.home;
   const bowlHome = n.bowlTeam === n.fixture.home;
-  const skills = ballSkills(bat, bowler, batHome, bowlHome);
+  const battingTeam = teamOf(n, n.batTeam), bowlingTeam = teamOf(n, n.bowlTeam);
+  const skills = ballSkills(bat, bowler, batHome, bowlHome,
+    skillMultiplier(battingTeam, bat.id, 'batting', n.inningsIndex === 1 ? effectiveXI(battingTeam) : battingTeam.xi),
+    skillMultiplier(bowlingTeam, bowler.id, 'bowling', n.inningsIndex === 1 ? effectiveXI(bowlingTeam) : bowlingTeam.xi));
   const batSkill = skills.batting, bowlSkill = skills.bowling;
   const style = isSpinner(bowler) ? f.spin : f.pace;
   const intentWicket = intent === 'block' ? 0.62 : intent === 'attack' ? 1.95 : 1;

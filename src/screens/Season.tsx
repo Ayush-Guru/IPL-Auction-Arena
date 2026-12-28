@@ -23,6 +23,7 @@ import { LineupPlan } from '../components/LineupPlan';
 import { ImpactSelect } from '../components/ImpactSelect';
 import type { Net } from '../lib/room';
 import { playBid, playOutbid, playSold } from '../lib/sound';
+import { SeasonIntel } from '../components/SeasonIntel';
 
 function roundLabel(f: Fixture): string {
   return fixtureLabel(f);
@@ -266,6 +267,7 @@ export function Season({
           <span>{total - played} left</span>
         </div>
       </div>
+      {!revealing && <SeasonIntel season={season} myTeam={myTeam}/>}
 
       {last ? (
         <div className={`latest-match broadcast-match ${revealing ? 'running' : ''}`}>

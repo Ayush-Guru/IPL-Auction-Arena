@@ -10,6 +10,7 @@ import { PlayerSketch } from '../components/PlayerSketch';
 import { PlayerFace } from '../components/PlayerFace';
 import { TeamJersey } from '../components/TeamJersey';
 import { PlayerSheet } from '../components/PlayerSheet';
+import { TeamChemistry } from '../components/TeamChemistry';
 import { SquadFilters } from '../components/SquadFilters';
 import { LineupPlan } from '../components/LineupPlan';
 import { ImpactSelect } from '../components/ImpactSelect';
@@ -306,6 +307,7 @@ function TeamPick({
         </div>
         <div className="formation-progress" role="progressbar" aria-label="Players selected" aria-valuemin={0} aria-valuemax={11} aria-valuenow={xi.length}><span style={{ transform: `scaleX(${Math.min(1, xi.length / 11)})` }} /></div>
         <div className="formation-analysis">
+          <TeamChemistry xi={xi}/>
           <div className="formation-roles" aria-label="Selected roles">{(['Wicketkeeper', 'Batter', 'All-rounder', 'Bowler'] as const).map(role => <span key={role}>{role} <b>{xiRoles[role] ?? 0}</b></span>)}</div>
           {state.showRatings && xiPlayers.length > 0 && <div className="formation-strength" aria-label="Average game ratings">{([['Batting', 'batting'], ['Bowling', 'bowling'], ['Overall', 't20']] as const).map(([label, stat]) => <div key={stat}><small>{label} avg.</small><b>{strength(stat)}</b><i><span style={{ width: `${strength(stat)}%` }}/></i></div>)}</div>}
         </div>

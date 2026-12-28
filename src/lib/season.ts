@@ -2,6 +2,7 @@ import { archiveInnings } from './delivery-archive';
 import type { Fixture, Match, Season, SeasonTeam, TournamentFormat } from '../types';
 import { aggregateStats, buildTable, computeAwards, roundRobin } from './sim';
 import { hashSeed } from './rng';
+import { seasonForm } from './team-development';
 
 function leagueFixtures(ids: number[], quick: boolean): Fixture[] {
   const rounds = roundRobin(ids);
@@ -71,5 +72,6 @@ export function recordMatch(season: Season, playedMatch: Match): Season {
   const champion = final ? final.winner ?? final.home : -1;
   const runnerUp = final ? (champion === final.home ? final.away : final.home) : -1;
   const stats = aggregateStats(season.teams, matches);
-  return { ...season, fixtures, matches, table, champion, runnerUp, stats, awards: computeAwards(stats) };
+  const teams = season.teams.map(team => ({ ...team, form: seasonForm(team, matches) }));
+  return { ...season, teams, fixtures, matches, table, champion, runnerUp, stats, awards: computeAwards(stats) };
 }

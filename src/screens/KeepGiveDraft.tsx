@@ -13,6 +13,7 @@ import { ModeArena } from '../components/ModeArena';
 import { HiddenRating } from '../components/HiddenRating';
 import { CommandDrawer } from '../components/CommandDrawer';
 import { speak } from '../lib/speech';
+import { chooseDraftPlayer } from '../lib/bot';
 
 export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMessage = '' }: { state: GameState; update: (state: GameState) => void; net?: Net | null; actionBusy?: boolean; syncMessage?: string }) {
   const authority = net?.role !== 'guest' && state.roomPausedAt === undefined;
@@ -72,10 +73,8 @@ export function KeepGiveDraft({ state, update, net, actionBusy = false, syncMess
     const timer = window.setTimeout(() => {
       const current = stateRef.current;
       if (current.lotIndex !== index || current.phase !== 'auction' || !current.teams[turn].bot) return;
-      const options = draftCards(current).map(playerById);
-      const rng = mulberry32(hashSeed(`${current.seed}:keep-give:${index}:${turn}`));
-      const chosen = current.botLevel === 'easy' && rng() < .4 ? options[Math.floor(rng() * options.length)] : options.reduce((a, b) => a.t20 >= b.t20 ? a : b);
-      update(draftChoose(current, turn, chosen.id));
+      const chosen = chooseDraftPlayer(current, turn, draftCards(current), other);
+      if (chosen) update(draftChoose(current, turn, chosen));
     }, 1800);
     return () => window.clearTimeout(timer);
   }, [authority, state.lotIndex, state.phase, turn, roomPaused]);

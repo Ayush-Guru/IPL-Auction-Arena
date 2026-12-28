@@ -113,6 +113,15 @@ export interface SeasonTeam {
   city: string;
   venue: string;
   pitch: Pitch;
+  /** Bounded skill adjustments earned in earlier matches of this season. */
+  form?: Record<string, number>;
+}
+
+export interface AuctionRivalry {
+  a: number;
+  b: number;
+  contests: number;
+  lastLot: number;
 }
 
 /** One scheduled match, played later. */
@@ -198,6 +207,7 @@ export interface Season {
   runnerUp: number;
   awards: Awards;
   stats: PlayerSeasonStats[];
+  rivalries?: AuctionRivalry[];
 }
 
 export interface GameState {
@@ -222,6 +232,7 @@ export interface GameState {
   bidParticipants?: number[];
   /** Most recent authoritative bids for the current open lot. */
   openBidHistory?: { teamId: number; amount: number }[];
+  rivalries?: AuctionRivalry[];
   botLevel: BotLevel;
   playedCount: number;
   seed: string;

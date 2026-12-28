@@ -142,6 +142,13 @@ export function playSold() {
   note(784, 0.48, 0.3, 0.06, 'triangle');
 }
 
+/** A short extra flourish for a high-value signing. */
+export function playMarquee() {
+  note(330, .25, .24, .025, 'triangle');
+  note(494, .4, .28, .025, 'triangle');
+  noise(.5, .45, .025, 1800);
+}
+
 /** No takers. */
 export function playUnsold() {
   note(330, 0, 0.18, 0.06, 'triangle');

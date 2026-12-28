@@ -17,6 +17,7 @@ import { duelLots } from './duel';
 import { draftLots } from './draft';
 import { ROULETTE_PLAYER_IDS } from './roulette';
 import { newOpenClock, openClockExpired, resetOpenClock } from './auction-clock';
+import { addContest } from './team-development';
 
 export interface GameOptions {
   teams: Team[];
@@ -342,6 +343,7 @@ export function openBidAmountReason(s: GameState, teamId: number, raw: number): 
 export function placeOpenTotal(s: GameState, teamId: number, amount: number): GameState {
   if (openBidAmountReason(s, teamId, amount)) return s;
   const n = cloneState(s);
+  if (s.bidder !== null && s.bidder !== teamId) n.rivalries = addContest(s.rivalries, s.bidder, teamId, s.lotIndex);
   n.bid = round2(amount);
   n.bidder = teamId;
   n.bidParticipants = [...new Set([...(n.bidParticipants ?? []), teamId])];
@@ -447,6 +449,9 @@ export function revealSealed(s: GameState): GameState {
   const prio = priorityOrder(n);
   entries.sort((a, b) => b[1] - a[1] || prio.indexOf(a[0]) - prio.indexOf(b[0]));
   const [winner, amount] = entries[0];
+  for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
+    n.rivalries = addContest(n.rivalries, entries[i][0], entries[j][0], n.lotIndex);
+  }
   n.bid = amount;
   n.bidder = winner;
   n.revealed = true;

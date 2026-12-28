@@ -2751,7 +2751,9 @@ test("invited guest picks a free team, receives state only after claiming it, an
     lobby,
     incoming = [],
     denied = [],
-    hostUpdates = [];
+    hostUpdates = [],
+    hostReactions = [],
+    guestReactions = [];
   const host = await createHost(
     [
       { name: "Mumbai", color: "#111" },
@@ -2762,6 +2764,7 @@ test("invited guest picks a free team, receives state only after claiming it, an
       hostName: "Host",
       onLobby: (l) => (hostLobby = l),
       onState: (s) => hostUpdates.push(s),
+      onReaction: (r) => hostReactions.push(r),
       onError: (m) => assert.fail(m),
     },
     undefined,
@@ -2770,6 +2773,7 @@ test("invited guest picks a free team, receives state only after claiming it, an
   const handlers = {
     onLobby: (l) => (lobby = l),
     onState: (s) => incoming.push(s),
+    onReaction: (r) => guestReactions.push(r),
     onError: (m) => assert.fail(m),
     onDeny: (m) => denied.push(m),
     onClose: () => {},
@@ -2796,6 +2800,16 @@ test("invited guest picks a free team, receives state only after claiming it, an
   host.broadcast(state);
   await tick();
   assert.equal(incoming.length, 1);
+  guest.react("Applause");
+  await tick();
+  assert.equal(hostReactions.at(-1).team, 1);
+  assert.equal(guestReactions.at(-1).kind, "Applause");
+  guest.react("Fire");
+  await tick();
+  assert.equal(hostReactions.length, 1, "rapid reactions are coalesced");
+  host.react("Respect");
+  await tick();
+  assert.equal(guestReactions.at(-1).team, 0);
   const seasonLib = await vite.ssrLoadModule("/src/lib/season.ts");
   const sides = state.teams.map((t, id) => ({
     id,
