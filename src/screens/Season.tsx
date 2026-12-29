@@ -75,7 +75,7 @@ export function Season({
 
   const total = season.fixtures.length;
   const played = Math.min(season.matches.length, total);
-  const done = played >= total;
+  const allMatchesPlayed = played >= total;
   const last = played > 0 ? season.matches[played - 1] : null;
   const names = state.teams.map((t) => t.name);
   const colors = state.teams.map((t) => t.color);
@@ -99,8 +99,10 @@ export function Season({
     else setLocalStep(nextStep);
   };
   const revealing = Boolean(last && step <= flow.length);
+  const visiblePlayed = revealing ? Math.max(0, played - 1) : played;
+  const done = allMatchesPlayed && !revealing;
   // Don't leak the current result into the table or leaders while its broadcast is playing.
-  const revealed = season.matches.slice(0, revealing ? Math.max(0, played - 1) : played);
+  const revealed = season.matches.slice(0, visiblePlayed);
   const table = buildTable(
     state.teams.map((_, i) => ({ id: i })),
     revealed,
@@ -239,32 +241,32 @@ export function Season({
           <h2>{done ? <>SEASON <em>COMPLETE.</em></> : <>THE GAME <em>IS ON.</em></>}</h2>
           <p>Automatic cricket. Every ball, every turning point.</p>
         </div>
-        <div className="season-match-counter"><span>MATCHES PLAYED</span><b>{String(played).padStart(2, '0')}<small> / {String(total).padStart(2, '0')}</small></b></div>
+        <div className="season-match-counter"><span>MATCHES PLAYED</span><b>{String(visiblePlayed).padStart(2, '0')}<small> / {String(total).padStart(2, '0')}</small></b></div>
       </div>
 
       {(!done || revealing) && <div className="broadcast-mode-bar"><div><span>MATCH VIEW</span><small>{net ? (authority ? 'You control the view for everyone' : 'The host controls the view for everyone') : 'Cinema shows an illustrative ball-by-ball ground'}</small></div><div className="broadcast-speed" aria-label="Simulation speed"><div><button className={speed === 'cinema' ? 'selected' : ''} aria-pressed={speed === 'cinema'} disabled={!authority || roomPaused} onClick={() => setSpeed('cinema')}>Cinema</button><button className={speed === 'watch' ? 'selected' : ''} aria-pressed={speed === 'watch'} disabled={!authority || roomPaused} onClick={() => setSpeed('watch')}>Watch</button><button className={speed === 'fast' ? 'selected' : ''} aria-pressed={speed === 'fast'} disabled={!authority || roomPaused} onClick={() => setSpeed('fast')}>Fast ⚡</button></div></div></div>}
 
       {(!done || revealing) && <div className="match-preferences" aria-label="Broadcast preferences"><div role="group" aria-label="Playback rate">{([1, 2, 4] as const).map(value => <button type="button" key={value} aria-pressed={rate === value} disabled={!authority || roomPaused} onClick={() => setRate(value)}>{value}×</button>)}</div><button type="button" aria-pressed={lite} disabled={!authority || roomPaused} onClick={() => setLite(!lite)}>{lite ? 'Lite' : 'Broadcast'}</button><button type="button" aria-pressed={night} disabled={!authority || roomPaused} onClick={() => setNight(!night)}>{night ? 'Night' : 'Day'}</button><button type="button" aria-pressed={matchSound} onClick={() => setMatchSound(!matchSound)}>{matchSound ? 'Match sound on' : 'Match sound off'}</button></div>}
 
-      {next && nextIsFinal && finalWaiting && (prep || !revealing) && <section ref={prepRef} className="final-prep" aria-label="Final preparation">
-        <div className="final-prep-top"><div><span>✦ &nbsp; THE FINAL IS NEXT</span><h3>20-second final prep</h3><p>{names[next.home]} vs {names[next.away]} · With auto simulation on, the match starts after the countdown.</p></div><div className="final-prep-clock" role="timer" aria-label={`${secondsLeft} seconds before the final`}><b>{String(secondsLeft).padStart(2, '0')}</b><small>SECONDS</small></div></div>
+      {next && nextIsFinal && finalWaiting && (prep || !revealing) && <section ref={prepRef} className="final-prep" aria-label="Start match">
+        <div className="final-prep-top"><div><span>✦ &nbsp; FINAL MATCH · READY</span><h3>Start match</h3><p>{names[next.home]} vs {names[next.away]} · Auto-start in {String(secondsLeft).padStart(2, '0')} seconds.</p></div><div className="final-prep-clock" role="timer" aria-label={`${secondsLeft} seconds before the final`}><b>{String(secondsLeft).padStart(2, '0')}</b><small>STARTS IN</small></div></div>
         <div className="final-prep-track"><i style={{ width: `${secondsLeft / 20 * 100}%` }} /></div>
-        {authority && <button disabled={roomPaused} className="final-start-now" onClick={onStartFinalNow}>▶ START FINAL NOW <span>Skip the team-talk countdown</span></button>}
+        {authority && <button disabled={roomPaused} className="final-start-now" onClick={onStartFinalNow}>▶ START MATCH <span>Start now for everyone</span></button>}
         {editableFinalists.length && finalXI ? <>
           {editableFinalists.length > 1 && <label className="final-team-select">YOUR FINALIST <select aria-label="Choose finalist team" value={selectedFinalTeam} onChange={(event) => setFinalTeam(Number(event.target.value))}>{editableFinalists.map((id) => <option value={id} key={id}>{names[id]}</option>)}</select></label>}
-          <div className="final-prep-note">{names[selectedFinalTeam]} · Your XI is ready. {net?.role === 'guest' ? 'Wait for the host to confirm each change.' : 'Changes are saved as you make them.'}</div>
+          <div className="final-prep-note">{names[selectedFinalTeam]} · {net?.role === 'guest' ? 'Your lineup changes are sent to the host.' : 'Your lineup changes are saved automatically.'}</div>
           {state.mode !== 'roulette' && <ImpactSelect xi={finalXI} impact={season.teams.find((team) => team.id === selectedFinalTeam)?.impact ?? null} squad={state.squads[selectedFinalTeam] ?? []} onChange={(impact) => onFinalImpact(selectedFinalTeam, impact)} />}
           <LineupPlan key={selectedFinalTeam} order={finalXI} onChange={(order) => onFinalOrder(selectedFinalTeam, order)} />
-        </> : <div className="final-prep-note">The finalists are preparing their batting orders. Simulation resumes automatically.</div>}
+        </> : <div className="final-prep-note">Waiting for the final lineups. The match starts when the synced countdown ends.</div>}
       </section>}
 
       <div className="season-progress">
         <div className="progress-track">
-          <span style={{ width: `${(played / total) * 100}%` }} />
+          <span style={{ width: `${(visiblePlayed / total) * 100}%` }} />
         </div>
         <div className="progress-meta">
-          <span>{played} played</span>
-          <span>{total - played} left</span>
+          <span>{visiblePlayed} played</span>
+          <span>{total - visiblePlayed} left</span>
         </div>
       </div>
       {!revealing && <SeasonIntel season={season} myTeam={myTeam}/>}
@@ -273,7 +275,7 @@ export function Season({
         <div className={`latest-match broadcast-match ${revealing ? 'running' : ''}`}>
           <div className="broadcast-top">
             <span className="broadcast-live"><i /> {revealing ? (auto ? 'MATCH SIMULATION' : 'SIMULATION PAUSED') : 'FULL TIME'}</span>
-            <span>{`${fixtureLabel(last).toUpperCase()} · ${last.id}`}</span>
+            <span>{last.id === 'FINAL' ? 'FINAL' : `${fixtureLabel(last).toUpperCase()} · ${last.id}`}</span>
           </div>
           <div className="broadcast-venue"><span>◈ &nbsp;{last.venue}, {last.city}</span><span>{last.pitch}</span></div>
           <div className="broadcast-scores">
@@ -286,11 +288,14 @@ export function Season({
               </div>;
             })}
           </div>
+          {revealing && <div className="broadcast-worm"><MatchRace shown={shown} names={[names[last.innings[0].teamId], names[last.innings[1].teamId]]} /></div>}
 
           {current?.innings === 0 && current.last && <div className="innings-break" role="status"><b>INNINGS BREAK</b> · Target {target}. The chase begins next.</div>}
           {current?.innings === 1 && last.impactSubs && last.impactSubs.length > 0 && <div className="impact-event" aria-label="Impact substitutions"><b>⚡ IMPACT PLAYERS · INNINGS BREAK</b>{last.impactSubs.map((sub) => <div key={sub.teamId}><span>{names[sub.teamId]}</span> · {playerById(sub.playerIn).name} in / {playerById(sub.playerOut).name} out</div>)}</div>}
-          {revealing && speed === 'cinema' && <MatchStadium key={last.id} shown={shown} battingColor={colors[current?.teamId ?? last.innings[0].teamId]} fieldingColor={colors[(current?.teamId ?? last.innings[0].teamId) === last.home ? last.away : last.home]} paused={!auto} duration={1000 / rate} lite={lite} night={night} />}
           {revealing ? (
+            <div className={`broadcast-main-grid ${speed === 'cinema' ? 'with-ground' : ''}`}>
+              {speed === 'cinema' && <MatchStadium key={last.id} shown={shown} battingColor={colors[current?.teamId ?? last.innings[0].teamId]} fieldingColor={colors[(current?.teamId ?? last.innings[0].teamId) === last.home ? last.away : last.home]} paused={!auto} duration={1000 / rate} lite={lite} night={night} />}
+              {commentaryBall && (commentaryBall.wicket || commentaryBall.runs === 4 || commentaryBall.runs === 6) && <div className={`broadcast-event-overlay ${commentaryBall.wicket ? 'is-wicket' : commentaryBall.runs === 6 ? 'is-six' : 'is-four'}`} key={`${last.id}-${step}-${commentaryBall.batterId}`} role="status" aria-live="polite">{commentaryBall.wicket ? 'WICKET' : commentaryBall.runs === 6 ? 'SIX!' : 'FOUR!'}</div>}
             <div className="broadcast-action">
               <div className="broadcast-action-top"><span>{current ? phaseLabel : 'THE TEAMS ARE READY'}</span><span>{current ? `${current.innings === 0 ? '1ST INNINGS' : 'THE CHASE'} · OVER ${current.over}` : 'MATCH STARTING'}</span></div>
               {current ? <>
@@ -299,7 +304,7 @@ export function Season({
                   : `${current.inOver} run${current.inOver === 1 ? '' : 's'}${current.wktsInOver ? ` · ${current.wktsInOver} wicket${current.wktsInOver === 1 ? '' : 's'}` : ''} in the over`}</div>
                 <div className="broadcast-rates"><span>CRR <b>{current.balls ? (current.runs * 6 / current.balls).toFixed(2) : '0.00'}</b></span>{current.innings === 1 && ballsLeft > 0 && needed > 0 && <span>REQ <b>{(needed * 6 / ballsLeft).toFixed(2)}</b></span>}<span>{current.wickets} WICKETS DOWN</span><span>EXTRAS <b>{current.deliveries ? hud.extras : '—'}</b></span></div>
                 {current.innings === 1 && <div className="chase-board" aria-label="Chase situation"><div><span>TO WIN</span><strong>{needed}</strong><small>runs</small></div><div><span>REMAINING</span><strong>{ballsLeft}</strong><small>balls</small></div><div><span>IN HAND</span><strong>{Math.max(0, 10 - current.wickets)}</strong><small>wickets</small></div><div className="chase-track" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, current.runs / Math.max(1, target) * 100))}%` }} /></div><p>TARGET {target} · {current.runs} SCORED</p></div>}
-                {moments.length > 0 && <section className="match-turning-points" aria-label="Revealed match highlights"><div><span>✦ MATCH HIGHLIGHTS</span><small>REVEALED SO FAR</small></div><ol>{moments.map((moment, i) => <li key={`${moment.innings}-${moment.label}-${i}`}><b className={moment.ball.wicket ? 'is-wicket' : ''}>{moment.ball.wicket ? 'W' : moment.ball.runs}</b><span><strong>{moment.innings ? '2ND' : '1ST'} · {moment.label}</strong><small>{moment.ball.wicket ? `${playerById(moment.ball.bowlerId).name} dismisses ${playerById(moment.ball.batterId).name}` : `${playerById(moment.ball.batterId).name} hits ${moment.ball.runs === 6 ? 'six' : 'four'}`}</small></span><button type="button" onClick={() => { const over = shown.find(o => o.innings === moment.innings && o.deliveries?.includes(moment.ball)); if (!over || !last) return; setReplay({ ball: moment.ball, key: `${over.innings}-${over.over}-${over.deliveries!.indexOf(moment.ball)}`, label: moment.label, battingColor: colors[over.teamId], fieldingColor: colors[over.teamId === last.home ? last.away : last.home] }); }}>Replay</button></li>)}</ol></section>}
+                {moments.length > 0 && <section className="match-turning-points" aria-label="Revealed match highlights"><div><span>✦ MATCH HIGHLIGHTS</span><small>REVEALED SO FAR</small></div><ol>{moments.map((moment, i) => <li key={`${moment.innings}-${moment.label}-${i}`}><b className={moment.ball.wicket ? 'is-wicket' : ''}>{moment.ball.wicket ? 'W' : moment.ball.runs}</b><span><strong>{moment.innings ? '2ND' : '1ST'} · {moment.label}</strong><small>{moment.ball.wicket ? `${playerById(moment.ball.bowlerId).name} dismisses ${playerById(moment.ball.batterId).name}` : `${playerById(moment.ball.batterId).name} hits ${moment.ball.runs === 6 ? 'six' : 'four'}`}</small></span><button className="match-highlight-replay" type="button" onClick={() => { const over = shown.find(o => o.innings === moment.innings && o.deliveries?.includes(moment.ball)); if (!over || !last) return; setReplay({ ball: moment.ball, key: `${over.innings}-${over.over}-${over.deliveries!.indexOf(moment.ball)}`, label: moment.label, battingColor: colors[over.teamId], fieldingColor: colors[over.teamId === last.home ? last.away : last.home] }); }}>Replay</button></li>)}</ol></section>}
                 {playing && <div className="broadcast-players" aria-label="Players at the crease">
                   <div className="broadcast-player-title"><span>AT THE CREASE</span><span>RUNS <i>(BALLS)</i></span></div>
                   {playing.batters.length ? playing.batters.map((b) => <div className="broadcast-player" key={b.playerId}><span>{playerById(b.playerId).name}{b.onStrike && <b title="On strike"> *</b>}</span><strong>{b.runs} <small>({b.balls})</small></strong></div>) : <div className="broadcast-player"><span>Innings complete</span></div>}
@@ -307,7 +312,6 @@ export function Season({
                 </div>}
                 <details className="broadcast-details"><summary>Match insights</summary>
                 {momentum && momentum.overs > 0 && <div className="broadcast-pulse"><div><span>◈ MATCH PULSE</span><strong>{momentum.label}</strong></div><p>LAST {momentum.overs} OVER{momentum.overs === 1 ? '' : 'S'} <b>{momentum.runs} runs · {momentum.wickets} wicket{momentum.wickets === 1 ? '' : 's'}</b></p></div>}
-                {last && shown.length > 0 && <MatchRace shown={shown} names={[names[last.innings[0].teamId], names[last.innings[1].teamId]]} />}
                 {insights && <div className="broadcast-insights" aria-label="Live innings insights"><div><span>PARTNERSHIP</span><strong>{insights.partnershipRuns}<small> ({insights.partnershipBalls} balls)</small></strong></div><div><span>BOUNDARIES</span><strong>{insights.fours} <small>× 4</small> &nbsp; {insights.sixes} <small>× 6</small></strong></div><div><span>DOT BALLS</span><strong>{insights.dots}</strong></div></div>}
                 <div className="momentum-panel" aria-label="Runs by over"><div className="momentum-title"><span>◈ INNINGS MOMENTUM</span><small>{current.deliveries ? 'ACTUAL OVERS' : 'ESTIMATED · LEGACY SAVE'}</small></div><div className="momentum-bars">{inningsShown.map((snap) => <div className="momentum-over" key={snap.over} title={`Over ${snap.over}: ${snap.inOver} runs, ${snap.wktsInOver} wickets`} aria-label={`Over ${snap.over}: ${snap.inOver} runs, ${snap.wktsInOver} wickets`}><span className="momentum-value">{snap.inOver}</span><div className="momentum-track"><i className={snap.wktsInOver ? 'has-wicket' : ''} style={{ height: `${Math.max(5, snap.inOver / maxOver * 100)}%` }} /></div><small>{snap.over}</small></div>)}</div><div className="momentum-legend"><span>OVER-BY-OVER RUNS</span><span><i /> WICKET IN OVER</span></div></div>
                 </details>
@@ -316,6 +320,7 @@ export function Season({
                 {commentaryBall && <div className="broadcast-commentary" role="status" key={`${current.innings}-${current.over}`}><span>◉</span> {playerById(commentaryBall.bowlerId).name} to {playerById(commentaryBall.batterId).name} — {commentaryBall.wicket ? 'OUT! A massive breakthrough.' : commentaryBall.extra ? 'wide ball, an extra run.' : commentaryBall.runs === 6 ? 'SIX! Into the stands!' : commentaryBall.runs === 4 ? 'FOUR! Finds the boundary.' : commentaryBall.runs === 0 ? 'dot ball, pressure building.' : `${commentaryBall.runs} run${commentaryBall.runs === 1 ? '' : 's'} taken.`}</div>}
               </> : <div className="broadcast-context">The players are taking the field.</div>}
               <div className="broadcast-controls">{authority && <button className="broadcast-pause" onClick={() => setAuto(!auto)}>{auto ? '❚❚ Pause' : '▶ Resume'}</button>}{authority && !auto && <button className="broadcast-next" onClick={() => setStep((value) => Math.min(flow.length + 1, value + 1))}>Next ball →</button>}{authority && <button className="broadcast-skip" onClick={() => setStep(flow.length + 1)}>Skip to result ↗</button>}</div>
+            </div>
             </div>
           ) : (
             <div className="broadcast-result"><span>✦ MATCH RESULT</span><strong>{last.result}</strong><small>PLAYER OF THE MATCH &nbsp; <b>{last.potm ? playerById(last.potm).name : '—'}</b></small>{matchHero && (matchHero.batting || matchHero.bowling) && <div className="match-hero-figures">{matchHero.batting && <div><span>BATTING</span><b>{matchHero.batting.runs}{matchHero.batting.out ? '' : '*'} <small>({matchHero.batting.balls} balls)</small></b></div>}{matchHero.bowling && <div><span>BOWLING</span><b>{matchHero.bowling.wickets}/{matchHero.bowling.runs} <small>({oversText(matchHero.bowling.balls)} ov)</small></b></div>}</div>}</div>
@@ -347,13 +352,13 @@ export function Season({
               Play next match
             </button>
           ))}
-          <button
+          {!revealing && <button
             className={`btn ghost wide ${auto ? 'active-auto' : ''}`}
             style={{ marginTop: 8 }}
             onClick={() => setAuto(!auto)}
           >
             {auto ? 'Pause simulation' : 'Resume automatic simulation'}
-          </button>
+          </button>}
         </div>
       )}
 

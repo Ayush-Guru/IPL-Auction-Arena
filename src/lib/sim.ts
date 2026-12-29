@@ -226,8 +226,11 @@ function simInnings(
       const requiredRate = target === null ? 0 : Math.max(0, (target - runs) * 6 / Math.max(1, overs * 6 - balls));
       // Pressure and the death overs encourage risk; a damaged innings rebuilds more cautiously.
       const phaseAggression = over < 6 ? 1.08 : over >= 16 ? 1.3 : 1;
+      const deathStart = Math.max(0, Math.floor(overs * 0.8));
+      const wicketsInHand = Math.max(0, 10 - wickets);
+      const deathWicketBoost = over >= deathStart ? 1 + Math.max(0, wicketsInHand - 4) * 0.025 : 1;
       const chaseAggression = target === null ? 1 : requiredRate > 11 ? 1.2 : requiredRate < 6 ? 0.88 : 1;
-      const aggression = phaseAggression * chaseAggression * (wickets >= 7 && over < 16 ? 0.87 : 1);
+      const aggression = phaseAggression * deathWicketBoost * chaseAggression * (wickets >= 7 && over < deathStart ? 0.87 : 1);
       // Wides add a run and an extra delivery, but never a ball faced or bowled.
       if (isWide(extras, rng)) {
         extras += 1;

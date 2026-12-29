@@ -7,7 +7,7 @@ export function ChampionshipJourney({ matches, champion, names, colors, onOpen }
   const journey = championshipJourney(matches, champion);
   if (!journey.games.length) return null;
   return <section className="champ-journey" aria-label="Championship journey">
-    <div className="champ-journey-head"><div><span>THE ROAD TO GLORY</span><h3>The champion's journey</h3><p>Every result on the way to the trophy.</p></div><div className="champ-journey-record"><b>{journey.won}<small>W</small> · {journey.lost}<small>L</small>{journey.tied > 0 && <> · {journey.tied}<small>T</small></>}</b><span>{journey.games.length} MATCHES</span></div></div>
+    <div className="champ-journey-head"><div><span>THE ROAD TO GLORY</span><h3>The champion's journey</h3><p>Every result on the way to the trophy.</p></div><div className="champ-journey-record"><b>{journey.won}<small>W</small> · {journey.lost}<small>L</small>{journey.tied > 0 && <> · {journey.tied}<small>T</small></>}</b><span>{journey.games.length} {journey.games.length === 1 ? 'MATCH' : 'MATCHES'}</span></div></div>
     <div className="champ-journey-list" aria-label="Champion matches, most recent first">
       {[...journey.games].reverse().map((match) => {
         const opponent = match.home === champion ? match.away : match.home;

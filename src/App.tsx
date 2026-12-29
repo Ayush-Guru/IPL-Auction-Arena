@@ -24,7 +24,6 @@ import { careerEntry, recordCareer } from './lib/career';
 import { campaignRecord } from './lib/manager-profile';
 import { AccountButton, useManagerAccount } from './components/ManagerAccount';
 import { ArenaSettingsButton } from './components/ArenaSettings';
-import { GameBrand } from './components/GameBrand';
 import { SigningSpotlight } from './components/SigningSpotlight';
 import { RoomReactions } from './components/RoomReactions';
 import type { RoomReaction } from './lib/reactions';
@@ -769,6 +768,8 @@ export default function App() {
 
   const inviteLink =
     net?.role === 'host' && net.code ? `${window.location.origin}${window.location.pathname}#room=${net.code}&invite=${hostInviteToken}` : '';
+  const roomQrLink = net?.role === 'host' && net.code ? `${window.location.origin}${window.location.pathname}#room=${net.code}` : '';
+  const roomQrImage = roomQrLink ? `https://api.qrserver.com/v1/create-qr-code/?format=svg&size=144x144&margin=1&data=${encodeURIComponent(roomQrLink)}` : '';
 
   const copyInvite = async () => {
     const text = inviteMessage(inviteLink, net?.code ?? '');
@@ -1078,23 +1079,15 @@ export default function App() {
         {net?.role === 'host' && !state && myTeam && <div className="host-header-team" style={{ ['--team' as string]: myTeam.color }}>{myTeam.name ? <><Crest name={myTeam.name} color={myTeam.color} size={26}/><b>{myTeam.name.split(/\s+/).map((part) => part[0]).join('').slice(0,3).toUpperCase()}</b></> : <b>No team</b>}</div>}
         {net?.role === 'guest' && !state && lobby && <div className="host-header-team" style={{ ['--team' as string]: myLobbyTeam?.color ?? '#718096' }}>{myLobbyTeam?.preset !== undefined ? <><Crest name={myLobbyTeam.name} color={myLobbyTeam.color} size={26}/><b>{myLobbyTeam.name.split(/\s+/).map((part) => part[0]).join('').slice(0,3).toUpperCase()}</b></> : <b>No team</b>}</div>}
         <div className="grow">
-          <GameBrand className="app-game-brand" />
+          <span className="game-brand app-game-brand brand-mark" aria-label="GURU IPL Auction Arena"><img src="/images/guru-gold-logo.png" alt="GURU" /><b>IPL AUCTION ARENA</b></span>
           <div className="sub">
             {net ? `Room ${net.code} · ${net.role === 'host' ? 'AUCTION ROOM • 2026' : reconnecting ? 'RECONNECTING…' : 'PLAYER • 2026'}` : 'AUCTION ROOM • 2026'}
           </div>
         </div>
         {headerName && <span className={`me-badge ${net?.role === 'host' ? 'me-badge-host' : ''}`}>{net?.role === 'host' && <Icon name="shield" size={15} />}{headerName}{net?.role === 'host' ? ' (HOST)' : ''}</span>}
         <AccountButton compact />
-        {state && <ArenaSettingsButton compact />}
+        {state && <ArenaSettingsButton compact onGuide={() => setGuide(true)} />}
         {net?.role === 'host' && !state && <button className="btn small ghost host-header-audio" type="button" onClick={() => { const next = !hostLobbyMuted; setHostLobbyMuted(next); setSoundEnabled(!next); }} aria-label={hostLobbyMuted ? 'Enable sound' : 'Mute sound'} title={hostLobbyMuted ? 'Enable sound' : 'Mute sound'}>{hostLobbyMuted ? '🔇' : '🔊'}</button>}
-        <button
-          className="btn small ghost"
-          onClick={() => setGuide(true)}
-          aria-label="Settings and how to play"
-          title="Settings and how to play"
-        >
-          <Icon name="settings" size={18} />
-        </button>
         {state && (
           <button
             className="btn small ghost"
@@ -1167,6 +1160,10 @@ export default function App() {
                     onClick={(event) => event.currentTarget.select()}
                   />
                 )}
+                <div className="host-room-share">
+                  <img src={roomQrImage} alt={`Scan to open room ${net.code}`} loading="lazy" referrerPolicy="no-referrer" />
+                  <div><strong>Scan to join</strong><small>Room code {net.code}</small><a href={`https://wa.me/?text=${encodeURIComponent(inviteMessage(inviteLink, net.code))}`} target="_blank" rel="noreferrer">Share on WhatsApp ↗</a></div>
+                </div>
                 <section className="host-room-overview">
                   <h3>Room overview</h3>
                   <p className="host-mode-banner">{modeLogo ? <span className="lobby-mode-logo" role="img" aria-label={`${modeName} mode`} style={{ backgroundImage: `url(${modeLogo})` }} /> : <strong className="lobby-mode-fallback">{modeName}</strong>}<button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button></p>
@@ -1192,8 +1189,8 @@ export default function App() {
                     <button type="button" onClick={() => changeHostTeamCount(1)} disabled={teamDrawBusy || pendingOpts.teams.length >= roomTeamMax} aria-label="Increase capacity" title={`Add a seat · max ${roomTeamMax}`}>+</button>
                   </div>
                 </div>
-                <div className="host-manager-slots" style={{ ['--seat-rows' as string]: Math.ceil(TEAM_PRESETS.length / 2) }}>
-                  {managerSeatGrid(hostTeam).map((row, rowIndex) => <div className="manager-slot-row" key={rowIndex} style={{ ['--row-count' as string]: row.length, ['--row-max' as string]: 2 }}>
+                <div className="host-manager-slots" style={{ ['--seat-rows' as string]: Math.ceil(pendingOpts.teams.length / 2) }}>
+                  {managerSeatGrid(hostTeam, pendingOpts.teams.length).map((row, rowIndex) => <div className="manager-slot-row" key={rowIndex} style={{ ['--row-count' as string]: row.length, ['--row-max' as string]: 2 }}>
                   {row.map((id) => {
                     const seat = hostSeats[id];
                     const active = id < pendingOpts.teams.length && Boolean(seat);
@@ -1209,14 +1206,14 @@ export default function App() {
                     const drawing = Boolean(lobby?.draw?.assignments.some((item) => item.slot === id));
                     const botReserved = active && !joined && botReservedSeats.has(id);
                     return <article key={id} className={`manager-slot ${!active ? 'closed' : joined ? 'joined' : botReserved ? 'waiting bot-reserved' : 'waiting'} ${isHost ? 'is-host' : ''} ${joined && !hasTeam ? 'teamless' : ''} ${flashSeats.includes(id) ? 'manager-arrival' : ''} ${reveal.spinning ? 'revealing' : drawing && hasTeam ? 'revealed' : ''}`} style={{ ['--team' as string]: reveal.spinning && revealTeam ? revealTeam.color : color }}>
-                      {joined ? hasTeam ? <>
+                       {joined ? hasTeam ? <>
                         {isMine ? <button type="button" className={`manager-avatar manager-avatar-pick ${reveal.spinning ? 'draw-spin' : ''}`} title="Choose another available team" aria-label="Choose another available team" disabled={teamDrawBusy} onClick={() => openTeamPicker(id)}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={52}/></button> : <div className={`manager-avatar ${reveal.spinning ? 'draw-spin' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={52}/></div>}
                         <div className="manager-copy">
                           <div className="manager-name-line"><strong>{managerName}</strong><span className="manager-tags">{isHost && <i>YOU · HOST</i>}{!isHost && id === net.me && <i>YOU</i>}</span></div>
                           <div className={`manager-team-line ${reveal.spinning ? 'drawing-name' : drawing ? 'drawn-name' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={15}/><span title={reveal.spinning ? undefined : revealTeam?.name ?? name}>{reveal.spinning ? 'Drawing team…' : revealTeam?.name ?? name}</span></div>
                           <div className="manager-ready"><b className={isHost || seat?.ready ? 'ready' : 'not-ready'} />{isHost || seat?.ready ? 'Ready' : 'Not ready'}</div>
                         </div>
-                      </> : <>{isMine ? <button type="button" className={`manager-avatar manager-question manager-avatar-pick ${reveal.spinning ? 'draw-spin' : ''}`} aria-label="Choose an available team" title="Tap to choose a team" disabled={teamDrawBusy} onClick={() => openTeamPicker(id)}>{reveal.spinning && revealTeam ? <Crest name={revealTeam.name} color={revealTeam.color} size={42}/> : '?'}</button> : <div className={`manager-avatar manager-question ${reveal.spinning ? 'draw-spin' : ''}`}>{reveal.spinning && revealTeam ? <Crest name={revealTeam.name} color={revealTeam.color} size={42}/> : '?'}</div>}<div className="manager-copy"><div className="manager-name-line"><strong>{managerName}</strong><span className="manager-tags">{isHost && <i>YOU · HOST</i>}</span></div>{!isMine && <span className="manager-waiting-copy">No team chosen</span>}{isMine && !hasTeam && <small>Tap your slot logo to choose · random at start</small>}<div className="manager-ready"><b className={isHost || seat?.ready ? 'ready' : 'not-ready'} />{isHost || seat?.ready ? 'Ready' : 'Not ready'}</div></div></> : active ? drawing && hasTeam ? <><div className={`manager-avatar ${reveal.spinning ? 'draw-spin' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={42}/></div><div className="manager-copy manager-waiting-copy"><span>Waiting for user</span><div className={`manager-team-line ${reveal.spinning ? 'drawing-name' : 'drawn-name'}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={15}/><span title={reveal.spinning ? undefined : revealTeam?.name ?? name}>{reveal.spinning ? 'Drawing team…' : revealTeam?.name ?? name}</span></div></div></> : <><div className="manager-blank-avatar" aria-hidden="true"><img src="/images/guru-gold-logo.png" alt="" /></div><div className="manager-copy manager-waiting-copy"><span className="manager-seat-title">Waiting for user</span><span className={`manager-seat-note ${botReserved ? 'manager-seat-bot' : 'manager-seat-open'}`}>{botReserved ? <Icon name="bot" size={12} /> : <b aria-hidden="true" />}{seatStatusNote(botReserved ? 'bot' : 'waiting', botReserved)}</span></div></> : <div className="manager-closed-state"><span className="manager-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><div className="manager-copy"><strong className="manager-seat-title">Slot {id + 1}</strong><span className="manager-seat-note">Locked</span></div></div>}
+                       </> : <>{isMine ? <button type="button" className={`manager-avatar manager-question manager-avatar-pick ${reveal.spinning ? 'draw-spin' : ''}`} aria-label="Choose an available team" title="Tap to choose a team" disabled={teamDrawBusy} onClick={() => openTeamPicker(id)}>{reveal.spinning && revealTeam ? <Crest name={revealTeam.name} color={revealTeam.color} size={42}/> : '?'}</button> : <div className={`manager-avatar manager-question ${reveal.spinning ? 'draw-spin' : ''}`}>{reveal.spinning && revealTeam ? <Crest name={revealTeam.name} color={revealTeam.color} size={42}/> : '?'}</div>}<div className="manager-copy"><div className="manager-name-line"><strong>{managerName}</strong><span className="manager-tags">{isHost && <i>YOU · HOST</i>}</span></div>{!isMine && <span className="manager-waiting-copy">No team chosen</span>}{isMine && !hasTeam && <small>Tap your slot logo to choose · random at start</small>}<div className="manager-ready"><b className={isHost || seat?.ready ? 'ready' : 'not-ready'} />{isHost || seat?.ready ? 'Ready' : 'Not ready'}</div></div></> : active ? drawing && hasTeam ? <><div className={`manager-avatar ${reveal.spinning ? 'draw-spin' : ''}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={42}/></div><div className="manager-copy manager-waiting-copy"><span>{botReserved ? 'Bot will play this team' : 'Open manager slot'}</span><div className={`manager-team-line ${reveal.spinning ? 'drawing-name' : 'drawn-name'}`}><Crest name={revealTeam?.name ?? name} color={revealTeam?.color ?? color} size={15}/><span title={reveal.spinning ? undefined : revealTeam?.name ?? name}>{reveal.spinning ? 'Drawing team…' : revealTeam?.name ?? name}</span></div></div></> : <><div className="manager-blank-avatar" aria-hidden="true"><img src="/images/guru-gold-logo.png" alt="" /></div><div className="manager-copy manager-waiting-copy"><span className="manager-seat-title">{botReserved ? 'Bot seat · open to join' : 'Open for a player'}</span><span className={`manager-seat-note ${botReserved ? 'manager-seat-bot' : 'manager-seat-open'}`}>{botReserved ? <Icon name="bot" size={12} /> : <b aria-hidden="true" />}{seatStatusNote(botReserved ? 'bot' : 'waiting', botReserved)}</span></div></> : <div className="manager-closed-state"><span className="manager-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><div className="manager-copy"><strong className="manager-seat-title">Slot {id + 1}</strong><span className="manager-seat-note">Locked</span></div></div>}
                     </article>;
                   })}</div>)}
                 </div>
@@ -1331,10 +1328,8 @@ export default function App() {
         {state?.phase === 'results' && (
           <Results
             state={state}
-            onReplay={() => startSeason(state.seed)}
             onNewSeed={() => startSeason(randomSeed())}
             onRematch={rematch}
-            onRestart={restart}
             net={net}
           />
         )}

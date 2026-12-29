@@ -52,7 +52,6 @@
   height: auto;
   overflow: visible;
 }
-.app:has(> :is(.stage--squads, .stage--season, .stage--results)) > .rotate-landscape-overlay { display: none !important; }
 body:has(.stage--squads, .stage--season, .stage--results) { overflow: auto; }
 .squad-pick-page, .championship-summary, .season-centre, .results-arena-page, .live-arena-page {
   min-width: 0;
