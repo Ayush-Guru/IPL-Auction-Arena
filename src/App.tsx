@@ -280,6 +280,15 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (state || net || startCode || startInviteToken) return;
+    try {
+      if (!localStorage.getItem(GUIDE_KEY)) setGuide(true);
+    } catch {
+      /* Keep the first-run guide optional when storage is blocked. */
+    }
+  }, [state, net, startCode, startInviteToken]);
+
+  useEffect(() => {
     return () => {
       hostRef.current?.close();
       guestRef.current?.leave();
