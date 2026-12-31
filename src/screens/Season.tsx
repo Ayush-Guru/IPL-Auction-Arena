@@ -12,6 +12,8 @@ import { hudModel } from '../lib/hud-model';
 import { readMatchPreferences } from '../lib/match-preferences';
 import { playerOfMatchFigures } from '../lib/match-story';
 import { MatchRace } from '../components/MatchRace';
+import { BroadcastMoment } from '../components/BroadcastMoment';
+import { BroadcastPulse } from '../components/BroadcastPulse';
 import { FormGuide } from '../components/FormGuide';
 import { currentPlayers, liveInsights, recentMomentum } from '../lib/matchcentre';
 import { Crest } from '../components/Crest';
@@ -295,7 +297,7 @@ export function Season({
           {revealing ? (
             <div className={`broadcast-main-grid ${speed === 'cinema' ? 'with-ground' : ''}`}>
               {speed === 'cinema' && <MatchStadium key={last.id} shown={shown} battingColor={colors[current?.teamId ?? last.innings[0].teamId]} fieldingColor={colors[(current?.teamId ?? last.innings[0].teamId) === last.home ? last.away : last.home]} paused={!auto} duration={1000 / rate} lite={lite} night={night} />}
-              {commentaryBall && (commentaryBall.wicket || commentaryBall.runs === 4 || commentaryBall.runs === 6) && <div className={`broadcast-event-overlay ${commentaryBall.wicket ? 'is-wicket' : commentaryBall.runs === 6 ? 'is-six' : 'is-four'}`} key={`${last.id}-${step}-${commentaryBall.batterId}`} role="status" aria-live="polite">{commentaryBall.wicket ? 'WICKET' : commentaryBall.runs === 6 ? 'SIX!' : 'FOUR!'}</div>}
+              {commentaryBall && (commentaryBall.wicket || commentaryBall.runs === 4 || commentaryBall.runs === 6) && <BroadcastMoment key={`${last.id}-${step}-${commentaryBall.batterId}`} ball={commentaryBall} />}
             <div className="broadcast-action">
               <div className="broadcast-action-top"><span>{current ? phaseLabel : 'THE TEAMS ARE READY'}</span><span>{current ? `${current.innings === 0 ? '1ST INNINGS' : 'THE CHASE'} · OVER ${current.over}` : 'MATCH STARTING'}</span></div>
               {current ? <>
@@ -303,6 +305,7 @@ export function Season({
                   ? needed === 0 ? 'Target reached!' : `${names[current.teamId]} need ${needed} from ${ballsLeft} balls`
                   : `${current.inOver} run${current.inOver === 1 ? '' : 's'}${current.wktsInOver ? ` · ${current.wktsInOver} wicket${current.wktsInOver === 1 ? '' : 's'}` : ''} in the over`}</div>
                 <div className="broadcast-rates"><span>CRR <b>{current.balls ? (current.runs * 6 / current.balls).toFixed(2) : '0.00'}</b></span>{current.innings === 1 && ballsLeft > 0 && needed > 0 && <span>REQ <b>{(needed * 6 / ballsLeft).toFixed(2)}</b></span>}<span>{current.wickets} WICKETS DOWN</span><span>EXTRAS <b>{current.deliveries ? hud.extras : '—'}</b></span></div>
+                <BroadcastPulse overs={inningsShown} />
                 {current.innings === 1 && <div className="chase-board" aria-label="Chase situation"><div><span>TO WIN</span><strong>{needed}</strong><small>runs</small></div><div><span>REMAINING</span><strong>{ballsLeft}</strong><small>balls</small></div><div><span>IN HAND</span><strong>{Math.max(0, 10 - current.wickets)}</strong><small>wickets</small></div><div className="chase-track" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, current.runs / Math.max(1, target) * 100))}%` }} /></div><p>TARGET {target} · {current.runs} SCORED</p></div>}
                 {moments.length > 0 && <section className="match-turning-points" aria-label="Revealed match highlights"><div><span>✦ MATCH HIGHLIGHTS</span><small>REVEALED SO FAR</small></div><ol>{moments.map((moment, i) => <li key={`${moment.innings}-${moment.label}-${i}`}><b className={moment.ball.wicket ? 'is-wicket' : ''}>{moment.ball.wicket ? 'W' : moment.ball.runs}</b><span><strong>{moment.innings ? '2ND' : '1ST'} · {moment.label}</strong><small>{moment.ball.wicket ? `${playerById(moment.ball.bowlerId).name} dismisses ${playerById(moment.ball.batterId).name}` : `${playerById(moment.ball.batterId).name} hits ${moment.ball.runs === 6 ? 'six' : 'four'}`}</small></span><button className="match-highlight-replay" type="button" onClick={() => { const over = shown.find(o => o.innings === moment.innings && o.deliveries?.includes(moment.ball)); if (!over || !last) return; setReplay({ ball: moment.ball, key: `${over.innings}-${over.over}-${over.deliveries!.indexOf(moment.ball)}`, label: moment.label, battingColor: colors[over.teamId], fieldingColor: colors[over.teamId === last.home ? last.away : last.home] }); }}>Replay</button></li>)}</ol></section>}
                 {playing && <div className="broadcast-players" aria-label="Players at the crease">

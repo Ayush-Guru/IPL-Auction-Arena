@@ -1,0 +1,1326 @@
+/* Event-driven polish for the existing live auction broadcast layout. */
+.app.app-auction .mode-open .matchroom {
+  --broadcast-accent: #66d8ff;
+  background-image:
+    linear-gradient(180deg, #0612227e, #08152660 47%, #06111db0),
+    radial-gradient(ellipse at 51% 62%, color-mix(in srgb, var(--broadcast-accent) 24%, transparent), transparent 63%),
+    url('/images/arena-stadium-night.jpg') !important;
+}
+
+.app.app-auction .mode-open .matchroom::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .3;
+  background:
+    linear-gradient(111deg, transparent 14%, #b5eaff12 21%, #d4f4ff1c 24%, transparent 33%),
+    linear-gradient(72deg, transparent 66%, #d4c0ff10 73%, #f3cf8416 77%, transparent 86%),
+    radial-gradient(ellipse at 50% 74%, #f8cf7b18, transparent 56%);
+  transform: translateX(-1.5%);
+  animation: auction-stadium-beams 16s ease-in-out infinite alternate;
+}
+
+.app.app-auction .mode-open .matchroom.lot-intro::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: #020711;
+  animation: auction-stadium-dim .85s ease-out both;
+}
+
+@keyframes auction-stadium-dim {
+  0% { opacity: .35; }
+  100% { opacity: 0; }
+}
+
+@keyframes auction-stadium-beams {
+  from { opacity: .26; transform: translateX(-1.5%) scale(1); }
+  to { opacity: .48; transform: translateX(1.5%) scale(1.025); }
+}
+
+.app.app-auction .mode-open .auction-stadium-light-sweep {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.app.app-auction .mode-open .auction-stadium-light-sweep::before,
+.app.app-auction .mode-open .auction-stadium-light-sweep::after {
+  content: '';
+  position: absolute;
+  top: -18%;
+  bottom: -18%;
+  left: -38%;
+  width: 25%;
+  transform: skewX(-19deg);
+  filter: blur(7px);
+  background: linear-gradient(90deg, transparent, #8ae8ff0b 24%, #adf0ff28 50%, #ffe1a01b 73%, transparent);
+  animation: auction-stadium-light-cross 13s ease-in-out infinite;
+}
+.app.app-auction .mode-open .auction-stadium-light-sweep::after {
+  width: 19%;
+  opacity: .75;
+  background: linear-gradient(90deg, transparent, #8acbff08 25%, #89cbff24 50%, #ccb5ff16 72%, transparent);
+  animation-delay: -6.5s;
+}
+@keyframes auction-stadium-light-cross {
+  0%, 8% { left: -38%; opacity: 0; }
+  18% { opacity: .82; }
+  88% { opacity: .82; }
+  100% { left: 112%; opacity: 0; }
+}
+
+.app.app-auction .mode-open .auction-fireworks {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.app.app-auction .mode-open .matchroom > :is(.matchroom-arena, .matchroom-controls, .command-rail, .auction-player-bio, .matchroom-footer, .matchroom-top) {
+  position: relative;
+  z-index: 1;
+}
+.app.app-auction .mode-open .auction-fireworks::before,
+.app.app-auction .mode-open .auction-fireworks::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 8% 28%, #ffe5a9 0 1.8px, transparent 4px),
+    radial-gradient(circle at 31% 18%, #96edff 0 1.8px, transparent 4px),
+    radial-gradient(circle at 47% 67%, #ffe5a9 0 2px, transparent 4.5px),
+    radial-gradient(circle at 71% 23%, #c8a9ff 0 1.8px, transparent 4px),
+    radial-gradient(circle at 91% 55%, #ffe5a9 0 1.8px, transparent 4px),
+    radial-gradient(circle at 24% 82%, #96edff 0 1.8px, transparent 4px);
+  opacity: .68;
+  filter: drop-shadow(0 0 9px #ffdc8a);
+  animation: auction-sparkle-drift 4.8s ease-in-out infinite;
+}
+.app.app-auction .mode-open .auction-fireworks::after {
+  opacity: .27;
+  transform: translateY(5px);
+  animation-delay: -2.4s;
+  filter: drop-shadow(0 0 6px #9deeff);
+}
+@keyframes auction-sparkle-drift {
+  0%, 100% { opacity: .4; transform: translateY(4px) scale(.98); }
+  50% { opacity: 1; transform: translateY(-5px) scale(1.04); }
+}
+.app.app-auction .mode-open .auction-fireworks i {
+  position: absolute;
+  width: clamp(54px, 8vw, 118px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  background:
+    radial-gradient(circle at center, var(--cracker-color) 0 2.5%, color-mix(in srgb, var(--cracker-color) 70%, transparent) 4% 9%, transparent 18%),
+    repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--cracker-color) 96%, transparent) 0deg 1.8deg, transparent 2.6deg 16deg),
+    radial-gradient(circle, transparent 0 25%, color-mix(in srgb, var(--cracker-color) 52%, transparent) 26% 27%, transparent 30%);
+  -webkit-mask: radial-gradient(circle, #000 0 68%, transparent 76%);
+  mask: radial-gradient(circle, #000 0 68%, transparent 76%);
+  filter: drop-shadow(0 0 13px var(--cracker-color));
+  mix-blend-mode: screen;
+  animation: auction-firework-pop 7.2s ease-out infinite;
+}
+.app.app-auction .mode-open .auction-fireworks i:nth-child(1) {
+  top: 27%; left: 35%; --cracker-color: #9deeff; animation-delay: 0s;
+}
+.app.app-auction .mode-open .auction-fireworks i:nth-child(2) {
+  top: 24%; right: 18%; width: clamp(62px, 9vw, 132px); --cracker-color: #ffdc8a; animation-delay: -2.4s;
+}
+.app.app-auction .mode-open .auction-fireworks i:nth-child(3) {
+  top: 73%; left: 59%; width: clamp(45px, 6vw, 90px); --cracker-color: #c8a9ff; animation-delay: -4.8s;
+}
+@keyframes auction-firework-pop {
+  0%, 4% { opacity: 0; transform: scale(.18) rotate(-12deg); }
+  12% { opacity: .92; transform: scale(.72) rotate(3deg); }
+  23% { opacity: .67; transform: scale(1) rotate(8deg); }
+  42% { opacity: 0; transform: scale(1.2) rotate(12deg); }
+  100% { opacity: 0; transform: scale(1.2) rotate(12deg); }
+}
+
+.app.app-auction .mode-open .matchroom-arena .lot-card-poster {
+  position: relative;
+  isolation: isolate;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.app.app-auction .mode-open .matchroom.lot-intro .matchroom-arena .lot-card-poster {
+  animation: auction-player-reveal .7s cubic-bezier(.18,.82,.22,1) both !important;
+}
+
+@keyframes auction-player-reveal {
+  from { opacity: .15; transform: perspective(1100px) translateY(16px) rotateY(-8deg) scale(.95); }
+  to { opacity: 1; transform: perspective(1100px) translateY(0) rotateY(0) scale(1); }
+}
+
+.app.app-auction .mode-open .matchroom-arena .lot-card-poster::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 8% -28%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: .62;
+  background:
+    radial-gradient(ellipse, #8ceaff10 37%, transparent 56%),
+    conic-gradient(from 0deg, transparent 0 22%, #74dfff55 24%, transparent 28% 67%, #b49aff3d 70%, transparent 75% 100%);
+  filter: blur(5px);
+  animation: auction-card-halo 12s linear infinite;
+}
+
+.app.app-auction .mode-open .matchroom-arena .lot-card-poster > .rated-player-poster {
+  position: relative;
+  z-index: 1;
+}
+
+.app.app-auction .mode-open .matchroom-arena .auction-card-energy-frame {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid #9deeff8a;
+  border-radius: inherit;
+  box-shadow: inset 0 0 16px #68d8ff12, 0 0 14px #68d8ff24;
+  pointer-events: none;
+  animation: auction-card-frame-pulse 2.4s ease-in-out infinite alternate;
+}
+
+.app.app-auction .mode-open .matchroom-arena .auction-card-energy-frame i {
+  position: absolute;
+  display: block;
+  border-radius: 99px;
+  opacity: .92;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+
+.app.app-auction .mode-open .matchroom-arena .auction-card-energy-frame i:nth-child(1) {
+  top: 1px; left: -34%; width: 34%; height: 2px; color: #bff6ff;
+  background: linear-gradient(90deg, transparent, #d7fbff, transparent);
+  animation: auction-card-edge-top 3.2s linear infinite;
+}
+.app.app-auction .mode-open .matchroom-arena .auction-card-energy-frame i:nth-child(2) {
+  top: -34%; right: 1px; width: 2px; height: 34%; color: #ffe4a0;
+  background: linear-gradient(180deg, transparent, #fff0c4, transparent);
+  animation: auction-card-edge-right 3.2s .8s linear infinite;
+}
+.app.app-auction .mode-open .matchroom-arena .auction-card-energy-frame i:nth-child(3) {
+  right: -34%; bottom: 1px; width: 34%; height: 2px; color: #d7bcff;
+  background: linear-gradient(90deg, transparent, #e1ccff, transparent);
+  animation: auction-card-edge-bottom 3.2s 1.6s linear infinite;
+}
+.app.app-auction .mode-open .matchroom-arena .auction-card-energy-frame i:nth-child(4) {
+  bottom: -34%; left: 1px; width: 2px; height: 34%; color: #8beaff;
+  background: linear-gradient(180deg, transparent, #a6f1ff, transparent);
+  animation: auction-card-edge-left 3.2s 2.4s linear infinite;
+}
+
+@keyframes auction-card-frame-pulse {
+  from { border-color: #83e7ff70; box-shadow: inset 0 0 10px #68d8ff0b, 0 0 8px #68d8ff16; }
+  to { border-color: #e4d3ffce; box-shadow: inset 0 0 20px #68d8ff20, 0 0 19px #68d8ff45; }
+}
+@keyframes auction-card-edge-top { to { left: 100%; } }
+@keyframes auction-card-edge-right { to { top: 100%; } }
+@keyframes auction-card-edge-bottom { to { right: 100%; } }
+@keyframes auction-card-edge-left { to { bottom: 100%; } }
+
+.app.app-auction .mode-open .matchroom-arena .auction-player-particles {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at 11% 78%, #69dcff 0 1.2px, transparent 2.8px),
+    radial-gradient(circle at 22% 64%, #c49aff 0 1px, transparent 2.7px),
+    radial-gradient(circle at 83% 76%, #82e8ff 0 1.4px, transparent 3px),
+    radial-gradient(circle at 91% 61%, #c69fff 0 1px, transparent 2.6px),
+    radial-gradient(circle at 74% 89%, #8cdfff 0 1px, transparent 2.5px),
+    radial-gradient(circle at 31% 88%, #a894ff 0 1px, transparent 2.5px);
+}
+
+.app.app-auction .mode-open .matchroom.lot-intro .auction-player-particles {
+  animation: auction-player-sparks .85s ease-out both;
+}
+
+@keyframes auction-player-sparks {
+  0% { opacity: 0; transform: translateY(12px); }
+  25% { opacity: .58; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes auction-card-halo { to { transform: rotate(360deg); } }
+
+.app.app-auction :is(.mode-open, .mode-sealed) .matchroom-bid-display .matchroom-timer {
+  overflow: visible;
+}
+
+.app.app-auction :is(.mode-open, .mode-sealed) .matchroom-bid-display .matchroom-timer::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: -8px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from -90deg, var(--broadcast-accent) var(--timer-progress), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--broadcast-accent) 68%, transparent));
+  transition: background .18s linear;
+}
+
+.app.app-auction .mode-open .matchroom-timer > :is(span, strong, i) { position: relative; z-index: 1; }
+.app.app-auction .mode-open .matchroom-timer.closing { box-shadow: 0 0 0 4px #10243a, 0 0 0 5px #f3ca7152, 0 0 27px #e9bd6455; }
+.app.app-auction .mode-sealed .matchroom-timer.closing { box-shadow: 0 0 0 4px #10243a, 0 0 0 5px #c7a5ff52, 0 0 27px #b795ff55; }
+.app.app-auction .mode-open .matchroom-timer.urgent { animation: auction-final-seconds .72s ease-in-out infinite; }
+.app.app-auction .mode-open .matchroom-timer.final-second {
+  border-color: #ff9091 !important;
+  box-shadow: 0 0 0 4px #10243a, 0 0 0 5px #ff90915c, 0 0 32px #ff77777d;
+  animation-duration: .42s;
+}
+.app.app-auction .mode-sealed .matchroom-timer.final-second {
+  border-color: #ff9091 !important;
+  box-shadow: 0 0 0 4px #10243a, 0 0 0 5px #ff90915c, 0 0 32px #ff77777d;
+  animation: auction-final-seconds .42s ease-in-out infinite;
+}
+
+@keyframes auction-final-seconds {
+  0%, 100% { filter: brightness(1); transform: scale(1); }
+  50% { filter: brightness(1.16); transform: scale(1.035); }
+}
+
+.app.app-auction .mode-open .matchroom-price {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  border-color: color-mix(in srgb, var(--bid-team-color) 40%, #8299b433);
+  transition: border-color .25s ease, box-shadow .25s ease, background-color .25s ease;
+}
+
+.app.app-auction .mode-open .auction-bid-impact-ring {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: auction-bid-impact .58s cubic-bezier(.18,.8,.22,1) both;
+}
+
+.app.app-auction .mode-open .matchroom-price > strong {
+  color: #ffe3a0 !important;
+  text-shadow: 0 0 24px color-mix(in srgb, var(--bid-team-color) 55%, #e9a53b);
+}
+
+.app.app-auction .mode-open .matchroom-timer {
+  --timer-color: color-mix(in srgb, #ff747e var(--timer-alert, 0%), var(--broadcast-accent));
+  border-color: color-mix(in srgb, var(--timer-color) 76%, #142337) !important;
+  color: var(--timer-color);
+  transition: color .45s ease, border-color .45s ease, box-shadow .45s ease;
+}
+.app.app-auction .mode-open .matchroom-bid-display .matchroom-timer::after {
+  background: conic-gradient(from -90deg, var(--timer-color) var(--timer-progress), transparent 0);
+  transition: background .45s ease;
+}
+.app.app-auction .mode-open .matchroom-timer.closing {
+  box-shadow: 0 0 0 4px #10243a, 0 0 0 5px color-mix(in srgb, var(--timer-color) 48%, transparent), 0 0 27px color-mix(in srgb, var(--timer-color) 42%, transparent);
+}
+
+.app.app-auction .mode-open .matchroom-team-bid-flash {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--franchise) 78%, white);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--franchise) 10%, transparent);
+  box-shadow: inset 0 0 20px color-mix(in srgb, var(--franchise) 38%, transparent), 0 0 18px color-mix(in srgb, var(--franchise) 52%, transparent);
+  pointer-events: none;
+  animation: auction-team-bid-confirm .85s ease-out both;
+}
+@keyframes auction-team-bid-confirm {
+  0% { opacity: 0; transform: scale(.96); }
+  24% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; }
+}
+
+.app.app-auction .mode-open .auction-bid-amount-flash {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: min(78%, 380px);
+  height: 74%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #ffe29a54 0%, #ffc85d20 43%, transparent 73%);
+  filter: blur(7px);
+  pointer-events: none;
+  animation: auction-bid-amount-flash .62s ease-out both;
+}
+.app.app-auction .mode-open .matchroom-price > :is(.matchroom-price-label, .matchroom-bid-amount, .matchroom-leader-line) {
+  position: relative;
+  z-index: 1;
+}
+@keyframes auction-bid-amount-flash {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.55); }
+  28% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.16); }
+}
+
+.app.app-auction .mode-open .simplified-outbid {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 30px;
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid #ff7d8b8c;
+  background: linear-gradient(100deg, #642731e8, #271d2de8);
+  box-shadow: inset 0 0 16px #fa687014, 0 0 13px #fa68701c;
+  animation: auction-outbid-arrive .28s ease-out both;
+}
+.app.app-auction .mode-open .simplified-outbid-icon {
+  display: grid;
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  place-items: center;
+  border: 1px solid #ff9aa4aa;
+  border-radius: 50%;
+  color: #fff1ed;
+  font-size: 12px;
+}
+.app.app-auction .mode-open .simplified-outbid > b { color: #ffd2d4; font-size: 10px; letter-spacing: .08em; }
+.app.app-auction .mode-open .simplified-outbid > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+@keyframes auction-outbid-arrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (min-width: 760px) and (orientation: landscape) {
+  .app.app-auction .mode-open .command-rail .matchroom-team-top .team-full-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: clamp(10px, .82vw, 13px);
+    line-height: 1.14;
+    text-wrap: pretty;
+  }
+  .app.app-auction .mode-open .simplified-bid-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.7fr) repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: clamp(5px, .55vw, 9px);
+  }
+  .app.app-auction .mode-open .simplified-bid-row .btn {
+    min-width: 0;
+    min-height: 42px;
+    padding-inline: clamp(5px, .65vw, 11px);
+    font-size: clamp(10px, .85vw, 14px);
+    white-space: nowrap;
+  }
+  .app.app-auction .mode-open .simplified-bid-row .simplified-primary {
+    font-size: clamp(11px, .98vw, 16px);
+    font-weight: 900;
+  }
+}
+
+.auction-squad-backdrop {
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
+}
+.auction-squad-drawer {
+  width: min(440px, 92vw);
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  margin-left: auto;
+  border-radius: 18px 0 0 18px;
+  animation: auction-squad-slide-in .28s cubic-bezier(.2,.8,.2,1) both;
+}
+.auction-squad-drawer .tq-list {
+  max-height: min(48vh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@keyframes auction-squad-slide-in { from { opacity: .65; transform: translateX(32px); } to { opacity: 1; transform: translateX(0); } }
+
+.app.app-auction .mode-open .simplified-bid-row .btn {
+  min-height: 40px;
+  transition: transform .16s ease, box-shadow .2s ease, border-color .2s ease, filter .2s ease;
+}
+
+.app.app-auction .mode-open .simplified-bid-row .simplified-primary:not(:disabled) {
+  box-shadow: 0 3px 0 #875a1a, 0 0 20px #f1c45a3d, inset 0 1px #fff5d7;
+}
+
+.app.app-auction .mode-open .simplified-bid-row .simplified-primary:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #875a1a, 0 0 27px #f1c45a66, inset 0 1px #fff8e7;
+}
+
+.app.app-auction .mode-open .simplified-bid-row .simplified-primary:not(:disabled):active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #875a1a, 0 0 12px #f1c45a3d;
+}
+
+.app.app-auction .mode-open .simplified-bid-row .gold-outline:not(:disabled):hover {
+  border-color: #ffdc91;
+  box-shadow: inset 0 0 12px #edc66e17, 0 0 12px #e7bd5a20;
+}
+
+.app.app-auction .mode-open .simplified-bid-row > .btn.ghost {
+  border-color: #bd78835c;
+  color: #ffd4d7;
+  background: linear-gradient(145deg, #341d2a, #1a1a2a);
+}
+
+.app.app-auction .mode-open .simplified-bid-row :is(.btn:disabled, .btn[aria-disabled='true']) {
+  filter: saturate(.55);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.app.app-auction .mode-open .matchroom-footer > div > button {
+  min-height: 30px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: #d8eaf6;
+  transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+
+.app.app-auction .mode-open .matchroom-footer > div > button:hover:not(:disabled) {
+  border-color: #d4b76f66;
+  background: #d4b76f12;
+  color: #ffe2a0;
+}
+
+.app.app-auction .mode-open .matchroom-footer .auction-live-ticker > b {
+  text-shadow: 0 0 12px #f2c66c3d;
+}
+
+.auction-bid-step {
+  position: absolute;
+  z-index: 4;
+  top: 3px;
+  right: 7px;
+  color: #a9fff1;
+  font: 900 clamp(8px, .78vw, 11px)/1 'Inter', sans-serif;
+  letter-spacing: .07em;
+  text-shadow: 0 2px 8px #06111de0;
+  pointer-events: none;
+  animation: auction-bid-step-float .95s ease-out both;
+}
+
+@keyframes auction-bid-impact {
+  0% { box-shadow: 0 0 0 0 #f2c86c8c; }
+  55% { box-shadow: 0 0 0 4px #f2c86c30, 0 0 28px #f2c86c6b; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.app.app-auction .mode-open .auction-crowd-flash {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 58%, #ffe6ab25, transparent 43%),
+    radial-gradient(ellipse at 8% 60%, #78dfff20, transparent 32%),
+    radial-gradient(ellipse at 93% 57%, #b49aff20, transparent 34%);
+  mix-blend-mode: screen;
+  animation: auction-crowd-flash .48s ease-out both;
+}
+
+@keyframes auction-crowd-flash {
+  0% { opacity: .85; }
+  100% { opacity: 0; }
+}
+
+@keyframes auction-bid-step-float {
+  0% { opacity: 0; transform: translateY(8px) scale(.86); }
+  20% { opacity: 1; transform: translateY(0) scale(1); }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-5px); }
+}
+
+.app.app-auction .mode-open .command-rail .matchroom-team {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--franchise) 42%, #293849) !important;
+  transition: transform .18s ease, border-color .22s ease, box-shadow .22s ease, background .22s ease;
+}
+
+.app.app-auction .mode-open .command-rail .matchroom-team::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(115deg, transparent 22%, #ffffff12 50%, transparent 75%);
+  transform: translateX(-110%);
+}
+
+.app.app-auction .mode-open .command-rail .matchroom-team:hover,
+.app.app-auction .mode-open .command-rail .matchroom-team:focus-visible {
+  z-index: 1;
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--franchise) 82%, white) !important;
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--franchise) 20%, transparent), 0 7px 14px #0005;
+}
+
+.app.app-auction .mode-open .command-rail .matchroom-team:hover::before,
+.app.app-auction .mode-open .command-rail .matchroom-team:focus-visible::before { opacity: 1; animation: auction-team-sheen .7s ease-out both; }
+
+@keyframes auction-team-sheen { to { transform: translateX(110%); } }
+
+.app.app-auction .mode-open .command-rail .matchroom-team.leading {
+  border-color: #f2cd76 !important;
+  background: linear-gradient(135deg, #513c1e, #182538 75%) !important;
+  box-shadow: inset 0 0 18px #f4c86e19, 0 0 15px #eec16628;
+}
+
+.app.app-auction .mode-open .command-rail .matchroom-team.leading .matchroom-team-status { color: #ffe6a1; }
+.app.app-auction .mode-open .command-rail .matchroom-team.outbid { border-color: #e783936b !important; }
+.app.app-auction .mode-open .command-rail .matchroom-team.outbid .matchroom-team-status { color: #f4a1ad; }
+.app.app-auction .mode-open .command-rail .matchroom-team.ready .matchroom-team-status { color: #8fe4bf; }
+
+@media (min-width: 760px) and (orientation: landscape) {
+  .app.app-auction .mode-open .command-rail .team-full-name {
+    display: -webkit-box;
+    min-width: 0;
+    max-height: 2.35em;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.app.app-auction .mode-open .auction-live-ticker > b { position: relative; color: #f7d582; }
+.app.app-auction .mode-open .auction-live-ticker > b::first-letter { color: #ffe39b; }
+.app.app-auction .mode-open .auction-live-ticker > span { line-height: 1.3; }
+.app.app-auction > .brand-auction .auction-header-status i { animation: auction-live-beacon 1.9s ease-in-out infinite; }
+
+@keyframes auction-live-beacon {
+  0%, 100% { opacity: .78; box-shadow: 0 0 5px #ff686966; }
+  50% { opacity: 1; box-shadow: 0 0 12px #ff6869; }
+}
+
+.stamp-layer { backdrop-filter: brightness(.64) saturate(1.08); }
+.stamp-layer .stamp { position: relative; isolation: isolate; width: min(88vw, 520px); box-sizing: border-box; padding: clamp(16px, 3vw, 30px) clamp(20px, 5vw, 54px); }
+.stamp-layer .stamp::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -15px;
+  border: 1px solid color-mix(in srgb, var(--sale-color, #f1cc7e) 75%, transparent);
+  border-radius: inherit;
+  opacity: 0;
+  animation: auction-sale-ring .85s cubic-bezier(.12,.8,.25,1) both;
+  pointer-events: none;
+}
+
+@keyframes auction-sale-ring {
+  0% { opacity: .78; transform: scale(.8); }
+  100% { opacity: 0; transform: scale(1.2); }
+}
+
+.stamp-layer.sold .stamp-word { font-size: clamp(40px, 9vw, 72px); letter-spacing: .11em; }
+.stamp-layer.sold .stamp-name, .stamp-layer.unsold .stamp-name { font-size: clamp(16px, 3vw, 23px); text-align: center; }
+.stamp-layer.sold .stamp-sub { color: #ffe2a2; }
+.stamp-layer.unsold .stamp {
+  border-color: #a9c3d7;
+  background: linear-gradient(145deg, #16283aeF, #0a1728f5);
+  box-shadow: 0 0 0 2px #a9c3d72a, 0 0 34px #83c4e033, 0 20px 60px #000b;
+  filter: none;
+}
+.stamp-layer.unsold .stamp-word { color: #d2eaff; text-shadow: 0 0 22px #7ab5d377; }
+.stamp-layer.unsold .stamp-sub { color: #b3cede; }
+
+@media (max-width: 760px) {
+  .auction-bid-step { top: 0; right: 2px; font-size: 8px; }
+  .stamp-layer .stamp { max-width: calc(100vw - 28px); }
+  .app.app-auction .mode-open .command-rail .matchroom-team.leading .matchroom-team-status::before { background: #f5c542; }
+  .app.app-auction .mode-open .command-rail .matchroom-team.outbid .matchroom-team-status::before { background: #f17b8a; }
+  .app.app-auction .mode-open .command-rail .matchroom-team.ready .matchroom-team-status::before { background: #64d496; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app.app-auction .mode-open .matchroom::before,
+  .app.app-auction .mode-open .matchroom::after,
+  .app.app-auction .mode-open .matchroom-arena .lot-card-poster::before,
+  .app.app-auction .mode-open .matchroom-arena .auction-card-energy-frame,
+  .app.app-auction .mode-open .matchroom-arena .auction-card-energy-frame i,
+  .app.app-auction .mode-open .matchroom.lot-intro .matchroom-arena .lot-card-poster,
+  .app.app-auction .mode-open .matchroom.lot-intro .auction-player-particles,
+  .app.app-auction .mode-open .matchroom-timer.urgent,
+  .app.app-auction .mode-sealed .matchroom-timer.final-second,
+  .app.app-auction .mode-open .auction-crowd-flash,
+  .app.app-auction .mode-open .auction-bid-impact-ring,
+  .app.app-auction .mode-open .command-rail .matchroom-team::before,
+  .app.app-auction > .brand-auction .auction-header-status i,
+  .auction-bid-step,
+  .stamp-layer .stamp::before { animation: none !important; }
+  .app.app-auction :is(.mode-open, .mode-sealed) .matchroom-timer::after,
+  .app.app-auction .mode-open .matchroom-price,
+  .app.app-auction .mode-open .simplified-bid-row .btn,
+  .app.app-auction .mode-open .command-rail .matchroom-team { transition: none !important; }
+  .auction-bid-step { opacity: 1; }
+}
+
+/* Keep the price, increment and leading-team line on separate, readable rows. */
+.app.app-auction .mode-open .matchroom-bid-display {
+  gap: clamp(9px, 1.15vh, 17px);
+  transform: none !important;
+}
+
+.app.app-auction .mode-open .matchroom-price {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, .7vh, 9px);
+  min-width: 0;
+  min-height: clamp(100px, 15vh, 168px);
+  text-align: center;
+}
+
+.app.app-auction .mode-open .matchroom-price-label {
+  display: block;
+  line-height: 1.25;
+}
+
+.app.app-auction .mode-open .matchroom-bid-amount {
+  display: block;
+  min-height: 1em;
+  margin: 0 !important;
+  padding: .03em .08em .06em;
+  line-height: 1 !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.app.app-auction .mode-open .matchroom-bid-amount .odometer {
+  vertical-align: middle;
+  line-height: 1 !important;
+}
+
+.app.app-auction .mode-open .matchroom-leader-line {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  width: 100%;
+  min-height: 25px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  text-align: center;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.app.app-auction .mode-open .matchroom-leader-line b {
+  line-height: inherit;
+}
+
+@media (max-width: 759px) {
+  .app.app-auction .mode-open .matchroom-price { min-height: 0; gap: 5px; }
+  .app.app-auction .mode-open .matchroom-leader-line { min-height: 20px; }
+  .app.app-auction .mode-open .matchroom-bid-display { transform: translateY(16px) !important; }
+}
+
+@media (min-width: 760px) and (min-height: 520px) and (orientation: landscape) {
+  .app.app-auction .mode-open .matchroom-bid-display {
+    transform: translateY(clamp(28px, 4vh, 40px)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app.app-auction .mode-open .auction-stadium-light-sweep::before,
+  .app.app-auction .mode-open .auction-stadium-light-sweep::after,
+  .app.app-auction .mode-open .auction-fireworks::before,
+  .app.app-auction .mode-open .auction-fireworks::after,
+  .app.app-auction .mode-open .auction-fireworks i,
+  .app.app-auction .mode-open .matchroom-team-bid-flash,
+  .app.app-auction .mode-open .auction-bid-amount-flash,
+  .app.app-auction .mode-open .simplified-outbid,
+  .auction-squad-drawer { animation: none !important; }
+  .app.app-auction .mode-open .matchroom-timer { transition: none !important; }
+}
+
+/* Open Bid team tiles show the stadium underneath, with each franchise color glowing through. */
+.app.app-auction .mode-open .command-rail .matchroom-team {
+  border: 1px solid color-mix(in srgb, var(--franchise) 68%, #25384d) !important;
+  background: color-mix(in srgb, var(--franchise) 9%, transparent) !important;
+  box-shadow: inset 0 0 15px color-mix(in srgb, var(--franchise) 10%, transparent),
+    0 0 10px color-mix(in srgb, var(--franchise) 20%, transparent);
+  backdrop-filter: blur(2px);
+  transition: border-color .25s ease, box-shadow .25s ease, background-color .25s ease, transform .25s ease;
+}
+.app.app-auction .mode-open .command-rail .matchroom-team.leading,
+.app.app-auction .mode-open .command-rail .matchroom-team:hover {
+  border-color: color-mix(in srgb, var(--franchise) 90%, white) !important;
+  background: color-mix(in srgb, var(--franchise) 15%, #07101b24) !important;
+  box-shadow: inset 0 0 19px color-mix(in srgb, var(--franchise) 20%, transparent),
+    0 0 18px color-mix(in srgb, var(--franchise) 38%, transparent);
+  transform: translateY(-1px);
+}
+.app.app-auction .mode-open .matchroom > .command-rail {
+  background: transparent !important;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.app-auction .mode-open .command-rail .matchroom-team { transition: none !important; }
+}
+
+/* Blind Bid shares the Open Bid broadcast frame while keeping its sealed-vault violet identity. */
+.app.app-auction .mode-sealed .matchroom {
+  --broadcast-accent: #c59aff;
+  isolation: isolate;
+  position: relative;
+  background-image:
+    linear-gradient(180deg, #07122270, #0a142456 48%, #07101db5),
+    radial-gradient(ellipse at 52% 62%, #a77cff29, transparent 64%),
+    url('/images/arena-stadium-night.jpg') !important;
+  background-position: center, center, center 47% !important;
+  background-size: cover !important;
+}
+
+.app.app-auction .mode-sealed .matchroom::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  opacity: .34;
+  background:
+    linear-gradient(111deg, transparent 14%, #b5eaff12 21%, #d4f4ff1c 24%, transparent 33%),
+    linear-gradient(72deg, transparent 66%, #d9c2ff12 73%, #d1a8ff1d 77%, transparent 86%),
+    radial-gradient(ellipse at 50% 74%, #caa5ff1b, transparent 56%);
+  animation: auction-stadium-beams 16s ease-in-out infinite alternate;
+}
+
+.app.app-auction .mode-sealed .auction-stadium-light-sweep {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.app.app-auction .mode-sealed .auction-stadium-light-sweep::before,
+.app.app-auction .mode-sealed .auction-stadium-light-sweep::after {
+  content: '';
+  position: absolute;
+  top: -18%;
+  bottom: -18%;
+  left: -38%;
+  width: 25%;
+  transform: skewX(-19deg);
+  filter: blur(7px);
+  background: linear-gradient(90deg, transparent, #a9dfff0b 24%, #c8a8ff2b 50%, #ffe1a01b 73%, transparent);
+  animation: auction-stadium-light-cross 13s ease-in-out infinite;
+}
+.app.app-auction .mode-sealed .auction-stadium-light-sweep::after {
+  width: 19%;
+  opacity: .75;
+  background: linear-gradient(90deg, transparent, #c5a0ff08 25%, #b98cff25 50%, #e9c3ff16 72%, transparent);
+  animation-delay: -6.5s;
+}
+
+.app.app-auction .mode-sealed .auction-fireworks {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.app.app-auction .mode-sealed .matchroom > :is(.matchroom-arena, .matchroom-controls, .matchroom-reveal, .command-rail, .auction-player-bio, .matchroom-footer, .matchroom-top) {
+  position: relative;
+  z-index: 1;
+}
+.app.app-auction .mode-sealed .auction-fireworks::before,
+.app.app-auction .mode-sealed .auction-fireworks::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 8% 28%, #ffe5a9 0 1.8px, transparent 4px),
+    radial-gradient(circle at 31% 18%, #cdb3ff 0 1.8px, transparent 4px),
+    radial-gradient(circle at 47% 67%, #ffe5a9 0 2px, transparent 4.5px),
+    radial-gradient(circle at 71% 23%, #c8a9ff 0 1.8px, transparent 4px),
+    radial-gradient(circle at 91% 55%, #ffe5a9 0 1.8px, transparent 4px),
+    radial-gradient(circle at 24% 82%, #96edff 0 1.8px, transparent 4px);
+  opacity: .68;
+  filter: drop-shadow(0 0 9px #c9a4ff);
+  animation: auction-sparkle-drift 4.8s ease-in-out infinite;
+}
+.app.app-auction .mode-sealed .auction-fireworks::after {
+  opacity: .27;
+  transform: translateY(5px);
+  animation-delay: -2.4s;
+  filter: drop-shadow(0 0 6px #9deeff);
+}
+.app.app-auction .mode-sealed .auction-fireworks i {
+  position: absolute;
+  width: clamp(54px, 8vw, 118px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  background:
+    radial-gradient(circle at center, var(--cracker-color) 0 2.5%, color-mix(in srgb, var(--cracker-color) 70%, transparent) 4% 9%, transparent 18%),
+    repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--cracker-color) 96%, transparent) 0deg 1.8deg, transparent 2.6deg 16deg),
+    radial-gradient(circle, transparent 0 25%, color-mix(in srgb, var(--cracker-color) 52%, transparent) 26% 27%, transparent 30%);
+  -webkit-mask: radial-gradient(circle, #000 0 68%, transparent 76%);
+  mask: radial-gradient(circle, #000 0 68%, transparent 76%);
+  filter: drop-shadow(0 0 13px var(--cracker-color));
+  mix-blend-mode: screen;
+  animation: auction-firework-pop 7.2s ease-out infinite;
+}
+.app.app-auction .mode-sealed .auction-fireworks i:nth-child(1) { top: 27%; left: 35%; --cracker-color: #c5a0ff; animation-delay: -.8s; }
+.app.app-auction .mode-sealed .auction-fireworks i:nth-child(2) { top: 24%; right: 18%; width: clamp(62px, 9vw, 132px); --cracker-color: #ffe0a0; animation-delay: -3.2s; }
+.app.app-auction .mode-sealed .auction-fireworks i:nth-child(3) { top: 73%; left: 59%; width: clamp(45px, 6vw, 90px); --cracker-color: #93eaff; animation-delay: -5.6s; }
+
+.app.app-auction .mode-sealed .matchroom-arena .lot-card-poster {
+  position: relative;
+  isolation: isolate;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+.app.app-auction .mode-sealed .matchroom-arena .lot-card-poster::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 8% -28%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: .72;
+  background:
+    radial-gradient(ellipse, #c5a0ff14 37%, transparent 56%),
+    conic-gradient(from 0deg, transparent 0 22%, #c59aff66 24%, transparent 28% 67%, #80e7ff3d 70%, transparent 75% 100%);
+  filter: blur(5px);
+  animation: auction-card-halo 12s linear infinite;
+}
+.app.app-auction .mode-sealed .matchroom-arena .lot-card-poster > .rated-player-poster { position: relative; z-index: 1; }
+.app.app-auction .mode-sealed .matchroom-arena .auction-card-energy-frame {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid #c9a7ff9a;
+  border-radius: inherit;
+  box-shadow: inset 0 0 17px #c59aff19, 0 0 18px #b98aff39;
+  pointer-events: none;
+  animation: sealed-card-frame-pulse 2.4s ease-in-out infinite alternate;
+}
+.app.app-auction .mode-sealed .matchroom-arena .auction-card-energy-frame i {
+  position: absolute;
+  display: block;
+  border-radius: 99px;
+  opacity: .94;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+.app.app-auction .mode-sealed .matchroom-arena .auction-card-energy-frame i:nth-child(1) { top: 1px; left: -34%; width: 34%; height: 2px; color: #f0d7ff; background: linear-gradient(90deg, transparent, #f4e5ff, transparent); animation: auction-card-edge-top 3.2s linear infinite; }
+.app.app-auction .mode-sealed .matchroom-arena .auction-card-energy-frame i:nth-child(2) { top: -34%; right: 1px; width: 2px; height: 34%; color: #ffe1a0; background: linear-gradient(180deg, transparent, #fff0c4, transparent); animation: auction-card-edge-right 3.2s .8s linear infinite; }
+.app.app-auction .mode-sealed .matchroom-arena .auction-card-energy-frame i:nth-child(3) { right: -34%; bottom: 1px; width: 34%; height: 2px; color: #a3edff; background: linear-gradient(90deg, transparent, #d7faff, transparent); animation: auction-card-edge-bottom 3.2s 1.6s linear infinite; }
+.app.app-auction .mode-sealed .matchroom-arena .auction-card-energy-frame i:nth-child(4) { bottom: -34%; left: 1px; width: 2px; height: 34%; color: #d5b8ff; background: linear-gradient(180deg, transparent, #eee0ff, transparent); animation: auction-card-edge-left 3.2s 2.4s linear infinite; }
+@keyframes sealed-card-frame-pulse {
+  from { border-color: #a984ff70; box-shadow: inset 0 0 10px #a879ff0b, 0 0 9px #a879ff1c; }
+  to { border-color: #eadcffd0; box-shadow: inset 0 0 20px #bc91ff22, 0 0 20px #b984ff50; }
+}
+.app.app-auction .mode-sealed .matchroom-arena .auction-player-particles {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .45;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at 11% 78%, #c99aff 0 1.2px, transparent 2.8px),
+    radial-gradient(circle at 22% 64%, #ffe0a0 0 1px, transparent 2.7px),
+    radial-gradient(circle at 83% 76%, #82e8ff 0 1.4px, transparent 3px),
+    radial-gradient(circle at 91% 61%, #c69fff 0 1px, transparent 2.6px),
+    radial-gradient(circle at 74% 89%, #ffe0a0 0 1px, transparent 2.5px),
+    radial-gradient(circle at 31% 88%, #a894ff 0 1px, transparent 2.5px);
+  animation: auction-sparkle-drift 4.8s ease-in-out infinite;
+}
+
+.app.app-auction .mode-sealed .command-rail .matchroom-team {
+  border: 1px solid color-mix(in srgb, var(--franchise) 68%, #25384d) !important;
+  background: color-mix(in srgb, var(--franchise) 9%, transparent) !important;
+  box-shadow: inset 0 0 15px color-mix(in srgb, var(--franchise) 10%, transparent),
+    0 0 10px color-mix(in srgb, var(--franchise) 20%, transparent);
+  backdrop-filter: blur(2px);
+  transition: border-color .25s ease, box-shadow .25s ease, background-color .25s ease, transform .25s ease;
+}
+.app.app-auction .mode-sealed .command-rail .matchroom-team:hover {
+  border-color: color-mix(in srgb, var(--franchise) 90%, white) !important;
+  background: color-mix(in srgb, var(--franchise) 15%, #07101b24) !important;
+  box-shadow: inset 0 0 19px color-mix(in srgb, var(--franchise) 20%, transparent),
+    0 0 18px color-mix(in srgb, var(--franchise) 38%, transparent);
+  transform: translateY(-1px);
+}
+.app.app-auction .mode-sealed .matchroom > .command-rail { background: transparent !important; backdrop-filter: none; }
+.app.app-auction .mode-sealed .matchroom-reveal-row {
+  min-width: 0;
+  border-color: color-mix(in srgb, var(--franchise, #c59aff) 54%, #b293ff36) !important;
+  background: color-mix(in srgb, var(--franchise, #c59aff) 10%, #10172bd9) !important;
+  animation: sealed-bids-reveal .48s cubic-bezier(.2,.78,.24,1) both !important;
+  animation-delay: var(--top-three-delay, 0ms) !important;
+}
+.app.app-auction .mode-sealed .matchroom-reveal-row.top-three {
+  border-color: color-mix(in srgb, var(--franchise, #c59aff) 72%, #d7c1ff) !important;
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--franchise, #c59aff) 16%, transparent),
+    0 0 12px color-mix(in srgb, var(--franchise, #c59aff) 22%, transparent);
+}
+.app.app-auction .mode-sealed .matchroom-reveal-row.winner {
+  border-color: #ffe3a1 !important;
+  background: linear-gradient(105deg, #ffe2a01b, #c59aff1e) !important;
+  box-shadow: inset 0 0 16px #ffe2a018, 0 0 20px #e8be6655;
+}
+.app.app-auction .mode-sealed .matchroom-reveal-row > small {
+  flex: none;
+  padding: 3px 5px;
+  border: 1px solid #f3d28c68;
+  border-radius: 999px;
+  color: #ffe2a0;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .06em;
+}
+@keyframes sealed-bids-reveal {
+  from { opacity: 0; transform: translateY(8px) scale(.985); filter: brightness(1.35); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); }
+}
+
+/* A dedicated reveal screen takes over the auction floor for the sealed result. */
+.app.app-auction .auction-stage.sealed-reveal-active {
+  position: fixed;
+  z-index: 50;
+  inset: clamp(54px, 7.2vh, 74px) 0 0;
+  display: block !important;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 0;
+  background: #080d19;
+}
+.app.app-auction .auction-stage.sealed-reveal-active::before { display: none; }
+.app.app-auction .auction-stage.sealed-reveal-active > .sealed-bid-reveal-screen { display: flex !important; }
+.sealed-bid-reveal-screen {
+  --reveal-accent: #c59aff;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1vh, 12px);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: clamp(10px, 1.4vw, 22px);
+  box-sizing: border-box;
+  border: 1px solid #b99aff62;
+  border-radius: clamp(0px, 1vw, 14px);
+  color: #f4f5ff;
+  background:
+    radial-gradient(ellipse at 22% 62%, #7e56d523, transparent 48%),
+    radial-gradient(ellipse at 77% 45%, #357dbb23, transparent 52%),
+    linear-gradient(180deg, #07122255, #07101db5),
+    url('/images/arena-stadium-night.jpg') center 48% / cover;
+  box-shadow: inset 0 1px #e0d1ff28, 0 18px 46px #0008;
+}
+.sealed-bid-reveal-screen::before,
+.sealed-bid-reveal-screen::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.sealed-bid-reveal-screen::before {
+  opacity: .45;
+  background: linear-gradient(112deg, transparent 18%, #bca5ff0d 27%, #d8c4ff21 31%, transparent 38%);
+  transform: translateX(-10%);
+  animation: sealed-reveal-light-pass 9s ease-in-out infinite alternate;
+}
+.sealed-bid-reveal-screen::after {
+  opacity: .4;
+  background:
+    radial-gradient(circle at 9% 22%, #cdb4ff 0 1.5px, transparent 3.5px),
+    radial-gradient(circle at 89% 25%, #ffe3a0 0 1.5px, transparent 3.5px),
+    radial-gradient(circle at 47% 80%, #9deeff 0 1.2px, transparent 3px),
+    radial-gradient(circle at 72% 66%, #d2b6ff 0 1.2px, transparent 3px);
+  filter: drop-shadow(0 0 7px #c59aff);
+  animation: sealed-reveal-sparkle-drift 4.5s ease-in-out infinite;
+}
+@keyframes sealed-reveal-light-pass { to { transform: translateX(10%); opacity: .7; } }
+@keyframes sealed-reveal-sparkle-drift { 50% { opacity: .9; transform: translateY(-4px); } }
+.sealed-reveal-atmosphere { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.sealed-reveal-atmosphere i {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: clamp(40px, 6vw, 88px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle, var(--spark) 0 2%, transparent 7%), repeating-conic-gradient(var(--spark) 0deg 1.5deg, transparent 2deg 19deg);
+  mask: radial-gradient(circle, #000 0 63%, transparent 75%);
+  filter: drop-shadow(0 0 12px var(--spark));
+  animation: sealed-reveal-firework 6.8s ease-out infinite;
+}
+.sealed-reveal-atmosphere i:nth-child(1) { --x: 16%; --y: 17%; --spark: #c5a0ff; animation-delay: -.4s; }
+.sealed-reveal-atmosphere i:nth-child(2) { --x: 82%; --y: 20%; --spark: #ffe0a0; animation-delay: -2.2s; }
+.sealed-reveal-atmosphere i:nth-child(3) { --x: 68%; --y: 73%; --spark: #91eaff; animation-delay: -4s; }
+.sealed-reveal-atmosphere i:nth-child(n+4) { width: 3px; height: 3px; border-radius: 50%; background: #ffe5b2; box-shadow: 0 0 9px #fff0c4; animation: sealed-reveal-ember 3.8s ease-in-out infinite; }
+.sealed-reveal-atmosphere i:nth-child(4) { --x: 31%; --y: 75%; animation-delay: -.7s; }
+.sealed-reveal-atmosphere i:nth-child(5) { --x: 58%; --y: 19%; animation-delay: -1.8s; }
+.sealed-reveal-atmosphere i:nth-child(6) { --x: 92%; --y: 68%; animation-delay: -2.9s; }
+@keyframes sealed-reveal-firework { 0%, 6% { opacity: 0; transform: scale(.2) rotate(-12deg); } 16% { opacity: .65; } 30% { opacity: .22; transform: scale(1) rotate(8deg); } 44%, 100% { opacity: 0; transform: scale(1.16) rotate(14deg); } }
+@keyframes sealed-reveal-ember { 0%, 100% { opacity: .2; transform: translateY(7px); } 50% { opacity: .8; transform: translateY(-7px); } }
+.sealed-reveal-topbar,
+.sealed-reveal-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+.sealed-reveal-topbar { min-height: 25px; color: #d4c3ff; font-size: clamp(9px, .85vw, 12px); font-weight: 900; letter-spacing: .14em; }
+.sealed-reveal-topbar > div { display: flex; align-items: center; gap: 7px; }
+.sealed-reveal-topbar b { color: #ffe0a0; }
+.sealed-reveal-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #c49aff; box-shadow: 0 0 10px #bf91ff; animation: sealed-live-beacon 1.5s ease-in-out infinite alternate; }
+.sealed-reveal-top-status { padding: 5px 9px; border: 1px solid #bd9aff66; border-radius: 999px; background: #1b1631c9; color: #f0ddff; letter-spacing: .08em; }
+@keyframes sealed-live-beacon { to { opacity: .55; box-shadow: 0 0 3px #bf91ff; } }
+.sealed-reveal-heading { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; align-self: stretch; justify-items: center; gap: 2px; flex: none; text-align: center; }
+.sealed-reveal-heading > span { display: inline-flex; align-items: center; gap: 10px; color: #d3bcff; font-size: clamp(8px, .8vw, 11px); font-weight: 900; letter-spacing: .24em; text-shadow: 0 0 13px #c59aff70; }
+.sealed-reveal-heading > span::before,
+.sealed-reveal-heading > span::after { content: ''; width: clamp(18px, 2.5vw, 42px); height: 1px; background: linear-gradient(90deg, transparent, #e9ceffb8); box-shadow: 0 0 8px #c59aff80; }
+.sealed-reveal-heading > span::after { transform: scaleX(-1); }
+.sealed-reveal-heading h1 { margin: 0; color: #ffdfa0; font: 900 clamp(25px, 3.1vw, 43px)/.95 'Barlow Condensed', sans-serif; letter-spacing: .07em; text-shadow: 0 0 22px #c69aff5c, 0 2px #62401e; }
+.app.app-auction .sealed-bid-reveal-screen .sealed-reveal-heading > h1 { width: 100%; justify-self: center; text-align: center; }
+.sealed-reveal-heading p { margin: 2px 0 0; color: #b8c6d9; font-size: clamp(9px, .95vw, 13px); }
+.sealed-reveal-layout { display: grid; grid-template-columns: minmax(180px, .68fr) minmax(0, 2fr); align-items: stretch; gap: clamp(8px, 1.2vw, 18px); flex: 1 1 auto; min-height: 0; }
+.sealed-reveal-player,
+.sealed-reveal-board { min-width: 0; min-height: 0; border: 1px solid #b494f266; border-radius: 14px; background: linear-gradient(155deg, #17233bd9, #0b1427e8 72%); box-shadow: inset 0 1px #e4d8ff22, 0 10px 25px #0006; backdrop-filter: blur(7px); }
+.sealed-reveal-player { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1vh, 12px); padding: clamp(8px, 1.2vw, 17px); }
+.sealed-reveal-player-art { position: relative; width: min(100%, clamp(150px, 25vh, 260px)); height: min(62vh, 430px); min-height: 0; aspect-ratio: .68; overflow: hidden; border: 1px solid #caa9ff9c; border-radius: 12px; background: #080e1c; box-shadow: 0 0 0 3px #16172d, 0 0 25px #b98aff6b, 0 16px 30px #0008; }
+.sealed-reveal-player-art::before { content: ''; position: absolute; z-index: 0; inset: -40% 10%; border-radius: 50%; background: conic-gradient(from 20deg, transparent 0 24%, #bd92ff55 30%, transparent 37% 66%, #85e8ff44 73%, transparent 81%); filter: blur(7px); animation: auction-card-halo 10s linear infinite; }
+.sealed-reveal-player-art > .rated-player-poster,
+.sealed-reveal-fallback { position: absolute; z-index: 1; inset: 0; display: grid; width: 100%; height: 100%; place-items: center; }
+.sealed-reveal-player-art .rated-player-poster img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sealed-reveal-player-art .rated-poster-note { opacity: .85; }
+.sealed-reveal-fallback { align-content: center; gap: 8px; padding: 12px; box-sizing: border-box; color: #d4c1ff; text-align: center; }
+.sealed-reveal-fallback > span:last-child { font-size: 9px; font-weight: 900; letter-spacing: .12em; }
+.sealed-reveal-card-glint { position: absolute; z-index: 2; top: -35%; bottom: -35%; left: -70%; width: 32%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, #ffffff1b, #d8c1ff42, transparent); animation: sealed-player-card-glint 4.6s ease-in-out infinite; pointer-events: none; }
+@keyframes sealed-player-card-glint { 0%, 30% { left: -70%; opacity: 0; } 42% { opacity: .9; } 65%, 100% { left: 140%; opacity: 0; } }
+.sealed-reveal-player-copy { display: grid; justify-items: center; gap: 3px; text-align: center; }
+.sealed-reveal-player-copy > span { color: #c6adff; font-size: 8px; font-weight: 900; letter-spacing: .18em; }
+.sealed-reveal-player-copy h2 { margin: 0; color: #fff0cb; font: 900 clamp(16px, 1.7vw, 24px)/1 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+.sealed-reveal-player-copy p { display: flex; align-items: center; gap: 6px; margin: 0; color: #bdcada; font-size: clamp(9px, .8vw, 11px); }
+.sealed-reveal-player-copy p i { width: 4px; height: 4px; border-radius: 50%; background: #c5a0ff; }
+.sealed-reveal-player-copy > b { color: #e8cb8e; font-size: clamp(8px, .75vw, 10px); letter-spacing: .1em; }
+.sealed-reveal-board { position: relative; display: flex; flex-direction: column; gap: clamp(7px, 1vh, 13px); overflow: hidden; padding: clamp(9px, 1.2vw, 18px); background: radial-gradient(ellipse at 50% 52%, #c4a0ff10, transparent 64%), linear-gradient(155deg, #17233be8, #0a1326f2 72%); }
+.sealed-reveal-board::before { content: ''; position: absolute; z-index: 0; inset: 50% auto auto 50%; width: min(42vw, 430px); aspect-ratio: 1; transform: translate(-50%, -50%); border: 1px solid #c39cff12; border-radius: 50%; background: repeating-conic-gradient(from 0deg, #c8a9ff0a 0deg 1deg, transparent 1deg 22deg); box-shadow: 0 0 0 18px #bd9aff06, 0 0 0 42px #bd9aff04, inset 0 0 36px #b795ff08; pointer-events: none; }
+.sealed-reveal-board > * { position: relative; z-index: 1; }
+.sealed-reveal-board-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; padding-bottom: clamp(5px, .8vh, 10px); border-bottom: 1px solid #c7a8ff39; }
+.sealed-reveal-board-head > div > span { color: #c9acff; font-size: 8px; font-weight: 900; letter-spacing: .2em; }
+.sealed-reveal-board-head h2 { margin: 2px 0 0; color: #f4f6ff; font: 800 clamp(15px, 1.6vw, 22px)/1 'Barlow Condensed', sans-serif; letter-spacing: .04em; }
+.sealed-reveal-board-head > b { color: #ffe1a1; font: 900 clamp(19px, 2vw, 28px)/1 'Barlow Condensed', sans-serif; text-align: right; }
+.sealed-reveal-board-head > b small { display: block; margin-top: 2px; color: #aab9cd; font: 800 8px/1 'Inter', sans-serif; letter-spacing: .15em; }
+.sealed-reveal-bids-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(54px, 1fr); align-content: center; gap: clamp(5px, .8vw, 10px); flex: 1 1 auto; min-height: 0; }
+.sealed-reveal-bid-card { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: clamp(4px, .55vw, 8px); min-width: 0; min-height: 0; overflow: hidden; padding: clamp(6px, .8vw, 11px); border: 1px solid color-mix(in srgb, var(--franchise) 52%, #304158); border-radius: 10px; background: linear-gradient(125deg, color-mix(in srgb, var(--franchise) 13%, #17243a), #0b1427ed 72%); box-shadow: inset 0 1px #ffffff12, inset 0 0 14px color-mix(in srgb, var(--franchise) 8%, transparent), 0 8px 18px #0002; animation: sealed-stage-card-enter .5s cubic-bezier(.2,.8,.25,1) both; animation-delay: var(--reveal-delay, 0ms); transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease; }
+.sealed-reveal-bid-card::before { content: ''; position: absolute; z-index: 0; inset: -45% auto -45% -60%; width: 36%; transform: skewX(-19deg); background: linear-gradient(90deg, transparent, #ffffff12, color-mix(in srgb, var(--rank-tone) 23%, transparent), transparent); opacity: 0; animation: sealed-bid-glint 5.8s ease-in-out infinite; animation-delay: calc(var(--reveal-delay, 0ms) + .5s); pointer-events: none; }
+.sealed-reveal-bid-card > * { position: relative; z-index: 1; }
+.sealed-reveal-bid-card.top-three { border-color: color-mix(in srgb, var(--rank-tone) 46%, var(--franchise)); background: linear-gradient(125deg, color-mix(in srgb, var(--rank-tone) 12%, var(--franchise)), #111a2eed 67%); box-shadow: inset 0 1px #fff2, inset 0 0 18px color-mix(in srgb, var(--rank-tone) 12%, transparent), 0 0 16px color-mix(in srgb, var(--rank-tone) 21%, transparent); }
+.sealed-reveal-bid-card.top-three::after { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: linear-gradient(90deg, transparent, var(--rank-tone), transparent); opacity: .8; pointer-events: none; }
+.sealed-reveal-bid-card.winner { border-color: #ffe1a0; background: linear-gradient(105deg, color-mix(in srgb, var(--franchise) 16%, #122039), #ffe2a01a); box-shadow: inset 0 0 20px #ffe2a014, 0 0 20px #e8be6655; }
+.sealed-reveal-bid-card.winner { animation: sealed-stage-card-enter .5s cubic-bezier(.2,.8,.25,1) both, sealed-winner-pulse 1.8s .5s ease-in-out infinite alternate; animation-delay: var(--reveal-delay, 0ms), .5s; }
+.sealed-reveal-bids-grid[data-team-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(120px, min(24vh, 200px)); align-content: center; gap: clamp(12px, 1.4vw, 20px); }
+.sealed-reveal-bids-grid[data-team-count="2"] .sealed-reveal-bid-card { gap: 10px; padding: clamp(14px, 1.6vw, 22px); border-radius: 14px; }
+.sealed-reveal-bids-grid[data-team-count="2"] .sealed-reveal-bid-card > .crest { width: 42px !important; height: 42px !important; }
+.sealed-reveal-bids-grid[data-team-count="2"] .sealed-reveal-team-copy b { font-size: clamp(14px, 1.3vw, 18px); }
+.sealed-reveal-bids-grid[data-team-count="2"] .sealed-reveal-bid-card > strong { font-size: clamp(21px, 2vw, 30px); }
+.sealed-reveal-bids-grid[data-team-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(110px, min(22vh, 180px)); align-content: center; gap: clamp(9px, 1vw, 15px); }
+.sealed-reveal-bids-grid[data-team-count="3"] .sealed-reveal-bid-card { grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 7px; padding: 12px; }
+.sealed-reveal-bids-grid[data-team-count="3"] .sealed-reveal-rank,
+.sealed-reveal-bids-grid[data-team-count="3"] .sealed-reveal-bid-card > .crest { grid-row: 1 / span 2; }
+.sealed-reveal-bids-grid[data-team-count="3"] .sealed-reveal-team-copy { grid-column: 3; }
+.sealed-reveal-bids-grid[data-team-count="3"] .sealed-reveal-bid-card > strong { grid-column: 3; }
+.sealed-reveal-bids-grid[data-team-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(84px, 1fr)); gap: 12px; }
+.sealed-reveal-bids-grid[data-team-count="5"],
+.sealed-reveal-bids-grid[data-team-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(72px, 1fr)); gap: 9px; }
+.sealed-reveal-bids-grid[data-team-count="7"],
+.sealed-reveal-bids-grid[data-team-count="9"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(54px, 1fr)); gap: 7px; }
+.sealed-reveal-bids-grid[data-team-count="7"] > :last-child { grid-column: 2; }
+.sealed-reveal-bids-grid[data-team-count="8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(58px, 1fr)); gap: 7px; }
+.sealed-reveal-bids-grid[data-team-count="10"] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(42px, 1fr)); gap: 6px; }
+.sealed-reveal-bids-grid[data-team-count="10"] > :nth-child(10) { grid-column: 2; }
+.sealed-reveal-bid-card.is-passed,
+.sealed-reveal-bid-card.is-no-bid { border-style: dashed; border-color: color-mix(in srgb, var(--franchise) 24%, #62728a); background: linear-gradient(115deg, color-mix(in srgb, var(--franchise) 5%, #101a2a), #0b1320d9); box-shadow: inset 0 0 18px #a4b5d30a; }
+.sealed-reveal-bid-card.is-passed .sealed-reveal-rank,
+.sealed-reveal-bid-card.is-no-bid .sealed-reveal-rank { color: #71829a; }
+.sealed-reveal-bid-card.is-passed .sealed-reveal-team-copy small,
+.sealed-reveal-bid-card.is-no-bid .sealed-reveal-team-copy small { color: #8796aa; }
+.sealed-reveal-bid-card > .sealed-reveal-no-amount { color: #94a1b4; font: 900 clamp(8px, .8vw, 11px)/1 'Inter', sans-serif; letter-spacing: .08em; text-shadow: none; }
+.sealed-reveal-rank { display: grid; width: clamp(20px, 2.2vw, 29px); aspect-ratio: 1; place-items: center; border: 1px solid #9eb1ca38; border-radius: 50%; color: #a9b8cc; background: radial-gradient(circle at 35% 25%, #7086a426, #0c1525); font: 900 10px/1 'Barlow Condensed', sans-serif; box-shadow: inset 0 1px #fff1, 0 3px 8px #0004; }
+.sealed-reveal-bid-card.rank-1 .sealed-reveal-rank { border-color: #ffe3a0d9; color: #271a08; background: radial-gradient(circle at 32% 20%, #fff3c8, #e8bd61 67%, #986629); box-shadow: 0 0 13px #f2cd7773, inset 0 1px #fff9; }
+.sealed-reveal-bid-card.rank-2 .sealed-reveal-rank { border-color: #dce7f2a8; color: #152235; background: radial-gradient(circle at 32% 20%, #f5f8ff, #aebfd2 68%, #64778d); box-shadow: 0 0 10px #b7c9df55, inset 0 1px #fff9; }
+.sealed-reveal-bid-card.rank-3 .sealed-reveal-rank { border-color: #e5b58bba; color: #29180d; background: radial-gradient(circle at 32% 20%, #ffe1bf, #c37c4b 68%, #75452a); box-shadow: 0 0 10px #d69a6d55, inset 0 1px #fff9; }
+.sealed-reveal-bid-card > .crest { flex: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--franchise) 45%, transparent)); }
+.sealed-reveal-team-copy { display: grid; gap: 3px; min-width: 0; }
+.sealed-reveal-team-copy b { overflow: hidden; color: #eef2fc; font-size: clamp(9px, .9vw, 13px); line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.sealed-reveal-team-copy small { color: #9fb0c7; font-size: clamp(7px, .65vw, 9px); font-weight: 900; letter-spacing: .08em; }
+.sealed-reveal-bid-card.top-three .sealed-reveal-team-copy small { color: var(--rank-tone); }
+.sealed-reveal-bid-card > strong { color: #d8c7ff; font: 900 clamp(13px, 1.45vw, 21px)/1 'Barlow Condensed', sans-serif; white-space: nowrap; text-shadow: 0 0 13px #b18aff55; }
+.sealed-reveal-bid-card.top-three > strong { color: var(--rank-tone); text-shadow: 0 0 15px color-mix(in srgb, var(--rank-tone) 42%, transparent); }
+.sealed-reveal-bid-card.winner > strong { color: #ffe3a1; text-shadow: 0 0 15px #f2d08a8c; }
+@keyframes sealed-stage-card-enter { from { opacity: 0; transform: translateY(10px) scale(.97); filter: brightness(1.5); } to { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); } }
+@keyframes sealed-bid-glint { 0%, 40% { left: -60%; opacity: 0; } 48% { opacity: .8; } 70%, 100% { left: 135%; opacity: 0; } }
+@keyframes sealed-winner-pulse { to { box-shadow: inset 0 0 22px #ffe3a018, 0 0 24px #f2cf777a; } }
+.sealed-reveal-opening-state { display: grid; flex: 1 1 auto; align-content: center; justify-items: center; gap: 8px; color: #d6c5ff; text-align: center; }
+.sealed-reveal-vault-ring { width: clamp(74px, 10vh, 120px); aspect-ratio: 1; border: 2px solid #c59aff; border-radius: 50%; background: radial-gradient(circle, #c59aff24, #11152c 67%); box-shadow: 0 0 0 9px #bc92ff16, 0 0 32px #ad83ff6b; animation: sealed-vault-opening .9s ease-in-out infinite alternate; }
+@keyframes sealed-vault-opening { to { transform: scale(1.07) rotate(8deg); box-shadow: 0 0 0 14px #bc92ff18, 0 0 44px #ad83ff99; } }
+.sealed-reveal-opening-state strong { color: #ffe1a0; font: 900 clamp(15px, 1.7vw, 23px)/1 'Barlow Condensed', sans-serif; letter-spacing: .12em; }
+.sealed-reveal-opening-state > span { color: #aebcd0; font-size: 11px; }
+.sealed-reveal-winner-banner { position: relative; display: flex; align-items: center; gap: clamp(9px, 1vw, 15px); flex: none; min-height: 56px; overflow: hidden; padding: 8px clamp(10px, 1.2vw, 18px); border: 1px solid color-mix(in srgb, var(--winner-color) 67%, #ffe1a0); border-radius: 12px; background: radial-gradient(ellipse at 94% 50%, #ffe2a01c, transparent 43%), linear-gradient(100deg, color-mix(in srgb, var(--winner-color) 17%, #141c2d), #171a2af2 52%, #3a2c1b); box-shadow: inset 0 1px #ffe9b447, inset 0 -12px 30px #0002, 0 0 23px color-mix(in srgb, var(--winner-color) 28%, transparent); animation: sealed-winner-rise .6s .18s cubic-bezier(.2,.8,.2,1) both; }
+.sealed-reveal-winner-banner::before { content: ''; position: absolute; inset: 0 auto 0 -30%; width: 28%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, #fff4d437, transparent); animation: sealed-winner-sweep 4.6s 1s ease-in-out infinite; pointer-events: none; }
+.sealed-reveal-winner-crown { display: grid; width: clamp(34px, 4vh, 48px); aspect-ratio: 1; flex: none; place-items: center; border: 1px solid #ffe4a478; border-radius: 50%; color: #ffe0a0; background: radial-gradient(circle at 35% 20%, #ffe8b551, #5b421e); font-size: clamp(18px, 2.1vw, 28px); text-shadow: 0 0 13px #f7d58988; box-shadow: inset 0 1px #fff6, 0 0 16px #f2cb6e3a; }
+.sealed-reveal-winner-team,
+.sealed-reveal-winner-amount { position: relative; z-index: 1; display: grid; gap: 3px; min-width: 0; }
+.sealed-reveal-winner-team { flex: 1; }
+.sealed-reveal-winner-team > small,
+.sealed-reveal-winner-amount > small { color: #ffe1a0; font-size: 7px; font-weight: 900; letter-spacing: .15em; }
+.sealed-reveal-winner-team > strong { display: flex; align-items: center; gap: 6px; overflow: hidden; color: #fff9e8; font-size: clamp(11px, 1.15vw, 16px); text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 8px #0008; }
+.sealed-reveal-winner-amount { justify-items: end; padding-left: clamp(10px, 1.4vw, 20px); border-left: 1px solid #ffe2a04a; }
+.sealed-reveal-winner-amount > b { color: #ffe3a1; font: 900 clamp(19px, 2.4vw, 34px)/.9 'Barlow Condensed', sans-serif; white-space: nowrap; text-shadow: 0 0 17px #efc8788a, 0 2px #5d421b; }
+@keyframes sealed-winner-rise { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes sealed-winner-sweep { 0%, 35% { left: -30%; opacity: 0; } 45% { opacity: .8; } 68%, 100% { left: 125%; opacity: 0; } }
+.sealed-reveal-footer { min-height: 19px; color: #aabbd0; font-size: clamp(7px, .7vw, 10px); font-weight: 800; letter-spacing: .08em; }
+.sealed-reveal-footer > span { display: inline-flex; align-items: center; gap: 6px; }
+.sealed-reveal-footer i { width: 6px; height: 6px; border-radius: 50%; background: #b895ff; box-shadow: 0 0 9px #be9bff; }
+.sealed-reveal-footer b { color: #c8d1df; }
+.sealed-reveal-footer em { padding-inline: 4px; color: #ffe0a0; font-style: normal; }
+
+@media (max-width: 760px) {
+  .app.app-auction .auction-stage.sealed-reveal-active { inset-block-start: 54px; }
+  .sealed-bid-reveal-screen { gap: 5px; padding: 7px; }
+  .sealed-reveal-topbar { min-height: 20px; font-size: 8px; }
+  .sealed-reveal-top-status { padding: 3px 6px; font-size: 7px; }
+  .sealed-reveal-heading { gap: 1px; }
+  .sealed-reveal-heading h1 { font-size: clamp(22px, 6vw, 32px); }
+  .sealed-reveal-heading p { font-size: 9px; }
+  .sealed-reveal-layout { grid-template-columns: minmax(78px, .36fr) minmax(0, 1fr); gap: 6px; }
+  .sealed-reveal-player { gap: 5px; padding: 5px; border-radius: 9px; }
+  .sealed-reveal-player-art { width: min(100%, 20vh); height: min(30vh, 190px); border-radius: 8px; }
+  .sealed-reveal-player-copy h2 { font-size: 13px; }
+  .sealed-reveal-player-copy p { display: block; max-width: 100%; font-size: 8px; }
+  .sealed-reveal-player-copy p i { display: none; }
+  .sealed-reveal-player-copy > span, .sealed-reveal-player-copy > b { font-size: 7px; }
+  .sealed-reveal-board { gap: 5px; padding: 6px; border-radius: 9px; }
+  .sealed-reveal-board-head { padding-bottom: 4px; }
+  .sealed-reveal-board-head > div > span { font-size: 7px; }
+  .sealed-reveal-board-head h2 { font-size: 13px; }
+  .sealed-reveal-bids-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(45px, 1fr); gap: 4px; }
+  .sealed-reveal-bid-card { grid-template-columns: 14px 18px minmax(0, 1fr); grid-template-rows: auto auto; gap: 2px 4px; padding: 4px; border-radius: 7px; }
+  .sealed-reveal-rank { grid-row: 1 / span 2; font-size: 8px; }
+  .sealed-reveal-bid-card > .crest { width: 17px !important; height: 17px !important; grid-row: 1 / span 2; }
+  .sealed-reveal-team-copy { grid-column: 3; grid-row: 1; gap: 1px; }
+  .sealed-reveal-team-copy b { font-size: 8px; }
+  .sealed-reveal-team-copy small { font-size: 6px; }
+  .sealed-reveal-bid-card > strong { grid-column: 3; grid-row: 2; font-size: 12px; }
+  .sealed-reveal-bids-grid[data-team-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(60px, min(15vh, 90px)); gap: 5px; }
+  .sealed-reveal-bids-grid[data-team-count="2"] .sealed-reveal-bid-card { gap: 3px; padding: 5px; }
+  .sealed-reveal-bids-grid[data-team-count="2"] .sealed-reveal-bid-card > .crest { width: 19px !important; height: 19px !important; }
+  .sealed-reveal-bids-grid[data-team-count="2"] .sealed-reveal-team-copy b { font-size: 8px; }
+  .sealed-reveal-bids-grid[data-team-count="2"] .sealed-reveal-bid-card > strong { font-size: 12px; }
+  .sealed-reveal-bids-grid[data-team-count="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(40px, 1fr)); gap: 4px; }
+  .sealed-reveal-bids-grid[data-team-count="3"] > :last-child { grid-column: 1 / -1; width: 62%; justify-self: center; }
+  .sealed-reveal-bids-grid[data-team-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(40px, 1fr)); gap: 4px; }
+  .sealed-reveal-bids-grid[data-team-count="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(36px, 1fr)); gap: 4px; }
+  .sealed-reveal-bids-grid[data-team-count="5"] > :last-child { grid-column: 1 / -1; width: 62%; justify-self: center; }
+  .sealed-reveal-bids-grid[data-team-count="6"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(36px, 1fr)); gap: 4px; }
+  .sealed-reveal-bids-grid[data-team-count="7"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(34px, 1fr)); gap: 3px; }
+  .sealed-reveal-bids-grid[data-team-count="7"] > :last-child { grid-column: 1 / -1; width: 62%; justify-self: center; }
+  .sealed-reveal-bids-grid[data-team-count="8"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(34px, 1fr)); gap: 3px; }
+  .sealed-reveal-bids-grid[data-team-count="9"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(30px, 1fr)); gap: 3px; }
+  .sealed-reveal-bids-grid[data-team-count="10"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(30px, 1fr)); gap: 3px; }
+  .sealed-reveal-bids-grid[data-team-count="10"] > :nth-child(9) { grid-column: 1; }
+  .sealed-reveal-bids-grid[data-team-count="10"] > :nth-child(10) { grid-column: 2; }
+  .sealed-reveal-winner-banner { min-height: 37px; gap: 5px; padding: 4px 7px; border-radius: 8px; }
+  .sealed-reveal-winner-crown { width: 25px; font-size: 15px; }
+  .sealed-reveal-winner-team > small, .sealed-reveal-winner-amount > small { font-size: 5px; }
+  .sealed-reveal-winner-team > strong { gap: 3px; font-size: 9px; }
+  .sealed-reveal-winner-team > strong > .crest { width: 17px !important; height: 17px !important; }
+  .sealed-reveal-winner-amount { padding-left: 6px; }
+  .sealed-reveal-winner-amount > b { font-size: 16px; }
+  .sealed-reveal-footer { min-height: 14px; font-size: 6px; }
+}
+@media (max-height: 520px) {
+  .app.app-auction .auction-stage.sealed-reveal-active { inset-block-start: 50px; }
+  .sealed-bid-reveal-screen { gap: 3px; padding: 5px 8px; }
+  .sealed-reveal-heading h1 { font-size: 23px; }
+  .sealed-reveal-heading > span { font-size: 7px; }
+  .sealed-reveal-heading p { margin-top: 0; font-size: 8px; }
+  .sealed-reveal-layout { gap: 7px; }
+  .sealed-reveal-player-art { height: min(25vh, 138px); }
+  .sealed-reveal-player-copy { gap: 1px; }
+  .sealed-reveal-board { gap: 4px; padding: 5px; }
+  .sealed-reveal-board-head h2 { font-size: 12px; }
+  .sealed-reveal-bids-grid { grid-auto-rows: minmax(36px, 1fr); gap: 3px; }
+  .sealed-reveal-bids-grid[data-team-count="2"] { grid-template-rows: minmax(70px, min(19vh, 96px)); }
+  .sealed-reveal-bids-grid[data-team-count="3"] { grid-template-rows: minmax(64px, min(17vh, 88px)); }
+  .sealed-reveal-bids-grid[data-team-count="4"] { grid-template-rows: repeat(2, minmax(37px, 1fr)); }
+  .sealed-reveal-bids-grid[data-team-count="5"],
+  .sealed-reveal-bids-grid[data-team-count="6"] { grid-template-rows: repeat(2, minmax(33px, 1fr)); }
+  .sealed-reveal-bids-grid[data-team-count="7"],
+  .sealed-reveal-bids-grid[data-team-count="9"] { grid-template-rows: repeat(3, minmax(29px, 1fr)); }
+  .sealed-reveal-bids-grid[data-team-count="8"] { grid-template-rows: repeat(2, minmax(35px, 1fr)); }
+  .sealed-reveal-bids-grid[data-team-count="10"] { grid-template-rows: repeat(4, minmax(27px, 1fr)); }
+  .sealed-reveal-bid-card.is-passed .sealed-reveal-team-copy small,
+  .sealed-reveal-bid-card.is-no-bid .sealed-reveal-team-copy small { display: none; }
+  .sealed-reveal-bid-card { padding: 3px 5px; }
+  .sealed-reveal-winner-banner { min-height: 31px; }
+  .sealed-reveal-winner-crown { width: 23px; }
+  .sealed-reveal-winner-amount > b { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sealed-bid-reveal-screen::before,
+  .sealed-bid-reveal-screen::after,
+  .sealed-reveal-atmosphere i,
+  .sealed-reveal-live-dot,
+  .sealed-reveal-player-art::before,
+  .sealed-reveal-card-glint,
+  .sealed-reveal-bid-card,
+  .sealed-reveal-bid-card::before,
+  .sealed-reveal-vault-ring,
+  .sealed-reveal-winner-banner,
+  .sealed-reveal-winner-banner::before { animation: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app.app-auction .mode-sealed .matchroom::before,
+  .app.app-auction .mode-sealed .auction-stadium-light-sweep::before,
+  .app.app-auction .mode-sealed .auction-stadium-light-sweep::after,
+  .app.app-auction .mode-sealed .auction-fireworks::before,
+  .app.app-auction .mode-sealed .auction-fireworks::after,
+  .app.app-auction .mode-sealed .auction-fireworks i,
+  .app.app-auction .mode-sealed .matchroom-arena .lot-card-poster::before,
+  .app.app-auction .mode-sealed .matchroom-arena .auction-card-energy-frame,
+  .app.app-auction .mode-sealed .matchroom-arena .auction-card-energy-frame i,
+  .app.app-auction .mode-sealed .matchroom-arena .auction-player-particles,
+  .app.app-auction .mode-sealed .matchroom-reveal-row { animation: none !important; }
+  .app.app-auction .mode-sealed .command-rail .matchroom-team { transition: none !important; }
+}

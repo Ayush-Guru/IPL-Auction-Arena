@@ -1,4 +1,5 @@
 import { setMusicDucked } from './music';
+import { audioGain } from './audio-levels';
 import voicedPlayerIds from '../data/voiced-players.json';
 
 let enabled = true;
@@ -59,12 +60,16 @@ export function previewAuctioneer() {
   const delivery = deliverySettings();
   utter.rate = delivery.rate;
   utter.pitch = delivery.pitch;
+  utter.volume = audioGain('voice');
   window.speechSynthesis.speak(utter);
 }
 
 if (typeof window !== 'undefined' && window.speechSynthesis) {
   preferredAuctioneer(window.speechSynthesis);
-  window.speechSynthesis.addEventListener('voiceschanged', () => preferredAuctioneer(window.speechSynthesis));
+  window.speechSynthesis.addEventListener('voiceschanged', () => {
+    auctioneerVoice = null;
+    preferredAuctioneer(window.speechSynthesis);
+  });
 }
 
 type SpeechKind = 'talk' | 'bid';
@@ -98,7 +103,7 @@ export function cancelSpeech() {
 function playClip(path: string, current: number, finished: (ok: boolean) => void) {
   if (!enabled || current !== generation) return;
   const audio = new Audio(`${import.meta.env.BASE_URL}${path}`);
-  audio.volume = 1;
+  audio.volume = audioGain('voice');
   audio.preload = 'auto';
   cue = audio;
   let settled = false;
@@ -162,7 +167,7 @@ export function speak(text: string, kind: SpeechKind = 'talk') {
     const delivery = deliverySettings();
     utter.rate = kind === 'bid' ? Math.min(1.05, delivery.rate + .04) : delivery.rate;
     utter.pitch = delivery.pitch;
-    utter.volume = 1;
+    utter.volume = audioGain('voice');
     utter.onstart = () => { if (generation === current) setMusicDucked(true); };
     utter.onend = utter.onerror = () => { if (generation === current) setMusicDucked(false); };
     synth.speak(utter);

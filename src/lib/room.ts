@@ -87,6 +87,7 @@ export interface GuestRoom {
   pick: (team: number) => void;
   pickFranchise: (preset: number | null) => void;
   setReady: (ready: boolean) => void;
+  retry: () => void;
   leave: () => void;
 }
 
@@ -226,6 +227,7 @@ export function createHost(
     onState: (s: GameState) => void;
     onError: (msg: string) => void;
     onStatus?: (status: 'connected' | 'reconnecting') => void;
+    onConnectionChange?: (team: number, name: string, connected: boolean) => void;
     onReaction?: (reaction: RoomReaction) => void;
     onFranchiseChange?: (seat: number, preset: number | null) => void;
     /** Rules to broadcast with every lobby snapshot. */
@@ -257,6 +259,8 @@ export function createHost(
       const conns = new Map<string, RelayLink>();
       const names = new Map<string, string>();
       const claims = new Map<string, { team: number; name: string }>();
+      const disconnected = new Map<number, string>();
+      let transportOnline = true;
       const readyTeams = new Set<number>();
       const approved = new Set<string>();
       const mayEnter = (id: string) => !handlers.requireApproval || approved.has(id);
@@ -355,7 +359,11 @@ export function createHost(
           }
         }
         let sentResumedState = false;
-        if (current?.roomPausedAt !== undefined && reclaimedSeat) {
+        if (reclaimedSeat) {
+          const seat = claims.get(conn.peer)!.team;
+          if (disconnected.delete(seat)) handlers.onConnectionChange?.(seat, who, true);
+        }
+        if (current?.roomPausedAt !== undefined && reclaimedSeat && transportOnline && disconnected.size === 0) {
           const resumed = resumeRoomAfterOutage(current);
           broadcast(resumed);
           handlers.onState(resumed);
@@ -635,7 +643,9 @@ export function createHost(
               claims.set(id, old);
               const replacement = conns.get(id);
               if (replacement) sendState(replacement);
-            } else if (current && current.roomPausedAt === undefined) {
+            } else if (current) {
+              disconnected.set(old.team, old.name);
+              handlers.onConnectionChange?.(old.team, old.name, false);
               const paused = { ...pauseRoomForOutage(current), notices: [...current.notices, `${old.name} disconnected. The game is paused until they reconnect.`] };
               broadcast(paused);
               handlers.onState(paused);
@@ -653,9 +663,11 @@ export function createHost(
       });
 
       peer.on('status', (status: 'connected' | 'reconnecting') => {
-        handlers.onStatus?.(status);
+        transportOnline = status === 'connected';
+        const effectiveStatus = transportOnline && disconnected.size === 0 ? 'connected' : 'reconnecting';
+        handlers.onStatus?.(effectiveStatus);
         if (!current) return;
-        const next = status === 'reconnecting' ? pauseRoomForOutage(current) : resumeRoomAfterOutage(current);
+        const next = effectiveStatus === 'reconnecting' ? pauseRoomForOutage(current) : resumeRoomAfterOutage(current);
         if (next === current) return;
         // Update the authoritative room immediately, before React can render or
         // an incoming action can race the reconnect callback.
@@ -718,6 +730,8 @@ export function joinRoom(
   let transportReady = true;
   let stopped = false;
   let joined = false;
+  let hadGameState = false;
+  let awaitingSync = false;
   let joinTimer: ReturnType<typeof setTimeout> | null = null;
   let lostTimer: ReturnType<typeof setTimeout> | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -731,7 +745,7 @@ export function joinRoom(
     react: (kind) => { if (transportReady && conn?.open && isReaction(kind)) conn.send(JSON.stringify({ t: 'reaction', kind })); },
     code: clean,
     send: (s) => {
-      if (!transportReady || !conn?.open) {
+      if (!transportReady || !conn?.open || awaitingSync) {
         if (s.phase === 'auction' || s.phase === 'squads' || s.phase === 'season') handlers.onActionStatus?.('rejected', 'Not connected to the host. Reconnect before sending your action.');
         return;
       }
@@ -757,6 +771,16 @@ export function joinRoom(
     },
     setReady: (ready) => {
       if (conn?.open) conn.send(JSON.stringify({ t: 'ready', ready }));
+    },
+    retry: () => {
+      if (stopped) return;
+      handlers.onStatus?.('reconnecting');
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      if (!transportReady) return;
+      if (conn?.open) {
+        if (hadGameState) conn.send(JSON.stringify({ t: 'resync' }));
+        else handlers.onStatus?.('connected');
+      } else if (!conn) connect();
     },
     leave: () => {
       stop();
@@ -791,7 +815,6 @@ export function joinRoom(
       tries = 0;
       // A reloaded host starts a new version sequence; never compare it to the old link.
       version = 0; lastState = null; resyncPending = false;
-      if (transportReady) handlers.onStatus?.('connected');
       link.send(JSON.stringify({ t: 'hello', name: cleanName(name) || 'Player', inviteToken }));
     });
     link.on('data', (raw) => {
@@ -828,13 +851,17 @@ export function joinRoom(
         joined = true;
         if (joinTimer) { clearTimeout(joinTimer); joinTimer = null; }
         handlers.onLobby(msg.lobby);
+        if (transportReady && !hadGameState && !msg.lobby.awaitingApproval) handlers.onStatus?.('connected');
       }
       if (msg.t === 'state' && msg.state) {
         if (typeof msg.v === 'number' && msg.v < version) return;
         version = msg.v ?? 0;
         resyncPending = false;
         lastState = typeof msg.hostNow === 'number' ? guestClockSnapshot(msg.state, msg.hostNow) : msg.state;
+        hadGameState = true;
+        awaitingSync = false;
         handlers.onState(lastState);
+        if (transportReady) handlers.onStatus?.('connected');
         if (actionTimer && acceptedVersion !== null && version >= acceptedVersion) {
           clearTimeout(actionTimer); actionTimer = null; acceptedVersion = null;
           handlers.onActionStatus?.('confirmed', 'Host confirmed.');
@@ -854,6 +881,7 @@ export function joinRoom(
     link.on('close', () => {
       if (stopped || conn !== link) return;
       conn = null;
+      awaitingSync = hadGameState;
       tries += 1;
       if (actionTimer) { clearTimeout(actionTimer); actionTimer = null; const message = acceptedVersion !== null ? 'Host accepted, but the room disconnected before syncing. Reconnect and check your action.' : 'Disconnected before confirmation. Reconnect and try again.'; acceptedVersion = null; handlers.onActionStatus?.('rejected', message); }
       handlers.onStatus?.('reconnecting');
@@ -888,7 +916,7 @@ export function joinRoom(
       // channel outage. Re-handshake and reclaim the same seat on recovery.
       conn?.close();
     } else if (conn?.open) {
-      handlers.onStatus?.('connected');
+      if (!hadGameState) handlers.onStatus?.('connected');
       conn.send(JSON.stringify({ t: 'resync' }));
     } else if (joined && !conn && !retryTimer) {
       retryTimer = setTimeout(() => { retryTimer = null; if (!stopped && transportReady && !conn) connect(); }, 0);

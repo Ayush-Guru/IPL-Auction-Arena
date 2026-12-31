@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { speak } from '../lib/speech';
 import type { GameState, Match, PlayerSeasonStats } from '../types';
 import { cr, oversText } from '../lib/format';
 import { fixtureLabel } from '../lib/season';
@@ -44,6 +45,12 @@ export function Results({
   const [copied, setCopied] = useState(false);
   const [shareNote, setShareNote] = useState('');
   const season = state.season;
+  const announcedChampion = useRef(false);
+  useEffect(() => {
+    if (!season || state.muted || announcedChampion.current) return;
+    announcedChampion.current = true;
+    speak(`${state.teams[season.champion]?.name ?? 'The winning team'} are the champions.`);
+  }, [season, state.muted, state.teams]);
   if (!season) return null;
 
   const names = state.teams.map((t) => t.name);

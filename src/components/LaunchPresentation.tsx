@@ -27,18 +27,29 @@ export function LaunchPresentation({ count, muted, onCancel, opening = false }: 
         <div className="launch-light-bank bank-left" /><div className="launch-light-bank bank-right" />
         <div className="launch-beam beam-left" /><div className="launch-beam beam-right" />
         <div className="launch-floor"><div className="launch-floor-grid" /><div className="launch-floor-ring" /></div>
-        <div className="launch-podium"><i /><i /><i /></div>
         <div className="launch-sparks">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{
           '--spark-x': `${8 + (i * 37) % 85}%`, '--spark-y': `${12 + (i * 23) % 67}%`,
           '--spark-delay': `${-(i % 7) * .31}s`,
         } as CSSProperties} />)}</div>
-        <div className="launch-trophy-wrap"><div className="launch-trophy-halo" /><img src="/images/start-trophy.png" alt="" /></div>
       </div>
       <div className="launch-arena-brand" aria-hidden="true"><i /> IPL AUCTION ARENA <i /></div>
-      <div className="countdown-content">
-        <small>{opening ? 'Opening auction' : PHASES[phase]}</small>
-        <strong key={opening ? 'go' : count} aria-live="polite" aria-atomic="true">{opening ? 'GO' : count}</strong>
-        <span>AUCTION STARTING</span>
+      <div className="launch-hero">
+        <div className="launch-display" aria-hidden="true">
+          <div className="launch-trophy-wrap"><div className="launch-trophy-halo" /><img src="/images/start-trophy.png" alt="" /></div>
+          <div className="launch-podium"><i /><i /><i /></div>
+        </div>
+        <div className="countdown-content">
+          <small>{opening ? 'Opening auction' : PHASES[phase]}</small>
+          <div className="launch-count-ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle className="ring-track" cx="60" cy="60" r="54" />
+              <circle className="ring-progress" cx="60" cy="60" r="54" strokeDasharray="339.3" strokeDashoffset={339.3 * (1 - Math.min(5, Math.max(0, count)) / 5)} />
+            </svg>
+            <strong key={opening ? 'go' : count} aria-live="polite" aria-atomic="true">{opening ? 'GO' : count}</strong>
+          </div>
+          <span>AUCTION STARTING</span>
+          <div className="launch-count-steps" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < count ? 'is-lit' : ''} />)}</div>
+        </div>
       </div>
       {onCancel && <button type="button" onClick={onCancel}>Cancel countdown</button>}
     </div>, document.body,

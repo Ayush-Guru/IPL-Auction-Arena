@@ -1,0 +1,61 @@
+.signature-cue {
+  --cue-color: #f4cd69;
+  position: fixed;
+  z-index: 80;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 8px;
+  max-width: calc(100vw - 24px);
+  color: var(--cue-color);
+  background: linear-gradient(120deg, #19283a, #0b1423 75%);
+  border: 1px solid color-mix(in srgb, var(--cue-color) 75%, transparent);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px #0008, 0 0 20px color-mix(in srgb, var(--cue-color) 24%, transparent);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: signature-enter .85s ease both;
+}
+.signature-cue--sealed { --cue-color: #c1a3ff; }
+.signature-cue--duel { --cue-color: #82cfff; }
+.signature-cue--draft { --cue-color: #78e4c7; }
+.signature-cue-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--cue-color) 12%, #101b2b);
+}
+.signature-cue-icon svg { width: 36px; height: 36px; }
+.signature-cue strong { font: 800 clamp(13px, 1.5vw, 19px)/1 'Barlow Condensed', sans-serif; letter-spacing: .08em; }
+.signature-cue-line { position: absolute; bottom: 0; left: 12%; right: 12%; height: 2px; background: var(--cue-color); opacity: .6; }
+.signature-impact, .signature-envelope, .signature-left, .signature-right, .signature-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.signature-impact { animation: signature-impact .55s ease-out both; }
+.signature-envelope { animation: signature-envelope .6s ease-out both; }
+.signature-cue--duel .signature-left { animation: signature-clash-left .6s ease-out both; }
+.signature-cue--duel .signature-right { animation: signature-clash-right .6s ease-out both; }
+.signature-cue--draft .signature-left { animation: signature-exchange-left .7s ease-in-out both; }
+.signature-cue--draft .signature-right { animation: signature-exchange-right .7s ease-in-out both; }
+.signature-wheel { animation: signature-wheel .7s cubic-bezier(.18,.7,.2,1) both; }
+@keyframes signature-enter {
+  0% { opacity: 0; transform: translate(-50%, -10px) scale(.94); }
+  15%, 75% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -5px) scale(.98); }
+}
+@keyframes signature-impact { 0% { transform: rotate(-20deg) translateY(-6px); } 48% { transform: rotate(8deg) translateY(3px); } 70% { transform: rotate(-4deg); } 100% { transform: none; } }
+@keyframes signature-envelope { 0% { transform: translateY(4px) scale(.85); opacity: .4; } 100% { transform: none; opacity: 1; } }
+@keyframes signature-clash-left { 0% { transform: translateX(-7px); } 55% { transform: translateX(4px); } 100% { transform: none; } }
+@keyframes signature-clash-right { 0% { transform: translateX(7px); } 55% { transform: translateX(-4px); } 100% { transform: none; } }
+@keyframes signature-exchange-left { 0% { transform: translateX(0); } 50% { transform: translate(13px, -5px); } 100% { transform: none; } }
+@keyframes signature-exchange-right { 0% { transform: translateX(0); } 50% { transform: translate(-13px, 5px); } 100% { transform: none; } }
+@keyframes signature-wheel { from { transform: rotate(-270deg); } to { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .signature-cue, .signature-cue * { animation: none !important; transition: none !important; }
+}
