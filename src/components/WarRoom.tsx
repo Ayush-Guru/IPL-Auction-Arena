@@ -2,6 +2,8 @@ import type { GameState, Player } from '../types';
 import { warRoom } from '../lib/war-room';
 import { BOT_STYLE_LABELS, botStyle } from '../lib/bot';
 import { cr } from '../lib/format';
+import { SmartScouting } from './SmartScouting';
+import { RivalryBoard } from './RivalryBoard';
 
 /** A quick roster checklist, not a promise that the final XI is legal. */
 export function WarRoom({ state, team, player }: { state: GameState; team: number; player?: Player | null }) {
@@ -24,6 +26,8 @@ export function WarRoom({ state, team, player }: { state: GameState; team: numbe
       {plan.maxSpend !== null && <small>Maximum legal bid {cr(plan.maxSpend)}</small>}
     </div>
     {player && <div className="war-room-fit"><span>PLAYER FIT</span><strong>{player.name}</strong><p>{plan.fit.join(' · ')}</p></div>}
+    {(state.mode === 'open' || state.mode === 'sealed') && <SmartScouting state={state} team={team} />}
+    {(state.mode === 'open' || state.mode === 'sealed' || state.mode === 'duel') && <RivalryBoard state={state} team={team} />}
     {state.teams.some(t => t.bot) && <div className="coach-rivals">
       <span>RIVAL MANAGERS</span>
       {state.teams.map((t, i) => t.bot && <div key={i}><b>{t.name}</b><small>{BOT_STYLE_LABELS[botStyle(state, i)]}</small></div>)}

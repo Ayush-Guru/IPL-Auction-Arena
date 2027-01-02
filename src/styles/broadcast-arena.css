@@ -1,0 +1,876 @@
+/* Shared stadium lighting and controls for the auction floor. */
+.app.app-auction .mode-open { --broadcast-accent: #68d8ff; }
+.app.app-auction .mode-sealed { --broadcast-accent: #c19aff; }
+.app.app-auction .duel-arena { --broadcast-accent: #69caff; }
+.app.app-auction .keep-draft { --broadcast-accent: #65e4cb; }
+.app.app-auction .fortune-arena { --broadcast-accent: #f4c66d; }
+.app.app-auction :is(.matchroom, .duel-arena, .fortune-arena) {
+  background:
+    linear-gradient(180deg, #071222b8, #0a1525a6 50%, #07111deb),
+    radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--broadcast-accent) 15%, transparent), transparent 65%),
+    url('/images/arena-stadium-night.jpg') center 47% / cover !important;
+  color: #eef4ff;
+}
+.app.app-auction .mode-sealed .matchroom { --broadcast-accent: #c19aff; }
+.app.app-auction .mode-open .matchroom { --broadcast-accent: #68d8ff; }
+.app.app-auction :is(.matchroom, .duel-arena, .fortune-arena) > .mode-arena { display: none !important; }
+.app.app-auction :is(.matchroom, .duel-arena, .fortune-arena) :is(button.btn, .duel-submit, .fortune-spin-button, .lobby-launch-button) {
+  border-radius: 9px;
+  font-weight: 800;
+}
+.app.app-auction :is(.matchroom, .duel-arena, .fortune-arena) :is(.btn.primary, .duel-submit, .fortune-spin-button) {
+  background: linear-gradient(145deg, #ffe49b, #e6ad43 58%, #bd8129) !important;
+  border: 1px solid #ffe3a1 !important;
+  color: #25180b !important;
+  box-shadow: 0 3px 0 #865719, 0 0 18px #e9ad4433;
+}
+.app.app-auction :is(.matchroom, .duel-arena, .fortune-arena) button:focus-visible {
+  outline: 2px solid #ffe1a2;
+  outline-offset: 2px;
+}
+.app.app-auction :is(button.team-inspect, button.fortune-team-progress) {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.app.app-auction :is(button.team-inspect, button.fortune-team-progress):hover {
+  border-color: #eac271 !important;
+}
+
+/* Player, bidding console and room ledger share one broadcast stage. */
+@media (min-width: 760px) and (orientation: landscape) {
+  .app.app-auction .auction-stage.mode-sealed > .matchroom {
+    grid-template-rows: auto minmax(0, .55fr) minmax(0, 1.45fr) auto !important;
+  }
+  .app.app-auction .mode-sealed .matchroom > .matchroom-controls {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto auto !important;
+    grid-template-rows: none !important;
+    align-content: center;
+    align-self: stretch !important;
+    gap: clamp(3px, .5vw, 8px) !important;
+  }
+  .app.app-auction .mode-sealed .matchroom-controls > * {
+    grid-area: auto !important;
+    min-width: 0;
+    margin: 0 !important;
+  }
+  .app.app-auction .mode-sealed .matchroom-controls > :is(.matchroom-control-title, .matchroom-custom, .matchroom-locked, .matchroom-hint, .bid-situation, .bid-impact, .bid-sync-inline) {
+    grid-column: 1 / -1 !important;
+  }
+  .app.app-auction .mode-sealed .matchroom-controls > .matchroom-sealed-quick { grid-column: 1 !important; width: auto; }
+  .app.app-auction .mode-sealed .matchroom-controls > .sealed-max { grid-column: 2 !important; width: auto; }
+  .app.app-auction .mode-sealed .matchroom-controls > .matchroom-bottom { grid-column: 3 !important; width: auto; }
+  .app.app-auction .mode-sealed .matchroom-controls .matchroom-control-title { display: flex; justify-content: space-between; }
+  .app.app-auction .mode-sealed .matchroom-controls .matchroom-bottom > span { display: none; }
+  .app.app-auction .mode-sealed .matchroom-controls .matchroom-custom > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .app.app-auction .mode-sealed .matchroom-controls .matchroom-custom input { width: 100% !important; }
+  .app.app-auction .mode-sealed .matchroom-controls .matchroom-custom button {
+    background: linear-gradient(145deg, #ffe49b, #e6ad43 58%, #bd8129);
+    border-color: #ffe3a1;
+    color: #25180b;
+  }
+  .app.app-auction .mode-sealed .matchroom-controls .bid-impact { padding: 4px; }
+  .app.app-auction .mode-sealed .matchroom-controls .bid-impact :is(.bid-impact-track, p, .bid-impact-head) { display: none; }
+  .app.app-auction .auction-stage:is(.mode-open, .mode-sealed) > .matchroom {
+    display: grid !important;
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.25fr) minmax(0, .9fr) !important;
+    grid-template-rows: auto minmax(0, .85fr) minmax(0, 1fr) auto !important;
+    grid-template-areas: "top top top" "card display rail" "card controls rail" "footer footer footer" !important;
+    gap: clamp(5px, .8vw, 13px) !important;
+    padding: clamp(6px, 1vw, 16px) !important;
+    overflow: hidden !important;
+    border: 1px solid #7793ad66;
+  }
+  .app.app-auction .matchroom > .matchroom-arena,
+  .app.app-auction .matchroom .matchroom-centre { display: contents !important; }
+  .app.app-auction .matchroom .arena-seats { display: none !important; }
+  .app.app-auction .matchroom .matchroom-arena .lot-card {
+    grid-area: card !important;
+    align-self: center;
+    justify-self: center;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    padding: 0;
+    border: 2px solid var(--broadcast-accent) !important;
+    border-radius: 15px !important;
+    background: #111c30;
+    box-shadow: 0 0 0 2px #102032, 0 0 22px color-mix(in srgb, var(--broadcast-accent) 55%, transparent), 0 12px 25px #0009 !important;
+  }
+  .app.app-auction .matchroom .matchroom-arena .lot-card .rated-player-poster {
+    width: 100%; height: 100%; display: block;
+  }
+  .app.app-auction .matchroom .matchroom-arena .lot-card .rated-player-poster img {
+    width: 100%; height: 100%; object-fit: contain;
+  }
+  .app.app-auction .matchroom .matchroom-bid-display {
+    grid-area: display !important;
+    align-self: end !important;
+    min-width: 0;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(3px, .7vh, 10px);
+    margin: 0 !important;
+    padding: 3px;
+  }
+  .app.app-auction .matchroom > :is(.matchroom-controls, .matchroom-reveal) {
+    grid-area: controls !important;
+    align-self: start;
+    min-width: 0;
+    min-height: 0;
+    margin: 0 !important;
+    padding: clamp(6px, .9vw, 14px) !important;
+    background: #101c2cda !important;
+    border: 1px solid color-mix(in srgb, var(--broadcast-accent) 32%, #182339) !important;
+    border-radius: 13px;
+  }
+  .app.app-auction .matchroom > .command-rail {
+    grid-area: rail !important;
+    min-width: 0;
+    min-height: 0;
+    gap: 8px;
+    padding: clamp(5px, .7vw, 12px) !important;
+    border: 1px solid #7793ad55 !important;
+    border-radius: 13px;
+    background: #101b2bd9 !important;
+  }
+  .app.app-auction .command-rail .matchroom-team-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(0, 1fr);
+    align-content: start;
+    gap: clamp(3px, .4vw, 7px);
+  }
+  .app.app-auction .command-rail .matchroom-team-list:has(> :nth-child(1):last-child),
+  .app.app-auction .command-rail .matchroom-team-list:has(> :nth-child(2):last-child),
+  .app.app-auction .command-rail .matchroom-team-list:has(> :nth-child(3):last-child),
+  .app.app-auction .command-rail .matchroom-team-list:has(> :nth-child(4):last-child) {
+    grid-auto-rows: 64px !important;
+  }
+  .app.app-auction .command-rail .matchroom-team {
+    border: 1px solid color-mix(in srgb, var(--franchise) 48%, #293849) !important;
+    border-radius: 8px;
+    background: #192638e8 !important;
+  }
+  .app.app-auction .command-rail .matchroom-team.leading,
+  .app.app-auction .command-rail .matchroom-team:hover {
+    border-color: var(--franchise) !important;
+    box-shadow: inset 0 0 12px color-mix(in srgb, var(--franchise) 25%, transparent);
+  }
+}
+@media (max-height: 520px) and (min-width: 760px) and (orientation: landscape) {
+  .app.app-auction .keep-draft {
+    grid-template-columns: minmax(0, .7fr) minmax(0, 1.25fr) minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) auto !important;
+  }
+  .app.app-auction .keep-draft > .duel-heading { grid-area: 1 / 1 / 2 / 2; }
+  .app.app-auction .keep-draft > .draft-progress-strip { grid-area: 1 / 2 / 2 / 3; }
+  .app.app-auction .keep-draft > .draft-instructions { grid-area: 1 / 3 / 2 / 4; padding: 3px; gap: 3px; }
+  .app.app-auction .keep-draft > :is(.duel-heading, .draft-progress-strip, .draft-instructions) { align-self: center !important; }
+  .app.app-auction .keep-draft > .draft-cards { grid-area: 2 / 1 / 3 / 4; }
+  .app.app-auction .keep-draft > .command-draft-footer { grid-area: 3 / 1 / 4 / 4; }
+  .app.app-auction .keep-draft .duel-heading :is(.duel-kicker, p, .duel-round),
+  .app.app-auction .keep-draft .draft-instructions p,
+  .app.app-auction .keep-draft .draft-strength,
+  .app.app-auction .keep-draft .draft-team > span { display: none !important; }
+  .app.app-auction .keep-draft .draft-team { padding: 3px; gap: 3px; min-width: 0; }
+  .app.app-auction .keep-draft .draft-team img { width: 18px !important; height: 18px !important; }
+  .app.app-auction .keep-draft .draft-team strong { font-size: 9px; }
+  .app.app-auction .keep-draft .draft-timer-ring { width: 30px; }
+  .app.app-auction .keep-draft .draft-view-button { width: 92px; min-height: 22px !important; }
+  .app.app-auction .mode-sealed .matchroom .matchroom-bid-display {
+    flex-direction: row;
+    gap: 6px;
+    align-self: center !important;
+  }
+  .app.app-auction .mode-sealed .matchroom > .matchroom-controls {
+    padding: 4px 6px !important;
+    font-size: 10px;
+  }
+  .app.app-auction .mode-sealed .matchroom-controls :is(button, input) {
+    min-height: 22px !important;
+    padding: 3px 5px !important;
+    font-size: 10px !important;
+  }
+  .app.app-auction .mode-sealed .matchroom-controls :is(label, .matchroom-bottom) { font-size: 9px; }
+  .app.app-auction .mode-sealed .matchroom-controls :is(.bid-situation, .bid-impact) { display: none; }
+  .app.app-auction .mode-sealed .matchroom-controls .matchroom-control-title :is(select, strong) { min-height: 20px; }
+}
+.app.app-auction .matchroom .matchroom-timer {
+  border: 2px solid color-mix(in srgb, var(--broadcast-accent) 75%, #132439);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--broadcast-accent) 35%, transparent), inset 0 0 12px #0007;
+}
+.app.app-auction .matchroom .matchroom-price > strong {
+  color: #ffdb91 !important;
+  text-shadow: 0 0 20px #e9a53b44;
+}
+
+/* Card frames, podium light and private selection feedback. */
+.app.app-auction :is(.duel-card, .fortune-player) {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--card-light, var(--broadcast-accent)) 75%, #273349) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 0 0 2px #0c1627, 0 0 17px color-mix(in srgb, var(--card-light, var(--broadcast-accent)) 32%, transparent), 0 12px 22px #0007;
+}
+.app.app-auction .duel-card { --card-light: var(--card-team-color, #69caff); }
+.app.app-auction .duel-card.selected, .app.app-auction .duel-card.revealed {
+  border-color: var(--card-light) !important;
+  box-shadow: 0 0 0 2px var(--card-light), 0 0 25px color-mix(in srgb, var(--card-light) 65%, transparent), 0 14px 28px #0009 !important;
+}
+.app.app-auction .keep-draft .draft-card.selected { --card-light: #65e4cb; }
+.app.app-auction .keep-draft {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto !important;
+}
+.app.app-auction .keep-draft > .duel-heading { grid-row: 1; }
+.app.app-auction .keep-draft > .draft-progress-strip { grid-row: 2; }
+.app.app-auction .keep-draft > .draft-instructions { grid-row: 3; }
+.app.app-auction .keep-draft > .draft-cards { grid-row: 4; }
+.app.app-auction .keep-draft > .command-draft-footer { grid-row: 5; min-height: 0; }
+.app.app-auction .draft-card-wrap { justify-items: center; }
+.app.app-auction .draft-cards .draft-card {
+  width: auto !important;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 2 / 3;
+}
+.app.app-auction .draft-card-wrap .draft-view-button { width: min(100%, 240px); }
+.app.app-auction .fortune-player::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--card-sweep, 0deg), transparent 0deg 260deg, #ffe4a5 290deg, #f8c262 310deg, transparent 340deg);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: card-frame-sweep 4s linear infinite;
+}
+@property --card-sweep { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes card-frame-sweep { to { --card-sweep: 360deg; } }
+.app.app-auction .fortune-player:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px #eec778, 0 0 25px #edbd5b66, 0 12px 22px #0008;
+}
+.app.app-auction .roulette-disc {
+  filter: drop-shadow(0 0 14px #e4ab4a70) drop-shadow(0 10px 12px #0009);
+}
+.app.app-auction .roulette-disc::after {
+  content: "";
+  position: absolute;
+  inset: -3%;
+  border: 1px solid #f1cf8177;
+  border-radius: 50%;
+  box-shadow: inset 0 0 12px #f8cd6255, 0 0 12px #edb95d44;
+  pointer-events: none;
+}
+.app.app-auction .fortune-wheel-stage .fortune-side {
+  border: 1px solid #ad915866;
+  border-radius: 14px;
+  background: #101b2bdb;
+}
+.app.app-auction .duel-envelope {
+  border: 1px solid color-mix(in srgb, var(--envelope-color) 65%, #223047);
+  border-radius: 9px;
+  background: #142033e8;
+  animation: envelope-open .5s both;
+  animation-delay: calc(var(--envelope-index) * .5s);
+}
+@media (min-width: 1100px) and (min-height: 600px) and (orientation: landscape) {
+  .app.app-auction .duel-arena:not(.keep-draft) {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, .32fr) !important;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto !important;
+    grid-template-areas: "heading heading" "clock clock" "teams teams" "cards panel" "tools tools" !important;
+  }
+  .app.app-auction .duel-arena:not(.keep-draft) > .duel-heading { grid-area: heading; }
+  .app.app-auction .duel-arena:not(.keep-draft) > .duel-clock-bar { grid-area: clock; }
+  .app.app-auction .duel-arena:not(.keep-draft) > .duel-team-strip { grid-area: teams; }
+  .app.app-auction .duel-arena:not(.keep-draft) > .duel-stage-title { display: none; }
+  .app.app-auction .duel-arena:not(.keep-draft) > .duel-cards { grid-area: cards; justify-items: center; }
+  .app.app-auction .duel-arena:not(.keep-draft) > .duel-panel {
+    grid-area: panel;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 8px;
+    min-height: 0;
+    background: #101d2ee8;
+    border: 1px solid #b89b625e;
+  }
+  .app.app-auction .duel-arena:not(.keep-draft) > .command-duel-tools { grid-area: tools; }
+  .app.app-auction .duel-arena:not(.keep-draft) .duel-cards > .duel-card {
+    width: auto !important;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 2 / 3;
+  }
+  .app.app-auction .duel-arena:not(.keep-draft) .duel-entry { display: flex; flex-direction: column; flex: 0 0 auto; }
+  .app.app-auction .duel-arena:not(.keep-draft) .duel-bid-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+  .app.app-auction .duel-arena:not(.keep-draft) .duel-panel :is(.duel-help, .duel-panel-foot) { font-size: 11px; }
+}
+@keyframes envelope-open {
+  from { opacity: 0; transform: perspective(600px) rotateX(-20deg) translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.draft-exchange-reveal {
+  position: absolute;
+  z-index: 20;
+  inset: 3% 12%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #77dfcf88;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #142c39f5, #0b1422fa);
+  box-shadow: 0 18px 60px #000b, 0 0 24px #61d8c733;
+}
+.draft-exchange-heading { display: grid; text-align: center; gap: 2px; }
+.draft-exchange-heading small { color: #9ee9da; letter-spacing: .14em; font-weight: 800; }
+.draft-exchange-heading strong { color: #ffe3a2; font-size: clamp(16px, 2.4vw, 32px); }
+.draft-exchange-cards {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.draft-exchange-card { display: flex; flex-direction: column; min-height: 0; gap: 5px; }
+.draft-exchange-card .lot-card {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  border: 2px solid var(--exchange-color) !important;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--exchange-color) 55%, transparent);
+}
+.draft-exchange-card .rated-player-poster, .draft-exchange-card .rated-player-poster img {
+  width: 100%; height: 100%; object-fit: contain;
+}
+.draft-exchange-card > div { display: grid; text-align: center; color: #dce8f4; font-size: 12px; }
+.draft-exchange-card > div b { color: var(--exchange-color); }
+.draft-exchange-reveal > button {
+  padding: 7px 16px; border: 1px solid #d8b873; border-radius: 8px;
+  background: #e8b65e; color: #201608; font-weight: 800; cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.app-auction .fortune-player::before, .app.app-auction .duel-envelope { animation: none !important; }
+}
+
+/* Broadcast captions and the sealed-bid vault. */
+.auction-player-bio {
+  min-width: 0; padding: 8px 10px; border: 1px solid #8fa9bd55;
+  border-radius: 12px; background: #101d2de8; color: #e9f3ff;
+}
+.auction-player-bio header { color: #f3d28c; font-size: 10px; font-weight: 900; letter-spacing: .13em; }
+.auction-player-bio > div { display: grid; grid-template-columns: 1fr 1.5fr 1fr; margin-top: 5px; }
+.auction-player-bio > div > span { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; border-right: 1px solid #92a8bd3b; }
+.auction-player-bio > div > span:last-child { border: 0; }
+.auction-player-bio i { color: #e9bb67; font-size: 17px; font-style: normal; line-height: 1; }
+.auction-player-bio small { color: #a9bbcf; font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.auction-player-bio b { font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
+.sealed-vault-mark { color: #d5adff; filter: drop-shadow(0 0 9px #a16eff99); }
+.app.app-auction .matchroom-timer {
+  position: relative; isolation: isolate; background: #0b1729;
+  border: 2px solid color-mix(in srgb, var(--broadcast-accent) 75%, #142337) !important;
+  box-shadow: 0 0 0 4px #10243a, 0 0 0 5px color-mix(in srgb, var(--broadcast-accent) 50%, transparent), 0 0 24px color-mix(in srgb, var(--broadcast-accent) 45%, transparent);
+}
+.app.app-auction .matchroom-timer::before {
+  content: ''; position: absolute; z-index: -1; inset: 4px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--broadcast-accent) 80%, white) 0deg 1deg, transparent 1deg 7deg);
+  mask: radial-gradient(transparent 66%, #000 67% 71%, transparent 72%); pointer-events: none;
+}
+.app.app-auction .matchroom-timer > i { display: none; }
+.app.app-auction .matchroom .matchroom-price {
+  width: 100%; border: 1px solid #8299b433; border-radius: 12px;
+  background: #101e30c9; text-align: center; padding: 7px;
+}
+.app.app-auction .matchroom .matchroom-price > strong { font-size: clamp(24px, 3.3vw, 52px); line-height: 1.1; }
+@media (min-width: 760px) and (orientation: landscape) {
+  .app.app-auction .auction-stage:is(.mode-open, .mode-sealed) > .matchroom {
+    grid-template-rows: auto minmax(0, .85fr) minmax(0, 1fr) auto auto !important;
+    grid-template-areas: 'top top top' 'card display rail' 'card controls rail' 'bio controls rail' 'footer footer footer' !important;
+  }
+  .app.app-auction .mode-sealed > .matchroom {
+    grid-template-rows: auto minmax(0, .55fr) minmax(0, 1.45fr) auto auto !important;
+  }
+  .app.app-auction .matchroom > .auction-player-bio { grid-area: bio; }
+  .app.app-auction .matchroom > .matchroom-controls { align-self: center; }
+  .app.app-auction .mode-sealed .matchroom > .matchroom-controls { align-self: stretch; }
+  .app.app-auction .matchroom .matchroom-bid-display { align-self: center !important; }
+  .app.app-auction .mode-sealed .matchroom .matchroom-bid-display { padding-left: clamp(22px, 4vw, 70px); }
+  .app.app-auction .mode-sealed .sealed-vault-mark {
+    position: absolute; width: clamp(30px, 4.5vw, 72px); height: auto;
+    left: 34%; top: 16%; z-index: 2; pointer-events: none;
+  }
+}
+
+/* Give the Keep or Give cards more stage space and turn the exchange result into a short broadcast moment. */
+.app.app-auction .keep-draft {
+  grid-template-rows: minmax(0, auto) auto auto minmax(0, 1fr) auto !important;
+  gap: clamp(2px, .35vh, 5px) !important;
+}
+.app.app-auction .keep-draft > .duel-heading { min-height: 0; padding: 0; }
+.app.app-auction .keep-draft > .draft-progress-strip { gap: clamp(4px, .55vw, 8px); }
+.app.app-auction .keep-draft .draft-team { min-height: 52px; padding: 5px 9px; }
+.app.app-auction .keep-draft > .draft-instructions {
+  min-height: 0;
+  margin: 0 !important;
+  padding: clamp(6px, .75vh, 10px) clamp(10px, 1vw, 16px) !important;
+  border: 1px solid #6acddd60;
+  border-radius: 12px;
+  background: linear-gradient(105deg, #10243bea, #101829f5 58%, #1b1931ed);
+  box-shadow: inset 0 1px #ffffff12, 0 5px 18px #0003;
+}
+.app.app-auction .keep-draft .draft-instructions h3 { margin: 1px 0 !important; font-size: clamp(17px, 1.65vw, 24px) !important; }
+.app.app-auction .keep-draft .draft-instructions p { margin: 1px 0 0; font-size: clamp(9px, .78vw, 11px); }
+.app.app-auction .keep-draft .draft-timer-ring { width: clamp(42px, 5.4vh, 58px); border-color: #bb9346; box-shadow: 0 0 18px #e6b33c38, inset 0 0 0 3px #0d1928; }
+.app.app-auction .keep-draft > .draft-cards {
+  width: 100%;
+  max-width: none !important;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, .42fr) minmax(0, 1fr) !important;
+  align-items: stretch;
+  gap: clamp(6px, .9vw, 14px);
+}
+.app.app-auction .keep-draft .draft-card-wrap { width: 100%; min-height: 0; gap: 3px; }
+.app.app-auction .keep-draft .draft-card-wrap .draft-card {
+  width: min(100%, clamp(270px, 40vh, 480px)) !important;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  justify-self: center;
+  border-radius: 16px !important;
+  box-shadow: 0 0 0 2px #0c1627, 0 0 22px color-mix(in srgb, var(--card-light, #65e4cb) 38%, transparent), 0 16px 32px #0009;
+}
+.app.app-auction .keep-draft .draft-card-wrap .draft-card:not(:disabled):hover { transform: translateY(-5px) scale(1.015); }
+.app.app-auction .keep-draft .draft-card-wrap .draft-view-button { width: min(100%, 270px); min-height: 30px !important; }
+
+.draft-exchange-reveal {
+  inset: clamp(7px, 1.2vh, 14px) clamp(8px, 1.4vw, 20px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: clamp(7px, 1vh, 12px);
+  padding: clamp(9px, 1.1vw, 16px);
+  overflow: hidden;
+  border: 1px solid #78e0dcaa;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 50% 18%, #65d7dc25, transparent 48%),
+    radial-gradient(ellipse at 19% 70%, #50dab72c, transparent 35%),
+    radial-gradient(ellipse at 82% 70%, #a778ff24, transparent 39%),
+    linear-gradient(180deg, #081727ed, #07101ef5),
+    url('/images/arena-stadium-night.jpg') center / cover;
+  box-shadow: inset 0 1px #ffffff23, 0 20px 65px #000d, 0 0 35px #62ddd537;
+  backdrop-filter: blur(12px);
+  animation: draft-exchange-stage-in .5s cubic-bezier(.16,.8,.2,1) both;
+}
+.draft-exchange-reveal::before,
+.draft-exchange-reveal::after { content: ''; position: absolute; z-index: 0; inset: 0; pointer-events: none; }
+.draft-exchange-reveal::before {
+  inset: auto 3% 12%;
+  height: 30%;
+  border: 1px solid #7ce5d51b;
+  border-radius: 50%;
+  transform: perspective(500px) rotateX(62deg);
+  box-shadow: 0 0 0 18px #7ce5d508, 0 0 0 40px #7ce5d506;
+}
+.draft-exchange-reveal::after {
+  opacity: .52;
+  background: radial-gradient(circle at 14% 22%, #ffe2a0 0 1.5px, transparent 3px), radial-gradient(circle at 85% 19%, #8fefff 0 1.5px, transparent 3px), radial-gradient(circle at 70% 82%, #d2acff 0 1.5px, transparent 3px);
+  animation: draft-exchange-spark 3.8s ease-in-out infinite alternate;
+}
+.draft-exchange-reveal > * { position: relative; z-index: 1; }
+.draft-exchange-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 1px 5px clamp(6px, .7vh, 10px); border-bottom: 1px solid #9debf34a; }
+.draft-exchange-heading > div:first-child { display: grid; gap: 1px; }
+.draft-exchange-heading small { color: #8de7e6; font-size: clamp(8px, .8vw, 11px); font-weight: 900; letter-spacing: .2em; }
+.draft-exchange-heading strong { color: #ffe3a2; font: 950 clamp(24px, 3vw, 42px)/.92 'Barlow Condensed', Inter, sans-serif; letter-spacing: .07em; text-shadow: 0 0 24px #ffdb8152, 0 2px #513715; }
+.draft-exchange-route { display: flex; align-items: center; justify-content: flex-end; gap: clamp(6px, .8vw, 12px); min-width: 0; }
+.draft-exchange-route > span { display: inline-flex; align-items: center; gap: 6px; max-width: 29vw; padding: 7px 10px; overflow: hidden; border: 1px solid #9debf34a; border-radius: 999px; background: #0c1c2dd9; color: #eff8ff; font-size: clamp(9px, .95vw, 13px); font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
+.draft-exchange-route > span { border-color: color-mix(in srgb, var(--route-color, #c6a1ff) 50%, #5e526e); }
+.draft-exchange-route .crest { flex: none; }
+.draft-exchange-route > b { color: #ffe1a0; font-size: clamp(18px, 2vw, 28px); text-shadow: 0 0 14px #ffe1a07a; }
+.draft-exchange-cards { grid-template-columns: minmax(0, 1fr) minmax(198px, .44fr) minmax(0, 1fr); align-items: stretch; gap: clamp(7px, 1vw, 15px); min-height: 0; }
+.draft-exchange-card { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; align-items: stretch; justify-items: center; gap: clamp(4px, .65vh, 9px); min-width: 0; padding: clamp(6px, .8vw, 12px); overflow: hidden; border: 1px solid color-mix(in srgb, var(--exchange-color) 58%, #657285); border-radius: 16px; background: linear-gradient(155deg, color-mix(in srgb, var(--exchange-color) 18%, #14243a), #0b1424f2 68%); box-shadow: inset 0 1px #ffffff20, inset 0 0 30px color-mix(in srgb, var(--exchange-color) 10%, transparent), 0 12px 28px #0007; }
+.draft-exchange-card::before { content: ''; position: absolute; inset: 0 12% auto; height: 1px; background: linear-gradient(90deg, transparent, var(--exchange-color), transparent); box-shadow: 0 0 12px var(--exchange-color); }
+.draft-exchange-card.is-kept { animation: draft-exchange-kept-in .55s cubic-bezier(.16,.8,.2,1) both; }
+.draft-exchange-card.is-given { animation: draft-exchange-given-in .72s cubic-bezier(.16,.8,.2,1) both; }
+.draft-exchange-team-badge { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; }
+.draft-exchange-team-badge > small { flex: none; color: var(--exchange-color); font-size: clamp(7px, .7vw, 9px); font-weight: 950; letter-spacing: .16em; }
+.draft-exchange-team-badge > strong { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; color: #f6f5ef; font-size: clamp(9px, .95vw, 13px); text-overflow: ellipsis; white-space: nowrap; }
+.draft-exchange-team-badge .crest { flex: none; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--exchange-color) 55%, transparent)); }
+.draft-exchange-card > .lot-card { align-self: stretch; justify-self: center; width: min(100%, clamp(250px, 30vw, 440px)) !important; height: 100% !important; min-height: 0 !important; flex: none; aspect-ratio: 2 / 3; border: 2px solid var(--exchange-color) !important; border-radius: 15px !important; box-shadow: 0 0 0 2px #101b2a, 0 0 26px color-mix(in srgb, var(--exchange-color) 55%, transparent), 0 18px 36px #000a !important; }
+.draft-exchange-card > .lot-card .rated-player-poster,
+.draft-exchange-card > .lot-card .rated-player-poster img { width: 100%; height: 100%; object-fit: contain; }
+.draft-exchange-disposition { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.draft-exchange-disposition > b { color: var(--exchange-color); font-size: clamp(8px, .82vw, 11px); font-weight: 950; letter-spacing: .12em; text-shadow: 0 0 12px color-mix(in srgb, var(--exchange-color) 60%, transparent); }
+.draft-exchange-card.is-kept .draft-exchange-disposition > b { color: #8fffe0; }
+.draft-exchange-card.is-given .draft-exchange-disposition > b { color: #ffe0a0; }
+.draft-exchange-disposition > span { color: #c3d0de; font-size: clamp(8px, .78vw, 10px); }
+.draft-exchange-middle { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(5px, .7vh, 10px); min-width: 0; }
+.draft-exchange-transfer { position: relative; display: grid; justify-items: center; gap: 2px; color: #ffe2a2; }
+.draft-exchange-transfer::before { content: ''; position: absolute; z-index: -1; inset: -8px -26px; border: 1px solid #7ce5d459; border-radius: 999px; box-shadow: 0 0 18px #66ded43b, inset 0 0 14px #66ded421; animation: draft-exchange-ring 1.6s ease-in-out infinite alternate; }
+.draft-exchange-transfer > b { font-size: clamp(24px, 3vw, 40px); line-height: .85; text-shadow: 0 0 18px #ffe0a099; animation: draft-exchange-arrow .9s ease-in-out infinite alternate; }
+.draft-exchange-transfer > small { color: #a8f2ea; font-size: 7px; font-weight: 950; letter-spacing: .2em; }
+.draft-exchange-middle > .draft-comparison { width: 100%; box-sizing: border-box; }
+.draft-exchange-continue { justify-self: center; display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-width: min(290px, 45vw); min-height: 42px; padding: 8px 18px; border: 1px solid #ffe4a4 !important; border-radius: 10px !important; color: #211708 !important; background: linear-gradient(145deg, #fff0b6, #e7b84c 62%, #b97922) !important; box-shadow: 0 3px 0 #79501a, 0 0 20px #efc05a55, inset 0 1px #fff8 !important; font-size: clamp(10px, .9vw, 13px); font-weight: 950; letter-spacing: .1em; cursor: pointer; transition: transform .18s ease, filter .18s ease; }
+.draft-exchange-continue:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.draft-exchange-continue:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.draft-exchange-continue > span { font-size: 19px; }
+@keyframes draft-exchange-stage-in { from { opacity: 0; transform: scale(.985); filter: brightness(.72); } to { opacity: 1; transform: scale(1); filter: brightness(1); } }
+@keyframes draft-exchange-kept-in { from { opacity: 0; transform: perspective(900px) translateX(-28px) rotateY(8deg) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes draft-exchange-given-in { from { opacity: 0; transform: perspective(900px) translateX(42px) rotateY(-10deg) scale(.92); filter: brightness(1.35); } to { opacity: 1; transform: none; filter: brightness(1); } }
+@keyframes draft-exchange-arrow { to { transform: translateX(5px) scale(1.08); } }
+@keyframes draft-exchange-ring { to { transform: scale(1.08); box-shadow: 0 0 26px #66ded47a, inset 0 0 20px #66ded433; } }
+@keyframes draft-exchange-spark { to { opacity: .86; transform: translateY(-2px); } }
+
+@media (max-width: 760px) {
+  .app.app-auction .keep-draft .draft-card-wrap .draft-card { width: min(100%, clamp(150px, 30vh, 230px)) !important; }
+  .draft-exchange-reveal { inset: 4px; gap: 5px; padding: 6px; border-radius: 11px; }
+  .draft-exchange-heading { gap: 5px; padding: 1px 2px 4px; }
+  .draft-exchange-heading small { font-size: 6px; letter-spacing: .12em; }
+  .draft-exchange-heading strong { font-size: clamp(16px, 4.2vw, 24px); }
+  .draft-exchange-route { gap: 3px; }
+  .draft-exchange-route > span { max-width: 30vw; gap: 3px; padding: 3px 5px; font-size: 7px; }
+  .draft-exchange-route > span .crest { width: 16px !important; height: 16px !important; }
+  .draft-exchange-route > b { font-size: 13px; }
+  .draft-exchange-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .draft-exchange-card { gap: 3px; padding: 4px; border-radius: 9px; }
+  .draft-exchange-team-badge { justify-content: center; gap: 2px; flex-direction: column; }
+  .draft-exchange-team-badge > small { font-size: 5px; }
+  .draft-exchange-team-badge > strong { justify-content: center; gap: 3px; width: 100%; font-size: 7px; }
+  .draft-exchange-team-badge .crest { width: 15px !important; height: 15px !important; }
+  .draft-exchange-card > .lot-card { width: min(100%, clamp(140px, 29vh, 210px)) !important; }
+  .draft-exchange-disposition > b { font-size: 6px; letter-spacing: .06em; }
+  .draft-exchange-disposition > span { display: none; }
+  .draft-exchange-middle { display: none; }
+  .draft-exchange-continue { min-width: 180px; min-height: 30px; gap: 7px; padding: 4px 10px; font-size: 8px; }
+  .draft-exchange-continue > span { font-size: 15px; }
+}
+@media (max-height: 520px) and (min-width: 761px) {
+  .draft-exchange-heading strong { font-size: 24px; }
+  .draft-exchange-route > span { padding: 4px 7px; }
+  .draft-exchange-card { gap: 4px; padding: 5px; }
+  .draft-exchange-team-badge > small { font-size: 6px; }
+  .draft-exchange-disposition > span { display: none; }
+  .draft-exchange-transfer > b { font-size: 24px; }
+  .draft-exchange-middle > .draft-comparison { padding: 4px; }
+  .draft-exchange-continue { min-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draft-exchange-reveal::after,
+  .draft-exchange-card,
+  .draft-exchange-transfer::before,
+  .draft-exchange-transfer > b,
+  .draft-exchange-continue { animation: none !important; transition: none !important; }
+}
+@media (max-height: 520px) and (min-width: 760px) and (orientation: landscape) {
+  .auction-player-bio { padding: 3px 5px; }
+  .auction-player-bio header { font-size: 8px; }
+  .auction-player-bio > div { margin-top: 1px; }
+  .auction-player-bio i { display: none; }
+  .auction-player-bio small, .auction-player-bio b { font-size: 8px; }
+  .app.app-auction .matchroom .matchroom-price { padding: 3px; }
+  .app.app-auction .matchroom .matchroom-price > strong { font-size: 19px; }
+  .app.app-auction .mode-sealed .sealed-vault-mark { top: 19%; left: 32%; }
+}
+
+/* Keep or Give uses a shared comparison column between the two cards. */
+.app.app-auction .keep-draft .draft-cards {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, .58fr) minmax(0, 1fr) !important;
+  align-items: stretch; gap: clamp(7px, 1.2vw, 20px);
+}
+.draft-cards > .draft-card-wrap:first-child, .draft-exchange-cards > .draft-exchange-card:first-child { grid-column: 1; grid-row: 1; }
+.draft-cards > .draft-card-wrap:nth-child(2), .draft-exchange-cards > .draft-exchange-card:nth-child(2) { grid-column: 3; grid-row: 1; }
+.draft-comparison {
+  grid-column: 2; grid-row: 1; align-self: center; min-width: 0; padding: clamp(5px, .8vw, 12px);
+  border: 1px solid #78baca70; border-radius: 13px; background: linear-gradient(145deg, #183044ee, #101c2fee);
+  box-shadow: 0 0 18px #72c8de24; color: #e5f1fa;
+}
+.draft-comparison header { display: grid; text-align: center; gap: 2px; padding-bottom: 5px; border-bottom: 1px solid #87a7b744; }
+.draft-comparison header small, .draft-comparison p span { font-size: 9px; color: #abc2d1; font-weight: 800; letter-spacing: .06em; }
+.draft-comparison header b { color: #f4d590; font-size: 11px; }
+.draft-comparison p { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 3px; margin: 0; padding: 5px 0; border-bottom: 1px solid #93a9bd28; text-align: center; }
+.draft-comparison p:last-child { border: 0; }
+.draft-comparison p b { font-size: 12px; color: #8ae1d2; overflow-wrap: anywhere; }
+.draft-comparison p b:last-child { color: #e7b6ff; }
+.draft-exchange-cards { grid-template-columns: minmax(0, 1fr) minmax(130px, .58fr) minmax(0, 1fr); }
+.draft-exchange-card:first-child { animation: give-keep-in .4s ease-out both; }
+.draft-exchange-card:nth-child(2) { animation: give-transfer-in .55s ease-out both; }
+@keyframes give-keep-in { from { opacity: 0; transform: translateX(16px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes give-transfer-in { from { opacity: 0; transform: translateX(-25px) scale(.94); } to { opacity: 1; transform: none; } }
+
+/* Each sealed bid turns over from the lowest amount to the highest. */
+.app.app-auction .duel-envelope-stack { display: grid; grid-template-columns: 1fr !important; gap: 8px; }
+.app.app-auction .duel-envelope-stack .duel-envelope {
+  padding: 0; min-height: 73px; border: 0; background: transparent; animation: none;
+  perspective: 700px; overflow: visible;
+}
+.envelope-flip { position: relative; width: 100%; min-height: 73px; transform-style: preserve-3d; animation: envelope-turn .55s ease-in-out var(--envelope-delay) both; }
+.envelope-closed, .envelope-open { position: absolute; inset: 0; backface-visibility: hidden; border: 1px solid var(--envelope-color); border-radius: 9px; overflow: hidden; }
+.envelope-closed { display: grid; place-content: center; color: #ffe1a0; background: linear-gradient(145deg, #493629, #1c2030); }
+.envelope-closed svg { position: absolute; inset: 0; width: 100%; height: 100%; color: #deb57399; }
+.envelope-closed i, .envelope-closed span { position: relative; z-index: 1; text-align: center; font-style: normal; }
+.envelope-closed i { font-size: 22px; line-height: 1; }
+.envelope-closed span { font-size: 8px; font-weight: 900; letter-spacing: .12em; }
+.envelope-open { transform: rotateX(180deg); display: grid; align-content: center; gap: 2px; padding: 5px 9px; background: #142337; color: #eef5fc; }
+.envelope-open > span { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+.envelope-open strong { color: #ffda8c !important; font-size: 18px; }
+.envelope-open small { color: #b3c5d6; font-size: 9px; }
+@keyframes envelope-turn { from { transform: rotateX(0); } to { transform: rotateX(180deg); } }
+@media (max-height: 520px) {
+  .draft-comparison { padding: 3px; }
+  .draft-comparison header small, .draft-comparison p span { font-size: 7px; }
+  .draft-comparison header b, .draft-comparison p b { font-size: 9px; }
+  .draft-comparison p { padding: 2px 0; }
+  .app.app-auction .keep-draft .draft-cards, .draft-exchange-cards { grid-template-columns: minmax(0, 1fr) minmax(90px, .5fr) minmax(0, 1fr) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .envelope-flip { animation: none; transform: rotateX(180deg); }
+  .draft-exchange-card { animation: none !important; }
+}
+
+.duel-selection-ribbon {
+  position: absolute; z-index: 5; bottom: 7%; left: 5%; right: 5%; padding: 7px 3px;
+  text-align: center; border: 1px solid var(--card-light); border-radius: 6px;
+  color: #fff; font-size: clamp(9px, 1vw, 14px); font-weight: 900;
+  background: color-mix(in srgb, var(--card-light) 38%, #0a1828);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--card-light) 70%, transparent);
+}
+.app.app-auction .duel-clock-icon, .app.app-auction .duel-clock-readout strong { color: #a4e3ff; }
+.app.app-auction .duel-clock-track span { background: linear-gradient(90deg, #478bb7, #b4ecff); }
+@media (min-width: 1100px) and (min-height: 600px) and (orientation: landscape) {
+  .app.app-auction .duel-arena:not(.keep-draft) {
+    grid-template-rows: auto auto minmax(0, 1fr) auto !important;
+    grid-template-areas: 'heading heading' 'teams teams' 'cards panel' 'tools tools' !important;
+  }
+  .app.app-auction .duel-arena:not(.keep-draft) > .duel-heading { min-height: 65px; }
+  .app.app-auction .duel-arena:not(.keep-draft) > .duel-clock-bar {
+    grid-area: heading; align-self: center; justify-self: center; z-index: 1;
+    width: 30%; margin: 0; padding: 3px; border: 0; background: transparent;
+    justify-content: center; gap: 8px;
+  }
+  .app.app-auction .duel-arena:not(.keep-draft) .duel-clock-track,
+  .app.app-auction .duel-arena:not(.keep-draft) .duel-clock-bar label small { display: none; }
+  .app.app-auction .duel-arena:not(.keep-draft) .duel-clock-readout {
+    min-width: 0; border: 2px solid #70cbe9; border-radius: 50%; width: 62px; height: 62px;
+    display: grid; place-content: center; text-align: center; background: #0b192b;
+    box-shadow: 0 0 0 3px #194460, 0 0 15px #65cfff66;
+  }
+  .app.app-auction .duel-arena:not(.keep-draft) .duel-clock-icon { display: none; }
+  .app.app-auction .duel-arena:not(.keep-draft) .duel-clock-readout small { font-size: 6px; white-space: normal; }
+}
+
+/* The wheel sits on a lit, elliptical platform and the next step stays visible. */
+.app.app-auction .fortune-main-wheel { isolation: isolate; }
+.app.app-auction .fortune-wheel-platform {
+  position: absolute; z-index: -1; pointer-events: none; left: 10%; right: 10%; bottom: 8%;
+  height: 19%; border-radius: 50%; border: 2px solid #eac071;
+  background: radial-gradient(ellipse, #d9a74b65, #78512255 50%, #241b1a88 73%);
+  box-shadow: 0 4px 0 #6c451e, 0 6px 0 #d1a354, 0 9px 0 #51351b, 0 11px 0 #b0833e, 0 0 28px #d2a24d66;
+}
+.fortune-role-medallion {
+  display: grid; place-items: center; width: clamp(65px, 10vw, 145px); aspect-ratio: 1; border-radius: 50%;
+  border: 2px solid #c9a4ff; background: radial-gradient(circle, #593b83, #211633 67%, #100e22 70%);
+  box-shadow: 0 0 0 5px #5b3d80, 0 0 0 7px #b48cf0, 0 0 24px #aa74f266;
+  color: #f2ddff; font-size: clamp(17px, 2.4vw, 36px); font-weight: 900;
+}
+.fortune-steps { display: flex; align-items: center; justify-content: space-around; gap: 4px; list-style: none; padding: 8px 0 0; margin: 4px 0 0; border-top: 1px solid #bca16a55; }
+.fortune-steps li { display: grid; justify-items: center; gap: 3px; color: #9eafc3; font-size: clamp(7px, .75vw, 11px); text-align: center; }
+.fortune-steps li b { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; border: 1px solid #788ba0; }
+.fortune-steps li.current, .fortune-steps li.done { color: #f5d389; }
+.fortune-steps li.current b, .fortune-steps li.done b { border-color: #f5cf7e; box-shadow: 0 0 9px #e9b85c66; }
+.app.app-auction .fortune-player::before { animation-duration: 2.8s; }
+.app.app-auction .fortune-player:not(:disabled):hover::before,
+.app.app-auction .fortune-player:focus-visible::before { animation-duration: .9s; }
+@media (max-height: 520px) {
+  .fortune-role-medallion { width: clamp(38px, 12vh, 60px); font-size: 13px; box-shadow: 0 0 0 3px #6c4d95, 0 0 12px #aa74f266; }
+  .fortune-steps { padding-top: 2px; margin-top: 1px; }
+  .fortune-steps li b { width: 14px; height: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.app-auction .fortune-player::before { animation: none !important; }
+}
+
+/* Keep the stadium visible and preserve the portrait orientation of every card. */
+.app.app-auction :is(.duel-arena, .matchroom-arena, .fortune-arena)::before { content: none !important; }
+.app.app-auction :is(.duel-arena, .matchroom, .fortune-arena) {
+  background-position: center center !important;
+  background-image:
+    linear-gradient(180deg, #07122266, #0a15256b 48%, #07111d99),
+    radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--broadcast-accent) 10%, transparent), transparent 65%),
+    url('/images/arena-stadium-night.jpg') !important;
+}
+.app.app-auction :is(.duel-cards .duel-card, .fortune-player) {
+  width: auto !important; height: 100%; max-width: 100%; min-height: 0;
+  aspect-ratio: 2 / 3; justify-self: center;
+}
+.app.app-auction .fortune-player-grid { justify-items: center; }
+@media (min-width: 760px) and (orientation: landscape) {
+  .app.app-auction .matchroom .matchroom-arena .lot-card {
+    width: auto !important; height: 100% !important; max-width: 100% !important;
+    aspect-ratio: 2 / 3; justify-self: center;
+  }
+  .app.app-auction .matchroom .matchroom-bid-display {
+    height: 100%; min-height: 0; max-height: 100%; align-self: stretch !important;
+    background: transparent !important; border: 0 !important; padding: 3px !important;
+  }
+  .app.app-auction .matchroom .matchroom-timer {
+    width: clamp(48px, 15vh, 145px) !important; height: clamp(48px, 15vh, 145px) !important;
+    flex: 0 0 auto;
+  }
+  .app.app-auction .matchroom .matchroom-price {
+    display: grid; justify-items: center; align-content: center; gap: 2px;
+    background: transparent; border: 0; padding: 0;
+  }
+  .app.app-auction .mode-sealed .matchroom .matchroom-bid-display {
+    display: grid !important; grid-template-columns: .55fr 1fr 1.3fr;
+    gap: 5px; padding: 3px !important; justify-items: center; align-items: center;
+  }
+  .app.app-auction .mode-sealed .sealed-vault-mark {
+    position: static; width: clamp(26px, 5vw, 70px); max-width: 100%;
+  }
+  .app.app-auction .mode-sealed .matchroom-timer {
+    width: clamp(42px, 11vh, 100px) !important; height: clamp(42px, 11vh, 100px) !important;
+  }
+}
+@media (max-height: 520px) and (min-width: 760px) and (orientation: landscape) {
+  .app.app-auction .matchroom .matchroom-bid-display { flex-direction: row; gap: 7px; }
+  .app.app-auction .matchroom .matchroom-price > strong { font-size: 19px; }
+  .app.app-auction .matchroom .matchroom-price > div { font-size: 8px; }
+  .app.app-auction .matchroom .matchroom-timer { border-radius: 50% !important; }
+  .app.app-auction .mode-open .matchroom > .simplified-bid-controls {
+    display: flex !important; flex-direction: column; justify-content: center;
+    align-self: stretch; height: 100%; min-height: 0; gap: 3px; padding: 4px !important;
+  }
+  .app.app-auction .mode-open .simplified-bid-controls .bid-situation { display: none; }
+  .app.app-auction .mode-open .simplified-bid-controls .matchroom-control-title { margin: 0; }
+  .app.app-auction .mode-open .simplified-bid-row {
+    display: grid !important; grid-template-columns: 1.9fr .85fr 1fr .75fr .75fr; gap: 3px;
+  }
+  .app.app-auction .mode-open .simplified-bid-row button {
+    min-width: 0; min-height: 24px !important; padding: 2px !important; font-size: 9px;
+  }
+  .app.app-auction .mode-open .simplified-bid-row button small { font-size: 7px; }
+  .app.app-auction .mode-open .simplified-bid-reason { margin: 0; font-size: 8px; line-height: 1.1; }
+  .app.app-auction .mode-sealed .matchroom-timer strong { font-size: 17px; line-height: 1; }
+  .app.app-auction .mode-sealed .matchroom-timer > span { font-size: 6px; }
+}
+
+/* Use the same portrait frame for illustrated and fallback Roulette cards. */
+.app.app-auction .fortune-player .fortune-player-art:has(.face) {
+  background: radial-gradient(ellipse at 50% 43%, #62457a 0%, #26223c 38%, #111b30 68%, #080e1b 100%);
+  overflow: hidden;
+}
+.app.app-auction .fortune-player .fortune-player-art .face {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.app.app-auction .fortune-player .fortune-player-art .face :is(.sketch, .face-photo, .face-art) {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  object-fit: contain !important;
+}
+
+/* Broadcast header and full-bleed auction floor follow the reference framing. */
+.app.app-auction > .brand-auction {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, .65vw, 11px);
+  background: linear-gradient(100deg, #111d2a, #0b1523 55%, #121a29) !important;
+  border-bottom: 1px solid #b99a5b77;
+  box-shadow: 0 3px 14px #0005;
+  padding-inline: clamp(10px, 1.3vw, 22px);
+}
+.app.app-auction > .brand-auction .grow { flex: 1 1 auto; min-width: 0; }
+.app.app-auction > .brand-auction .app-game-brand b { color: #f3d68e; letter-spacing: .045em !important; }
+.app.app-auction > .brand-auction .sub { color: #b5c3d2; letter-spacing: .06em; }
+.auction-header-status {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+  border: 1px solid #7695ac66; border-radius: 30px; background: #172538e6;
+  color: #e9c77d; font-size: clamp(9px, .9vw, 13px); white-space: nowrap;
+}
+.auction-header-status i { width: 7px; height: 7px; border-radius: 50%; background: #ff6869; box-shadow: 0 0 9px #ff686988; }
+.auction-header-status span { color: #c5d2e0; border-left: 1px solid #879bb066; padding-left: 8px; }
+.auction-header-team {
+  display: flex; align-items: center; gap: 6px; padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--team-color) 65%, #e6c079);
+  border-radius: 25px; background: #182335; color: #f8df9e;
+  font-size: clamp(9px, .9vw, 13px); font-weight: 800; white-space: nowrap;
+}
+.auction-header-pause {
+  border: 1px solid #8ea4b866; border-radius: 8px; background: #19273a;
+  color: #f2e4c2; padding: 4px 9px; font-weight: 800; cursor: pointer;
+}
+.auction-header-pause:disabled { opacity: .5; cursor: default; }
+@media (min-width: 760px) and (orientation: landscape) {
+  .app.app-auction .auction-stage.mode-open > .matchroom {
+    grid-template-rows: minmax(0, .9fr) minmax(0, 1fr) auto auto !important;
+    grid-template-areas: 'card display rail' 'card controls rail' 'bio controls rail' 'footer footer footer' !important;
+  }
+}
+@media (max-width: 1050px) {
+  .auction-header-status { position: static; transform: none; padding: 4px 7px; gap: 5px; }
+  .auction-header-team { padding: 3px 6px; }
+}
+@media (max-height: 520px) {
+  .auction-header-status { font-size: 8px; }
+  .auction-header-team { font-size: 8px; }
+  .auction-header-team svg, .auction-header-team img { max-width: 17px; max-height: 17px; }
+  .auction-header-pause { font-size: 9px; padding: 2px 5px; }
+}
+
+@media (min-width: 1100px) and (min-height: 600px) and (orientation: landscape) {
+  .app.app-auction .matchroom .matchroom-arena .lot-card { align-self: end !important; height: 92% !important; }
+  .app.app-auction .matchroom .matchroom-arena .lot-card-poster {
+    border: 0 !important; background: transparent !important; box-shadow: none !important;
+  }
+  .app.app-auction .mode-open .matchroom .matchroom-bid-display { transform: translateY(15px); }
+  .app.app-auction .mode-open .matchroom > .simplified-bid-controls { align-self: end !important; }
+  .app.app-auction .mode-open .matchroom .matchroom-timer {
+    width: clamp(125px, 19vh, 185px) !important; height: clamp(125px, 19vh, 185px) !important;
+  }
+  .app.app-auction .mode-open .matchroom > .simplified-bid-controls {
+    background: transparent !important; border: 0 !important; padding: 0 !important;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .app.app-auction .mode-open .simplified-bid-controls .simplified-bid-row { order: 0; }
+  .app.app-auction .mode-open .simplified-bid-controls .simplified-bid-reason { order: 1; text-align: center; }
+  .app.app-auction .mode-open .simplified-bid-controls .matchroom-control-title {
+    order: 2; padding: 12px; border: 1px solid #7894aa66; border-radius: 12px; background: #152438dd;
+  }
+  .app.app-auction .mode-open .simplified-bid-controls .bid-situation { order: 3; }
+  .app.app-auction .command-rail .matchroom-team-list:has(> :nth-child(2):last-child) {
+    grid-template-columns: 1fr !important; grid-auto-rows: minmax(76px, auto) !important;
+  }
+  .app.app-auction .command-rail .matchroom-team-list:has(> :nth-child(2):last-child) .matchroom-team {
+    padding: 12px; gap: 5px; font-size: 14px;
+  }
+}
+
+/* Keep the result board's three columns stable after legacy responsive rules. */
+.draft-exchange-cards { grid-template-columns: minmax(0, 1fr) minmax(198px, .44fr) minmax(0, 1fr) !important; }
+.draft-exchange-cards > .draft-exchange-card:first-child { grid-column: 1 !important; grid-row: 1 !important; }
+.draft-exchange-cards > .draft-exchange-middle { grid-column: 2 !important; grid-row: 1 !important; }
+.draft-exchange-cards > .draft-exchange-card:last-child { grid-column: 3 !important; grid-row: 1 !important; }
+.draft-exchange-card.is-kept { animation: draft-exchange-kept-in .55s cubic-bezier(.16,.8,.2,1) both; }
+.draft-exchange-card.is-given { animation: draft-exchange-given-in .72s cubic-bezier(.16,.8,.2,1) both; }
+@media (max-width: 760px) {
+  .draft-exchange-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .draft-exchange-cards > .draft-exchange-card:first-child { grid-column: 1 !important; }
+  .draft-exchange-cards > .draft-exchange-middle { display: none !important; }
+  .draft-exchange-cards > .draft-exchange-card:last-child { grid-column: 2 !important; }
+}

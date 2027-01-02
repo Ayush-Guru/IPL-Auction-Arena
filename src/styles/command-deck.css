@@ -410,6 +410,14 @@
 .command-room-controls { display: grid; gap: 10px; }
 .command-room-controls > strong { color: #d3e8f7; }
 .command-room-controls button { padding: 10px; border: 1px solid #76d6f566; border-radius: 8px; background: #162b43; color: #e0f6ff; font-weight: 800; cursor: pointer; }
+.command-bid-timer { display: grid; gap: 7px; padding: 10px; border: 1px solid #d8b86655; border-radius: 9px; background: #101c2b; }
+.command-bid-timer > span { color: #efcc78; font-size: 10px; font-weight: 900; letter-spacing: .1em; }
+.command-bid-timer > b { color: #eef4ff; font-size: 14px; }
+.command-bid-timer-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.command-room-controls .command-bid-timer-options button { min-height: 40px; padding: 8px; }
+.command-room-controls .command-bid-timer-options button.active { border-color: #ffdc7a; background: linear-gradient(135deg, #ffe69b, #d99a2d); color: #1b1720; box-shadow: 0 0 16px #f6c85b45; }
+.command-room-controls .command-bid-timer-options button:disabled { opacity: .5; cursor: not-allowed; }
+.command-room-controls button.command-room-end { border-color: #e2697277; background: linear-gradient(135deg, #361d28, #201523); color: #ffb2ae; }
 .command-exchange { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(ellipse, #123a48e8, #080f20ec); pointer-events: auto; animation: exchange-screen .8s ease both; }
 .command-exchange > div { display: grid; gap: 3px; text-align: center; padding: 12px 18px; border: 1px solid #62ebcb; border-radius: 12px; background: #153d3c; animation: exchange-keep .7s ease both; }
 .command-exchange > div:last-child { border-color: #ba9cff; background: #33244b; animation-name: exchange-give; }

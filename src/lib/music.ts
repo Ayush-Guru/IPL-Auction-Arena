@@ -1,3 +1,4 @@
+import { audioGain } from './audio-levels';
 /** Local, optional background music. It never changes the multiplayer game state. */
 const MUSIC_KEY = 'ipl-auction-music-v1';
 const NORMAL_VOLUME = 0.14;
@@ -36,7 +37,7 @@ function sync() {
     track.addEventListener('play', notify);
     track.addEventListener('pause', notify);
   }
-  track.volume = ducked ? DUCKED_VOLUME : NORMAL_VOLUME;
+  refreshMusicVolume();
   // A browser may require a gesture. The pointer/keyboard listener below retries.
   if (track.paused) void track.play().then(notify).catch(notify);
 }
@@ -76,5 +77,9 @@ export function setMusicMasterEnabled(value: boolean) {
 
 export function setMusicDucked(value: boolean) {
   ducked = value;
-  if (track) track.volume = ducked ? DUCKED_VOLUME : NORMAL_VOLUME;
+  refreshMusicVolume();
+}
+
+export function refreshMusicVolume() {
+  if (track) track.volume = (ducked ? DUCKED_VOLUME : NORMAL_VOLUME) * audioGain('music');
 }

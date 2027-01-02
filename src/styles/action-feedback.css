@@ -1,0 +1,42 @@
+.audio-levels {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #40516a;
+  border-radius: 12px;
+  color: #e8edf5;
+}
+.audio-levels legend { padding: 0 6px; color: #f6cf73; font-weight: 800; }
+.audio-levels label { display: grid; grid-template-columns: minmax(85px, 1fr) minmax(70px, 1.4fr) 42px; align-items: center; gap: 10px; font-size: 13px; }
+.audio-levels input { width: 100%; min-width: 0; accent-color: #e7b447; }
+.audio-levels output { color: #f6cf73; text-align: right; font-variant-numeric: tabular-nums; }
+.bid-situation { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 7px 0; color: #f4e7c9; }
+.bid-situation > span { display: grid; gap: 1px; min-width: 0; }
+.bid-situation small { color: #a9b9cb; font-size: 10px; font-weight: 800; letter-spacing: .06em; }
+.bid-situation b { font-size: 14px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.bid-situation i { color: #a9b9cb; font-size: 11px; font-style: normal; }
+.bid-situation-leader { flex: 1 1 90px; }
+.room-connection-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.room-connection-notice > div:first-child { display: grid; flex: 1 1 210px; gap: 3px; }
+.room-connection-notice strong { color: #ffe2a0; letter-spacing: .04em; }
+.room-connection-notice span { font-weight: 500; }
+.room-connection-notice > b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.room-connection-notice .connection-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.room-connection-notice button { margin: 0; min-height: 36px; }
+.fortune-main-wheel, .fortune-role-wheel { container-type: size; }
+.app-auction .fortune-main-wheel .roulette-disc {
+  width: min(43vh, 38vw, 420px, max(40px, calc(100cqh - 120px)));
+}
+.app-auction .fortune-role-wheel .roulette-disc {
+  width: min(27vh, 24vw, 265px, max(36px, calc(100cqh - 105px)));
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .app-auction .fortune-main-wheel .roulette-disc { width: min(32vh, 36vw, max(35px, calc(100cqh - 68px))); }
+  .app-auction .fortune-role-wheel .roulette-disc { width: min(23vh, 23vw, max(30px, calc(100cqh - 60px))); }
+  .bid-situation { gap: 4px 10px; padding: 3px 0; }
+  .bid-situation small { font-size: 9px; }
+  .bid-situation b { font-size: 12px; }
+  .room-connection-notice { margin: 3px auto; padding: 5px 10px; }
+  .room-connection-notice button { min-height: 30px; padding: 3px 8px; }
+}

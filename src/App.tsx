@@ -3,6 +3,7 @@ import { createPersistenceQueue, routinePlaybackTick } from './lib/persistence-q
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { GameState, Lineup, Match, MatchPlayback, Team } from './types';
 import { createGame, type GameOptions } from './lib/auction';
+import { setOpenClockPaused } from './lib/auction-clock';
 import { pickLineup } from './lib/squad';
 import { pickRouletteLineup } from './lib/roulette';
 import { simulateMatch } from './lib/sim';
@@ -145,6 +146,7 @@ export default function App() {
   const [hostTeam, setHostTeam] = useState(0);
   const [roomMsg, setRoomMsg] = useState('');
   const [reconnecting, setReconnecting] = useState(false);
+  const [disconnectedManagers, setDisconnectedManagers] = useState<Record<number, string>>({});
   const [actionStatus, setActionStatus] = useState<{ status: 'sending' | 'confirmed' | 'rejected'; message: string } | null>(null);
   const [roomReaction, setRoomReaction] = useState<RoomReaction | null>(null);
   const [busy, setBusy] = useState(false);
@@ -278,6 +280,15 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (state || net || startCode || startInviteToken) return;
+    try {
+      if (!localStorage.getItem(GUIDE_KEY)) setGuide(true);
+    } catch {
+      /* Keep the first-run guide optional when storage is blocked. */
+    }
+  }, [state, net, startCode, startInviteToken]);
+
+  useEffect(() => {
     return () => {
       hostRef.current?.close();
       guestRef.current?.leave();
@@ -303,6 +314,14 @@ export default function App() {
     hostOfflineRef.current = offline;
     setReconnecting(offline);
   }, []);
+  const connectionChange = useCallback((team: number, name: string, connected: boolean) => {
+    setDisconnectedManagers(current => {
+      const next = { ...current };
+      if (connected) delete next[team];
+      else next[team] = name;
+      return next;
+    });
+  }, []);
 
   const start = (opts: GameOptions) => setState(createGame(opts));
 
@@ -324,6 +343,7 @@ export default function App() {
     setRestartConfirm(false);
     hostOfflineRef.current = false;
     setReconnecting(false);
+    setDisconnectedManagers({});
     setActionStatus(null);
     gameSaveQueue.current.clear(); roomSaveQueue.current.clear();
     clearRoomSession();
@@ -380,6 +400,7 @@ export default function App() {
           onState: setState,
           onError: (m) => setRoomMsg(m),
           onStatus: hostStatus,
+          onConnectionChange: connectionChange,
           onFranchiseChange: changeLobbyFranchise,
           settings: toRoomSettings(opts),
         },
@@ -486,6 +507,7 @@ export default function App() {
           onState: setState,
           onError: (m) => setRoomMsg(m),
           onStatus: hostStatus,
+          onConnectionChange: connectionChange,
           onFranchiseChange: changeLobbyFranchise,
           settings: toRoomSettings(lobbyOpts),
         },
@@ -561,6 +583,7 @@ export default function App() {
         onState: setState,
         onError: (message) => setRoomMsg(message),
         onStatus: hostStatus,
+        onConnectionChange: connectionChange,
         onFranchiseChange: changeLobbyFranchise,
         settings,
         strictCode: true,
@@ -655,6 +678,7 @@ export default function App() {
   const cancelHost = () => {
     hostOfflineRef.current = false;
     setReconnecting(false);
+    setDisconnectedManagers({});
     setActionStatus(null);
     gameSaveQueue.current.clear(); roomSaveQueue.current.clear();
     clearRoomSession();
@@ -991,6 +1015,14 @@ export default function App() {
     if (campaign) account.record(campaign);
   }, [state, myTeamId]);
   const headerName = net?.name || state?.teams.find((t) => !t.bot)?.owner || myName;
+  const auctionHeader = state?.phase === 'auction';
+  const auctionTeam = auctionHeader ? state.teams[myTeamId] : undefined;
+  const auctionModeLabel = state ? ({ open: 'LIVE AUCTION', sealed: 'SEALED AUCTION', duel: 'FACE OFF', draft: 'KEEP OR GIVE', roulette: 'ROULETTE' } as const)[state.mode] : '';
+  const auctionProgress = state?.mode === 'duel' ? `ROUND ${Math.floor(state.lotIndex / state.teams.length) + 1}/12`
+    : state?.mode === 'draft' ? `PAIR ${Math.floor(state.lotIndex / 2) + 1}/12`
+    : state?.mode === 'roulette' ? `ROUND ${Math.min(15, (state.squads[state.rouletteTurn ?? 0]?.length ?? 0) + 1)}/15`
+    : state ? `LOT ${state.lotIndex + 1}/${state.lots.length}` : '';
+  const openClockPaused = state?.roomPausedAt !== undefined || state?.openClock?.deadlineMs === null;
   const waitingCount = lobby ? lobby.teams.filter((t) => t.player).length : 0;
   const pendingPlayers = lobby?.pending ?? 0;
   const allPlayersReady = hostSeats.filter((team) => team.player && team.id !== hostTeam).every((team) => team.ready);
@@ -1074,7 +1106,7 @@ export default function App() {
       <div className="rotate-landscape-overlay" role="img" aria-label="Rotate your phone to landscape" aria-hidden="true">
         <svg viewBox="0 0 96 96"><path className="rotate-phone-arrow" d="M25 29a31 31 0 0 1 47 2M71 20l2 12-12-1M71 67a31 31 0 0 1-47-2M25 76l-2-12 12 1"/><rect className="rotate-phone-body" x="37" y="25" width="22" height="46" rx="4"/><path className="rotate-phone-detail" d="M45 31h6m-3 33h.1"/></svg>
       </div>
-      <header className={`brand ${net?.role === 'host' && !state ? 'brand-host-lobby' : ''}`}>
+      <header className={`brand ${auctionHeader ? 'brand-auction' : ''} ${net?.role === 'host' && !state ? 'brand-host-lobby' : ''}`}>
         {net?.role === 'host' && !state && <button className="btn small ghost host-header-back" type="button" onClick={openRoomClose} aria-label="Close room" title="Close room">←</button>}
         {net?.role === 'host' && !state && myTeam && <div className="host-header-team" style={{ ['--team' as string]: myTeam.color }}>{myTeam.name ? <><Crest name={myTeam.name} color={myTeam.color} size={26}/><b>{myTeam.name.split(/\s+/).map((part) => part[0]).join('').slice(0,3).toUpperCase()}</b></> : <b>No team</b>}</div>}
         {net?.role === 'guest' && !state && lobby && <div className="host-header-team" style={{ ['--team' as string]: myLobbyTeam?.color ?? '#718096' }}>{myLobbyTeam?.preset !== undefined ? <><Crest name={myLobbyTeam.name} color={myLobbyTeam.color} size={26}/><b>{myLobbyTeam.name.split(/\s+/).map((part) => part[0]).join('').slice(0,3).toUpperCase()}</b></> : <b>No team</b>}</div>}
@@ -1084,11 +1116,13 @@ export default function App() {
             {net ? `Room ${net.code} · ${net.role === 'host' ? 'AUCTION ROOM • 2026' : reconnecting ? 'RECONNECTING…' : 'PLAYER • 2026'}` : 'AUCTION ROOM • 2026'}
           </div>
         </div>
-        {headerName && <span className={`me-badge ${net?.role === 'host' ? 'me-badge-host' : ''}`}>{net?.role === 'host' && <Icon name="shield" size={15} />}{headerName}{net?.role === 'host' ? ' (HOST)' : ''}</span>}
+        {auctionHeader && <div className="auction-header-status"><i aria-hidden="true"/><b>{auctionModeLabel}</b><span>{auctionProgress}</span></div>}
+        {auctionTeam && <span className="auction-header-team" style={{ '--team-color': auctionTeam.color } as React.CSSProperties}><Crest name={auctionTeam.name} color={auctionTeam.color} size={23}/><b>{headerName || 'Manager'} · {auctionTeam.name.split(/\s+/).map(part => part[0]).join('').slice(0, 3).toUpperCase()}</b></span>}
+        {!auctionHeader && headerName && <span className={`me-badge ${net?.role === 'host' ? 'me-badge-host' : ''}`}>{net?.role === 'host' && <Icon name="shield" size={15} />}{headerName}{net?.role === 'host' ? ' (HOST)' : ''}</span>}
         <AccountButton compact />
         {state && <ArenaSettingsButton compact onGuide={() => setGuide(true)} />}
         {net?.role === 'host' && !state && <button className="btn small ghost host-header-audio" type="button" onClick={() => { const next = !hostLobbyMuted; setHostLobbyMuted(next); setSoundEnabled(!next); }} aria-label={hostLobbyMuted ? 'Enable sound' : 'Mute sound'} title={hostLobbyMuted ? 'Enable sound' : 'Mute sound'}>{hostLobbyMuted ? '🔇' : '🔊'}</button>}
-        {state && (
+        {state && !auctionHeader && (
           <button
             className="btn small ghost"
             onClick={() => {
@@ -1102,7 +1136,11 @@ export default function App() {
             <Icon name={state.muted ? 'micOff' : 'mic'} size={18} />
           </button>
         )}
-        {state && (
+        {auctionHeader && state.mode === 'open' && net?.role !== 'guest' && <button type="button" className="auction-header-pause" disabled={state.roomPausedAt !== undefined} onClick={() => {
+          const next = setOpenClockPaused(state, !openClockPaused);
+          if (next !== state) update(next);
+        }} aria-label={openClockPaused ? 'Resume the clock' : 'Pause the clock'}>{openClockPaused ? '▶ Resume' : 'Ⅱ Pause'}</button>}
+        {state && !(auctionHeader && (state.mode === 'open' || state.mode === 'sealed')) && (
           <button
             className="btn small ghost"
             onClick={restart}
@@ -1135,6 +1173,7 @@ export default function App() {
           <div className="card onboard host-lobby-card">
             <div className="host-lobby-grid">
               <aside className="host-lobby-sidebar">
+                <div className="host-room-scroll" tabIndex={0} role="region" aria-label="Room details">
                 <div className="lobby-details-head">
                   <h2>Room details</h2>
                   <span className="lobby-online-pill"><b aria-hidden="true" />Online room</span>
@@ -1166,8 +1205,10 @@ export default function App() {
                 </div>
                 <section className="host-room-overview">
                   <h3>Room overview</h3>
-                  <p className="host-mode-banner">{modeLogo ? <span className="lobby-mode-logo" role="img" aria-label={`${modeName} mode`} style={{ backgroundImage: `url(${modeLogo})` }} /> : <strong className="lobby-mode-fallback">{modeName}</strong>}<button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button></p>
+                  <p className="host-mode-banner">{modeLogo ? <span className="lobby-mode-logo" role="img" aria-label={`${modeName} mode`} style={{ backgroundImage: `url(${modeLogo})` }} /> : <strong className="lobby-mode-fallback">{modeName}</strong>}</p>
+                  <button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button>
                 </section>
+                </div>
                 <div className="host-lobby-actions">
                   <button className={`btn primary wide host-start-auction ${auctionReady ? 'is-ready' : ''}`} type="button" onClick={requestLaunch} disabled={starting || pendingPlayers > 0 || reconnecting || teamDrawBusy || !allPlayersPickedTeam} aria-busy={starting}>
                     <svg className="host-start-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8 20 12 8 19.2Z" /></svg>
@@ -1264,8 +1305,8 @@ export default function App() {
                   <p><Icon name="check" size={16} /><span><strong>{seatCounts.ready + 1} / {Math.max(1, seatCounts.joined)} ready</strong> · host is ready</span></p>
                   <p className="host-mode-banner">
                     {lobby.settings && <span className="lobby-mode-logo" role="img" aria-label={`${MODE_LABEL[lobby.settings.mode]} mode`} style={{ backgroundImage: `url(${MODE_POSTER[lobby.settings.mode]})` }} />}
-                    <button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button>
                   </p>
+                  <button type="button" className="lobby-settings-link" onClick={() => setRoomSettingsOpen(true)}>View settings</button>
                     <p className="lobby-overview-note">Choose a team before the auction, or get one randomly at start.</p></section>{myLobbyTeam && <div className="host-lobby-actions"><button className={`btn ${myLobbyTeam.ready ? 'primary' : 'ghost'} wide`} type="button" onClick={() => guestRef.current?.setReady(!myLobbyTeam.ready)}>{myLobbyTeam.ready ? 'Ready · tap to undo' : 'Get ready'}</button><button className="btn ghost wide" type="button" onClick={restart}>Leave Room</button></div>}</aside>
             </div></div>
           </div>
@@ -1291,11 +1332,17 @@ export default function App() {
 
       {net?.role === 'guest' && (state?.phase === 'auction' || state?.phase === 'squads' || state?.phase === 'season') && actionStatus && !reconnecting && <div className={`bid-feedback ${actionStatus.status}`} role={actionStatus.status === 'rejected' ? 'alert' : 'status'}>{actionStatus.message}</div>}
       {waitingApproval && state && <div className="room-reconnect" role="status">Waiting for the host to approve your rejoin. Actions are paused.</div>}
-      {net && reconnecting && !(net.role === 'host' && !state) && <div className="room-reconnect" role="status">{net.role === 'host' ? 'A room connection dropped. The game is paused until the player reconnects.' : <>Connection interrupted · reconnecting to the host. Actions are not sent while offline. <button type="button" onClick={restart}>Leave room</button></>}</div>}
+      {net && reconnecting && !(net.role === 'host' && !state) && <div className="room-reconnect room-connection-notice" role="status">
+        <div><strong>{net.role === 'host' ? 'ROOM PAUSED · RECONNECTING' : 'RECONNECTING TO HOST'}</strong>
+          <span>{net.role === 'host' ? (Object.values(disconnectedManagers).length ? `Waiting for ${Object.values(disconnectedManagers).join(', ')} to reconnect.` : 'Waiting for the room connection to return.') : 'Your last room view is preserved. Actions resume after syncing.'}</span></div>
+        <b>ROOM {net.code}</b>
+        <div className="connection-actions"><button type="button" onClick={copyRoomCode}>{codeCopyState === 'copied' ? 'Copied' : 'Copy code'}</button>
+          {net.role === 'guest' && <><button type="button" onClick={() => guestRef.current?.retry()}>Retry</button><button type="button" onClick={restart}>Leave room</button></>}</div>
+      </div>}
       <div className={`stage stage--${state?.phase ?? 'setup'}`} key={state?.phase ?? 'setup'}>
         {state?.phase === 'auction' && <SigningSpotlight state={state} />}
         <Suspense fallback={<div className="card skeleton-card" role="status" aria-label="Loading the arena"><span className="sr-only">Loading the arena…</span><i /><i /><i /></div>}>
-        {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'roulette' ? <RouletteDraft state={state} update={update} net={net} actionBusy={actionBusy} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} />)}
+        {state?.phase === 'auction' && (state.mode === 'draft' ? <KeepGiveDraft state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : state.mode === 'roulette' ? <RouletteDraft state={state} update={update} net={net} actionBusy={actionBusy} /> : state.mode === 'duel' ? <DuelAuction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} /> : <Auction state={state} update={update} net={net} actionBusy={actionBusy} syncMessage={syncMessage} actionFeedback={actionStatus} onStartNew={restart} onEndRoom={openRoomClose} onLeaveRoom={restart} />)}
 
         {state?.phase === 'squads' && (
           <Squads

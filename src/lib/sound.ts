@@ -1,3 +1,4 @@
+import { audioGain } from './audio-levels';
 let enabled = true;
 let ctx: AudioContext | null = null;
 export function effectsPreferred(): boolean {
@@ -14,7 +15,7 @@ export function playArenaCue(mode: import('../types').AuctionMode) {
     case 'sealed': note(392, 0, .14, .025); note(294, .13, .23, .025); break;
     case 'duel': noise(0, .12, .03, 2200); note(180, .02, .2, .035, 'triangle'); note(360, .13, .16, .02); break;
     case 'draft': note(330, 0, .15, .025); note(494, .12, .19, .025); break;
-    case 'roulette': for (let i = 0; i < 4; i++) note(560 - i * 35, i * .07, .06, .02, 'triangle'); break;
+    case 'roulette': playWheelStop(); break;
   }
 }
 
@@ -63,6 +64,8 @@ export function buzz(pattern: number | number[]) {
 
 /** A short musical note. */
 function note(freq: number, start: number, dur: number, gain: number, type: OscillatorType = 'sine') {
+  gain *= audioGain('effects');
+  if (gain <= 0) return;
   const ac = audio();
   if (!ac) return;
   const t = ac.currentTime + start;
@@ -79,7 +82,9 @@ function note(freq: number, start: number, dur: number, gain: number, type: Osci
 }
 
 /** A soft noise burst, used for the gavel and the crowd. */
-function noise(start: number, dur: number, gain: number, lowpass: number) {
+function noise(start: number, dur: number, gain: number, lowpass: number, channel: 'effects' | 'crowd' = 'effects') {
+  gain *= audioGain(channel);
+  if (gain <= 0) return;
   const ac = audio();
   if (!ac) return;
   const t = ac.currentTime + start;
@@ -142,7 +147,7 @@ export function playOutbid() {
 export function playSold() {
   noise(0, 0.09, 0.13, 900);
   note(180, 0, 0.14, 0.08, 'sine');
-  noise(0.16, 0.9, 0.07, 2600);
+  noise(0.16, 0.9, 0.07, 2600, 'crowd');
   note(523, 0.2, 0.22, 0.06, 'triangle');
   note(659, 0.34, 0.24, 0.06, 'triangle');
   note(784, 0.48, 0.3, 0.06, 'triangle');

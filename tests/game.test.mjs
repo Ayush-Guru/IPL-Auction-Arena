@@ -3524,8 +3524,9 @@ test("a channel outage blocks actions and reconnects the guest before resuming",
   t.mock.timers.tick(1600);
   assert.equal(links.length, 2);
   links[1].emit("open");
-  assert.equal(statuses.at(-1), "connected");
+  assert.equal(statuses.at(-1), "reconnecting");
   links[1].emit("data", JSON.stringify({ t: "state", v: 0, state }));
+  assert.equal(statuses.at(-1), "connected");
   room.send(state);
   assert.equal(actions.at(-1).s, "sending");
   room.leave();
@@ -4180,6 +4181,8 @@ test('established guests wait for the transport before retrying an outage', asyn
   assert.equal(links.length, 1, 'do not reconnect on an offline transport');
   peer.emit('status', 'connected'); t.mock.timers.tick(1);
   assert.equal(links.length, 2); links[1].emit('open');
+  assert.equal(statuses.at(-1), 'reconnecting');
+  links[1].emit('data', JSON.stringify({ t:'lobby', lobby:{ teams:[], me:1, pending:0 } }));
   assert.equal(statuses.at(-1), 'connected'); room.leave();
 });
 

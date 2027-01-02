@@ -1,0 +1,35 @@
+/* Keep the launch controls visible while room details scroll independently. */
+.host-lobby-layout.lobby-v3 .host-lobby-sidebar:has(> .host-room-scroll) {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.host-lobby-layout.lobby-v3 .host-lobby-sidebar > .host-room-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: inherit;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+.host-room-scroll > * {
+  flex-shrink: 0;
+}
+
+.host-lobby-layout.lobby-v3 .host-lobby-sidebar > .host-lobby-actions {
+  flex: 0 0 auto !important;
+  margin-top: 8px !important;
+}
+
+@media (max-width: 760px) {
+  .host-lobby-layout.lobby-v3 .host-lobby-sidebar:has(> .host-room-scroll) {
+    height: auto !important;
+    max-height: max(260px, calc(100dvh - 110px)) !important;
+  }
+}

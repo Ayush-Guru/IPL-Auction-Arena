@@ -15,10 +15,12 @@ import { filterSquad, SQUAD_FILTERS, type SquadFilter } from '../lib/squad-filte
 export function TeamSquad({
   state,
   teamId,
+  drawer = false,
   onClose,
 }: {
   state: GameState;
   teamId: number;
+  drawer?: boolean;
   onClose: () => void;
 }) {
   const [filter, setFilter] = useState<SquadFilter>('all');
@@ -39,13 +41,13 @@ export function TeamSquad({
     <div
       ref={dialog}
       tabIndex={-1}
-      className="sheet-backdrop"
+      className={`sheet-backdrop ${drawer ? 'auction-squad-backdrop' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={`${team.name} squad`}
       onClick={onClose}
     >
-      <div className="player-sheet team-squad-sheet" onClick={(e) => e.stopPropagation()}>
+      <div className={`player-sheet team-squad-sheet ${drawer ? 'auction-squad-drawer' : ''}`} onClick={(e) => e.stopPropagation()}>
         <button className="sheet-close" onClick={onClose} aria-label="Close squad">
           ×
         </button>

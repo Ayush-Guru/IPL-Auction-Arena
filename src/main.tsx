@@ -28,6 +28,14 @@ import './styles/accessible-pages.css';
 import './styles/gameplay-upgrades.css';
 import './styles/premium-next.css';
 import './styles/phase-polish.css';
+import './styles/mode-signatures.css';
+import './styles/action-feedback.css';
+import './styles/next-gameplay.css';
+import './styles/header-polish.css';
+import './styles/launch-polish.css';
+import './styles/broadcast-arena.css';
+import './styles/live-auction-cinematic.css';
+import './styles/host-room-actions.css';
 
 createRoot(document.getElementById('root')!).render(<ManagerAccountProvider><App /></ManagerAccountProvider>);
 

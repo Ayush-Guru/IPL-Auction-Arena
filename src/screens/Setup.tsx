@@ -14,7 +14,7 @@ import { ArenaSettingsButton, ArenaSettingsDialog } from '../components/ArenaSet
 import { Crest } from '../components/Crest';
 import { MODE_TRANSITION_MS, ModeTransition } from '../components/ModeScene';
 import { playSetupCue, setSetupAudioEnabled, startSetupAmbience } from '../lib/setup-audio';
-import { pinTeam, toggleTeam } from '../lib/team-selection';
+import { pinTeam } from '../lib/team-selection';
 import { getJerseyOption, saveJerseyOption, type JerseyOption } from '../lib/jersey-options';
 import {
   BID_TIMERS,
@@ -202,7 +202,8 @@ export function Setup({
   useEffect(() => { setSetupAudioEnabled(!menuMuted); }, [menuMuted]);
   useEffect(() => {
     if (!transitionMode) return;
-    const timer = window.setTimeout(() => setTransitionMode(null), MODE_TRANSITION_MS);
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : MODE_TRANSITION_MS;
+    const timer = window.setTimeout(() => setTransitionMode(null), duration);
     return () => window.clearTimeout(timer);
   }, [transitionMode]);
 
@@ -417,14 +418,6 @@ export function Setup({
     setError('');
   };
 
-  const toggleFranchise = (id: number) => {
-    const next = toggleTeam(rosterOrder, activeIndices.length, count, id);
-    if (!next) { setError(`Remove a selected team first, then choose another. You can pick ${count} teams.`); return; }
-    setRosterOrder(next.order);
-    setVacancies(count - next.activeCount);
-    setError('');
-  };
-
   const update = (index: number, patch: Partial<Team>) => {
     setTeams((prev) => prev.map((t, i) => (i === index ? { ...t, ...patch } : t)));
   };
@@ -567,7 +560,7 @@ export function Setup({
           <StartScreenEffects />
           <div className="start-light-effects" aria-hidden="true"><i className="floodlight-beam beam-left" /><i className="floodlight-beam beam-right" /></div>
           <span className="start-guru-mark" aria-label="GURU"><img src="/images/guru-gold-logo.png" alt="GURU" /></span>
-          <div className="start-account-tools"><AccountButton compact/><button className="start-settings" type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Game menu" aria-expanded={settingsOpen} title="Game menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.4 2.4-1.4-.5a7.9 7.9 0 0 1-1.5.9l-.2 1.5h-2.8l-.3-1.5a7.9 7.9 0 0 1-1.5-.9l-1.4.5-1.4-2.4 1.1-.9a7.3 7.3 0 0 1 0-1.8l-1.1-.9 1.4-2.4 1.4.5a7.9 7.9 0 0 1 1.5-.9l.3-1.5H16l.2 1.5a7.9 7.9 0 0 1 1.5.9l1.4-.5 1.4 2.4-1.1.9a7.3 7.3 0 0 1 0 1.8Z"/></svg></button></div>
+          <div className="start-account-tools"><button className="start-settings" type="button" onClick={() => setSettingsOpen((open) => !open)} aria-label="Game menu" aria-expanded={settingsOpen} title="Game menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.4 2.4-1.4-.5a7.9 7.9 0 0 1-1.5.9l-.2 1.5h-2.8l-.3-1.5a7.9 7.9 0 0 1-1.5-.9l-1.4.5-1.4-2.4 1.1-.9a7.3 7.3 0 0 1 0-1.8l-1.1-.9 1.4-2.4 1.4.5a7.9 7.9 0 0 1 1.5-.9l.3-1.5H16l.2 1.5a7.9 7.9 0 0 1 1.5.9l1.4-.5 1.4 2.4-1.1.9a7.3 7.3 0 0 1 0 1.8Z"/></svg></button><AccountButton compact/></div>
           {settingsOpen && <div className="start-tools-menu"><button type="button" onClick={() => { setSettingsOpen(false); onGuide(); }}>HOW TO PLAY</button><button type="button" onClick={() => { setSettingsOpen(false); setAudioOpen(true); }}>AUDIO &amp; VOICE</button><button type="button" onClick={toggleMenuMute}>{menuMuted ? 'TURN SOUND ON' : 'MUTE SOUND'}</button></div>}
           <div className="start-hero-stack">
             <img className="start-trophy-art" src="/images/start-trophy.png" alt="IPL Auction Arena trophy" />
@@ -688,7 +681,6 @@ export function Setup({
                       { id: 'legends', title: 'LEGENDS', icon: 'legends' },
                       { id: 'mixed', title: 'ALL', icon: 'mixed' },
                     ] as const;
-                    const teamControl = <div className="open-bid-setting open-bid-team-count"><span>TEAMS</span><div className="open-bid-team-stepper"><button type="button" aria-label="Fewer teams" disabled={count <= (mode === 'draft' ? 2 : 2)} onClick={() => changeCount(count - 1)}>−</button><b>{mode === 'draft' ? 2 : count}</b><button type="button" aria-label="More teams" disabled={count >= maxModeTeams || mode === 'draft'} onClick={() => changeCount(count + 1)}>+</button></div><small>{mode === 'draft' ? 'FIXED · 2 TEAMS' : `MAX ${maxModeTeams} TEAMS`}</small></div>;
                     const playerCountControl = mode === 'duel' ? <div className="open-bid-setting open-bid-players"><span>PLAYERS</span><div className="open-bid-segmented" role="group" aria-label="Face Off teams"><button type="button" aria-pressed={count===2} className={count===2?'active':''} onClick={()=>changeCount(2)}>1v1</button><button type="button" aria-pressed={count===3} className={count===3?'active':''} onClick={()=>changeCount(3)}>1v1v1</button></div></div> : <div className="open-bid-setting open-bid-players"><span>PLAYERS</span><div className={`players-stepper ${mode === 'roulette' ? 'roulette-players-stepper' : mode === 'sealed' ? 'sealed-players-stepper' : ''}`}><button type="button" aria-label="Fewer players" disabled={count<=2} onPointerDown={()=>startCountHold(-1)} onPointerUp={stopCountHold} onPointerCancel={stopCountHold} onPointerLeave={stopCountHold}>−</button>{countEditing?<input aria-label="Number of players" className="players-count-input" type="number" min={2} max={modeTeamCap} autoFocus value={countDraft} onChange={e=>setCountDraft(e.target.value)} onBlur={commitCountDraft} onKeyDown={e=>{if(e.key==='Enter')commitCountDraft()}}/>:<button type="button" className="players-count-value" onClick={()=>{setCountDraft(String(count));setCountEditing(true)}} aria-label={`Edit player count, currently ${count}`}>{count}</button>}<button type="button" aria-label="More players" disabled={count>=modeTeamCap} onPointerDown={()=>startCountHold(1)} onPointerUp={stopCountHold} onPointerCancel={stopCountHold} onPointerLeave={stopCountHold}>+</button></div></div>;
                     const poolControl = <div className="open-bid-setting open-bid-pools"><span>POOL</span><div className="open-bid-segmented pool-segmented" role="group" aria-label="Player pool">{poolChoices.map((item) => <button type="button" key={item.id} aria-pressed={pool === item.id} className={pool === item.id ? 'active' : ''} disabled={mode === 'draft'} onClick={() => selectPool(item.id)}><i><PoolIcon pool={item.icon}/></i><b>{item.title}</b></button>)}</div></div>;
                     const fixedPoolControl = <div className="open-bid-setting open-bid-pools"><span>PLAYER POOL</span><div className="open-bid-segmented pool-segmented fixed-pool" aria-label="Fixed player pool"><span className="fixed-setting"><b>GOATED IPL 60</b><small>Fixed for this mode</small></span></div></div>;
@@ -715,28 +707,23 @@ export function Setup({
                     const draftTimerControl = <div className="open-bid-setting open-bid-timer draft-timer-control"><span>PICK TIMER</span><div className="open-bid-segmented" role="group" aria-label="Keep or Give pick timer">{(['random', 15, 20, 25, 30] as const).map((seconds) => <button type="button" key={seconds} aria-pressed={draftPickTimer === seconds} className={draftPickTimer === seconds ? 'active' : ''} onClick={() => setDraftPickTimer(seconds)}>{seconds === 'random' ? 'RANDOM' : `${seconds}s`}</button>)}</div></div>;
                     const draftFinalControl = <div className="open-bid-setting open-bid-tournament draft-final-control"><span>TOURNAMENT</span><div className="open-bid-segmented" aria-label="Tournament format"><span className="fixed-setting"><b>FINAL</b><small>Fixed for this mode</small></span></div></div>;
                     const duelFinalControl = <div className="open-bid-setting open-bid-tournament duel-final-control"><span>TOURNAMENT</span><div className="open-bid-segmented" aria-label="Tournament format"><span className="fixed-setting"><b>{count === 2 ? 'FINAL' : 'ROUND ROBIN · TOP 2 → FINAL'}</b><small>Based on player count</small></span></div></div>;
-                    const rouletteCountControl = teamControl;
                     return <section className={`open-bid-settings mode-config-settings mode-config-${mode}`} aria-label={`${info.title} configuration`}>
                       <h2 className="sr-only">{mode === 'draft' ? 'DRAFT CONFIGURATION' : 'ROOM CONFIGURATION'}</h2>
                       <div className="open-bid-settings-grid">
                         {mode === 'open' && <div className="open-bid-layout">
-                          <div className="open-bid-layout-top">{teamControl}{playerCountControl}{squadControl}{ratingsControl}</div>
+                          <div className="open-bid-layout-top">{playerCountControl}{squadControl}{ratingsControl}</div>
                           <div className="open-bid-layout-purse">{purseControl}</div>
                           <div className="open-bid-layout-mid">{bidTimerControl}{poolControl}</div>
                           <div className="open-bid-layout-bottom">{tournamentControl}<div className="open-bid-setting open-bid-overs"><span>OVERS</span><div className="open-bid-segmented" role="group" aria-label="Match overs">{([5,10,20,50] as const).map((n)=><button type="button" key={n} aria-pressed={matchOvers===n} className={matchOvers===n?'active':''} onClick={()=>setMatchOvers(n)}>{n}</button>)}</div></div><div className="open-bid-setting open-bid-simulation"><span>SIMULATION</span><div className="open-bid-segmented" role="group" aria-label="Simulation"><button type="button" aria-pressed={simulationEnabled} className={simulationEnabled?'active':''} onClick={()=>setSimulationEnabled(true)}>YES</button><button type="button" aria-pressed={!simulationEnabled} className={!simulationEnabled?'active':''} onClick={()=>setSimulationEnabled(false)}>NO</button></div></div></div>
                         </div>}
-                        {mode === 'sealed' && <div className="open-bid-layout sealed-open-bid-layout">{teamControl}{playerCountControl}{squadControl}{ratingsControl}{purseControl}{bidTimerControl}{poolControl}{tournamentControl}{rouletteOversControl}{rouletteSimulationControl}</div>}
-                        {mode === 'duel' && <div className="duel-layout">{teamControl}{poolControl}{playerCountControl}{squadControl}{duelTimerControl}{ratingsControl}{purseControl}{duelFinalControl}{rouletteOversControl}{rouletteSimulationControl}</div>}
-                        {mode === 'draft' && <div className="draft-layout"><div className="draft-core-row">{teamControl}{fixedPoolControl}{fixedSquadControl}</div><div className="draft-options-row">{draftTimerControl}{ratingsControl}</div><div className="draft-match-row">{draftFinalControl}{rouletteOversControl}{rouletteSimulationControl}</div></div>}
-                        {mode === 'roulette' && <div className="roulette-layout"><div className="roulette-core-row">{teamControl}{playerCountControl}{rouletteSquadControl}</div><div className="roulette-wheel-row">{rouletteStyleControl}{ratingsControl}{rouletteSimulationControl}</div><div className="roulette-footer-row">{tournamentControl}{rouletteOversControl}</div></div>}
+                        {mode === 'sealed' && <div className="open-bid-layout sealed-open-bid-layout">{playerCountControl}{squadControl}{ratingsControl}{purseControl}{bidTimerControl}{poolControl}{tournamentControl}{rouletteOversControl}{rouletteSimulationControl}</div>}
+                        {mode === 'duel' && <div className="duel-layout">{poolControl}{playerCountControl}{squadControl}{duelTimerControl}{ratingsControl}{purseControl}{duelFinalControl}{rouletteOversControl}{rouletteSimulationControl}</div>}
+                        {mode === 'draft' && <div className="draft-layout"><div className="draft-core-row">{fixedPoolControl}{fixedSquadControl}</div><div className="draft-options-row">{draftTimerControl}{ratingsControl}</div><div className="draft-match-row">{draftFinalControl}{rouletteOversControl}{rouletteSimulationControl}</div></div>}
+                        {mode === 'roulette' && <div className="roulette-layout"><div className="roulette-core-row">{playerCountControl}{rouletteSquadControl}</div><div className="roulette-wheel-row">{rouletteStyleControl}{ratingsControl}{rouletteSimulationControl}</div><div className="roulette-footer-row">{tournamentControl}{rouletteOversControl}</div></div>}
                       </div>
                     </section>;
                   })()}
                   <div className="mode-live-summary" role="status">{mode === 'draft' ? `${count} teams · 12-player squads · ${draftPickTimer === 'random' ? 'random' : `${draftPickTimer}s`} picks` : mode === 'roulette' ? `${count} teams · 15-player pool · ${matchOvers} overs` : `${count} teams · ₹${purse} Cr/team · ${effectiveMaxSquad}-player squads`}</div>
-                  <section className="mode-team-config" aria-label="Participating teams">
-                    <div className="mode-team-config-heading"><strong>TEAMS IN THIS ROOM</strong><span>{activeIndices.length} / {count}</span><button type="button" onClick={() => { setMode('open'); setPool('goated'); setTournamentFormat('quick'); setCount(2); setVacancies(0); setMaxSquad(12); if (teamIdx !== null) { setRosterOrder((order) => pinTeam(order, teamIdx)); setTeams((list) => list.map((team, i) => ({ ...team, bot: i !== teamIdx }))); } }}>2-TEAM QUICK CUP</button></div>
-                    <div className="mode-team-chips">{TEAM_PRESETS.map((preset, id) => { const selected = activeIndices.includes(id); const mine = id === teamIdx; return <div className={`mode-team-chip ${selected ? 'selected' : ''}`} key={preset.name}><button type="button" aria-pressed={selected} aria-label={`${preset.name}${mine ? ', your team' : selected ? ', selected' : ', not selected'}`} disabled={mine} onClick={() => selected ? toggleFranchise(id) : (activeIndices.length < count ? toggleFranchise(id) : setError('Remove a selected team first.'))}><Crest name={preset.name} color={preset.color} size={24}/><span>{ARENA_ASSETS.teams[id].code}</span><i>{selected ? '✓' : '+'}</i></button>{selected && <button type="button" className={`mode-team-owner ${mine ? 'is-you' : ''}`} disabled={mine} aria-label={`${teams[id].name} is ${mine ? 'your team' : teams[id].bot ? 'bot controlled' : 'human controlled'}`} onClick={() => update(id, { bot: !teams[id].bot })}>{mine ? 'YOU' : teams[id].bot ? 'BOT' : 'HUMAN'}</button>}</div>; })}</div>
-                  </section>
                   {mode === 'open' && <div className="squad-rules-anchor"><button type="button" className="rules-info-button" aria-label="Squad rules" onClick={()=>setRulesOpen(v=>!v)}>ⓘ</button>{rulesOpen&&<div className="rules-popover">Minimum squad 12 · Playing XI 11 · Maximum 4 overseas · Impact Player enabled</div>}</div>}
                   {(error || joinError) && <div className="lobby-error" role="alert">{error || joinError}</div>}
                 </div>
@@ -779,7 +766,7 @@ export function Setup({
             </>}
           </div>
 
-          {transitionMode && <ModeTransition mode={transitionMode} />}
+          {transitionMode && <ModeTransition mode={transitionMode} onSkip={() => setTransitionMode(null)} />}
           {countToast && <div className="players-count-toast" role="status">{countToast}</div>}
           {revealOpen && teamIdx !== null && <section className="team-reveal-screen" style={{ ['--team' as string]: teams[teamIdx].color }} aria-label="Team reveal">
             <StartScreenEffects />

@@ -1,6 +1,5 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import type { AuctionMode } from '../types';
-import { playArenaCue } from '../lib/sound';
 
 const COPY: Record<AuctionMode, { title: string; color: string }> = {
   open: { title: 'Live auction floor', color: '#f6b94d' },
@@ -11,13 +10,8 @@ const COPY: Record<AuctionMode, { title: string; color: string }> = {
 };
 
 /** A small, responsive stage. All artwork is drawn here, independent of player posters. */
-export function ModeArena({ mode, phase, status, muted, active = false }: { mode: AuctionMode; phase: string; status: string; muted: boolean; active?: boolean }) {
+export function ModeArena({ mode, phase, status, active = false }: { mode: AuctionMode; phase: string; status: string; muted: boolean; active?: boolean }) {
   const id = useId().replace(/:/g, '');
-  const previous = useRef(phase);
-  useEffect(() => {
-    if (previous.current !== phase && !muted) playArenaCue(mode);
-    previous.current = phase;
-  }, [mode, phase, muted]);
   const paint = (name: string) => `url(#${id}-${name})`;
   return <section className={`mode-arena mode-arena--${mode} ${active ? 'is-active' : ''}`} style={{ '--mode-color': COPY[mode].color } as React.CSSProperties} aria-label={COPY[mode].title}>
     <div className="mode-arena-art" key={phase} aria-hidden="true">

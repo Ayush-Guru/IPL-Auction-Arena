@@ -1,5 +1,10 @@
 import { useId, type CSSProperties } from 'react';
 
+const SECTOR_COLORS: Record<string, string> = {
+  MI: '#176296', CSK: '#a87413', RCB: '#a7283b', KKR: '#68418e', DC: '#2859a0',
+  RR: '#a23d77', SRH: '#ad4b18', PK: '#9b3035', PBKS: '#9b3035', GT: '#246579', LSG: '#23847e',
+};
+
 export function wheelRotation(index: number, count: number) {
   return 360 * 5 - index * (360 / Math.max(1, count));
 }
@@ -47,7 +52,7 @@ export function RouletteWheel({ labels, logos = [], rotation = 0, spinning = fal
       {labels.map((label, i) => {
         const [x, y] = point(i * step, 76);
         return <g key={`${label}-${i}`}>
-          <path d={sector(i)} fill={paint(i % 2 ? 'violet' : 'blue')} stroke="#d6a651" strokeWidth="1.5"/>
+          <path d={sector(i)} fill={SECTOR_COLORS[label] ?? paint(i % 2 ? 'violet' : 'blue')} stroke="#e9c478" strokeWidth="1.5"/>
           <g transform={`rotate(${i * step} ${x} ${y})`}>
             {logos[i] ? <image href={logos[i]} x={x - 12} y={y - 17} width="24" height="24" preserveAspectRatio="xMidYMid meet"/> : null}
             <text x={x} y={y + (logos[i] ? 11 : 0)} textAnchor="middle" dominantBaseline="middle" fill="#fff1bd" fontSize={logos[i] ? 7 : 11} fontWeight="800">{label}</text>
@@ -62,7 +67,7 @@ export function RouletteWheel({ labels, logos = [], rotation = 0, spinning = fal
       })}
       <circle cx="120" cy="120" r="35" fill="#121727" stroke="#d6a957" strokeWidth="2"/>
       <circle cx="120" cy="120" r="26" fill={paint('hub')} stroke="#fff0b0" strokeWidth="2"/>
-      <path d="M120 100l4.5 13 13.5 7-13.5 4.5L120 140l-4.5-15.5L102 120l13.5-7z" fill="#68431d" stroke="#fff2b9"/>
+      <path d="M103 113l8 8 9-15 9 15 8-8-4 17h-26z M108 134h24" fill="#68431d" stroke="#fff2b9" strokeWidth="2" strokeLinejoin="round"/>
     </svg>
     <svg className="roulette-pointer" viewBox="0 0 32 40">
       <path d="M3 3h26l-4 13-9 21L7 16z" fill="#ad742e" stroke="#ffe7a8" strokeWidth="2"/>

@@ -12,7 +12,7 @@ import { TeamJersey } from '../components/TeamJersey';
 import { PlayerSheet } from '../components/PlayerSheet';
 import { TeamChemistry } from '../components/TeamChemistry';
 import { SquadFilters } from '../components/SquadFilters';
-import { LineupPlan } from '../components/LineupPlan';
+import { XIStudio } from '../components/XIStudio';
 import { ImpactSelect } from '../components/ImpactSelect';
 import { filterSquad, SQUAD_FILTERS, type SquadFilter } from '../lib/squad-filter';
 import type { Net } from '../lib/room';
@@ -297,7 +297,7 @@ function TeamPick({
             const players = xiPlayers.filter(player => player.role === role);
             return players.length > 0 && <div className="formation-row" key={role} aria-label={role}>
               {players.map(player => <button type="button" className="formation-player" key={player.id} onClick={() => setProfile(player.id)} aria-label={`Open ${player.name} profile`}>
-                <span className="formation-shirt" style={{ '--kit': team.color } as React.CSSProperties} aria-hidden="true">{player.name.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join('')}</span>
+                <span className="formation-shirt" style={{ '--kit': team.color } as React.CSSProperties} aria-hidden="true">{player.name.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join('')}<i className="formation-order">{xiPlayers.indexOf(player) + 1}</i></span>
                 <span>{player.name.split(' ').slice(-1)[0]}</span>
               </button>)}
             </div>;
@@ -312,6 +312,7 @@ function TeamPick({
       </section>
       {profile && <PlayerSheet player={resolvePlayer(profile)} onClose={() => setProfile(null)} showRatings={state.showRatings} />}
       <div className="squad-roster-panel">
+      <XIStudio players={xiPlayers} showRatings={state.showRatings} order={xi} onChange={setXi} resolvePlayer={resolvePlayer} />
       <p className="tiny muted" style={{ marginBottom: 10 }}>
         {roulette ? 'Choose exactly 4 batters, 4 bowlers, 2 all-rounders and 1 wicketkeeper. No impact player.' : 'Your XI and batting order are ready automatically. Change the order, XI or impact player only if you want to.'}
       </p>
@@ -355,7 +356,6 @@ function TeamPick({
       </div>
       </details>
       {!roulette && <ImpactSelect xi={xi} impact={impact} squad={squad} onChange={setImpact} />}
-      <LineupPlan order={xi} onChange={setXi} resolvePlayer={resolvePlayer} />
 
       {problems.length > 0 && <div className="warn">{problems[0]}</div>}
 

@@ -1,5 +1,5 @@
 import type { AuctionMode } from '../types';
-import type { CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 
 const SCENES: Record<AuctionMode, { title: string; cue: string }> = {
@@ -10,7 +10,7 @@ const SCENES: Record<AuctionMode, { title: string; cue: string }> = {
   roulette: { title: 'ROULETTE', cue: 'Wheel selection' },
 };
 
-export const MODE_TRANSITION_MS = 2900;
+export const MODE_TRANSITION_MS = 1500;
 
 function SceneMark({ mode }: { mode: AuctionMode }) {
   return <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -36,8 +36,14 @@ export function ModeSceneArt({ mode }: { mode: AuctionMode }) {
   </div>;
 }
 
-export function ModeTransition({ mode }: { mode: AuctionMode }) {
-  return createPortal(<div className={`mode-transition scene--${mode}`} aria-hidden="true" style={{ '--mode-transition-duration': `${MODE_TRANSITION_MS}ms` } as CSSProperties}>
+export function ModeTransition({ mode, onSkip }: { mode: AuctionMode; onSkip: () => void }) {
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') onSkip(); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [onSkip]);
+  return createPortal(<div className={`mode-transition scene--${mode}`} role="dialog" aria-label={`${SCENES[mode].title} introduction`} style={{ '--mode-transition-duration': `${MODE_TRANSITION_MS}ms` } as CSSProperties} onClick={onSkip}>
     <div className="mode-transition-content"><ModeSceneArt mode={mode} /><strong>{SCENES[mode].title}</strong><small>{SCENES[mode].cue}</small></div>
+    <button type="button" className="mode-transition-skip" onClick={onSkip}>Skip intro →</button>
   </div>, document.body);
 }

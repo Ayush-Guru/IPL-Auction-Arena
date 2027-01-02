@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { speak } from '../lib/speech';
 import type { GameState, Match, PlayerSeasonStats } from '../types';
 import { cr, oversText } from '../lib/format';
 import { fixtureLabel } from '../lib/season';
@@ -44,6 +45,12 @@ export function Results({
   const [copied, setCopied] = useState(false);
   const [shareNote, setShareNote] = useState('');
   const season = state.season;
+  const announcedChampion = useRef(false);
+  useEffect(() => {
+    if (!season || state.muted || announcedChampion.current) return;
+    announcedChampion.current = true;
+    speak(`${state.teams[season.champion]?.name ?? 'The winning team'} are the champions.`);
+  }, [season, state.muted, state.teams]);
   if (!season) return null;
 
   const names = state.teams.map((t) => t.name);
@@ -72,6 +79,10 @@ export function Results({
     draft: 'KEEP OR GIVE CHAMPION',
     roulette: 'ROULETTE LEAGUE CHAMPION',
   }[state.mode];
+  const soldLots = state.history.filter((lot) => lot.teamId !== null);
+  const unsoldLots = state.history.length - soldLots.length;
+  const totalSpend = soldLots.reduce((sum, lot) => sum + lot.price, 0);
+  const topSigning = [...soldLots].sort((a, b) => b.price - a.price)[0];
 
   const byRuns = [...season.stats].filter((s) => s.balls > 0).sort((a, b) => b.runs - a.runs).slice(0, 6);
   const byWickets = season.stats.filter((s) => s.ballsBowled > 0).sort((a, b) => b.wickets - a.wickets).slice(0, 6);
@@ -484,18 +495,16 @@ export function Results({
       )}
 
       </div>
-      </div>
-      {net?.role === 'guest' && <div className="lobby-wait" style={{ marginTop: 14 }}><span className="dot" />The host starts the next game</div>}
-
-      <details className="history card" style={{ marginTop: 14 }}>
-        <summary>{state.mode === 'draft' ? 'Draft results' : 'Auction results'} ({state.history.length} players)</summary>
+      <details className="history card auction-recap">
+        <summary>{state.mode === 'draft' ? 'Draft recap' : 'Auction recap'} · {state.history.length} players</summary>
         <div className="history-list" style={{ marginTop: 8 }}>
+          <div className="history-row"><span>Players sold</span><b>{soldLots.length}</b></div>
+          <div className="history-row"><span>Unsold</span><b>{unsoldLots}</b></div>
+          <div className="history-row"><span>Total team spend</span><b>{cr(totalSpend)}</b></div>
+          {topSigning && <div className="history-row"><span>Top signing · {playerById(topSigning.playerId).name}</span><b>{names[topSigning.teamId!]} · {cr(topSigning.price)}</b></div>}
           {state.history.map((h, i) => (
             <div className="history-row" key={i}>
-              <span>
-                {i + 1}. {playerById(h.playerId).name}
-                {h.auto ? ' (auto-filled)' : ''}
-              </span>
+              <span>{i + 1}. {playerById(h.playerId).name}{h.auto ? ' (auto-filled)' : ''}</span>
               <span className={h.teamId === null ? 'muted' : ''}>
                 {h.teamId === null ? 'Unsold' : state.mode === 'draft' ? `${names[h.teamId]} · DRAFT` : `${names[h.teamId]} · ${cr(h.price)}`}
               </span>
@@ -503,6 +512,8 @@ export function Results({
           ))}
         </div>
       </details>
+      </div>
+      {net?.role === 'guest' && <div className="lobby-wait" style={{ marginTop: 14 }}><span className="dot" />The host starts the next game</div>}
 
       <div className="footer-note">Season seed: {season.seed}</div>
 
