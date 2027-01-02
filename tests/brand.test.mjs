@@ -6,7 +6,6 @@ const logoPath = 'public/images/guru-gold-logo.png';
 const setup = readFileSync('src/screens/Setup.tsx', 'utf8');
 const app = readFileSync('src/App.tsx', 'utf8');
 const styles = readFileSync('src/styles/landscape-phone.css', 'utf8');
-const brand = readFileSync('src/components/GameBrand.tsx', 'utf8');
 
 test('the GURU mark is the original artwork shipped as a transparent PNG', () => {
   assert.ok(existsSync(logoPath), `${logoPath} is missing`);
@@ -26,14 +25,12 @@ test('every crown surface renders the shared GURU PNG', () => {
     [app, 'manager-blank-avatar'],      // free-slot circle
   ];
   const png = '/images/guru-gold-logo.png';
-  // The shared GameBrand component is the single source of the crown artwork, so a
-  // surface may render the PNG inline or delegate to <GameBrand className="...">.
-  assert.ok(brand.includes('images/guru-gold-logo.png'), 'GameBrand renders the shared GURU PNG');
+  // Every surface renders the shared GURU PNG inline; there is no wrapper component
+  // left to delegate to, so the class marker and the PNG must sit in the same tag.
   for (const [source, className] of surfaces) {
     const tags = source.match(new RegExp(`<[^>]*className=[^>]*${className}[^>]*>[\\s\\S]{0,160}?<img[^>]*>`, 'g')) ?? [];
     const inline = tags.some(tag => tag.includes(png));
-    const delegated = new RegExp(`<GameBrand[^>]*className=[^>]*${className}`).test(source);
-    assert.ok(inline || delegated, `${className} should render ${png}`);
+    assert.ok(inline, `${className} should render ${png}`);
   }
   assert.ok(!/guru-gold-logo\.svg/.test(setup + app), 'no surface should fall back to the placeholder SVG');
 });

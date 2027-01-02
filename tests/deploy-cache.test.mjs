@@ -9,7 +9,7 @@ test('service worker: ek deploy = ek cache, purana cache poora delete', () => {
   assert.match(sw, /ipl-static-\$\{__BUILD_ID__\}/, 'cache name build id se bandha hai');
   assert.ok(!/addAll/.test(sw), 'addAll atomic fail nahi hona chahiye');
   assert.match(sw, /PRECACHE\.map\(async \(url\)[\s\S]{0,200}try \{/, 'har file alag try hoti hai');
-  assert.match(sw, /key !== STATIC_CACHE\)[\s\S]{0,120}caches\.delete\(key\)/, 'purane build ke saare caches delete');
+  assert.match(sw, /key !== MEDIA_CACHE\)[\s\S]{0,140}caches\.delete\(key\)/, 'purane build ke saare caches (shell + media) delete');
   assert.ok(!/old\.slice\(0, -1\)/.test(sw), 'purana cache zinda nahi rakha jaata');
   assert.match(sw, /self\.clients\.claim\(\)/, 'naya worker turant control leta hai');
 });
@@ -40,4 +40,19 @@ test('app: naya worker takeover par ek reload, aur ?reset se rescue', () => {
   assert.match(main, /params\.has\('reset'\)/, '?reset rescue maujood');
   assert.match(main, /clearOfflineShell/, 'cache + worker saaf hote hain');
   assert.match(main, /reg\.update\(\)/, 'register ke baad update check');
+});
+
+test('service worker: install sirf shell precache karta hai, art demand par aata hai', () => {
+  const sw = read('src/service-worker.js');
+  const config = read('vite.config.ts');
+  // Install me 1000+ images nahi — pehla visit halka rehna chahiye.
+  assert.ok(!/files\(''\)/.test(config), 'precache poori public directory nahi uthata');
+  assert.match(config, /files\('icons'\)/, 'icons shell me hain');
+  assert.match(config, /files\('fonts'\)/, 'fonts shell me hain');
+  // Artwork/audio demand par cache hota hai, bounded.
+  assert.ok(sw.includes('(images|audio|assets)'), 'media paths alag route par hain');
+  assert.match(sw, /mediaRequest\(request\)/, 'media route handler se serve hota hai');
+  assert.match(sw, /MEDIA_LIMIT/, 'media cache ki limit hai');
+  assert.match(sw, /ipl-media-\$\{__BUILD_ID__\}/, 'media cache bhi build id se bandha hai');
+  assert.match(sw, /async function mediaRequest/, 'media handler maujood hai');
 });

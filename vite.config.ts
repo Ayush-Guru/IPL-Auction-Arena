@@ -15,7 +15,15 @@ function offlineWorker(): Plugin {
         const name = join(dir, entry.name);
         return entry.isDirectory() ? files(name) : [`/${name.replace(/\\/g, '/')}`];
       });
-      const assets = [...new Set(['/index.html', ...Object.keys(bundle).map((name) => `/${name}`), ...files('')])];
+      // Precache the app shell only. Player cards, team art and audio (~70 MB)
+      // are cached on demand by the worker, so install stays small and instant.
+      const assets = [...new Set([
+        '/index.html',
+        ...Object.keys(bundle).map((name) => `/${name}`),
+        '/manifest.webmanifest',
+        ...files('icons'),
+        ...files('fonts'),
+      ])];
       const template = readFileSync('src/service-worker.js', 'utf8');
       const source = template.replace('__BUILD_ID__', JSON.stringify(Date.now().toString(36))).replace('__PRECACHE__', JSON.stringify(assets));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });

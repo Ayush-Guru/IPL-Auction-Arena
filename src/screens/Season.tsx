@@ -31,7 +31,7 @@ function roundLabel(f: Fixture): string {
   return fixtureLabel(f);
 }
 
-export function Season({
+function SeasonView({
   state,
   onAdvance,
   onResult,
@@ -43,6 +43,7 @@ export function Season({
   onPlayback,
   myTeam,
   net,
+  season,
 }: {
   state: GameState;
   onAdvance: () => void;
@@ -55,9 +56,9 @@ export function Season({
   onPlayback: (playback: MatchPlayback) => void;
   myTeam: number;
   net?: Net | null;
+  season: NonNullable<GameState['season']>;
 }) {
   const authority = net?.role !== 'guest' && state.roomPausedAt === undefined;
-  const season = state.season;
   const [localAuto, setLocalAuto] = useState(authority);
   const [localSpeed, setLocalSpeed] = useState<MatchView>(() => readMatchPreferences().view);
   const [localRate, setLocalRate] = useState<1 | 2 | 4>(() => readMatchPreferences().rate);
@@ -73,7 +74,6 @@ export function Season({
   const [finalTeam, setFinalTeam] = useState<number | null>(null);
   const prepRef = useRef<HTMLElement>(null);
   const seenPrep = useRef<string | null>(null);
-  if (!season) return null;
 
   const total = season.fixtures.length;
   const played = Math.min(season.matches.length, total);
@@ -483,4 +483,14 @@ export function Season({
       )}
     </div>
   );
+}
+
+/* season null hone par hooks ki ginti badal jaati thi (early return + 15 useState),
+   jisse React "Rendered more hooks than during the previous render" par crash
+   karta tha. Ab guard ek hook-free wrapper me hai, isliye SeasonView ke hooks
+   hamesha ek hi order me chalte hain. */
+export function Season(props: Omit<React.ComponentProps<typeof SeasonView>, 'season'>) {
+  const season = props.state.season;
+  if (!season) return null;
+  return <SeasonView {...props} season={season} />;
 }
